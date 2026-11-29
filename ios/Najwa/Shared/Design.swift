@@ -67,13 +67,14 @@ extension Stage {
 extension Countdown {
     /// Time shown next to the prayer name for this stage.
     func detail(_ prefs: Preferences) -> String {
-        let target = NajwaFormat.time(self.target, prefs)
+        // Each time keeps its own direction, whatever the language around it.
+        func own(_ d: Date) -> String { "\u{2068}" + NajwaFormat.time(d, prefs) + "\u{2069}" }
         switch phase {
-        case .iqama: return String(localized: "label.iqama") + " " + target
-        case .prayer: return String(format: String(localized: "label.until %@"), target)
+        case .iqama: return T("label.iqama") + " " + own(target)
+        case .prayer: return T("label.until %@", own(target))
         case .adhan:
-            if let iqama = upcomingIqama { return target + " · " + String(localized: "label.iqama") + " " + NajwaFormat.time(iqama, prefs) }
-            return target
+            if let iqama = upcomingIqama { return own(target) + " · " + T("label.iqama") + " " + own(iqama) }
+            return own(target)
         }
     }
 }

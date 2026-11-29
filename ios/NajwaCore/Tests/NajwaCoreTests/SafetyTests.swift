@@ -1,0 +1,201 @@
+import XCTest
+@testable import NajwaCore
+
+/// What the person recorded must survive updates, damage and two processes writing at once.
+final class SafetyTests: XCTestCase {
+    private var folder: URL!
+    override func setUpWithError() throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        WorshipFile.overrideURL = folder.appendingPathComponent("worship.json")
+    }
+    override func tearDown() { WorshipFile.overrideURL = nil; try? FileManager.default.removeItem(at: folder) }
+    private let day = CivilDate(year: 2026, month: 12, day: 15)
+
+    func testAnOlderFileWithoutTheNewFieldsKeepsEverything() throws {
+        WorshipFile.mutate { $0.setPrayer(self.day, .fajr, .jamaah); $0.addPages(7, self.day) }
+        var o = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: WorshipFile.url)) as? [String: Any])
+        o["qadaDays"] = nil
+        var q = try XCTUnwrap(o["quran"] as? [String: Any])
+        q["verses"] = nil; q["khatmaLog"] = nil; q["highlights"] = nil
+        o["quran"] = q
+        try JSONSerialization.data(withJSONObject: o).write(to: WorshipFile.url)
+        let s = WorshipFile.load()
+        XCTAssertEqual(s.log.status(day, .fajr), .jamaah)
+        XCTAssertEqual(s.quran.page, 7)
+        XCTAssertTrue(s.quran.khatmaLog.isEmpty)
+    }
+    func testOneUnknownValueDoesNotLoseTheRest() throws {
+        WorshipFile.mutate { $0.setPrayer(self.day, .asr, .onTime); $0.quran.page = 120 }
+        var o = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: WorshipFile.url)) as? [String: Any])
+        o["sequence"] = "not a number"
+        var q = try XCTUnwrap(o["quran"] as? [String: Any])
+        q["khatmas"] = ["wrong"]
+        o["quran"] = q
+        try JSONSerialization.data(withJSONObject: o).write(to: WorshipFile.url)
+        let s = WorshipFile.load()
+        XCTAssertEqual(s.quran.page, 120)
+        XCTAssertEqual(s.log.status(day, .asr), .onTime)
+    }
+    func testADamagedFileIsNeverReplacedByAnEmptyOne() throws {
+        WorshipFile.mutate { $0.quran.page = 10 }
+        WorshipFile.mutate { $0.quran.page = 11 }
+        try Data("{ broken".utf8).write(to: WorshipFile.url)
+        XCTAssertEqual(WorshipFile.load().quran.page, 10, "the copy before it is used")
+        WorshipFile.mutate { $0.setPrayer(self.day, .isha, .onTime) }
+        XCTAssertEqual(WorshipFile.load().quran.page, 10)
+        // Nothing readable at all: the files stay as they are.
+        try Data("{ broken".utf8).write(to: WorshipFile.url)
+        try Data("{ broken".utf8).write(to: folder.appendingPathComponent("worship.prev.json"))
+        WorshipFile.mutate { $0.quran.page = 99 }
+        XCTAssertEqual(try String(contentsOf: WorshipFile.url, encoding: .utf8), "{ broken")
+    }
+    func testManyWritersLoseNothing() {
+        let d = day
+        DispatchQueue.concurrentPerform(iterations: 60) { _ in _ = WorshipFile.mutate { $0.tasbeeh.sequence = true; _ = $0.tapTasbeeh(d) } }
+        XCTAssertEqual(WorshipFile.load().tasbeeh.total, 60)
+    }
+
+    // MARK: Quran
+
+    func testUndoTakesBackThePageItSays() {
+        var s = WorshipState()
+        s.readPage(10, day); s.readPage(11, day)
+        s.undoRead(page: 10, day)
+        XCTAssertEqual(s.readPages(day), [11])
+        XCTAssertEqual(s.pagesToday(day), 1)
+        XCTAssertEqual(s.quran.page, 11)
+        s.undoRead(page: 11, day)
+        XCTAssertEqual(s.pagesToday(day), 0)
+    }
+    func testAKhatmaIsKeptWithItsDays() {
+        var s = WorshipState()
+        s.setPlan(days: 30, from: day)
+        XCTAssertEqual(s.quran.goal, 21)
+        XCTAssertFalse(s.addPages(300, day))
+        XCTAssertTrue(s.addPages(304, day.adding(days: 9)))
+        XCTAssertEqual(s.quran.khatmaLog.first?.days, 10)
+        XCTAssertEqual(s.quran.khatmas, 1)
+        XCTAssertNil(s.quran.planEnd)
+        s.movePage(200, day)
+        XCTAssertEqual(s.quran.page, 200)
+    }
+    func testSearchFindsHamzaSeats() {
+        XCTAssertEqual(Mushaf.searchKey("المؤمنون"), Mushaf.searchKey("المومنون"))
+        XCTAssertEqual(Mushaf.searchKey("سئل"), Mushaf.searchKey("سيل"))
+    }
+
+    // MARK: Settings
+
+    func testOlderSettingsKeepTheirValues() throws {
+        var p = Preferences()
+        p.adhanNotifications = true; p.iqamaMinutes[.fajr] = 33
+        var o = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(p)) as? [String: Any])
+        o["mosques"] = nil; o["weeklySummary"] = nil; o["theme"] = "PURPLE"
+        let back = try XCTUnwrap(Preferences.decode(JSONSerialization.data(withJSONObject: o)))
+        XCTAssertTrue(back.adhanNotifications)
+        XCTAssertEqual(back.iqama(.fajr), 33)
+        XCTAssertEqual(back.theme, .system)
+    }
+    func testAMosqueBringsItsTimesAndFriday() throws {
+        var p = Preferences()
+        let m = MosqueProfile(name: "جامع الحي", iqama: [.fajr: 25, .dhuhr: 10, .asr: 12, .maghrib: 7, .isha: 14], jumuah: 75)
+        XCTAssertTrue(m.isValid)
+        let code = try XCTUnwrap(Mosque.link(m))
+        let back = try XCTUnwrap(Mosque.decode(code.absoluteString))
+        XCTAssertEqual(back.jumuah, 75)
+        XCTAssertEqual(back.iqama[.maghrib], 7)
+        p.use(m)
+        XCTAssertEqual(p.iqama(.asr), 12)
+        XCTAssertEqual(p.fridaySilenceMinutes, 75)
+        XCTAssertEqual(p.mosque?.name, "جامع الحي")
+        XCTAssertNil(Mosque.decode("https://example.com/#bm90IGEgbW9zcXVl"))
+    }
+    func testTravelIsNoticedOnceAndHomeIsOffered() {
+        var p = Preferences()                                       // Jeddah
+        let london = TimeZone(identifier: "Europe/London")!, riyadh = TimeZone(identifier: "Asia/Riyadh")!, now = Date(timeIntervalSince1970: 1_797_000_000)
+        XCTAssertNil(p.travel(phone: riyadh, now: now))
+        XCTAssertEqual(p.travel(phone: london, now: now), .away)
+        p.travelSeen = london.identifier
+        XCTAssertNil(p.travel(phone: london, now: now))
+        p.homeCity = p.city
+        p.city = City(name: "London", latitude: 51.5, longitude: -0.12, zone: "Europe/London")
+        XCTAssertEqual(p.travel(phone: riyadh, now: now), .home)
+    }
+
+    // MARK: Alerts
+
+    func testEveryAdhanOfTheWeekComesFirstAndTheEndIsAnnounced() {
+        var p = Preferences()
+        p.adhanNotifications = true; p.iqamaNotifications = true; p.preAdhanReminder = true
+        p.adhkarReminders = true; p.duhaReminder = true; p.qiyamReminder = true; p.wirdReminder = true
+        let now = PrayerCalculator().calculate(day, p).time(.fajr)!.addingTimeInterval(-60)
+        let list = upcomingAlerts(from: now, prefs: p)
+        XCTAssertLessThanOrEqual(list.count, maxPendingNotifications)
+        XCTAssertGreaterThanOrEqual(list.filter { $0.kind == .adhan }.count, 35, "a week of adhan")
+        XCTAssertEqual(list.filter { $0.kind == .renew }.count, 1)
+        XCTAssertEqual(Set(list.map(\.id)).count, list.count)
+        XCTAssertEqual(list.map(\.at), list.map(\.at).sorted())
+    }
+    func testCheckInWeekAndRamadan() {
+        var p = Preferences()
+        p.logCheckIn = true; p.weeklySummary = true
+        let now = PrayerCalculator().calculate(day, p).time(.fajr)!.addingTimeInterval(-60)
+        let list = upcomingAlerts(from: now, prefs: p)
+        let times = PrayerCalculator().calculate(day, p)
+        XCTAssertTrue(list.contains { $0.kind == .logCheck && $0.event.prayer == .dhuhr && $0.at == times.time(.asr)!.addingTimeInterval(-1200) })
+        XCTAssertTrue(list.contains { $0.kind == .weekly })
+        XCTAssertFalse(list.contains { $0.kind == .ramadan })
+        p.ramadanMode = false
+        let eve = (0..<400).map { day.adding(days: $0) }.first { Hijri.isRamadan($0.adding(days: 1), p) && !Hijri.isRamadan($0, p) }!
+        let before = PrayerCalculator().calculate(eve, p).time(.dhuhr)!
+        XCTAssertTrue(upcomingAlerts(from: before, prefs: p).contains { $0.kind == .ramadan })
+        p.ramadanAsked = Hijri.components(eve.adding(days: 1), offset: 0).year ?? 0
+        XCTAssertFalse(upcomingAlerts(from: before, prefs: p).contains { $0.kind == .ramadan })
+    }
+    func testAnAlarmFollowsItsIqamaAndSound() {
+        var p = Preferences()
+        p.alarmIqama = true
+        let now = PrayerCalculator().calculate(day, p).time(.fajr)!.addingTimeInterval(-3600)
+        let a = alarmMoments(from: now, prefs: p)
+        XCTAssertGreaterThanOrEqual(a.count, 7, "Fajr for a week")
+        p.iqamaMinutes[.fajr] = 40
+        let b = alarmMoments(from: now, prefs: p)
+        XCTAssertNotEqual(a[0].alarmKey(.adhan1), b[0].alarmKey(.adhan1))
+        XCTAssertNotEqual(a[0].alarmKey(.adhan1), a[0].alarmKey(.adhan2))
+    }
+    func testWidgetsMoveOnBetweenPrayers() {
+        let p = Preferences()
+        let sunrise = PrayerCalculator().calculate(day, p).time(.sunrise)!
+        let points = stageBoundaries(from: sunrise.addingTimeInterval(-60), prefs: p)
+        XCTAssertTrue(points.contains(sunrise))
+        for (a, b) in zip(points, points.dropFirst()) { XCTAssertLessThanOrEqual(b.timeIntervalSince(a), 1801) }
+    }
+    func testGoalsAndTheWeek() {
+        var p = Preferences(), s = WorshipState()
+        p.goalKind = .pages; p.goalValue = 5
+        s.addPages(3, day); s.setPrayer(day, .fajr, .onTime)
+        let now = PrayerCalculator().calculate(day, p).time(.dhuhr)!
+        let d = DaySummary.build(s, p, now: now, mushaf: nil)
+        XCTAssertEqual(d.personal?.value, 3); XCTAssertEqual(d.personal?.target, 5)
+        XCTAssertEqual(WeekSummary.build(s, day), WeekSummary(prayed: 1, pages: 3, adhkarDays: 0, khatmaPercent: 0))
+        p.prayerLog = false
+        XCTAssertEqual(DaySummary.build(s, p, now: now, mushaf: nil).prayed, 0)
+    }
+    func testBestRun() {
+        var l = PrayerLog()
+        for back in [1, 2, 3, 6] { for p in Prayer.daily { l.set(day.adding(days: -back), p, .onTime) } }
+        XCTAssertEqual(l.bestStreak(day), 3)
+        XCTAssertEqual(l.prayerStreak(.fajr, day), 3)
+    }
+    func testClockFollowsNajwaAndDatesStayGregorian() {
+        var p = Preferences()
+        p.digits = .latin
+        let dhuhr = PrayerCalculator().calculate(day, p).time(.dhuhr)!
+        p.hour24 = true
+        XCTAssertEqual(NajwaFormat.time(dhuhr, p, locale: Locale(identifier: "en_US")), "12:18")
+        p.hour24 = false
+        XCTAssertTrue(NajwaFormat.time(dhuhr, p, locale: Locale(identifier: "en_GB")).contains("12:18"))
+        XCTAssertTrue(NajwaFormat.weekdayDate(dhuhr, zone: p.city.timeZone, digits: .latin, locale: Locale(identifier: "en_US@calendar=islamic-umalqura")).contains("December"))
+    }
+}

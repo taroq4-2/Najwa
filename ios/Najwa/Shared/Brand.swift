@@ -84,8 +84,8 @@ struct StageBar: View {
         GeometryReader { g in
             let w = g.size.width * CGFloat(min(max(value, 0), 1))
             ZStack(alignment: .leading) {
-                Capsule().fill(track)
-                Capsule().fill(LinearGradient(colors: [color.opacity(0.55), color], startPoint: .leading, endPoint: .trailing)).frame(width: max(w, height))
+                Capsule().fill(track).frame(height: height)
+                Capsule().fill(LinearGradient(colors: [color.opacity(0.55), color], startPoint: .leading, endPoint: .trailing)).frame(width: max(w, height), height: height)
                 if dot { Circle().fill(color).frame(width: height * 3, height: height * 3).shadow(color: color.opacity(0.6), radius: 4).offset(x: max(w - height * 1.5, 0)) }
             }
         }

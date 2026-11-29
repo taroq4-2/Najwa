@@ -61,13 +61,15 @@ struct WidgetHero: View {
     let entry: PrayerEntry
     var name: CGFloat = 26
     var timer: CGFloat = 30
+    /// Small cards leave the times to the row below.
+    var detail = true
     var body: some View {
         let accent = palette.accent(entry.stage), warm = entry.stage != .adhan
         HStack(alignment: .bottom, spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(heading).font(.system(size: 11, weight: .medium)).foregroundStyle(warm ? accent : palette.secondary).lineLimit(1)
                 Text(entry.name).font(.system(size: name, weight: .bold)).foregroundStyle(palette.text).lineLimit(1).minimumScaleFactor(0.6)
-                if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6) }
+                if detail, let c = entry.countdown { Text(c.detail(entry.prefs)).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6) }
             }
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 1) {
@@ -163,9 +165,9 @@ struct NajwaWidgetView: View {
             VStack(alignment: .leading, spacing: 0) {
                 WidgetHeader(entry: entry)
                 Spacer(minLength: 2)
-                WidgetHero(entry: entry, name: 23, timer: 28)
-                WidgetBar(entry: entry).padding(.top, 5)
-                WidgetRow(entry: entry, size: 10.5).frame(height: 38).padding(.top, 4)
+                WidgetHero(entry: entry, name: 25, timer: 30, detail: false)
+                WidgetBar(entry: entry).padding(.top, 6)
+                WidgetRow(entry: entry, size: 11).frame(height: 42).padding(.top, 6)
             }
         }
     }

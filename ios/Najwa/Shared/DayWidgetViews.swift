@@ -33,9 +33,9 @@ struct DayWidgetView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     WidgetHeader(entry: entry.prayer)
                     Spacer(minLength: 2)
-                    WidgetHero(entry: entry.prayer, name: 21, timer: 26)
-                    WidgetBar(entry: entry.prayer).padding(.top, 4)
-                    MarkRow(entry: entry, size: 10, height: 48).padding(.top, 3)
+                    WidgetHero(entry: entry.prayer, name: 22, timer: 27, detail: false)
+                    WidgetBar(entry: entry.prayer).padding(.top, 5)
+                    MarkRow(entry: entry, size: 10.5, height: 52).padding(.top, 4)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {

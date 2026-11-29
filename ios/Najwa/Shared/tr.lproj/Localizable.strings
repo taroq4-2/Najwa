@@ -74,7 +74,7 @@
 "alarm_title" = "Sistem alarmı";
 "alerts.adhan" = "Ezan uyarısı";
 "alerts.adhan_help" = "Namaz vakti girince sesli uyarı";
-"alerts.footer" = "Uyarılar altı gün öncesinden planlanır; yenilemek için Najwa'yı haftada bir açın.";
+"alerts.footer" = "Necva gelecek haftanın ezanlarını ve sığdığı kadar kamet ve hatırlatıcıyı planlar; açıldığında yeniler.";
 "alerts.friday" = "Cuma hatırlatıcısı";
 "alerts.friday_help" = "Öğleden önce haftalık hatırlatma";
 "alerts.friday_lead" = "Öğleden önce hatırlatma";

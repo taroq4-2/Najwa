@@ -74,7 +74,7 @@
 "alarm_title" = "System alarm";
 "alerts.adhan" = "Adhan alert";
 "alerts.adhan_help" = "A sound alert when prayer time begins";
-"alerts.footer" = "Alerts are scheduled six days ahead; open Najwa once a week to renew them.";
+"alerts.footer" = "Najwa schedules the coming week's adhan and as many iqama alerts and reminders as iPhone has room for, and renews them when you open it or it refreshes in the background. Before they run out it reminds you.";
 "alerts.friday" = "Friday reminder";
 "alerts.friday_help" = "Weekly reminder before Dhuhr";
 "alerts.friday_lead" = "Reminder before Dhuhr";

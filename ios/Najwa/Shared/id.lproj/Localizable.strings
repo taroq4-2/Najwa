@@ -74,7 +74,7 @@
 "alarm_title" = "Alarm sistem";
 "alerts.adhan" = "Pengingat azan";
 "alerts.adhan_help" = "Peringatan bersuara saat waktu salat tiba";
-"alerts.footer" = "Pengingat dijadwalkan enam hari ke depan; buka Najwa seminggu sekali untuk memperbaruinya.";
+"alerts.footer" = "Najwa menjadwalkan azan seminggu ke depan serta iqamah dan pengingat sebanyak yang muat, lalu memperbaruinya saat dibuka atau disegarkan.";
 "alerts.friday" = "Pengingat Jumat";
 "alerts.friday_help" = "Pengingat mingguan sebelum Zuhur";
 "alerts.friday_lead" = "Pengingat sebelum Zuhur";

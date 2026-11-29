@@ -116,7 +116,7 @@ struct HomeView: View {
                     .glassEffect(.regular.tint(Madar.green.opacity(0.18)), in: .rect(cornerRadius: 16, style: .continuous)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("app.name").font(.system(.title, weight: .bold)).foregroundStyle(Ui.text).accessibilityAddTraits(.isHeader)
-                    Text(t: model.prefs.companion ? "brand_line" : "en_home_tagline").font(.caption2).foregroundStyle(Ui.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(t: model.prefs.companion ? "brand_line" : "en_home_tagline").font(.caption2).foregroundStyle(Ui.secondary).lineLimit(2).minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 4)
                 Button { showCity = true } label: {
