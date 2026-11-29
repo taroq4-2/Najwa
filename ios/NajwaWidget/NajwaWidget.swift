@@ -131,6 +131,9 @@ struct PrayerTimerActivity: Widget {
                             Label { Text(model.attributes.city) } icon: { Image(systemName: "mappin") }
                                 .font(.caption2).foregroundStyle(Madar.sage)
                             Spacer()
+                            if model.attributes.silence, model.phase != .toAdhan, let url = URL(string: "najwa://silence/" + model.attributes.prayer) {
+                                Link(destination: url) { Label { Text(t: "timer_silence") } icon: { Image(systemName: "moon.fill") } }.font(.caption.weight(.semibold)).foregroundStyle(Madar.sky)
+                            }
                             if model.phase != .toAdhan, let p = Prayer(rawValue: model.attributes.prayer) {
                                 Button(intent: MarkPrayerIntent(p)) { Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark") } }
                                     .font(.caption.weight(.semibold)).tint(model.accent).buttonStyle(.bordered).controlSize(.mini)

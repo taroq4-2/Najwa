@@ -19,6 +19,8 @@ struct PrayerTimerAttributes: ActivityAttributes {
     /// After the adhan the timer goes on counting to the iqama.
     var continuous: Bool
     var look: TimerLook
+    /// Shows the silence button (it runs the person's own Focus shortcut).
+    var silence = false
 
     var prayerName: String { NSLocalizedString("prayer." + prayer, comment: "") }
 }
@@ -85,12 +87,21 @@ struct TimerBar: View {
 struct TimerRing: View {
     let model: TimerModel
     var symbolSize: CGFloat = 12
+    /// The self-updating ring exists only in widgets and activities; the app's own previews draw a still one.
+    private var live: Bool { Bundle.main.bundlePath.hasSuffix(".appex") }
     var body: some View {
-        ProgressView(timerInterval: model.range, countsDown: false) { EmptyView() } currentValueLabel: {
-            Image(systemName: model.symbol).font(.system(size: symbolSize, weight: .bold)).foregroundStyle(model.accent)
+        if live {
+            ProgressView(timerInterval: model.range, countsDown: false) { EmptyView() } currentValueLabel: { icon }
+                .progressViewStyle(.circular).tint(model.accent)
+        } else {
+            let total = model.range.upperBound.timeIntervalSince(model.range.lowerBound)
+            ZStack {
+                Ring(value: total > 0 ? Date().timeIntervalSince(model.range.lowerBound) / total : 0, color: model.accent, width: max(symbolSize / 4.5, 2.5))
+                icon
+            }
         }
-        .progressViewStyle(.circular).tint(model.accent)
     }
+    private var icon: some View { Image(systemName: model.symbol).font(.system(size: symbolSize, weight: .bold)).foregroundStyle(model.accent) }
 }
 
 /// Lock screen, banner and StandBy.

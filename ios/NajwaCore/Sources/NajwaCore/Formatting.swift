@@ -30,6 +30,7 @@ public enum NajwaFormat {
         f.numberStyle = .decimal
         let arabic = prefs.digits == .arabic || (prefs.digits == .auto && locale.language.languageCode?.identifier == "ar")
         f.locale = Locale(identifier: arabic ? "ar_SA@numbers=arab" : "en_US")
+        if arabic { f.groupingSeparator = "\u{066C}" }
         return f.string(from: NSNumber(value: value)) ?? String(value)
     }
 
@@ -50,7 +51,8 @@ public enum NajwaFormat {
         f.timeZone = zone
         f.locale = locale
         f.setLocalizedDateFormatFromTemplate("dMMMMyG")
-        return f.string(from: date.addingTimeInterval(TimeInterval(offset) * 86_400))
+        let text = f.string(from: date.addingTimeInterval(TimeInterval(offset) * 86_400))
+        return locale.language.languageCode?.identifier == "ar" ? Mushaf.arabicText(text) : text
     }
 
     /// Arabic and Persian digits → ASCII, Arabic decimal separators → ".".

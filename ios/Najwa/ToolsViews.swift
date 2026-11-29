@@ -243,7 +243,7 @@ struct QiblaView: View {
             .animation(.interactiveSpring(response: 0.35), value: heading)
             .environment(\.layoutDirection, .leftToRight)
             if location.heading == nil {
-                Text(t: location.hasCompass ? "qibla_calibrate" : "qibla_no_compass").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(location.hasCompass ? T("qibla_calibrate") : T("qibla_no_compass", Int(bearing.rounded()))).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
             } else {
                 Text(aligned ? T("qibla_aligned") : T(turn > 0 ? "qibla_turn_right" : "qibla_turn_left", Int(abs(turn).rounded()))).font(.title3.weight(.semibold)).foregroundStyle(aligned ? Madar.green : .primary)
             }

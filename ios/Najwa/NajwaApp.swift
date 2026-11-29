@@ -1,5 +1,6 @@
 import ActivityKit
 import BackgroundTasks
+import Combine
 import SwiftUI
 import WidgetKit
 import NajwaCore
@@ -106,6 +107,11 @@ final class AppModel: ObservableObject {
             for (p, v) in m.iqama { prefs.iqamaMinutes[p] = v }
             return
         }
+        if url.host == "silence" {
+            let event = calculator.around(Date(), prefs).flatMap(\.events).last { $0.prayer.rawValue == url.lastPathComponent && $0.time <= Date() }
+            PrayerSilence.run(prefs, minutes: event.map { max(Int(($0.time.addingTimeInterval(TimeInterval(prefs.window($0) * 60))).timeIntervalSinceNow / 60), 1) } ?? 30)
+            return
+        }
         if let page = NajwaPage(rawValue: url.host ?? "") { open(page) }
     }
     func takePendingPage() {
@@ -190,7 +196,7 @@ struct NajwaApp: App {
                     guard ProcessInfo.processInfo.arguments.contains("-NajwaTimer") else { return }
                     try? await Task.sleep(for: .seconds(2))
                     let ok = await PrayerTimers.demo(model.prefs, minutes: 5)
-                    print("NAJWA timer started:", ok)
+                    NSLog("NAJWA timer started: %@", ok ? "yes" : "no")
                 }
         }
         .onChange(of: phase) { _, p in

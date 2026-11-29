@@ -193,6 +193,9 @@ struct PrayerChips: View {
 
 // MARK: Times
 
+/// A signed number that reads the same in every writing direction.
+func signed(_ n: Int) -> String { n == 0 ? "0" : "\u{2066}" + String(format: "%+d", n) + "\u{2069}" }
+
 struct CalculationView: View {
     @EnvironmentObject private var model: AppModel
     @StateObject private var location = LocationModel()
@@ -224,12 +227,12 @@ struct CalculationView: View {
             Section {
                 ForEach([Prayer.fajr, .sunrise, .dhuhr, .asr, .maghrib, .isha], id: \.self) { q in
                     Stepper(value: Binding(get: { model.prefs.offset(q) }, set: { model.prefs.offsets[q] = $0 == 0 ? nil : $0 }), in: -30...30) {
-                        LabeledContent { Text(verbatim: String(format: "%+d", model.prefs.offset(q))) } label: { Text(q.title) }
+                        LabeledContent { Text(verbatim: signed(model.prefs.offset(q))) } label: { Text(q.title) }
                     }
                 }
             } header: { Text(t: "offsets_title") } footer: { Text(t: "offsets_help") }
             Section {
-                Stepper(value: $model.prefs.hijriOffset, in: -2...2) { LabeledContent(T("hijri_title"), value: String(format: "%+d", model.prefs.hijriOffset)) }
+                Stepper(value: $model.prefs.hijriOffset, in: -2...2) { LabeledContent(T("hijri_title"), value: signed(model.prefs.hijriOffset)) }
                 Stepper(value: $model.prefs.elevation, in: 0...6000, step: 50) { LabeledContent(T("elevation_title"), value: "\(model.prefs.elevation) m") }
                 Toggle(T("extra_times_show"), isOn: $model.prefs.showExtraTimes)
             }

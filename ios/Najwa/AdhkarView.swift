@@ -122,7 +122,7 @@ struct AdhkarView: View {
                 ForEach(items.indices, id: \.self) { i in
                     Capsule().fill(done(i) ? Madar.green : i == (index ?? 0) ? Madar.green.opacity(0.45) : Color.primary.opacity(0.12)).frame(height: 5)
                 }
-                Text(T("day_of_five", model.number(remaining.filter { $0 == 0 }.count), model.number(items.count))).font(.caption2).foregroundStyle(.secondary).padding(.leading, 6)
+                Text(T("day_of_five", model.number(remaining.filter { $0 == 0 }.count), model.number(items.count))).font(.caption2).foregroundStyle(.secondary).lineLimit(1).fixedSize().padding(.leading, 6)
             }
             .padding(.horizontal, 22)
             ScrollView(.horizontal, showsIndicators: false) {

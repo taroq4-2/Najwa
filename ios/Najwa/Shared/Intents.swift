@@ -72,20 +72,18 @@ struct NextPrayerIntent: AppIntent {
     }
 }
 
-/// How many minutes to stay silent for the current or next prayer: the value for "Set Focus … for" in Shortcuts.
+/// When the silence of the current (or next) prayer ends: the value for "Set Focus … until" in Shortcuts.
 struct SilenceMinutesIntent: AppIntent {
     static let title: LocalizedStringResource = "intent_silence_title"
     static let description = IntentDescription("intent_silence_help")
-    func perform() async throws -> some IntentResult & ReturnsValue<Int> {
+    func perform() async throws -> some IntentResult & ReturnsValue<Date> {
         let prefs = SettingsStore.load(), now = Date()
         let events = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer }
-        let current = events.last { $0.time <= now }
-        var minutes = 30
-        if let current {
-            let end = current.time.addingTimeInterval(TimeInterval(prefs.window(current) * 60))
-            minutes = end > now ? max(Int(end.timeIntervalSince(now) / 60), 1) : prefs.window(events.first { $0.time > now } ?? current)
-        }
-        return .result(value: minutes)
+        func end(_ e: PrayerEvent) -> Date { e.time.addingTimeInterval(TimeInterval(prefs.window(e) * 60)) }
+        // The prayer running now, or the next one when it is at most fifteen minutes away.
+        let running = events.last { $0.time <= now && end($0) > now }
+        let soon = events.first { $0.time > now && $0.time.timeIntervalSince(now) <= 900 }
+        return .result(value: (running ?? soon).map(end) ?? now.addingTimeInterval(1800))
     }
 }
 
@@ -149,7 +147,7 @@ enum PrayerTimers {
         for w in wanted where !have.contains(w.id) {
             if w.kind == .iqama && adhans.contains(w.adhan) { continue }
             let continuous = prefs.timerContinuous && prefs.timerIqama && w.kind == .adhan
-            let attributes = PrayerTimerAttributes(prayer: w.prayer.rawValue, city: prefs.city.name, key: w.id, kind: w.kind, continuous: continuous, look: prefs.timerLook)
+            let attributes = PrayerTimerAttributes(prayer: w.prayer.rawValue, city: prefs.city.name, key: w.id, kind: w.kind, continuous: continuous, look: prefs.timerLook, silence: prefs.silenceButton)
             let content = ActivityContent(state: PrayerTimerAttributes.ContentState(adhan: w.adhan, iqama: w.iqama, end: prefs.timerPrayer ? w.end : w.iqama, from: w.showFrom),
                                           staleDate: w.target, relevanceScore: 100)
             do {
@@ -174,6 +172,12 @@ enum PrayerTimers {
         let now = Date(), target = now.addingTimeInterval(minutes * 60)
         let a = PrayerTimerAttributes(prayer: Prayer.asr.rawValue, city: prefs.city.name, key: "demo:\(now.timeIntervalSince1970)", kind: .adhan, continuous: true, look: prefs.timerLook)
         let s = PrayerTimerAttributes.ContentState(adhan: target, iqama: target.addingTimeInterval(60), end: target.addingTimeInterval(120), from: now)
-        return (try? Activity.request(attributes: a, content: ActivityContent(state: s, staleDate: target, relevanceScore: 100), pushType: nil)) != nil
+        do {
+            _ = try Activity.request(attributes: a, content: ActivityContent(state: s, staleDate: target, relevanceScore: 100), pushType: nil)
+            return true
+        } catch {
+            NSLog("NAJWA timer error: %@ enabled=%d", String(describing: error), ActivityAuthorizationInfo().areActivitiesEnabled ? 1 : 0)
+            return false
+        }
     }
 }

@@ -55,15 +55,16 @@ shot widgets-light light ar -NajwaWidgets
 shot island-phases dark ar -NajwaIsland
 shot home-ur dark ur
 shot home-tr light tr
-# A real timer in the Dynamic Island, over another app and expanded on the home screen.
+# A real timer in the Dynamic Island, over another app.
 xcrun simctl ui "$P" appearance dark
-xcrun simctl terminate "$P" org.najwa.app 2>/dev/null
-xcrun simctl launch --stdout="$PWD/shots/timer.log" --stderr="$PWD/shots/timer.log" "$P" org.najwa.app -AppleLanguages "(ar)" -AppleLocale ar -NajwaDemo -NajwaTimer
-sleep 8; cat shots/timer.log
-xcrun simctl launch "$P" com.apple.Preferences >/dev/null; sleep 5
-xcrun simctl io "$P" screenshot shots/island.png >/dev/null 2>&1
-xcrun simctl spawn "$P" log show --last 5m --predicate 'process == "Najwa" AND messageType >= 16' --style compact 2>/dev/null | tail -20 > shots/najwa-errors.log
-ls "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -i najwa | head
+for look in RING MINIMAL; do
+  xcrun simctl terminate "$P" org.najwa.app 2>/dev/null
+  xcrun simctl launch "$P" org.najwa.app -AppleLanguages "(ar)" -AppleLocale ar -NajwaDemo -NajwaTimer -NajwaLook $look >/dev/null
+  sleep 9
+  xcrun simctl launch "$P" com.apple.mobilesafari >/dev/null; sleep 5
+  xcrun simctl io "$P" screenshot shots/island-$look.png >/dev/null 2>&1
+done
+xcrun simctl spawn "$P" log show --last 3m --predicate 'eventMessage CONTAINS "NAJWA"' --style compact 2>/dev/null | tail -5
 cp "$HOME"/Library/Logs/DiagnosticReports/Najwa* shots/ 2>/dev/null
 xcrun simctl shutdown "$P"
 D=$(device "iPad Pro 11|iPad Air 11|iPad")

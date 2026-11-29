@@ -34,6 +34,7 @@ struct SetupView: View {
                     .transition(.blurReplace)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                .scrollClipDisabled()
                 HStack(spacing: 12) {
                     if step > 0 { Button { withAnimation { step -= 1 } } label: { Image(systemName: "chevron.backward").frame(width: 28, height: 34) }.buttonStyle(.glass).buttonBorderShape(.circle) }
                     Button { next() } label: { Text(step == 3 ? T("setup.start") : T("setup.next")).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.buttonStyle(.glassProminent)
@@ -85,8 +86,8 @@ struct SetupView: View {
                     Button { location.locate() } label: { if location.busy { ProgressView() } else { Label(T("locate_my_location"), systemImage: "location") } }.font(.subheadline)
                     if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(.orange) }
                     Divider()
-                    Picker("settings.method", selection: $model.prefs.method) { ForEach(NajwaCore.Method.allCases, id: \.self) { Text(T("method." + $0.rawValue)).tag($0) } }
-                    Picker("settings.asr", selection: $model.prefs.hanafi) { Text("asr.standard").tag(false); Text("asr.hanafi").tag(true) }
+                    LabeledContent("settings.method") { Picker("settings.method", selection: $model.prefs.method) { ForEach(NajwaCore.Method.allCases, id: \.self) { Text(T("method." + $0.rawValue)).tag($0) } }.labelsHidden() }
+                    LabeledContent("settings.asr") { Picker("settings.asr", selection: $model.prefs.hanafi) { Text("asr.standard").tag(false); Text("asr.hanafi").tag(true) }.labelsHidden() }
                 }
             }
         }

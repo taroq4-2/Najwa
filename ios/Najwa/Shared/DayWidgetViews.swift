@@ -99,7 +99,7 @@ struct DayTile: View {
                 .foregroundStyle(palette.secondary).lineLimit(1)
             Text(value).font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.text).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 9).padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 9)
         .background(palette.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
@@ -125,15 +125,17 @@ struct DayWidgetView: View {
     }
 
     private var medium: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            head(size: 20, timer: 22)
+        VStack(alignment: .leading, spacing: 0) {
+            head(size: 21, timer: 24)
+            Spacer(minLength: 4)
             FillingBar(entry: entry.prayer)
+            Spacer(minLength: 4)
             PrayerMarks(entry: entry)
         }
     }
 
     private var large: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 NajwaMark().fill(palette.mark).frame(width: 13, height: 15)
                 Text("app.name").font(.footnote.weight(.semibold)).foregroundStyle(palette.text)
@@ -141,11 +143,16 @@ struct DayWidgetView: View {
                 Spacer()
                 Text(entry.prefs.city.name).font(.caption2).foregroundStyle(palette.secondary).lineLimit(1)
             }
-            head(size: 25, timer: 27)
+            Spacer(minLength: 6)
+            head(size: 27, timer: 29)
+            Spacer(minLength: 5)
             FillingBar(entry: entry.prayer)
-            PrayerMarks(entry: entry).padding(.vertical, 2)
+            Spacer(minLength: 6)
+            PrayerMarks(entry: entry)
+            Spacer(minLength: 6)
             HasanatStrip(entry: entry)
-                .padding(10).background(palette.chip, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .padding(12).background(palette.chip, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            Spacer(minLength: 8)
             HStack(spacing: 7) {
                 DayTile(title: "day_prayers_title", value: T("day_of_five", entry.n(entry.summary.prayed), entry.n(5)), symbol: "checkmark.seal")
                 DayTile(title: entry.summary.adhkarNow == .morning ? "adhkar_morning" : "adhkar_evening",
