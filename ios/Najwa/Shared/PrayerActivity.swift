@@ -23,6 +23,7 @@ struct PrayerTimerAttributes: ActivityAttributes {
     var silence = false
     /// Arabic-Indic digits in the countdown.
     var arabicDigits = false
+    var face: Face = .dunes
 
     var prayerName: String { NSLocalizedString("prayer." + prayer, comment: "") }
 }
@@ -76,8 +77,8 @@ struct TimerText: View {
     var size: CGFloat
     var body: some View {
         Text(timerInterval: model.range, countsDown: true)
-            .font(.system(size: size, weight: size > 24 ? .light : .semibold, design: .rounded).monospacedDigit())
-            .foregroundStyle(model.accent)
+            .font(.system(size: size, weight: size > 24 ? .thin : .semibold).monospacedDigit())
+            .foregroundStyle(size > 24 ? .white : model.accent)
             .multilineTextAlignment(.trailing)
             .contentTransition(.numericText(countsDown: true))
             .timerDigits(model.attributes)
@@ -122,78 +123,93 @@ extension TimerModel {
     }
 }
 
-/// The skyline filling with light as the moment nears.
-struct TimerSkyline: View {
+extension TimerModel {
+    /// The hour of this prayer, a little before it or after.
+    var dayPhase: Double { (Prayer(rawValue: attributes.prayer).map(DayLight.phase(of:)) ?? 5.1) + (phase == .toAdhan ? -0.1 : 0.06) }
+}
+
+/// The prayer's own desert; the light crosses the nearest dune as the moment comes closer.
+struct TimerScene: View {
+    @Environment(\.layoutDirection) private var direction
     let model: TimerModel
-    var base: Color = .white.opacity(0.16)
-    var light: Color?
+    var horizon: CGFloat = 0.6
+    var amp: CGFloat = 0.05
+    var fade = false
     var body: some View {
-        let color = light ?? model.accent
-        Group {
-            if TimerModel.live { TimeFill(range: model.range, shape: Skyline(), color: color, base: base) }
-            else {
-                GeometryReader { g in
-                    Skyline().fill(base)
-                    Skyline().fill(color).mask(alignment: .leading) { Rectangle().frame(width: g.size.width * model.share) }
+        let l = DayLight.at(model.dayPhase)
+        GeometryReader { g in
+            let stretch = max(g.size.width / max(g.size.height, 1) * 0.42, 1), dune = NearDune(horizon: horizon, amp: amp, stretch: stretch)
+            ZStack {
+                DuneScene(phase: model.dayPhase, horizon: horizon, amp: amp, stretch: stretch, orb: min(g.size.height * 0.13, 20), lift: 0.22, mirrored: direction == .rightToLeft)
+                if model.attributes.look != .minimal {
+                    Group {
+                        if TimerModel.live { TimeFill(range: model.range, shape: dune, color: l.glow.mix(l.mid[0], 0.35).color(), base: .clear) }
+                        else { dune.fill(l.glow.mix(l.mid[0], 0.35).color()).mask(alignment: .leading) { Rectangle().frame(width: g.size.width * model.share) } }
+                    }
+                    .opacity(0.85)
+                    .overlay { dune.fill(LinearGradient(colors: [.clear, .black.opacity(0.42)], startPoint: UnitPoint(x: 0.5, y: horizon), endPoint: .bottom)) }
                 }
             }
         }
+        .mask { LinearGradient(stops: fade ? [.init(color: .clear, location: 0), .init(color: .black, location: 0.5)] : [.init(color: .black, location: 0)], startPoint: .top, endPoint: .bottom) }
         .clipped()
+        .accessibilityHidden(true)
     }
 }
 
-/// A little mihrab that fills from the ground up.
-struct TimerMihrab: View {
+/// The compact island: a coin of the hour inside the running ring.
+struct TimerBead: View {
     let model: TimerModel
-    var symbol: CGFloat = 0
     var body: some View {
-        ZStack {
-            if TimerModel.live { TimeFill(range: model.range, shape: Mihrab(corner: 4), color: model.accent, base: model.accent.opacity(0.25), vertical: true) }
-            else {
-                GeometryReader { g in
-                    Mihrab(corner: 4).fill(model.accent.opacity(0.25))
-                    Mihrab(corner: 4).fill(model.accent).mask(alignment: .bottom) { Rectangle().frame(height: g.size.height * max(model.share, 0.12)) }
-                }
+        if TimerModel.live {
+            ProgressView(timerInterval: model.range, countsDown: false) { EmptyView() } currentValueLabel: { BeadScene(phase: model.dayPhase).padding(1) }
+                .progressViewStyle(.circular).tint(model.accent)
+        } else {
+            ZStack {
+                Ring(value: model.share, color: model.accent, width: 2.6)
+                BeadScene(phase: model.dayPhase).padding(3.5)
             }
-            Mihrab(corner: 4).stroke(model.accent, lineWidth: 1)
-            if symbol > 0 { Image(systemName: model.symbol).font(.system(size: symbol, weight: .bold)).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 2).offset(y: symbol * 0.35) }
         }
     }
 }
 
-/// Lock screen, banner and StandBy: the prayer's own sky over the skyline.
+/// Lock screen, banner and StandBy.
 struct TimerLockScreenView: View {
     let model: TimerModel
     var body: some View {
-        ZStack(alignment: .bottom) {
-            SkyCanvas(sky: model.sky, lattice: model.attributes.look != .minimal)
-            if model.attributes.look != .minimal {
-                TimerSkyline(model: model, base: model.sky.ground.opacity(0.72), light: model.sky.glow).frame(height: model.attributes.look == .ring ? 72 : 50)
+        ZStack {
+            if model.attributes.face == .astrolabe { AstrolabeSky(phase: model.dayPhase) } else {
+                TimerScene(model: model, horizon: 0.58, amp: 0.055)
+                LinearGradient(colors: [.black.opacity(0.28), .clear], startPoint: .top, endPoint: .center)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 6) {
-                    NajwaMark().fill(.white).frame(width: 12, height: 14)
-                    Text(model.label).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.92))
+            HStack(alignment: .top, spacing: 14) {
+                if model.attributes.face == .astrolabe { dial.frame(width: 108, height: 108) }
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 6) {
+                        NajwaMark().fill(.white).frame(width: 12, height: 14)
+                        Text(model.label).font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.95)).lineLimit(1)
+                    }
+                    Text(model.attributes.prayerName).font(.system(size: 29, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
-                    Text(model.attributes.city).font(.caption2).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+                    Text(model.attributes.city).font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.92)).lineLimit(1)
                 }
-                HStack(alignment: .firstTextBaseline) {
-                    Text(model.attributes.prayerName).font(.system(size: 30, weight: .heavy)).foregroundStyle(.white)
-                    Spacer()
-                    Text(timerInterval: model.range, countsDown: true)
-                        .font(.system(size: 42, weight: .light, design: .rounded).monospacedDigit()).foregroundStyle(.white)
-                        .multilineTextAlignment(.trailing).frame(maxWidth: 170, alignment: .trailing)
-                        .contentTransition(.numericText(countsDown: true))
-                        .timerDigits(model.attributes)
-                }
-                .padding(.top, 2)
-                Spacer(minLength: 34)
+                Spacer(minLength: 0)
+                Text(timerInterval: model.range, countsDown: true)
+                    .font(.system(size: 54, weight: .thin).monospacedDigit()).foregroundStyle(.white)
+                    .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: 170, alignment: .trailing)
+                    .contentTransition(.numericText(countsDown: true))
+                    .timerDigits(model.attributes)
+                    .padding(.top, -6)
             }
-            .shadow(color: .black.opacity(0.35), radius: 4, y: 1)
-            .padding(.horizontal, 18).padding(.top, 14)
+            .shadow(color: .black.opacity(0.4), radius: 5, y: 1)
+            .padding(.horizontal, 20).padding(.vertical, 16)
         }
-        .frame(height: 138)
+        .frame(height: 142)
         .clipped()
+    }
+    private var dial: some View {
+        let prefs = SettingsStore.load(), zone = prefs.city.timeZone, now = min(Date(), model.range.upperBound), days = PrayerCalculator().around(now, prefs)
+        return Astrolabe(hour: AstrolabeDay.hour(now, zone), target: AstrolabeDay.hour(model.range.upperBound, zone), day: AstrolabeDay.make(now, days, zone), ticks: false)
     }
 }
 
@@ -201,37 +217,39 @@ struct TimerLockScreenView: View {
 struct TimerSmallView: View {
     let model: TimerModel
     var body: some View {
-        ZStack(alignment: .bottom) {
-            SkyCanvas(sky: model.sky, lattice: false)
-            TimerSkyline(model: model, base: model.sky.ground.opacity(0.7), light: model.sky.glow).frame(height: 28)
+        ZStack {
+            TimerScene(model: model, horizon: 0.62, amp: 0.05)
             VStack(alignment: .leading, spacing: 0) {
-                Text(model.label).font(.caption2).foregroundStyle(.white.opacity(0.9))
+                Text(model.label).font(.caption2).foregroundStyle(.white.opacity(0.95))
                 HStack(alignment: .firstTextBaseline) {
                     Text(model.attributes.prayerName).font(.headline).foregroundStyle(.white)
                     Spacer()
                     TimerText(model: model, size: 22)
                 }
                 Spacer(minLength: 12)
-            }.padding(10)
+            }
+            .shadow(color: .black.opacity(0.4), radius: 3).padding(10)
         }
     }
 }
 
-/// The expanded island: a mihrab, the countdown, and the skyline filling with light.
+/// The expanded island, for the previews inside the app.
 struct TimerExpandedView: View {
     let model: TimerModel
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 14) {
-                TimerMihrab(model: model, symbol: 15).frame(width: 38, height: 48)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(model.label).font(.caption.weight(.semibold)).foregroundStyle(model.accent)
-                    Text(model.attributes.prayerName).font(.title2.weight(.heavy)).foregroundStyle(.white)
+        ZStack(alignment: .bottom) {
+            TimerScene(model: model, horizon: 0.46, amp: 0.08, fade: true).frame(height: 84)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(model.label).font(.caption.weight(.medium)).foregroundStyle(model.accent)
+                    Text(model.attributes.prayerName).font(.title2.weight(.bold)).foregroundStyle(.white)
                 }
                 Spacer()
-                TimerText(model: model, size: 36)
+                TimerText(model: model, size: 42)
             }
-            TimerSkyline(model: model).frame(height: 40)
+            .padding(.horizontal, 26).frame(maxHeight: .infinity, alignment: .top).padding(.top, 18)
         }
+        .frame(height: 160)
+        .background(.black)
     }
 }

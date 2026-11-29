@@ -150,6 +150,7 @@
 "city_unavailable_zone" = "এই শহরের সময় অঞ্চল আপনার ফোনে নেই। অন্য শহর বেছে নিন বা অবস্থান নিজে দিন।";
 "city_unconfirmed" = "স্থানীয় নামাজের সময় দেখতে আপনার শহর নিশ্চিত করুন।";
 "close" = "বন্ধ";
+"common_close" = "বন্ধ";
 "companion_delete" = "ইবাদতের সঙ্গীর রেকর্ড মুছুন";
 "companion_delete_confirm" = "মুছুন";
 "companion_delete_help" = "শুধু সঙ্গীর যিকর, তাসবিহ ও পাঠের রেকর্ড মুছবে। নামাজের রেকর্ড ও সেটিংস থাকবে।";
@@ -217,6 +218,7 @@
 "day_wird_done" = "অংশ সম্পূর্ণ";
 "day_wird_title" = "আজকের অংশ";
 "days_signed" = "%1$@ দিন";
+"detail_window" = "শেষ";
 "dhikr_done" = "যিকর সম্পূর্ণ, আল্লাহ কবুল করুন";
 "digits_auto" = "ভাষা অনুযায়ী";
 "digits_help" = "ইবাদতের পাতা, মুসহাফ, উইজেট ও রিমাইন্ডারে।";
@@ -316,6 +318,10 @@
 "extra_times_show" = "হোমে দেখান";
 "extra_times_show_help" = "আজকের সময়ের নিচে";
 "extra_times_title" = "অতিরিক্ত সময়";
+"face_astrolabe" = "অ্যাস্ট্রোলেব";
+"face_dunes" = "বালিয়াড়ি";
+"face_help" = "হোম, উইজেট, ডাইনামিক আইল্যান্ড ও লক স্ক্রিনে দেখা যায়।";
+"face_title" = "নাজওয়ার রূপ";
 "fajr_adhan_help" = "ফজরের জন্য আলাদা শব্দ।";
 "fajr_adhan_switch" = "ফজরের আলাদা আজান";
 "fajr_adhan_switch_help" = "যেমন «আস-সালাতু খাইরুম মিনান নাওম» সহ";
@@ -1056,7 +1062,7 @@
 "timer_look" = "ধরন";
 "timer_look_bar" = "নামসহ";
 "timer_look_minimal" = "সরল";
-"timer_look_ring" = "মসজিদের দিগন্ত";
+"timer_look_ring" = "দৃশ্য";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "পড়েছি";
 "timer_prayer_phase" = "“নামাজ শুরু হয়েছে” দেখান";
@@ -1081,8 +1087,10 @@
 "timetable_title" = "মাসিক সময়সূচি";
 "tools_back" = "হোমে ফিরুন";
 "tools_title" = "টুলস";
+"travel_hint" = "দিনটি দেখতে টানুন";
 "travel_home_text" = "ফোনের সময় আবার নিজ শহরের মতো। ফিরতে ট্যাপ করুন।";
 "travel_home_title" = "%1$@ এ ফিরেছেন?";
+"travel_next" = "তখন পরবর্তী";
 "travel_rukhsa" = "মুসাফিরের জন্য কসর ও জমার অবকাশ আছে; বিধান আলেমদের কাছে জেনে নিন।";
 "travel_text" = "আপনার ফোনের টাইম জোন (%2$@) %1$@ থেকে আলাদা। সঠিক সময়ের জন্য বর্তমান শহর বেছে নিতে চাপুন।";
 "travel_title" = "আপনি কি ভ্রমণে?";

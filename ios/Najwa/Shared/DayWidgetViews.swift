@@ -18,7 +18,7 @@ struct DayEntry: TimelineEntry {
     func n(_ value: Int) -> String { NajwaFormat.number(value, prefs) }
 }
 
-/// "My day": the scene, the arcade (tap an arch to record the prayer) and the day's tiles.
+/// "My day": the scene, the prayers (tap one to record it) and the day's tiles.
 struct DayWidgetView: View {
     @Environment(\.widgetFamily) private var environmentFamily
     let entry: DayEntry
@@ -29,17 +29,17 @@ struct DayWidgetView: View {
         Group {
             if (forced ?? environmentFamily) == .systemMedium {
                 VStack(alignment: .leading, spacing: 0) {
-                    head(24, 33)
+                    head(23, 40)
                     Spacer(minLength: 4)
-                    MarkArcade(entry: entry, height: 80)
+                    MarkRow(entry: entry, size: 12, height: 68)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     SceneHeader(entry: entry.prayer)
                     Spacer(minLength: 4)
-                    head(30, 42)
+                    head(27, 50)
                     Spacer(minLength: 6)
-                    MarkArcade(entry: entry, height: 94)
+                    MarkRow(entry: entry, size: 12.5, height: 74)
                     Spacer(minLength: 8)
                     hasanat
                     Spacer(minLength: 6)
@@ -58,10 +58,9 @@ struct DayWidgetView: View {
 
     private func head(_ name: CGFloat, _ timer: CGFloat) -> some View {
         HStack(alignment: .center) {
-            CelestialBody(sky: entry.prayer.sky, progress: entry.prayer.countdown?.progress(at: entry.date) ?? 0, size: name * 1.15).padding(.trailing, 10).padding(.leading, 6)
             VStack(alignment: .leading, spacing: 0) {
                 Text(entry.prayer.stage.heading).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
-                Text(entry.prayer.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: name, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+                Text(entry.prayer.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: name, weight: .bold)).foregroundStyle(.white).lineLimit(1)
             }
             Spacer(minLength: 4)
             SceneCountdown(entry: entry.prayer, size: timer)
@@ -88,7 +87,7 @@ struct DayWidgetView: View {
             }
         }
         .padding(.horizontal, 11).padding(.vertical, 8)
-        .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(.black.opacity(0.24), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
     private func part(_ key: String, _ value: Int) -> some View {
         Text("\(Text(t: key).foregroundStyle(.white.opacity(0.7))) \(Text(entry.n(value)).foregroundStyle(.white))").font(.system(size: 10)).lineLimit(1).minimumScaleFactor(0.65)
@@ -99,31 +98,23 @@ struct DayWidgetView: View {
             Text(value).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.65)
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 9).padding(.vertical, 6)
-        .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(.black.opacity(0.24), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
-/// The arcade with the day's marks; tapping an arch records its prayer.
-struct MarkArcade: View {
+/// The day's prayers with their marks; tapping one records it.
+struct MarkRow: View {
     let entry: DayEntry
-    var height: CGFloat
+    let size: CGFloat, height: CGFloat
     var body: some View {
-        let times = PrayerCalculator().calculate(entry.summary.day, entry.prefs)
-        HStack(alignment: .bottom, spacing: 5) {
-            ForEach(Prayer.daily, id: \.self) { p in
-                let active = p == entry.prayer.countdown?.prayer
-                let target = entry.prayer.countdown.flatMap { $0.phase == .adhan ? $0.target : nil }
-                // The coming Fajr after midnight belongs to the next day: nothing to record yet.
-                let coming = active && (target ?? .distantPast) > (times.time(p) ?? .distantFuture)
-                let t = coming ? target : times.time(p)
-                Button(intent: MarkPrayerIntent(p, toggle: true)) {
-                    ArchTile(prayer: p, name: p.name, time: t.map { NajwaFormat.time($0, entry.prefs) } ?? "", active: active, passed: !active && (t ?? .distantFuture) <= entry.date,
-                             status: coming ? nil : entry.state.log.status(entry.summary.day, p), compact: true)
-                        .frame(maxWidth: .infinity).frame(height: active ? height : height - 10)
-                }
-                .buttonStyle(.plain).disabled(coming)
+        let cells = prayerCells(entry.prefs, log: entry.state.log, day: PrayerCalculator().calculate(entry.summary.day, entry.prefs), countdown: entry.prayer.countdown, now: entry.date)
+        HStack(spacing: 3) {
+            ForEach(cells) { cell in
+                Button(intent: MarkPrayerIntent(cell.prayer, toggle: true)) { PrayerCell(cell: cell, size: size) }
+                    .buttonStyle(.plain).disabled(cell.coming)
             }
         }
+        .frame(height: height)
     }
 }
 
@@ -201,12 +192,12 @@ struct LogWidgetView: View {
         let palette = WidgetPalette.resolve(entry.prefs.widgetTheme, scheme)
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(t: "log_title").font(.footnote.weight(.semibold)).foregroundStyle(palette.text)
+                Text(t: "log_title").font(.footnote.weight(.semibold)).foregroundStyle(.white)
                 Spacer()
-                Text(T("day_of_five", entry.n(entry.summary.prayed), entry.n(5))).font(.footnote.weight(.semibold)).foregroundStyle(palette.mark)
+                Text(T("day_of_five", entry.n(entry.summary.prayed), entry.n(5))).font(.footnote.weight(.semibold)).foregroundStyle(Madar.gold)
             }
             Spacer(minLength: 4)
-            MarkArcade(entry: entry, height: 92)
+            MarkRow(entry: entry, size: 12.5, height: 84)
         }
         .environment(\.najwaPalette, palette)
         .widgetURL(URL(string: "najwa://log"))

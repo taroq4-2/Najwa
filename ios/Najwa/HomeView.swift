@@ -39,23 +39,22 @@ struct IconBadge: View {
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.scenePhase) private var phase
     @State private var showCity = false
-    @Namespace private var glass
+    @State private var travel: Date?
+    @StateObject private var tilt = Tilt()
 
     var body: some View {
         NavigationStack(path: $model.homePath) {
-            let days = model.calculator.around(model.now, model.prefs)
+            let days = model.days
             let civil = CivilDate(model.now, in: model.prefs.city.timeZone)
             let today = days.first { $0.date == civil }
             let countdown = prayerCountdown(days.flatMap(\.events), now: model.now, prefs: model.prefs, includePrayer: true)
-            let sky = Sky.at(model.now, day: today)
+            let light = DayLight.at(DayLight.phase(travel ?? model.now, days))
             ScrollView {
                 VStack(spacing: 18) {
                     if let countdown, let today, today.complete {
-                        PrayerScene(countdown: countdown, sky: sky, civil: civil)
-                        Arcade(day: model.calculator.calculate(model.day, model.prefs), countdown: countdown)
-                            .padding(.horizontal, 14).padding(.top, -78)
-                            .frame(maxWidth: 720)
+                        HomeHero(tilt: tilt, countdown: countdown, days: days, travel: $travel)
                     }
                     VStack(spacing: 18) {
                         if countdown == nil || today?.complete != true {
@@ -75,7 +74,12 @@ struct HomeView: View {
             }
             .ignoresSafeArea(edges: .top)
             .scrollEdgeEffectHidden(true, for: .top)
-            .background { SkyBackground(sky: sky) }
+            .background { LinearGradient(colors: [light.near[1].color(), light.near[1].dark(0.35).color(), light.mid[1].dark(0.6).color()], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
+            .environment(\.colorScheme, .dark)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .onAppear { tilt.start() }
+            .onDisappear { tilt.stop() }
+            .onChange(of: phase) { _, p in if p == .active { tilt.start() } else { tilt.stop() } }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { showCity = true } label: {
@@ -184,97 +188,6 @@ struct HomeView: View {
             }
         }
         .contextMenu { ShareLink(item: d.text + "\n" + d.source) }
-    }
-}
-
-/// The scene at the top of home: the sky of this moment, the moon or sun that completes itself as the prayer nears,
-/// the countdown, and a mosque skyline that fills with light.
-struct PrayerScene: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.horizontalSizeClass) private var width
-    let countdown: Countdown
-    let sky: Sky
-    let civil: CivilDate
-    @State private var breathe = false
-
-    var body: some View {
-        let c = countdown, stage = c.stage(at: model.now), progress = c.progress(at: model.now)
-        let light = Madar.accent(stage)
-        let jumuah = c.prayer == .dhuhr && model.prefs.isJumuah(PrayerEvent(prayer: .dhuhr, time: c.phase == .adhan ? c.target : model.now))
-        ZStack(alignment: .bottom) {
-            SkyCanvas(sky: sky)
-            SkylineView(sky: sky, fraction: progress, light: light).frame(height: 214)
-            LinearGradient(colors: [.clear, sky.ground.opacity(0.9)], startPoint: .top, endPoint: .bottom).frame(height: 120)
-            VStack(spacing: 0) {
-                CelestialBody(sky: sky, progress: progress, size: 68)
-                    .scaleEffect(breathe ? 1.03 : 0.98)
-                    .padding(.bottom, 30)
-                Text(stage.heading).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
-                Text(jumuah ? T("prayer_jumuah") : c.prayer.name).font(.system(size: 44, weight: .heavy)).foregroundStyle(.white)
-                SceneClock(remaining: c.target.timeIntervalSince(model.now), light: light, digits: model.prefs.digits).padding(.top, 2)
-                GlassEffectContainer(spacing: 8) {
-                    HStack(spacing: 8) {
-                        if c.phase == .adhan {
-                            chip("bell.fill", T("label_adhan_ios"), model.time(c.target))
-                            if let i = c.upcomingIqama { chip("person.3.fill", T("label.iqama"), model.time(i)) }
-                        } else { chip(c.phase == .iqama ? "person.3.fill" : "moon.stars.fill", "", c.detail(model.prefs)) }
-                    }
-                }
-                .padding(.top, 6)
-            }
-            .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
-            .padding(.bottom, 204)
-            .accessibilityElement(children: .combine)
-        }
-        // Room for the date: under the tab bar on iPad, and for the taller Nastaliq of Urdu.
-        .frame(height: 652 + (width == .regular ? 46 : 0) + (Locale.current.language.languageCode?.identifier == "ur" ? 28 : 0))
-        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 38, bottomTrailingRadius: 38, style: .continuous))
-        .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 3.6).repeatForever(autoreverses: true)) { breathe = true } } }
-    }
-    private func chip(_ symbol: String, _ label: String, _ value: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: symbol).font(.caption2)
-            if !label.isEmpty { Text(label).font(.caption) }
-            Text(value).font(.subheadline.weight(.semibold))
-        }
-        .foregroundStyle(.white).padding(.horizontal, 13).padding(.vertical, 8)
-        .glassEffect(.clear, in: .capsule)
-    }
-}
-
-/// The five prayers as an arcade of mihrabs, each with the sky of its own time; tap one to record it.
-struct Arcade: View {
-    @EnvironmentObject private var model: AppModel
-    let day: PrayerDay
-    let countdown: Countdown
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 7) {
-            ForEach(day.prayers, id: \.prayer) { event in
-                let mark = model.worship.log.status(day.date, event.prayer)
-                let active = event.prayer == countdown.prayer
-                // After midnight the marks are still yesterday's, but the arch that leads is the coming Fajr.
-                let coming = active && countdown.phase == .adhan && countdown.target > event.time
-                Menu {
-                    if model.prefs.prayerLog, !coming {
-                        Section(event.prayer.name) {
-                            ForEach(PrayerStatus.allCases, id: \.self) { s in
-                                Button { model.setPrayer(event.prayer, s); Haptic.done(model.prefs.haptics && s.prayed) } label: {
-                                    Label(T("log_status_" + s.rawValue.lowercased()), systemImage: s.symbol)
-                                }
-                            }
-                            if mark != nil { Button(role: .destructive) { model.setPrayer(event.prayer, nil) } label: { Label(T("log_clear"), systemImage: "eraser") } }
-                        }
-                    }
-                } label: {
-                    ArchTile(prayer: event.prayer, name: model.prefs.isJumuah(event) ? T("prayer_jumuah") : event.prayer.name, time: model.time(coming ? countdown.target : event.time),
-                             active: active, passed: event.time <= model.now && !active, status: coming ? nil : mark)
-                        .frame(maxWidth: .infinity).frame(height: active ? 152 : 132)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .animation(.snappy, value: countdown.prayer)
     }
 }
 

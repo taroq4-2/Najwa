@@ -150,6 +150,7 @@
 "city_unavailable_zone" = "इस शहर का समय क्षेत्र आपके फ़ोन में उपलब्ध नहीं है। दूसरा शहर चुनें या स्थान खुद दर्ज करें।";
 "city_unconfirmed" = "स्थानीय नमाज़ के समय देखने के लिए अपना शहर पक्का करें।";
 "close" = "बंद करें";
+"common_close" = "बंद करें";
 "companion_delete" = "इबादत के साथी के दर्ज मिटाएँ";
 "companion_delete_confirm" = "मिटाएँ";
 "companion_delete_help" = "सिर्फ़ साथी के अज़कार, तस्बीह और तिलावत के दर्ज मिटेंगे। नमाज़ रिकॉर्ड और सेटिंग्स रहेंगी।";
@@ -217,6 +218,7 @@
 "day_wird_done" = "विर्द पूरा";
 "day_wird_title" = "आज का विर्द";
 "days_signed" = "%1$@ दिन";
+"detail_window" = "समाप्ति";
 "dhikr_done" = "ज़िक्र पूरा, अल्लाह क़बूल फ़रमाए";
 "digits_auto" = "भाषा के अनुसार";
 "digits_help" = "इबादत के पेज, मुसहफ़, विजेट और याद दिलाने में।";
@@ -316,6 +318,10 @@
 "extra_times_show" = "होम पर दिखाएँ";
 "extra_times_show_help" = "आज के समय के नीचे";
 "extra_times_title" = "अतिरिक्त समय";
+"face_astrolabe" = "एस्ट्रोलैब";
+"face_dunes" = "रेत के टीले";
+"face_help" = "होम, विजेट, डायनामिक आइलैंड और लॉक स्क्रीन पर।";
+"face_title" = "नजवा का रूप";
 "fajr_adhan_help" = "फ़ज्र के लिए अलग आवाज़।";
 "fajr_adhan_switch" = "फ़ज्र की अलग अज़ान";
 "fajr_adhan_switch_help" = "जैसे «अस्सलातु ख़ैरुम मिनन्नौम» वाली";
@@ -1056,7 +1062,7 @@
 "timer_look" = "अंदाज़";
 "timer_look_bar" = "नाम के साथ";
 "timer_look_minimal" = "सादा";
-"timer_look_ring" = "मस्जिद का क्षितिज";
+"timer_look_ring" = "दृश्य";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "पढ़ ली";
 "timer_prayer_phase" = "“नमाज़ क़ायम हो गई” दिखाएँ";
@@ -1081,8 +1087,10 @@
 "timetable_title" = "मासिक समय-सारणी";
 "tools_back" = "होम पर वापस";
 "tools_title" = "टूल्स";
+"travel_hint" = "अपना दिन देखने के लिए खींचें";
 "travel_home_text" = "फ़ोन का वक़्त फिर अपने शहर जैसा है। लौटने को टैप करें।";
 "travel_home_title" = "%1$@ लौट आए?";
+"travel_next" = "तब अगली";
 "travel_rukhsa" = "मुसाफ़िर को क़स्र और जमा की रुख़सत है; अहकाम उलमा से पूछें।";
 "travel_text" = "आपके फ़ोन का टाइम ज़ोन (%2$@) %1$@ से अलग है। सही समय के लिए मौजूदा शहर चुनें।";
 "travel_title" = "क्या आप सफ़र में हैं?";

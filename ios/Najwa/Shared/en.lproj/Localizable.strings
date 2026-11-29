@@ -150,6 +150,7 @@
 "city_unavailable_zone" = "Your phone does not have this city’s time zone. Enter a custom location or choose another city.";
 "city_unconfirmed" = "Confirm your city to see prayer times for your location.";
 "close" = "Close";
+"common_close" = "Close";
 "companion_delete" = "Delete worship companion records";
 "companion_delete_confirm" = "Delete";
 "companion_delete_help" = "Deletes only the companion's adhkar, tasbeeh and reading records. Your prayer log and settings stay.";
@@ -217,6 +218,7 @@
 "day_wird_done" = "Portion done";
 "day_wird_title" = "Today's portion";
 "days_signed" = "%1$@ days";
+"detail_window" = "Ends";
 "dhikr_done" = "Dhikr complete. May Allah accept it from you";
 "digits_auto" = "By language";
 "digits_help" = "In the worship pages, the mushaf, the widget and reminders.";
@@ -316,6 +318,10 @@
 "extra_times_show" = "Show at home";
 "extra_times_show_help" = "Below today's times";
 "extra_times_title" = "Extra times";
+"face_astrolabe" = "Astrolabe";
+"face_dunes" = "Dunes";
+"face_help" = "Shown on home, the widgets, the Dynamic Island and the lock screen.";
+"face_title" = "Najwa's face";
 "fajr_adhan_help" = "Use a different sound for Fajr.";
 "fajr_adhan_switch" = "Separate Fajr adhan";
 "fajr_adhan_switch_help" = "For example one with “prayer is better than sleep”";
@@ -1056,7 +1062,7 @@
 "timer_look" = "Style";
 "timer_look_bar" = "With name";
 "timer_look_minimal" = "Minimal";
-"timer_look_ring" = "Skyline";
+"timer_look_ring" = "Scene";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "Prayed";
 "timer_prayer_phase" = "Show “the prayer has begun”";
@@ -1081,8 +1087,10 @@
 "timetable_title" = "Monthly timetable";
 "tools_back" = "Back to home";
 "tools_title" = "Tools";
+"travel_hint" = "Drag to see your day";
 "travel_home_text" = "Your phone's clock matches your home city again. Tap to switch back.";
 "travel_home_title" = "Back in %1$@?";
+"travel_next" = "Next then";
 "travel_rukhsa" = "Travellers have the concession to shorten and combine prayers; check its rulings with people of knowledge.";
 "travel_text" = "Your phone's time zone (%2$@) differs from %1$@. Tap to choose your current city so prayer times stay right.";
 "travel_title" = "Are you traveling?";

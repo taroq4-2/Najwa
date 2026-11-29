@@ -141,47 +141,50 @@ struct NajwaWidgetView: View {
                 }
             }
         case .systemSmall:
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(entry.stage.heading).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 25, weight: .heavy)).foregroundStyle(.white)
-                    }
+            if entry.prefs.face == .astrolabe {
+                DialCenter(entry: entry, name: 13, timer: 25)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 22, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                    SceneCountdown(entry: entry, size: 38)
                     Spacer(minLength: 0)
-                    CelestialBody(sky: entry.sky, progress: entry.countdown?.progress(at: entry.date) ?? 0, size: 26).padding(.top, 4)
+                    if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.6) }
                 }
-                SceneCountdown(entry: entry, size: 31)
-                if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.caption2).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.6) }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
             }
-            .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
         case .systemLarge:
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 0) {
                 SceneHeader(entry: entry)
-                Spacer(minLength: 6)
-                VStack(spacing: 0) {
-                    CelestialBody(sky: entry.sky, progress: entry.countdown?.progress(at: entry.date) ?? 0, size: 52).padding(.bottom, 16)
-                    Text(entry.stage.heading).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
-                    Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 34, weight: .heavy)).foregroundStyle(.white)
-                    SceneCountdown(entry: entry, size: 46)
+                Spacer(minLength: 4)
+                if entry.prefs.face == .astrolabe {
+                    DialCenter(entry: entry, name: 15, timer: 38, names: true).frame(height: 210)
+                } else {
+                    VStack(spacing: 0) {
+                        Text(entry.stage.heading).font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.9))
+                        Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
+                        SceneCountdown(entry: entry, size: 70)
+                        if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.92)).lineLimit(1) }
+                    }
+                    .shadow(color: .black.opacity(0.3), radius: 4, y: 1)
                 }
-                .frame(maxWidth: .infinity).shadow(color: .black.opacity(0.3), radius: 4, y: 1)
-                Spacer(minLength: 8)
-                SceneArcade(entry: entry, height: 92)
+                Spacer(minLength: 6)
+                SceneRow(entry: entry, size: 12.5).frame(height: 66)
             }
         default:
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 0) {
                 HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(entry.stage.heading).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
-                        Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 24, weight: .heavy)).foregroundStyle(.white)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 23, weight: .bold)).foregroundStyle(.white)
+                        if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.7) }
                     }
                     Spacer()
-                    SceneCountdown(entry: entry, size: 33)
+                    if entry.prefs.face == .astrolabe { DialCenter(entry: entry, name: 0, timer: 0).frame(width: 74, height: 74).padding(.top, -6) }
+                    SceneCountdown(entry: entry, size: 40).padding(.top, -6)
                 }
                 .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
-                Spacer(minLength: 4)
-                SceneArcade(entry: entry, height: 78)
+                Spacer(minLength: 2)
+                SceneRow(entry: entry, size: 11.5).frame(height: 52)
             }
         }
     }
@@ -197,6 +200,11 @@ extension PrayerEntry {
     }
 }
 
+extension PrayerEntry {
+    var days: [PrayerDay] { PrayerCalculator().around(date, prefs) }
+    var moonDay: Int { Hijri.day(CivilDate(date, in: prefs.city.timeZone), offset: prefs.hijriOffset) ?? 10 }
+}
+
 /// The countdown in a scene.
 struct SceneCountdown: View {
     let entry: PrayerEntry
@@ -204,9 +212,10 @@ struct SceneCountdown: View {
     var body: some View {
         if let c = entry.countdown {
             Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true)
-                .font(.system(size: size, weight: .light, design: .rounded).monospacedDigit())
-                .foregroundStyle(LinearGradient(colors: [.white, Madar.accent(entry.stage)], startPoint: .top, endPoint: .bottom))
+                .font(.system(size: size, weight: size > 30 ? .thin : .light).monospacedDigit())
+                .foregroundStyle(.white)
                 .timerDigits()
+                .multilineTextAlignment(.center)
                 .lineLimit(1).minimumScaleFactor(0.5).widgetAccentable()
         }
     }
@@ -217,42 +226,60 @@ struct SceneHeader: View {
     var body: some View {
         HStack(spacing: 6) {
             NajwaMark().fill(.white).frame(width: 13, height: 15)
-            Text(NajwaFormat.hijri(entry.date, zone: entry.prefs.city.timeZone, offset: entry.prefs.hijriOffset, digits: entry.prefs.digits)).font(.caption2).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(NajwaFormat.hijri(entry.date, zone: entry.prefs.city.timeZone, offset: entry.prefs.hijriOffset, digits: entry.prefs.digits)).font(.caption2).foregroundStyle(.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer()
-            Label { Text(entry.prefs.city.name) } icon: { Image(systemName: "mappin") }.font(.caption2).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+            Label { Text(entry.prefs.city.name) } icon: { Image(systemName: "mappin") }.font(.caption2).foregroundStyle(.white.opacity(0.9)).lineLimit(1)
         }
         .shadow(color: .black.opacity(0.3), radius: 2)
     }
 }
 
-/// The five prayers as small mihrabs.
-struct SceneArcade: View {
+/// The astrolabe with the countdown at its heart.
+struct DialCenter: View {
     let entry: PrayerEntry
-    var height: CGFloat = 80
+    let name: CGFloat, timer: CGFloat
+    var names = false
     var body: some View {
-        HStack(alignment: .bottom, spacing: 5) {
-            ForEach(entry.today, id: \.prayer) { e in
-                let active = e.prayer == entry.countdown?.prayer
-                // After Isha the leading arch is tomorrow's Fajr.
-                let coming = active && entry.countdown?.phase == .adhan ? max(e.time, entry.countdown?.target ?? e.time) : e.time
-                ArchTile(prayer: e.prayer, name: e.prayer.name, time: NajwaFormat.time(coming, entry.prefs), active: active, passed: !active && e.time <= entry.date, status: nil, compact: true)
-                    .frame(maxWidth: .infinity).frame(height: active ? height : height - 10)
+        let zone = entry.prefs.city.timeZone, days = entry.days
+        ZStack {
+            Astrolabe(hour: AstrolabeDay.hour(entry.date, zone), target: AstrolabeDay.hour(entry.countdown?.target ?? entry.date, zone), day: AstrolabeDay.make(entry.date, days, zone),
+                      names: names ? Prayer.daily.map(\.name) : [], ticks: timer > 0)
+            if timer > 0 {
+                VStack(spacing: -1) {
+                    Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: name, weight: .semibold)).foregroundStyle(Madar.gold)
+                    SceneCountdown(entry: entry, size: timer)
+                }
+                .padding(.horizontal, timer * 1.2)
             }
         }
     }
 }
 
-/// The widget's background: the sky with the skyline filling with light, or a quiet theme when one is chosen.
+/// The five prayers in a widget.
+struct SceneRow: View {
+    let entry: PrayerEntry
+    let size: CGFloat
+    var body: some View {
+        let day = CivilDate(entry.date, in: entry.prefs.city.timeZone)
+        HStack(spacing: 3) {
+            ForEach(prayerCells(entry.prefs, log: nil, day: PrayerCalculator().calculate(day, entry.prefs), countdown: entry.countdown, now: entry.date)) { PrayerCell(cell: $0, size: size, marks: false) }
+        }
+    }
+}
+
+/// The widget's background: the chosen face at this hour.
 struct SceneBackground: View {
     @Environment(\.widgetFamily) private var environmentFamily
+    @Environment(\.layoutDirection) private var direction
     let entry: PrayerEntry
     var family: WidgetFamily?
     var body: some View {
-        let f = family ?? environmentFamily
-        ZStack(alignment: .bottom) {
-            SkyCanvas(sky: entry.sky)
-            SkylineView(sky: entry.sky, fraction: entry.countdown?.progress(at: entry.date) ?? 0, light: Madar.accent(entry.stage)).frame(height: f == .systemSmall ? 62 : f == .systemMedium ? 80 : 130)
-            if f != .systemSmall { LinearGradient(colors: [.clear, entry.sky.ground.opacity(0.75)], startPoint: .top, endPoint: .bottom).frame(height: 90) }
+        let f = family ?? environmentFamily, phase = DayLight.phase(entry.date, entry.days)
+        if entry.prefs.face == .astrolabe { AstrolabeSky(phase: phase) } else {
+            DuneScene(phase: phase, moonDay: entry.moonDay, horizon: f == .systemSmall ? 0.66 : f == .systemMedium ? 0.56 : 0.58, amp: f == .systemLarge ? 0.034 : 0.048, stretch: f == .systemMedium ? 1.25 : 1,
+                      orb: f == .systemLarge ? 26 : 18, lift: f == .systemLarge ? 0.10 : 0.14, mirrored: direction == .rightToLeft)
+                .overlay(alignment: .top) { LinearGradient(colors: [.black.opacity(0.20), .clear], startPoint: .top, endPoint: .bottom).frame(height: f == .systemLarge ? 170 : 90) }
+                .overlay(alignment: .bottom) { LinearGradient(colors: [.clear, .black.opacity(0.28)], startPoint: .top, endPoint: .bottom).frame(height: f == .systemLarge ? 130 : 70) }
         }
     }
 }

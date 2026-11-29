@@ -81,7 +81,7 @@ struct QuranWidget: Widget {
 struct LogWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NajwaLogWidget", provider: DayProvider()) { entry in
-            LogWidgetView(entry: entry).containerBackground(for: .widget) { WidgetBackground(theme: entry.prefs.widgetTheme) }
+            LogWidgetView(entry: entry).containerBackground(for: .widget) { SceneBackground(entry: entry.prayer) }
         }
         .configurationDisplayName("widget_log_label")
         .description("widget_desc_log")
@@ -112,45 +112,44 @@ struct PrayerTimerActivity: Widget {
             let model = TimerModel(attributes: context.attributes, state: context.state, stale: context.isStale)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 11) {
-                        TimerMihrab(model: model, symbol: 14).frame(width: 35, height: 45)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(model.label).font(.caption2.weight(.semibold)).foregroundStyle(model.accent).lineLimit(1)
-                            Text(model.attributes.prayerName).font(.title3.weight(.heavy)).foregroundStyle(.white).lineLimit(1)
-                        }
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(model.label).font(.caption.weight(.medium)).foregroundStyle(model.accent).lineLimit(1)
+                        Text(model.attributes.prayerName).font(.title2.weight(.bold)).foregroundStyle(.white).lineLimit(1)
                     }
-                    .padding(.leading, 4)
+                    .padding(.leading, 22).padding(.top, 10)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    TimerText(model: model, size: 36).frame(maxWidth: 120, alignment: .trailing).padding(.trailing, 4)
+                    TimerText(model: model, size: 42).frame(maxWidth: 140, alignment: .trailing).padding(.trailing, 22).padding(.top, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 6) {
-                        TimerSkyline(model: model).frame(height: 40)
+                    ZStack(alignment: .bottom) {
+                        TimerScene(model: model, horizon: 0.46, amp: 0.08, fade: true).frame(height: 84)
                         HStack {
-                            Label { Text(model.attributes.city) } icon: { Image(systemName: "mappin") }.font(.caption2).foregroundStyle(.white.opacity(0.7))
+                            Label { Text(model.attributes.city) } icon: { Image(systemName: "mappin") }.font(.caption2).foregroundStyle(.white.opacity(0.85))
                             Spacer()
                             if model.attributes.silence, model.phase != .toAdhan, let url = URL(string: "najwa://silence/" + model.attributes.prayer) {
-                                Link(destination: url) { Label { Text(t: "timer_silence") } icon: { Image(systemName: "moon.fill") } }.font(.caption.weight(.semibold)).foregroundStyle(Madar.sky)
+                                Link(destination: url) { Label { Text(t: "timer_silence") } icon: { Image(systemName: "moon.fill") } }.font(.caption.weight(.semibold)).foregroundStyle(.white)
                             }
                             if model.phase != .toAdhan, let p = Prayer(rawValue: model.attributes.prayer) {
                                 Button(intent: MarkPrayerIntent(p)) { Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark") } }
-                                    .font(.caption.weight(.semibold)).tint(model.accent).buttonStyle(.bordered).controlSize(.mini)
+                                    .font(.caption.weight(.semibold)).tint(.white).buttonStyle(.bordered).controlSize(.mini)
                             }
                         }
+                        .shadow(color: .black.opacity(0.6), radius: 3)
+                        .padding(.horizontal, 28).padding(.bottom, 14)
                     }
                 }
             } compactLeading: {
                 HStack(spacing: 5) {
-                    TimerMihrab(model: model).frame(width: 15, height: 20)
+                    TimerBead(model: model).frame(width: 24, height: 24)
                     if model.attributes.look == .bar { Text(model.attributes.prayerName).font(.caption2.weight(.bold)).foregroundStyle(.white).lineLimit(1) }
                 }
-                .padding(.leading, 2)
             } compactTrailing: {
                 TimerText(model: model, size: 15).frame(maxWidth: 48)
             } minimal: {
-                TimerMihrab(model: model).frame(width: 15, height: 20)
+                TimerBead(model: model).frame(width: 24, height: 24)
             }
+            .contentMargins(.all, 0, for: .expanded)
             .widgetURL(URL(string: "najwa://home"))
             .keylineTint(model.accent)
         }

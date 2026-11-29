@@ -70,6 +70,15 @@ final class AppModel: ObservableObject {
 
     var day: CivilDate { WorshipDay.today(now, prefs, calculator: calculator) }
     var summary: DaySummary { DaySummary.build(worship, prefs, now: now, mushaf: mushaf, calculator: calculator) }
+    /// Yesterday to the day after tomorrow, worked out once per day and setting.
+    var days: [PrayerDay] {
+        let civil = CivilDate(now, in: prefs.city.timeZone)
+        if let c = dayCache, c.civil == civil, c.prefs == prefs { return c.days }
+        let d = calculator.around(now, prefs)
+        dayCache = (civil, prefs, d)
+        return d
+    }
+    private var dayCache: (civil: CivilDate, prefs: Preferences, days: [PrayerDay])?
     func number(_ n: Int) -> String { NajwaFormat.number(n, prefs) }
     func time(_ d: Date) -> String { NajwaFormat.time(d, prefs) }
 

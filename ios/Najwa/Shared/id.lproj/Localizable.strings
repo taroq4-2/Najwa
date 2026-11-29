@@ -150,6 +150,7 @@
 "city_unavailable_zone" = "Zona waktu kota ini tidak tersedia di ponsel. Pilih kota lain atau masukkan lokasi sendiri.";
 "city_unconfirmed" = "Konfirmasi kota Anda untuk melihat waktu salat setempat.";
 "close" = "Tutup";
+"common_close" = "Tutup";
 "companion_delete" = "Hapus catatan pendamping ibadah";
 "companion_delete_confirm" = "Hapus";
 "companion_delete_help" = "Hanya menghapus catatan zikir, tasbih dan bacaan milik pendamping. Catatan salat dan pengaturan tetap.";
@@ -217,6 +218,7 @@
 "day_wird_done" = "Wirid selesai";
 "day_wird_title" = "Wirid hari ini";
 "days_signed" = "%1$@ hari";
+"detail_window" = "Berakhir";
 "dhikr_done" = "Zikir selesai. Semoga Allah menerimanya";
 "digits_auto" = "Sesuai bahasa";
 "digits_help" = "Di halaman ibadah, mushaf, widget dan pengingat.";
@@ -316,6 +318,10 @@
 "extra_times_show" = "Tampilkan di beranda";
 "extra_times_show_help" = "Di bawah waktu hari ini";
 "extra_times_title" = "Waktu tambahan";
+"face_astrolabe" = "Astrolab";
+"face_dunes" = "Bukit pasir";
+"face_help" = "Tampil di beranda, widget, Dynamic Island, dan layar kunci.";
+"face_title" = "Wajah Najwa";
 "fajr_adhan_help" = "Gunakan suara berbeda untuk Subuh.";
 "fajr_adhan_switch" = "Azan Subuh terpisah";
 "fajr_adhan_switch_help" = "Misalnya yang berisi “salat lebih baik daripada tidur”";
@@ -1056,7 +1062,7 @@
 "timer_look" = "Gaya";
 "timer_look_bar" = "Dengan nama";
 "timer_look_minimal" = "Minimal";
-"timer_look_ring" = "Siluet masjid";
+"timer_look_ring" = "Pemandangan";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "Sudah salat";
 "timer_prayer_phase" = "Tampilkan “salat telah dimulai”";
@@ -1081,8 +1087,10 @@
 "timetable_title" = "Jadwal bulanan";
 "tools_back" = "Kembali ke beranda";
 "tools_title" = "Alat";
+"travel_hint" = "Geser untuk melihat harimu";
 "travel_home_text" = "Jam ponsel kembali sesuai kota asal. Ketuk untuk kembali.";
 "travel_home_title" = "Kembali ke %1$@?";
+"travel_next" = "Berikutnya saat itu";
 "travel_rukhsa" = "Musafir mendapat keringanan qashar dan jamak; pelajari hukumnya dari ahli ilmu.";
 "travel_text" = "Zona waktu ponsel (%2$@) berbeda dari %1$@. Ketuk untuk memilih kota saat ini agar waktu salat tetap tepat.";
 "travel_title" = "Sedang bepergian?";

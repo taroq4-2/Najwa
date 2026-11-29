@@ -23,6 +23,7 @@ enum DemoData {
         if let m = value("-NajwaReading").flatMap(ReadingMode.init(rawValue:)) { p.readingMode = m }
         if let d = value("-NajwaDigits").flatMap(Digits.init(rawValue:)) { p.digits = d }
         if let l = value("-NajwaLook").flatMap(TimerLook.init(rawValue:)) { p.timerLook = l }
+        if let f = value("-NajwaFace").flatMap(Face.init(rawValue:)) { p.face = f }
         model.prefs = p
         model.setupDone = !args.contains("-NajwaSetup")
         model.now = now(Date())
@@ -78,7 +79,7 @@ struct WidgetShowcase: View {
                 frame(158, 158) { QuranWidgetView(entry: entry) }
                 frame(158, 158) { TasbeehWidgetView(entry: entry) }
             }
-            frame(338, 158) { LogWidgetView(entry: entry) }
+            frame(338, 158, scene: entry.prayer, .systemMedium) { LogWidgetView(entry: entry) }
         }
         .frame(maxWidth: .infinity)
     }
@@ -106,7 +107,7 @@ struct IslandGallery: View {
     var body: some View {
         let now = Date()
         func m(_ kind: TimerKind, _ adhan: Double, _ iqama: Double, stale: Bool, _ prayer: String) -> TimerModel {
-            TimerModel(attributes: .init(prayer: prayer, city: model.prefs.city.name, key: "g", kind: kind, continuous: true, look: model.prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits)),
+            TimerModel(attributes: .init(prayer: prayer, city: model.prefs.city.name, key: "g", kind: kind, continuous: true, look: model.prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits), face: model.prefs.face),
                        state: .init(adhan: now.addingTimeInterval(adhan), iqama: now.addingTimeInterval(iqama), end: now.addingTimeInterval(iqama + 900), from: now.addingTimeInterval(min(adhan, iqama) - 300)), stale: stale)
         }
         return ZStack {
@@ -114,7 +115,7 @@ struct IslandGallery: View {
             ScrollView { VStack(spacing: 18) {
                 ForEach(Array([m(.adhan, 287, 1187, stale: false, "ASR"), m(.adhan, -20, 880, stale: true, "ASR"), m(.iqama, -600, 291, stale: false, "MAGHRIB"), m(.iqama, -1300, -60, stale: true, "ISHA")].enumerated()), id: \.offset) { item in
                     VStack(spacing: 10) {
-                        TimerExpandedView(model: item.element).padding(.horizontal, 22).padding(.vertical, 18).background(.black, in: RoundedRectangle(cornerRadius: 42, style: .continuous))
+                        TimerExpandedView(model: item.element).clipShape(RoundedRectangle(cornerRadius: 42, style: .continuous))
                         TimerLockScreenView(model: item.element).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     }
                 }
@@ -138,6 +139,7 @@ struct DemoScreen: View {
         case "reminders": RemindersView()
         case "reading": ReadingStyleSheet()
         case "calculation": CalculationView()
+        case "appearance": AppearanceView()
         default: InfoView(kind: .about)
         }
     }

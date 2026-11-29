@@ -31,7 +31,7 @@ shot() { # name, appearance, language, args...
 }
 case "$SET" in
 home)
-  shot home-ar-dark dark ar; shot home-ar-light light ar; shot home-en light en; shot home-ar-latin dark ar -NajwaDigits LATIN
+  shot home-ar-dark dark ar; shot home-astro dark ar -NajwaFace ASTROLABE; shot home-dhuhr light ar -NajwaMoment DHUHR; shot widgets-astro dark ar -NajwaWidgets -NajwaFace ASTROLABE; shot home-en light en; shot home-ar-latin dark ar -NajwaDigits LATIN
   shot home-fajr dark ar -NajwaMoment FAJR; shot home-maghrib dark ar -NajwaMoment MAGHRIB; shot home-isha dark ar -NajwaMoment ISHA
   shot widgets-dark dark ar -NajwaWidgets; shot widgets-isha dark ar -NajwaWidgets -NajwaMoment ISHA; shot island-phases dark ar -NajwaIsland; shot home-ur dark ur; shot home-tr light tr ;;
 worship)
@@ -41,7 +41,7 @@ worship)
   shot adhkar-ar light ar -NajwaAdhkar evening; shot adhkar-dark dark ar -NajwaAdhkar after; shot adhkar-en light en -NajwaAdhkar morning ;;
 settings)
   shot settings-ar light ar -NajwaTab settings; shot settings-en dark en -NajwaTab settings
-  for s in timer alerts silence widgets links companion; do shot set-$s light ar -NajwaScreen $s; done
+  for s in timer alerts silence widgets links companion appearance; do shot set-$s light ar -NajwaScreen $s; done
   shot set-timer-dark dark ar -NajwaScreen timer -NajwaLook BAR; shot setup light ar -NajwaSetup ;;
 ipad)
   shot ipad-home light ar; shot ipad-mushaf light ar -NajwaPage 293; shot ipad-adhkar dark ar -NajwaAdhkar evening; shot ipad-widgets dark ar -NajwaWidgets ;;

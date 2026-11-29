@@ -150,6 +150,7 @@
 "city_unavailable_zone" = "Telefonunuz bu şehrin saat dilimini desteklemiyor. Başka bir şehir seçin veya konum girin.";
 "city_unconfirmed" = "Yerel namaz vakitlerini görmek için şehrinizi onaylayın.";
 "close" = "Kapat";
+"common_close" = "Kapat";
 "companion_delete" = "İbadet arkadaşı kayıtlarını sil";
 "companion_delete_confirm" = "Sil";
 "companion_delete_help" = "Yalnızca arkadaşın zikir, tesbih ve okuma kayıtları silinir. Namaz kaydın ve ayarların kalır.";
@@ -217,6 +218,7 @@
 "day_wird_done" = "Vird tamam";
 "day_wird_title" = "Bugünün virdi";
 "days_signed" = "%1$@ gün";
+"detail_window" = "Biter";
 "dhikr_done" = "Zikir tamam. Allah kabul etsin";
 "digits_auto" = "Dile göre";
 "digits_help" = "İbadet sayfalarında, mushafta, widget'ta ve hatırlatmalarda.";
@@ -316,6 +318,10 @@
 "extra_times_show" = "Ana sayfada göster";
 "extra_times_show_help" = "Bugünkü vakitlerin altında";
 "extra_times_title" = "Ek vakitler";
+"face_astrolabe" = "Usturlap";
+"face_dunes" = "Kumullar";
+"face_help" = "Ana ekran, araçlar, Dynamic Island ve kilit ekranında görünür.";
+"face_title" = "Necva'nın yüzü";
 "fajr_adhan_help" = "Sabah için farklı bir ses kullanın.";
 "fajr_adhan_switch" = "Ayrı sabah ezanı";
 "fajr_adhan_switch_help" = "Örneğin “namaz uykudan hayırlıdır” içeren";
@@ -1056,7 +1062,7 @@
 "timer_look" = "Biçim";
 "timer_look_bar" = "Adla";
 "timer_look_minimal" = "Sade";
-"timer_look_ring" = "Cami silueti";
+"timer_look_ring" = "Manzara";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "Kıldım";
 "timer_prayer_phase" = "“Namaz başladı” göster";
@@ -1081,8 +1087,10 @@
 "timetable_title" = "Aylık takvim";
 "tools_back" = "Ana sayfaya dön";
 "tools_title" = "Araçlar";
+"travel_hint" = "Gününü görmek için kaydır";
 "travel_home_text" = "Telefon saati yine memleketinle uyumlu. Geri dönmek için dokun.";
 "travel_home_title" = "%1$@ şehrine döndün mü?";
+"travel_next" = "O an sıradaki";
 "travel_rukhsa" = "Yolcuya kısaltma ve birleştirme ruhsatı vardır; hükümlerini ehlinden öğren.";
 "travel_text" = "Telefonunuzun saat dilimi (%2$@), %1$@ şehrinden farklı. Vakitlerin doğru kalması için bulunduğunuz şehri seçin.";
 "travel_title" = "Seyahatte misiniz?";

@@ -157,18 +157,18 @@ struct IslandPreview: View {
     let look: TimerLook
     var body: some View {
         let now = model.now
-        let m = TimerModel(attributes: .init(prayer: "ASR", city: model.prefs.city.name, key: "preview", kind: .adhan, continuous: true, look: look, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits)),
+        let m = TimerModel(attributes: .init(prayer: "ASR", city: model.prefs.city.name, key: "preview", kind: .adhan, continuous: true, look: look, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits), face: model.prefs.face),
                            state: .init(adhan: now.addingTimeInterval(287), iqama: now.addingTimeInterval(1187), end: now.addingTimeInterval(2000), from: now.addingTimeInterval(-13)), stale: false)
         VStack(spacing: 14) {
             HStack(spacing: 0) {
-                TimerMihrab(model: m).frame(width: 15, height: 20)
+                TimerBead(model: m).frame(width: 24, height: 24)
                 if look == .bar { Text(m.attributes.prayerName).font(.caption2.weight(.bold)).foregroundStyle(.white).padding(.leading, 5) }
                 Spacer().frame(width: 106)
                 Text(NajwaFormat.render("4:47", model.prefs.digits)).font(.system(size: 15, weight: .semibold, design: .rounded).monospacedDigit()).foregroundStyle(m.accent)
             }
             .padding(.horizontal, 12).frame(height: 37)
             .background(.black, in: Capsule())
-            TimerExpandedView(model: m).padding(.horizontal, 22).padding(.vertical, 16).background(.black, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
+            TimerExpandedView(model: m).clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
             TimerLockScreenView(model: m).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
         .frame(maxWidth: .infinity)
@@ -409,6 +409,7 @@ struct AppearanceView: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
         Form {
+            Section { FacePicker(face: $model.prefs.face).listRowInsets(EdgeInsets(top: 14, leading: 12, bottom: 14, trailing: 12)) } header: { Text(t: "face_title") } footer: { Text(t: "face_help") }
             Picker("appearance.theme", selection: $model.prefs.theme) {
                 Text("theme.system").tag(ThemeChoice.system); Text("theme.light").tag(ThemeChoice.light); Text("theme.dark").tag(ThemeChoice.dark)
             }.pickerStyle(.inline)
@@ -421,6 +422,36 @@ struct AppearanceView: View {
             }
         }
         .navigationTitle("settings.appearance")
+    }
+}
+
+/// The two faces, alive at this hour.
+struct FacePicker: View {
+    @EnvironmentObject private var model: AppModel
+    @Binding var face: Face
+    var body: some View {
+        HStack(spacing: 12) {
+            ForEach(Face.allCases, id: \.self) { f in
+                let on = face == f
+                Button { withAnimation(.snappy) { face = f } } label: {
+                    VStack(spacing: 8) {
+                        preview(f).frame(height: 190).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                            .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(on ? Madar.green : .clear, lineWidth: 3) }
+                        Label { Text(t: f == .dunes ? "face_dunes" : "face_astrolabe") } icon: { Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Madar.green : .secondary) }.font(.subheadline.weight(on ? .semibold : .regular))
+                    }
+                }
+                .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
+    @ViewBuilder private func preview(_ f: Face) -> some View {
+        let phase = DayLight.phase(model.now, model.days), zone = model.prefs.city.timeZone
+        if f == .dunes { DuneScene(phase: phase, horizon: 0.62, amp: 0.045, orb: 17, lift: 0.14) } else {
+            AstrolabeSky(phase: phase).overlay {
+                let c = prayerCountdown(model.days.flatMap(\.events), now: model.now, prefs: model.prefs)
+                Astrolabe(hour: AstrolabeDay.hour(model.now, zone), target: AstrolabeDay.hour(c?.target ?? model.now, zone), day: AstrolabeDay.make(model.now, model.days, zone)).padding(6)
+            }
+        }
     }
 }
 

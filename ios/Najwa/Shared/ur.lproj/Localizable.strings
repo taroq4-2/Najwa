@@ -150,6 +150,7 @@
 "city_unavailable_zone" = "اس شہر کا ٹائم زون آپ کے فون پر دستیاب نہیں۔ دوسرا شہر چنیں یا مقام خود درج کریں۔";
 "city_unconfirmed" = "اپنے مقام کے اوقاتِ نماز دیکھنے کے لیے شہر کی تصدیق کریں۔";
 "close" = "بند کریں";
+"common_close" = "بند کریں";
 "companion_delete" = "عبادت کے ساتھی کے اندراج حذف کریں";
 "companion_delete_confirm" = "حذف کریں";
 "companion_delete_help" = "صرف ساتھی کے اذکار، تسبیح اور تلاوت کے اندراج حذف ہوں گے۔ نمازوں کا ریکارڈ اور ترتیبات رہیں گی۔";
@@ -217,6 +218,7 @@
 "day_wird_done" = "ورد مکمل";
 "day_wird_title" = "آج کا ورد";
 "days_signed" = "%1$@ دن";
+"detail_window" = "اختتام";
 "dhikr_done" = "ذکر مکمل، اللہ قبول فرمائے";
 "digits_auto" = "زبان کے مطابق";
 "digits_help" = "عبادت کے صفحات، مصحف، ویجیٹ اور یاد دہانیوں میں۔";
@@ -316,6 +318,10 @@
 "extra_times_show" = "ہوم پر دکھائیں";
 "extra_times_show_help" = "آج کے اوقات کے نیچے";
 "extra_times_title" = "اضافی اوقات";
+"face_astrolabe" = "اسطرلاب";
+"face_dunes" = "ریت کے ٹیلے";
+"face_help" = "ہوم، وجیٹس، ڈائنامک آئی لینڈ اور لاک اسکرین پر۔";
+"face_title" = "نجویٰ کا چہرہ";
 "fajr_adhan_help" = "فجر کے لیے الگ آواز استعمال کریں۔";
 "fajr_adhan_switch" = "فجر کی الگ اذان";
 "fajr_adhan_switch_help" = "مثلاً «الصلاة خیر من النوم» والی اذان";
@@ -1056,7 +1062,7 @@
 "timer_look" = "انداز";
 "timer_look_bar" = "نام کے ساتھ";
 "timer_look_minimal" = "سادہ";
-"timer_look_ring" = "مسجد کا منظر";
+"timer_look_ring" = "منظر";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "پڑھ لی";
 "timer_prayer_phase" = "«نماز قائم ہو گئی» دکھائیں";
@@ -1081,8 +1087,10 @@
 "timetable_title" = "ماہانہ جدول";
 "tools_back" = "ہوم پر واپس";
 "tools_title" = "ٹولز";
+"travel_hint" = "اپنا دن دیکھنے کے لیے کھینچیں";
 "travel_home_text" = "فون کا وقت پھر اصل شہر کے مطابق ہے۔ واپس جانے کو تھپتھپائیں۔";
 "travel_home_title" = "%1$@ واپس آ گئے؟";
+"travel_next" = "اس وقت اگلی";
 "travel_rukhsa" = "مسافر کو قصر اور جمع کی رخصت ہے؛ احکام اہلِ علم سے معلوم کریں۔";
 "travel_text" = "آپ کے فون کا ٹائم زون (%2$@) %1$@ سے مختلف ہے۔ درست اوقات کے لیے موجودہ شہر منتخب کریں۔";
 "travel_title" = "کیا آپ سفر میں ہیں؟";

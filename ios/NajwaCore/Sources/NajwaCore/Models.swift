@@ -73,6 +73,8 @@ public enum Digits: String, CaseIterable, Codable, Sendable { case auto = "AUTO"
 public enum AdhanSound: String, CaseIterable, Codable, Sendable { case adhan1 = "ADHAN_1", adhan2 = "ADHAN_2", system = "SYSTEM" }
 /// The look of the Dynamic Island and lock-screen timer.
 public enum TimerLook: String, CaseIterable, Codable, Sendable { case ring = "RING", bar = "BAR", minimal = "MINIMAL" }
+/// The face of home, the widgets and the timer.
+public enum Face: String, CaseIterable, Codable, Sendable { case dunes = "DUNES", astrolabe = "ASTROLABE" }
 /// Reading appearance of the mushaf.
 public enum ReadingMode: String, CaseIterable, Codable, Sendable { case system = "SYSTEM", paper = "PAPER", night = "NIGHT", custom = "CUSTOM" }
 
@@ -119,6 +121,7 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var showExtraTimes = false
     // Appearance
     public var theme: ThemeChoice = .system
+    public var face: Face = .dunes
     public var hour24 = false
     public var digits: Digits = .auto
     public var dailyDua = true

@@ -99,13 +99,13 @@
 "Biçim"
 ],
 "timer_look_ring": [
-"أفق المسجد",
-"Skyline",
-"Siluet masjid",
-"مسجد کا منظر",
-"মসজিদের দিগন্ত",
-"मस्जिद का क्षितिज",
-"Cami silueti"
+"المشهد",
+"Scene",
+"Pemandangan",
+"منظر",
+"দৃশ্য",
+"दृश्य",
+"Manzara"
 ],
 "timer_look_bar": [
 "مع الاسم",
@@ -942,5 +942,77 @@
 "সেকেন্ড",
 "सेकंड",
 "saniye"
+],
+"travel_next": [
+"القادمة حينها",
+"Next then",
+"Berikutnya saat itu",
+"اس وقت اگلی",
+"তখন পরবর্তী",
+"तब अगली",
+"O an sıradaki"
+],
+"travel_hint": [
+"اسحب لترى يومك",
+"Drag to see your day",
+"Geser untuk melihat harimu",
+"اپنا دن دیکھنے کے لیے کھینچیں",
+"দিনটি দেখতে টানুন",
+"अपना दिन देखने के लिए खींचें",
+"Gününü görmek için kaydır"
+],
+"detail_window": [
+"تنتهي",
+"Ends",
+"Berakhir",
+"اختتام",
+"শেষ",
+"समाप्ति",
+"Biter"
+],
+"common_close": [
+"إغلاق",
+"Close",
+"Tutup",
+"بند کریں",
+"বন্ধ",
+"बंद करें",
+"Kapat"
+],
+"face_title": [
+"وجه نجوى",
+"Najwa's face",
+"Wajah Najwa",
+"نجویٰ کا چہرہ",
+"নাজওয়ার রূপ",
+"नजवा का रूप",
+"Necva'nın yüzü"
+],
+"face_dunes": [
+"الكثبان",
+"Dunes",
+"Bukit pasir",
+"ریت کے ٹیلے",
+"বালিয়াড়ি",
+"रेत के टीले",
+"Kumullar"
+],
+"face_astrolabe": [
+"الأسطرلاب",
+"Astrolabe",
+"Astrolab",
+"اسطرلاب",
+"অ্যাস্ট্রোলেব",
+"एस्ट्रोलैब",
+"Usturlap"
+],
+"face_help": [
+"يظهر في الرئيسية والويدجت والجزيرة وشاشة القفل.",
+"Shown on home, the widgets, the Dynamic Island and the lock screen.",
+"Tampil di beranda, widget, Dynamic Island, dan layar kunci.",
+"ہوم، وجیٹس، ڈائنامک آئی لینڈ اور لاک اسکرین پر۔",
+"হোম, উইজেট, ডাইনামিক আইল্যান্ড ও লক স্ক্রিনে দেখা যায়।",
+"होम, विजेट, डायनामिक आइलैंड और लॉक स्क्रीन पर।",
+"Ana ekran, araçlar, Dynamic Island ve kilit ekranında görünür."
 ]
 }
