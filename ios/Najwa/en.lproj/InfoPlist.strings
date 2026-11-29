@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Najwa";
+"NSLocationWhenInUseUsageDescription" = "To find your city and the Qibla direction, only when you ask.";
+"NSAlarmKitUsageDescription" = "To ring the adhan or iqama alarm on time even in silent mode, if you turn it on.";

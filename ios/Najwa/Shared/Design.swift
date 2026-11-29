@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import NajwaCore
 
 /// Madar identity, shared by the app and the widget.
@@ -18,6 +19,17 @@ enum Madar {
 
     static var heroGradient: LinearGradient {
         LinearGradient(colors: [emerald, deep, night], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    /// The stage colour on the app's own light or dark pages.
+    static func deepAccent(_ stage: Stage) -> Color {
+        let (light, dark): (UInt32, UInt32) = switch stage {
+        case .adhan: (0x0E7A58, 0x8FE3BD)
+        case .soon: (0xC2541F, 0xFF9E6D)
+        case .iqama: (0x9A6A20, 0xF0C787)
+        case .prayer: (0x1F6E8C, 0x8FD0E6)
+        }
+        return Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(Color(hex: dark)) : UIColor(Color(hex: light)) })
     }
 
     static func accent(_ stage: Stage) -> Color {

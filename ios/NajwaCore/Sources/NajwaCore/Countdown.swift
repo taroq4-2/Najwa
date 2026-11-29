@@ -114,3 +114,24 @@ public func timerWindows(from now: Date, prefs: Preferences, horizon: TimeInterv
     }
     return windows.sorted { $0.showFrom < $1.showFrom }
 }
+
+/// The Live Activities to schedule. With `timerContinuous`, a prayer's adhan timer also covers its iqama wait,
+/// so one activity per prayer is enough (iOS keeps only a handful of scheduled activities per app).
+public func liveTimers(from now: Date, prefs: Preferences, calculator: PrayerCalculator = PrayerCalculator()) -> [TimerWindow] {
+    let all = timerWindows(from: now, prefs: prefs, calculator: calculator)
+    guard prefs.timerContinuous && prefs.timerAdhan && prefs.timerIqama else { return all }
+    let covered = Set(all.filter { $0.kind == .adhan }.map(\.adhan))
+    return all.filter { $0.kind == .adhan || !covered.contains($0.adhan) }
+}
+
+/// Moments for the system alarm, soonest first.
+public func alarmMoments(from now: Date, prefs: Preferences, limit: Int = 12, calculator: PrayerCalculator = PrayerCalculator()) -> [TimerWindow] {
+    guard prefs.alarmAdhan || prefs.alarmIqama else { return [] }
+    var out: [TimerWindow] = []
+    for event in calculator.around(now, prefs).flatMap(\.events) where event.prayer.isPrayer && prefs.alarmPrayers.contains(event.prayer) {
+        let iqama = event.time.addingTimeInterval(TimeInterval(prefs.iqama(event.prayer) * 60))
+        if prefs.alarmAdhan && event.time > now { out.append(TimerWindow(kind: .adhan, prayer: event.prayer, adhan: event.time, iqama: iqama, end: iqama, showFrom: event.time)) }
+        if prefs.alarmIqama && iqama > now { out.append(TimerWindow(kind: .iqama, prayer: event.prayer, adhan: event.time, iqama: iqama, end: iqama, showFrom: iqama)) }
+    }
+    return Array(out.sorted { $0.target < $1.target }.prefix(limit))
+}

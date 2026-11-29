@@ -68,6 +68,29 @@ public struct CityCatalog: Sendable {
         return countries.first { $0.code == code } ?? Self.arabCountries[0]
     }
 
+    /// The catalog place nearest to a location, in the country its time zone belongs to.
+    public func nearest(latitude: Double, longitude: Double, zone: String) -> City? {
+        let all = countries()
+        let country = country(for: City(name: "", latitude: latitude, longitude: longitude, zone: zone), in: all)
+        let folder = country.arabicName != nil ? "cities" : "cities-world"
+        guard let text = try? String(contentsOf: root.appendingPathComponent(folder).appendingPathComponent("\(country.code).tsv"), encoding: .utf8) else { return nil }
+        var best: (Double, CatalogPlace)?
+        let scale = cos(latitude * .pi / 180)
+        text.enumerateLines { line, _ in
+            let f = line.split(separator: "	", maxSplits: 6, omittingEmptySubsequences: false)
+            guard f.count == 7, let lat = Double(f[3]), let lon = Double(f[4]) else { return }
+            let d = (lat - latitude) * (lat - latitude) + (lon - longitude) * scale * (lon - longitude) * scale
+            if best == nil || d < best!.0 {
+                best = (d, CatalogPlace(id: String(f[0]), name: String(f[1]), latitude: lat, longitude: lon, zone: String(f[5]), region: String(f[6])))
+            }
+        }
+        // Farther than about 60 km the place would not stand for the location: keep the exact point under its name.
+        guard let (d, place) = best else { return nil }
+        var city = place.city(in: country)
+        if d > 0.3 { city.latitude = latitude; city.longitude = longitude; city.catalogId = nil }
+        return city
+    }
+
     /// IANA lists one national civil zone for these countries.
     static func catalogZone(_ code: String, _ source: String) -> String {
         switch code { case "DZ": "Africa/Algiers"; case "SD": "Africa/Khartoum"; case "AE": "Asia/Dubai"; default: source }

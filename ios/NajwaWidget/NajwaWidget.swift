@@ -1,3 +1,5 @@
+import ActivityKit
+import AppIntents
 import WidgetKit
 import SwiftUI
 import NajwaCore
@@ -5,25 +7,37 @@ import NajwaCore
 /// One entry per stage boundary (10 min before adhan, adhan, iqama, end of prayer, midnight).
 /// Countdown text and the progress bar are rendered live by the system between entries.
 struct PrayerProvider: TimelineProvider {
-    func entry(at date: Date, prefs: Preferences) -> PrayerEntry { PrayerEntry.make(at: date, prefs: prefs) }
-    func placeholder(in context: Context) -> PrayerEntry { entry(at: Date(), prefs: Preferences()) }
+    func placeholder(in context: Context) -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: Preferences()) }
     func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> Void) {
-        completion(entry(at: Date(), prefs: SettingsStore.load()))
+        completion(PrayerEntry.make(at: Date(), prefs: SettingsStore.load()))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<PrayerEntry>) -> Void) {
-        let prefs = SettingsStore.load()
-        let now = Date()
+        let prefs = SettingsStore.load(), now = Date()
         let points = [now] + stageBoundaries(from: now, prefs: prefs)
-        let entries = points.map { entry(at: $0, prefs: prefs) }
-        completion(Timeline(entries: entries, policy: .after(points.last ?? now.addingTimeInterval(3600))))
+        completion(Timeline(entries: points.map { PrayerEntry.make(at: $0, prefs: prefs) }, policy: .after(points.last ?? now.addingTimeInterval(3600))))
+    }
+}
+
+struct DayProvider: TimelineProvider {
+    // The widget needs only the letters per page, read from the app that contains it.
+    private var mushaf: Mushaf? {
+        Mushaf(lettersIn: Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("quran"))
+    }
+    func placeholder(in context: Context) -> DayEntry { DayEntry.make(at: Date(), prefs: Preferences(), state: WorshipState(), mushaf: nil) }
+    func getSnapshot(in context: Context, completion: @escaping (DayEntry) -> Void) {
+        completion(DayEntry.make(at: Date(), prefs: SettingsStore.load(), state: WorshipFile.load(), mushaf: mushaf))
+    }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<DayEntry>) -> Void) {
+        let prefs = SettingsStore.load(), state = WorshipFile.load(), now = Date(), m = mushaf
+        let points = [now] + stageBoundaries(from: now, prefs: prefs).prefix(24)
+        completion(Timeline(entries: points.map { DayEntry.make(at: $0, prefs: prefs, state: state, mushaf: m) }, policy: .after(points.last ?? now.addingTimeInterval(3600))))
     }
 }
 
 struct NajwaWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NajwaPrayerWidget", provider: PrayerProvider()) { entry in
-            NajwaWidgetView(entry: entry)
-                .containerBackground(for: .widget) { WidgetBackground(theme: entry.prefs.widgetTheme) }
+            NajwaWidgetView(entry: entry).containerBackground(for: .widget) { WidgetBackground(theme: entry.prefs.widgetTheme) }
         }
         .configurationDisplayName("widget.name")
         .description("widget.description")
@@ -31,10 +45,166 @@ struct NajwaWidget: Widget {
     }
 }
 
+struct DayWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NajwaDayWidget", provider: DayProvider()) { entry in
+            DayWidgetView(entry: entry).containerBackground(for: .widget) { WidgetBackground(theme: entry.prefs.widgetTheme) }
+        }
+        .configurationDisplayName("widget_day_label")
+        .description("widget_day_description")
+        .supportedFamilies([.systemMedium, .systemLarge])
+    }
+}
+
+struct HasanatWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NajwaHasanatWidget", provider: DayProvider()) { entry in
+            HasanatWidgetView(entry: entry).containerBackground(for: .widget) { WidgetBackground(theme: entry.prefs.widgetTheme) }
+        }
+        .configurationDisplayName("day_hasanat_title")
+        .description("widget_hasanat_help")
+        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
+    }
+}
+
+struct QuranWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NajwaQuranWidget", provider: DayProvider()) { entry in
+            QuranWidgetView(entry: entry).containerBackground(for: .widget) { WidgetBackground(theme: entry.prefs.widgetTheme) }
+        }
+        .configurationDisplayName("widget_quran_label")
+        .description("widget_desc_quran")
+        .supportedFamilies([.systemSmall])
+    }
+}
+
+struct LogWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NajwaLogWidget", provider: DayProvider()) { entry in
+            LogWidgetView(entry: entry).containerBackground(for: .widget) { WidgetBackground(theme: entry.prefs.widgetTheme) }
+        }
+        .configurationDisplayName("widget_log_label")
+        .description("widget_desc_log")
+        .supportedFamilies([.systemMedium])
+    }
+}
+
+struct TasbeehWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NajwaTasbeehWidget", provider: DayProvider()) { entry in
+            TasbeehWidgetView(entry: entry).containerBackground(for: .widget) { WidgetBackground(theme: entry.prefs.widgetTheme) }
+        }
+        .configurationDisplayName("widget_tasbeeh_label")
+        .description("widget_desc_tasbeeh")
+        .supportedFamilies([.systemSmall])
+    }
+}
+
+// MARK: Dynamic Island
+
+struct PrayerTimerActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: PrayerTimerAttributes.self) { context in
+            TimerActivityContent(model: TimerModel(attributes: context.attributes, state: context.state, stale: context.isStale))
+                .activityBackgroundTint(Madar.deep.opacity(0.75))
+                .activitySystemActionForegroundColor(Madar.mint)
+        } dynamicIsland: { context in
+            let model = TimerModel(attributes: context.attributes, state: context.state, stale: context.isStale)
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    HStack(spacing: 10) {
+                        TimerRing(model: model, symbolSize: 13).frame(width: 40, height: 40)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(model.label).font(.caption2.weight(.semibold)).foregroundStyle(model.accent).lineLimit(1)
+                            Text(model.attributes.prayerName).font(.headline).foregroundStyle(.white)
+                        }
+                    }
+                    .padding(.leading, 2)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    TimerText(model: model, size: 30).frame(maxWidth: 110, alignment: .trailing).padding(.trailing, 2)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(spacing: 8) {
+                        TimerBar(model: model)
+                        HStack {
+                            Label { Text(model.attributes.city) } icon: { Image(systemName: "mappin") }
+                                .font(.caption2).foregroundStyle(Madar.sage)
+                            Spacer()
+                            if model.phase != .toAdhan, let p = Prayer(rawValue: model.attributes.prayer) {
+                                Button(intent: MarkPrayerIntent(p)) { Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark") } }
+                                    .font(.caption.weight(.semibold)).tint(model.accent).buttonStyle(.bordered).controlSize(.mini)
+                            }
+                        }
+                    }
+                }
+            } compactLeading: {
+                if model.attributes.look == .minimal { NajwaMark().fill(model.accent).frame(width: 14, height: 16) }
+                else { TimerRing(model: model, symbolSize: 9).frame(width: 22, height: 22) }
+            } compactTrailing: {
+                TimerText(model: model, size: 15).frame(maxWidth: 48)
+            } minimal: {
+                TimerRing(model: model, symbolSize: 9).frame(width: 22, height: 22)
+            }
+            .widgetURL(URL(string: "najwa://home"))
+            .keylineTint(model.accent)
+        }
+        .supplementalActivityFamilies([.small])
+    }
+}
+
+/// The lock-screen card, or the small card on Apple Watch and CarPlay.
+struct TimerActivityContent: View {
+    @Environment(\.activityFamily) private var family
+    let model: TimerModel
+    var body: some View {
+        if family == .small { TimerSmallView(model: model) } else { TimerLockScreenView(model: model) }
+    }
+}
+
+// MARK: Control Center, lock-screen buttons and the Action button
+
+struct TasbeehControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "NajwaTasbeehControl") {
+            ControlWidgetButton(action: TasbeehIntent()) {
+                Label { Text(t: "tasbeeh_title") } icon: { Image(systemName: "circle.dotted.circle") }
+            }
+        }
+        .displayName("tasbeeh_title")
+    }
+}
+
+struct MushafControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "NajwaMushafControl") {
+            ControlWidgetButton(action: OpenPageIntent(.mushaf)) { Label { Text(t: "tab_mushaf") } icon: { Image(systemName: "book") } }
+        }
+        .displayName("tab_mushaf")
+    }
+}
+
+struct AdhkarControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "NajwaAdhkarControl") {
+            ControlWidgetButton(action: OpenPageIntent(.adhkar)) { Label { Text(t: "tab_adhkar") } icon: { Image(systemName: "sparkles") } }
+        }
+        .displayName("tab_adhkar")
+    }
+}
+
 @main
 struct NajwaWidgets: WidgetBundle {
     var body: some Widget {
         NajwaWidget()
-        IqamaLiveActivity()
+        DayWidget()
+        HasanatWidget()
+        QuranWidget()
+        LogWidget()
+        TasbeehWidget()
+        PrayerTimerActivity()
+        TasbeehControl()
+        MushafControl()
+        AdhkarControl()
     }
 }

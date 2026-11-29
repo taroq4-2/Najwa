@@ -22,3 +22,9 @@ ios/device/
 ios/device.log
 ios/ipa/
 ios/*.ipa
+ios/Sounds/
+ios/shots/
+ios/*.xcarchive*
+ios/device/
+ios/build/
+ios/ipa/

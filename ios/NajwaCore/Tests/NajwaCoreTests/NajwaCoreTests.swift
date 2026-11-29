@@ -113,6 +113,20 @@ final class TimerTests: XCTestCase {
         XCTAssertEqual(timerWindows(from: adhan.addingTimeInterval(-3600), prefs: p).first { $0.kind == .iqama && $0.prayer == .dhuhr }!.showFrom, adhan)
     }
 
+    func testOneContinuousTimerPerPrayerCoversAdhanAndIqama() {
+        var p = Preferences()
+        let from = dhuhr(p).addingTimeInterval(-3600)
+        let live = liveTimers(from: from, prefs: p)
+        XCTAssertTrue(live.allSatisfy { $0.kind == .adhan })
+        XCTAssertEqual(Set(live.map(\.adhan)).count, live.count)
+        // In the iqama wait itself the running prayer is an iqama timer.
+        XCTAssertEqual(liveTimers(from: dhuhr(p).addingTimeInterval(60), prefs: p).first?.kind, .iqama)
+        p.timerContinuous = false
+        XCTAssertTrue(liveTimers(from: from, prefs: p).contains { $0.kind == .iqama })
+        p.alarmAdhan = true
+        XCTAssertEqual(Set(alarmMoments(from: from, prefs: p).map(\.prayer)), [.fajr])
+    }
+
     func testTimersFollowTheChosenPrayersAndSwitches() {
         var p = Preferences()
         p.timerPrayers = [.fajr]

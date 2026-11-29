@@ -47,6 +47,13 @@ public final class Mushaf: @unchecked Sendable {
         pageLetters = letters.split(whereSeparator: \.isNewline).filter { !$0.hasPrefix("#") }.compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
     }
 
+    /// Only the letters per page (enough for the widgets' numbers), without loading the whole text.
+    public init?(lettersIn folder: URL) {
+        guard let letters = try? String(contentsOf: folder.appendingPathComponent("page_letters.txt"), encoding: .utf8) else { return nil }
+        pageLetters = letters.split(whereSeparator: \.isNewline).filter { !$0.hasPrefix("#") }.compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+        verses = []; surahs = []; pageStarts = []; juzStarts = []
+    }
+
     private static let cacheLock = NSLock()
     nonisolated(unsafe) private static var cache: Mushaf?
     /// Loaded once from the app bundle's `quran` folder.

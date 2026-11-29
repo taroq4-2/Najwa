@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   core:
     runs-on: xcode-27
@@ -14,7 +17,55 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - run: xcodebuild -version && swift --version
       - name: NajwaCore tests (matches the Android core to the second)
-        run: swift test --package-path ios/NajwaCore 2>&1 | tail -60
+        run: swift test --package-path ios/NajwaCore 2>&1 | tail -80
         shell: bash -eo pipefail {0}
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Sounds and project
+        run: |
+          xcodebuild -version
+          swift ios/scripts/make_sounds.swift app/src/main/res/raw ios/Sounds && ls -l ios/Sounds
+          which xcodegen || brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Build for the simulator
+        run: |
+          cd ios
+          xcodebuild build -project Najwa.xcodeproj -scheme Najwa -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > build.log 2>&1 || true
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log | sort -u | head -60
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Screenshots
+        run: bash ios/scripts/shots.sh
+      - name: Unsigned archive and IPA for the device
+        run: |
+          cd ios
+          xcodebuild archive -project Najwa.xcodeproj -scheme Najwa -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath Najwa.xcarchive -derivedDataPath device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > device.log 2>&1 || true
+          grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" device.log | sort -u | head -30
+          APP=Najwa.xcarchive/Products/Applications/Najwa.app
+          test -d "$APP/PlugIns/NajwaWidget.appex"
+          mkdir -p ipa/Payload && cp -R "$APP" ipa/Payload/ && (cd ipa && zip -qry ../Najwa-iOS-unsigned.ipa Payload)
+          zip -qry Najwa.xcarchive.zip Najwa.xcarchive
+          ls -l *.ipa *.zip && shasum -a 256 Najwa-iOS-unsigned.ipa
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: success()
+        with:
+          name: najwa-ios
+          path: |
+            ios/Najwa-iOS-unsigned.ipa
+            ios/Najwa.xcarchive.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ios-screenshots
+          path: |
+            ios/shots/
+            ios/build.log
+            ios/device.log
+          if-no-files-found: ignore

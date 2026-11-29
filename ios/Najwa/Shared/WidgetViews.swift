@@ -37,7 +37,7 @@ struct LiveCountdown: View {
     var body: some View {
         if let c = entry.countdown {
             Text(timerInterval: entry.date...c.target, countsDown: true)
-                .font(.system(size: size, weight: .bold, design: .rounded).monospacedDigit())
+                .font(.system(size: size, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(palette.accent(entry.stage))
                 .environment(\.layoutDirection, .leftToRight)
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -150,7 +150,7 @@ struct NajwaWidgetView: View {
         case .systemLarge:
             VStack(alignment: .leading, spacing: 10) {
                 header
-                Text(NajwaFormat.hijri(entry.date, zone: entry.prefs.city.timeZone)).font(.caption).foregroundStyle(palette.secondary)
+                Text(NajwaFormat.hijri(entry.date, zone: entry.prefs.city.timeZone, offset: entry.prefs.hijriOffset)).font(.caption).foregroundStyle(palette.secondary)
                 Hero(entry: entry, nameSize: 30)
                 HStack { Text(entry.stage.countdownLabel).font(.caption).foregroundStyle(palette.secondary); Spacer(); LiveCountdown(entry: entry, size: 30) }
                 FillingBar(entry: entry)
@@ -174,7 +174,7 @@ struct NajwaWidgetView: View {
     }
     private var header: some View {
         HStack {
-            Image(systemName: "leaf.fill").foregroundStyle(palette.mark)
+            NajwaMark().fill(palette.mark).frame(width: 13, height: 15)
             Text("app.name").font(.subheadline.weight(.bold)).foregroundStyle(palette.text)
             Spacer()
             Text(entry.prefs.city.name).font(.caption).foregroundStyle(palette.secondary)

@@ -71,8 +71,6 @@ public enum WidgetTheme: String, CaseIterable, Codable, Sendable { case auto = "
 public enum Digits: String, CaseIterable, Codable, Sendable { case auto = "AUTO", arabic = "ARABIC", latin = "LATIN" }
 /// The sound of the adhan alert.
 public enum AdhanSound: String, CaseIterable, Codable, Sendable { case adhan1 = "ADHAN_1", adhan2 = "ADHAN_2", system = "SYSTEM" }
-/// How the timer appears: a quiet Live Activity, or the system's own alarm timer that rings even in silent mode.
-public enum TimerStyle: String, CaseIterable, Codable, Sendable { case live = "LIVE", alarm = "ALARM" }
 /// The look of the Dynamic Island and lock-screen timer.
 public enum TimerLook: String, CaseIterable, Codable, Sendable { case ring = "RING", bar = "BAR", minimal = "MINIMAL" }
 /// Reading appearance of the mushaf.
@@ -167,7 +165,12 @@ public struct Preferences: Codable, Equatable, Sendable {
     /// After iqama, keep "the prayer has begun" until the prayer window ends.
     public var timerPrayer = true
     public var timerPrayers: Set<Prayer> = Set(Prayer.daily)
-    public var timerStyle: TimerStyle = .live
+    /// One timer per prayer: after the adhan it goes on counting to the iqama.
+    public var timerContinuous = true
+    /// The system alarm (AlarmKit): rings at the moment itself, even in silent mode or a Focus.
+    public var alarmAdhan = false
+    public var alarmIqama = false
+    public var alarmPrayers: Set<Prayer> = [.fajr]
     public var timerLook: TimerLook = .ring
     public var timerAlert = true
     // Silence during prayer (Focus and Shortcuts)

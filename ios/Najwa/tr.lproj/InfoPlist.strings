@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Najwa";
+"NSLocationWhenInUseUsageDescription" = "Yalnızca istediğinizde şehrinizi ve kıbleyi bulmak için.";
+"NSAlarmKitUsageDescription" = "Açarsanız sessiz modda bile ezan veya kamet alarmını çalmak için.";

@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Najwa";
+"NSLocationWhenInUseUsageDescription" = "Untuk menemukan kota dan arah kiblat, hanya saat diminta.";
+"NSAlarmKitUsageDescription" = "Untuk membunyikan alarm azan atau iqamah tepat waktu, jika Anda mengaktifkannya.";
