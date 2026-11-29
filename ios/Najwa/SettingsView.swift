@@ -645,7 +645,7 @@ struct HomeLayoutView: View {
         }
     }
     private func key(_ b: HomeBlock) -> String {
-        switch b { case .tools: "home_tools_ios"; case .ramadan: "ramadan_title"; case .kahf: "kahf_card_title"; case .day: "day_title"; case .times: "en_home_today_times"; case .extras: "extra_times_show"; case .second: "second_city_title"; case .dua: "dua_title" }
+        switch b { case .tools: "home_tools_ios"; case .ramadan: "ramadan_title"; case .kahf: "kahf_card_title"; case .day: "day_title"; case .times: "en_home_today_times"; case .extras: "extra_times_title"; case .second: "second_city_title"; case .dua: "dua_title" }
     }
     private func help(_ b: HomeBlock) -> String? { switch b { case .day: "companion_summary_help"; case .ramadan: "ramadan_mode_help"; case .second: "second_city_help"; default: nil } }
     private func symbol(_ b: HomeBlock) -> String {

@@ -1,46 +1,46 @@
 import XCTest
 
 /// Uses Najwa as a person would, feature by feature, and checks what was really recorded, planned or changed.
-final class FeatureTests: XCTestCase {
-    private var app: XCUIApplication!
-    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+class FeatureBase: XCTestCase {
+    var app: XCUIApplication!
+    let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     override func setUp() { continueAfterFailure = true }
 
     // MARK: Helpers
 
-    private func start(_ extra: [String] = [], fresh: Bool = true, ready: Bool = true) {
+    func start(_ extra: [String] = [], fresh: Bool = true, ready: Bool = true) {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-NajwaProbe"] + (fresh ? ["-NajwaReset"] : []) + (ready ? ["-NajwaReady"] : []) + extra
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
     }
-    private func shot(_ name: String) {
+    func shot(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "f-" + name
         a.lifetime = .keepAlways
         add(a)
     }
     /// The app's own account of its state (debug builds only).
-    private func probe() -> [String: String] {
+    func probe() -> [String: String] {
         let e = app.descendants(matching: .any)["najwa.probe"].firstMatch
         _ = e.waitForExistence(timeout: 5)
         let raw = (e.value as? String) ?? ""
         return Dictionary(raw.split(separator: ";").map { p in let f = p.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init); return (f[0], f.count > 1 ? f[1] : "") }, uniquingKeysWith: { a, _ in a })
     }
-    private func expect(_ key: String, _ value: String, _ seconds: Double = 8, file: StaticString = #filePath, line: UInt = #line) {
+    func expect(_ key: String, _ value: String, _ seconds: Double = 8, file: StaticString = #filePath, line: UInt = #line) {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end { if probe()[key] == value { return }; usleep(400_000) }
         XCTAssertEqual(probe()[key], value, "\(key)", file: file, line: line)
     }
-    private func number(_ key: String) -> Int { Int(probe()[key] ?? "") ?? -1 }
-    private func until(_ what: String, _ seconds: Double = 12, file: StaticString = #filePath, line: UInt = #line, _ ok: () -> Bool) {
+    func number(_ key: String) -> Int { Int(probe()[key] ?? "") ?? -1 }
+    func until(_ what: String, _ seconds: Double = 12, file: StaticString = #filePath, line: UInt = #line, _ ok: () -> Bool) {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end { if ok() { return }; usleep(500_000) }
         XCTAssertTrue(ok(), "\(what): \(probe())", file: file, line: line)
     }
     /// Taps what carries this label, scrolling down to it when the page is long.
-    @discardableResult private func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+    @discardableResult func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let exact = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == 9 OR elementType == 40 OR elementType == 75 OR elementType == 48)", label))
         let begins = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label))
         for turn in 0..<9 {
@@ -55,16 +55,27 @@ final class FeatureTests: XCTestCase {
         return false
     }
     /// The search field, brought into view.
-    private func searchField() -> XCUIElement {
+    func searchField() -> XCUIElement {
         let f = app.searchFields.firstMatch
         for _ in 0..<3 where !(f.exists && f.isHittable) { app.swipeDown(); sleep(1) }
         return f
     }
-    private func tab(_ name: String) { app.tabBars.buttons[name].firstMatch.tap() }
-    private func settings(_ page: String) { tab("Settings"); sleep(1); tap(page); sleep(1) }
-    private func back() { app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1) }
-    private func allow() { let b = springboard.buttons["Allow"]; if b.waitForExistence(timeout: 6) { b.tap() } }
+    func tab(_ name: String) { app.tabBars.buttons[name].firstMatch.tap() }
+    func settings(_ page: String) { tab("Settings"); sleep(1); tap(page); sleep(1) }
+    func back() { app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1) }
+    func allow() { let b = springboard.buttons["Allow"]; if b.waitForExistence(timeout: 6) { b.tap() } }
 
+    func lockscreenAllow() {
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8)))
+        sleep(2)
+        let allow = springboard.buttons["Allow"]
+        if allow.waitForExistence(timeout: 6) { allow.tap() }
+        sleep(2)
+    }
+
+}
+
+final class FeatureTests: FeatureBase {
     // MARK: Tests
 
     func test01SetupPermissionsAndPlan() {
@@ -240,6 +251,9 @@ final class FeatureTests: XCTestCase {
         tap("Close")
     }
 
+}
+
+final class FeatureTests2: FeatureBase {
     func test11TimerRunsThroughItsStages() {
         start()
         settings("Prayer timer")
@@ -251,14 +265,6 @@ final class FeatureTests: XCTestCase {
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.028)).press(forDuration: 1.5); sleep(1)
         shot("timer-iqama")
     }
-    private func lockscreenAllow() {
-        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8)))
-        sleep(2)
-        let allow = springboard.buttons["Allow"]
-        if allow.waitForExistence(timeout: 6) { allow.tap() }
-        sleep(2)
-    }
-
     func test12TestAlertArrives() {
         start()
         settings("Prayer alerts")

@@ -36,7 +36,7 @@ struct DayWidgetView: View {
                             HStack(spacing: 6) { NajwaMark().fill(palette.mark).frame(width: 12, height: 15); Text(heading).font(.system(size: 11, weight: .medium)).foregroundStyle(entry.prayer.stage == .adhan ? palette.secondary : palette.accent(entry.prayer.stage)).lineLimit(1) }
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(entry.prayer.name).font(.system(size: 22, weight: .bold)).foregroundStyle(palette.text).lineLimit(1).minimumScaleFactor(0.6)
-                                CountdownText(entry: entry.prayer, size: 24).frame(maxWidth: 110, alignment: .leading)
+                                CountdownText(entry: entry.prayer, size: 24, leading: true).frame(maxWidth: 110, alignment: .leading)
                             }
                         }
                         Spacer(minLength: 0)
@@ -50,9 +50,9 @@ struct DayWidgetView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     WidgetHeader(entry: entry.prayer)
                     Spacer(minLength: 4)
-                    WidgetHero(entry: entry.prayer, name: 27, timer: 34)
+                    WidgetHero(entry: entry.prayer, name: 26, timer: 33)
                     WidgetBar(entry: entry.prayer).padding(.top, 8)
-                    MarkRow(entry: entry, size: 11.5, height: 62).padding(.top, 8)
+                    MarkRow(entry: entry, size: 11.5, height: 58).padding(.top, 7)
                     if p.companion && p.widgetReward { hasanat(palette).padding(.top, 8) }
                     if p.companion {
                         HStack(spacing: 6) {
@@ -91,7 +91,7 @@ struct DayWidgetView: View {
     private func hasanat(_ palette: WidgetPalette) -> some View {
         let s = entry.summary, gold = palette.accent(.iqama)
         return Link(destination: URL(string: "najwa://hasanat")!) {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(t: "day_hasanat_title").font(.system(size: 11.5)).foregroundStyle(palette.secondary)
                     Spacer(minLength: 2)
@@ -105,14 +105,15 @@ struct DayWidgetView: View {
                     part(palette, "day_src_prayers", s.sources.prayers)
                 }
             }
-            .padding(.horizontal, 11).padding(.vertical, 8).pane(palette, radius: 16)
+            .padding(.horizontal, 11).padding(.vertical, 7).pane(palette, radius: 16)
         }
     }
     private func part(_ palette: WidgetPalette, _ key: String, _ value: Int) -> some View {
         VStack(spacing: 0) {
             Text(t: key).font(.system(size: 9.5)).foregroundStyle(palette.secondary)
-            Text(entry.n(value)).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(palette.text).lineLimit(1).minimumScaleFactor(0.6)
+            Text(entry.n(value)).font(.system(size: 12, weight: .semibold)).foregroundStyle(palette.text).lineLimit(1).fixedSize()
         }
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
     }
     private func tile(_ palette: WidgetPalette, _ key: String, _ value: String, _ note: String?, _ share: Double?, _ link: String) -> some View {

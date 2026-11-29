@@ -45,11 +45,11 @@ jobs:
             ios/Najwa.xcarchive.zip
   shots:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        set: [home, worship, settings, ipad, island, features, widgets]
+        set: [home, worship, settings, ipad, island, features, features2, widgets]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -64,16 +64,16 @@ jobs:
           grep -E "error:|BUILD (SUCCEEDED|FAILED)|TEST BUILD" build.log | sort -u | head -60
           grep -qE "TEST BUILD SUCCEEDED" build.log
       - name: Screenshots
-        if: "!contains(fromJSON('[\"island\",\"features\",\"widgets\"]'), matrix.set)"
+        if: "!contains(fromJSON('[\"island\",\"features\",\"features2\",\"widgets\"]'), matrix.set)"
         run: bash ios/scripts/shots.sh ${{ matrix.set }}
       - name: The real timer, every feature, and the widgets on the Home Screen
-        if: "contains(fromJSON('[\"island\",\"features\",\"widgets\"]'), matrix.set)"
+        if: "contains(fromJSON('[\"island\",\"features\",\"features2\",\"widgets\"]'), matrix.set)"
         run: |
           cd ios
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if x['name']=='iPhone 18 Pro'))")
-          case "${{ matrix.set }}" in island) ONLY="-only-testing:NajwaUITests/IslandTests";; features) ONLY="-only-testing:NajwaUITests/FeatureTests -only-testing:NajwaAppTests";; *) ONLY="-only-testing:NajwaUITests/WidgetTests";; esac
+          case "${{ matrix.set }}" in island) ONLY="-only-testing:NajwaUITests/IslandTests";; features) ONLY="-only-testing:NajwaUITests/FeatureTests -only-testing:NajwaAppTests";; features2) ONLY="-only-testing:NajwaUITests/FeatureTests2";; *) ONLY="-only-testing:NajwaUITests/WidgetTests";; esac
           xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID" -b
-          if [ "${{ matrix.set }}" != features ]; then
+          if [ "${{ matrix.set }}" = island ] || [ "${{ matrix.set }}" = widgets ]; then
             xcrun simctl spawn "$ID" defaults write -g AppleLanguages -array ar; xcrun simctl spawn "$ID" defaults write -g AppleLocale ar_SA
             xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
           fi
@@ -90,7 +90,7 @@ jobs:
                   shutil.copy('attachments/' + a['exportedFileName'], 'shots/' + n + os.path.splitext(a['exportedFileName'])[1])
           P
           ls shots
-          if [ -f failed ] && [ "${{ matrix.set }}" = features ]; then exit 1; fi
+          if [ -f failed ] && [[ "${{ matrix.set }}" == features* ]]; then exit 1; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

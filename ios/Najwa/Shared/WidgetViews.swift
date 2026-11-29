@@ -26,14 +26,18 @@ struct PrayerEntry: TimelineEntry {
 /// The running countdown, in the stage's colour.
 struct CountdownText: View {
     @Environment(\.najwaPalette) private var palette
+    @Environment(\.layoutDirection) private var direction
     let entry: PrayerEntry
     let size: CGFloat
+    /// Stands at the reading edge of its place instead of the far one.
+    var leading = false
     var body: some View {
         if let c = entry.countdown {
             Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true)
                 .font(.system(size: size, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(palette.accent(entry.stage))
-                .multilineTextAlignment(.trailing)
+                // The digits run left to right, so in Arabic the outer edge is their left one.
+                .multilineTextAlignment((direction == .rightToLeft) != leading ? .leading : .trailing)
                 .contentTransition(.numericText(countsDown: true))
                 .timerDigits()
                 .lineLimit(1).minimumScaleFactor(0.5)
@@ -166,7 +170,7 @@ struct NajwaWidgetView: View {
                 }
                 Spacer(minLength: 0)
                 Text(entry.name).font(.system(size: 27, weight: .bold)).foregroundStyle(palette.text).lineLimit(1).minimumScaleFactor(0.6)
-                CountdownText(entry: entry, size: 30).frame(maxWidth: .infinity, alignment: .leading)
+                CountdownText(entry: entry, size: 30, leading: true).frame(maxWidth: .infinity, alignment: .leading)
                 WidgetBar(entry: entry).padding(.vertical, 3)
                 if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.system(size: 10.5)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6) }
             }

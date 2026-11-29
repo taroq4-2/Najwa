@@ -84,13 +84,14 @@ extension View {
 }
 
 struct TimerText: View {
+    @Environment(\.layoutDirection) private var direction
     let model: TimerModel
     var size: CGFloat
     var body: some View {
         Text(timerInterval: model.range, countsDown: true)
             .font(.system(size: size, weight: size > 20 ? .bold : .semibold, design: .rounded).monospacedDigit())
             .foregroundStyle(model.accent)
-            .multilineTextAlignment(.trailing)
+            .multilineTextAlignment(direction == .rightToLeft ? .leading : .trailing)
             .contentTransition(.numericText(countsDown: true))
             .timerDigits(model.attributes)
     }
