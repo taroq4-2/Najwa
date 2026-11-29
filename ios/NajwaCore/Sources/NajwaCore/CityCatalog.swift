@@ -77,7 +77,7 @@ public struct CityCatalog: Sendable {
         var best: (Double, CatalogPlace)?
         let scale = cos(latitude * .pi / 180)
         text.enumerateLines { line, _ in
-            let f = line.split(separator: "	", maxSplits: 6, omittingEmptySubsequences: false)
+            let f = line.split(separator: "\u{09}", maxSplits: 6, omittingEmptySubsequences: false)
             guard f.count == 7, let lat = Double(f[3]), let lon = Double(f[4]) else { return }
             let d = (lat - latitude) * (lat - latitude) + (lon - longitude) * scale * (lon - longitude) * scale
             if best == nil || d < best!.0 {
