@@ -89,7 +89,7 @@ enum NotificationScheduler {
 
     private static func content(_ a: ScheduledAlert, _ p: Preferences, _ state: WorshipState, _ today: CivilDate, alarms: Set<Int> = [], test: Bool = false) -> UNMutableNotificationContent? {
         let c = UNMutableNotificationContent()
-        let day = WorshipDay.today(a.event.time, p), q = a.event.prayer
+        let q = a.event.prayer, day = WorshipDay.of(q, at: a.event.time, p)
         let prayer = p.prayerName(a.event), time = NajwaFormat.time(a.event.time, p), soonToday = day == today
         c.threadIdentifier = "najwa.\(a.kind.rawValue)"
         c.userInfo = ["prayer": q.rawValue, "at": a.event.time.timeIntervalSince1970, "until": a.event.time.addingTimeInterval(Double(p.window(a.event)) * 60).timeIntervalSince1970]

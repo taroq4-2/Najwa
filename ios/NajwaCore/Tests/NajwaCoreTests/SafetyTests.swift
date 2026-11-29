@@ -109,7 +109,7 @@ final class SafetyTests: XCTestCase {
         p.method = .mwl
         let d = CivilDate(year: 2026, month: 7, day: 20), isha = PrayerCalculator().calculate(d, p).time(.isha)!
         XCTAssertNotEqual(CivilDate(isha, in: p.city.timeZone), d, "past midnight in Berlin in July")
-        XCTAssertEqual(WorshipDay.today(isha, p), d)
+        XCTAssertEqual(WorshipDay.of(.isha, at: isha, p), d)
     }
     func testJuzOfEveryPageWithoutTheIndex() {
         XCTAssertEqual([1, 21, 22, 62, 63, 82, 502, 503, 604].map { Mushaf.juz(page: $0) }, [1, 1, 2, 3, 4, 5, 25, 26, 30])

@@ -283,7 +283,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             guard let prayer, prayer.isPrayer, let at else { break }
             let prefs = SettingsStore.load()
             // The day of the adhan itself, whenever the card is answered.
-            let day = WorshipDay.today(at, prefs)
+            let day = WorshipDay.of(prayer, at: at, prefs)
             WorshipFile.mutate { $0.setPrayer(day, prayer, action == NotificationScheduler.jamaahAction ? .jamaah : .onTime) }
             NotificationScheduler.prayed(prayer, day, prefs)
             await PrayerTimers.mark(prayer, at)

@@ -170,6 +170,13 @@ public enum WorshipDay {
     }
 }
 
+extension WorshipDay {
+    /// The day a prayer's own adhan belongs to, even when it falls after midnight or at the next Fajr.
+    public static func of(_ prayer: Prayer, at: Date, _ p: Preferences, calculator: PrayerCalculator = PrayerCalculator()) -> CivilDate {
+        calculator.around(at, p).first { d in d.time(prayer).map { abs($0.timeIntervalSince(at)) < 1 } ?? false }?.date ?? today(at, p, calculator: calculator)
+    }
+}
+
 // MARK: Mosque codes (shared with Android)
 
 public struct Mosque: Equatable, Sendable {

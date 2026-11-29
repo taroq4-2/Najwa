@@ -66,7 +66,7 @@ struct PrayedFromTimerIntent: LiveActivityIntent {
         let prefs = SettingsStore.load(), p = prayer.prayer
         if prefs.prayerLog {
             // The worship day of that adhan: an Isha after midnight belongs to the day before.
-            let day = WorshipDay.today(at, prefs)
+            let day = WorshipDay.of(p, at: at, prefs)
             WorshipFile.mutate { $0.setPrayer(day, p, .onTime) }
             PrayerTimers.recorded?(p, day, .onTime)
             reloadNajwaWidgets()
@@ -208,7 +208,7 @@ enum PrayerTimers {
         let have = Set(live.map(\.attributes.key)), adhans = Set(live.filter(\.attributes.continuous).map(\.content.state.adhan))
         for w in wanted where !have.contains(w.id) && !dismissed.contains(key(w.prayer.rawValue, w.adhan)) {
             // Already recorded: nothing to count down to.
-            if w.adhan <= now && prefs.prayerLog && recorded.prayed(WorshipDay.today(w.adhan, prefs), w.prayer) { continue }
+            if w.adhan <= now && prefs.prayerLog && recorded.prayed(WorshipDay.of(w.prayer, at: w.adhan, prefs), w.prayer) { continue }
             if w.kind == .iqama && adhans.contains(w.adhan) { continue }
             let attributes = PrayerTimerAttributes(prayer: w.prayer.rawValue, city: prefs.city.name, key: w.id, kind: w.kind, continuous: continuous(w, prefs), look: prefs.timerLook, silence: prefs.silenceButton, arabicDigits: digits,
                                                    jumuah: prefs.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)), alert: prefs.timerAlert)
