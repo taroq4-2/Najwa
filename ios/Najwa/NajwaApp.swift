@@ -27,6 +27,8 @@ final class AppModel: ObservableObject {
     @Published var notice: String?
     /// The mushaf reader is open above everything.
     @Published var reading = false
+    /// Asks the reader to step aside for another page.
+    @Published var closeReader = 0
     @Published var now = Date()
 
     let calculator = PrayerCalculator()
@@ -73,6 +75,8 @@ final class AppModel: ObservableObject {
     /// A new city; during setup it also brings its country's usual method.
     func chooseCity(_ city: City) {
         var p = prefs
+        // Travelling: the city left behind is home.
+        if setupDone, p.homeCity == nil, travel == .away, p.city != city { p.homeCity = p.city }
         p.city = city
         if city.name.isEmpty { p.city.name = T("locate_my_location") }
         if !setupDone, let m = NajwaCore.Method.suggested(city.countryCode) { p.method = m }
@@ -117,10 +121,37 @@ final class AppModel: ObservableObject {
         let (state, result) = WorshipFile.mutate(change)
         worship = state
         reloadNajwaWidgets()
+        replan()
         return result
     }
+    /// Reminders follow what was recorded, a little after the last tap.
+    private func replan() {
+        guard !demo, setupDone else { return }
+        planTask?.cancel()
+        planTask = Task { try? await Task.sleep(for: .seconds(4)); if !Task.isCancelled { await reschedule() } }
+    }
+    private var planTask: Task<Void, Never>?
+    /// Leaving the app: what is waiting is planned now, with the time iOS gives.
+    func planNow() {
+        guard !demo, setupDone else { return }
+        planTask?.cancel(); saveTask?.cancel()
+        var id = UIBackgroundTaskIdentifier.invalid
+        id = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(id); id = .invalid }
+        Task {
+            await Planner.shared.plan(prefs, foreground: false)
+            WidgetCenter.shared.reloadAllTimelines()
+            if id != .invalid { UIApplication.shared.endBackgroundTask(id) }
+        }
+    }
     func reloadWorship() { worship = WorshipFile.load() }
-    func replaceWorship(_ state: WorshipState) { WorshipFile.replace(state); worship = state; reloadNajwaWidgets() }
+    @discardableResult func replaceWorship(_ state: WorshipState) -> Bool {
+        let saved = WorshipFile.replace(state)
+        reloadWorship()
+        reloadNajwaWidgets()
+        replan()
+        return saved
+    }
+    func eraseWorship() { WorshipFile.erase(); reloadWorship(); reloadNajwaWidgets(); replan() }
     func setPrayer(_ prayer: Prayer, _ status: PrayerStatus?, on date: CivilDate? = nil) {
         let d = date ?? day
         record { $0.setPrayer(d, prayer, status) }
@@ -149,6 +180,7 @@ final class AppModel: ObservableObject {
     // MARK: Routes
 
     func open(_ page: NajwaPage) {
+        closeReader += 1
         switch page {
         case .home: tab = .home; homePath = []
         case .mushaf: tab = .mushaf
@@ -166,18 +198,24 @@ final class AppModel: ObservableObject {
         let parts = url.pathComponents.filter { $0 != "/" }
         switch url.host {
         case "mosque":
+            closeReader += 1
             // Never applied without asking: a link may come from anywhere.
-            if let m = Mosque.decode(url.absoluteString) { pendingMosque = MosqueProfile(name: m.name, iqama: m.iqama, jumuah: m.jumuah) } else { notice = T("mosque_import_invalid") }
+            if let m = Mosque.decode(url.absoluteString) { pendingMosque = profile(m) } else { notice = T("mosque_import_invalid") }
         case "silence":
+            closeReader += 1
             let event = calculator.around(Date(), prefs).flatMap(\.events).last { $0.prayer.rawValue == (parts.last ?? "") && $0.time <= Date() }
             let end = event.map { $0.time.addingTimeInterval(TimeInterval(prefs.window($0) * 60)) }
             pendingSilence = max(Int((end?.timeIntervalSinceNow ?? 1800) / 60), 1)
         default: openPath(url.host ?? "", parts.first)
         }
     }
+    /// The same mosque arriving again updates the saved one.
+    func profile(_ m: Mosque) -> MosqueProfile {
+        MosqueProfile(id: prefs.mosques.first { $0.name == m.name }?.id ?? UUID().uuidString, name: m.name, iqama: m.iqama, jumuah: m.jumuah)
+    }
     /// "adhkar/evening", "page/293", "log"…
     func openPath(_ host: String, _ detail: String?) {
-        if host == "adhkar", let c = detail.flatMap(AdhkarCategory.init(rawValue:)) { tab = .adhkar; adhkarCategory = c; return }
+        if host == "adhkar", let c = detail.flatMap(AdhkarCategory.init(rawValue:)) { closeReader += 1; tab = .adhkar; adhkarCategory = c; return }
         if host == "page", let p = detail.flatMap(Int.init), (1...604).contains(p) { tab = .mushaf; openPage = p; return }
         if let page = NajwaPage(rawValue: host) { open(page) }
     }
@@ -200,10 +238,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         NotificationScheduler.registerCategories()
         PrayerTimers.prepareAll = { p in await Planner.shared.plan(p) }
+        PrayerTimers.recorded = { p, day, status in
+            if status != nil { NotificationScheduler.prayed(p, day, SettingsStore.load()) }
+            Task { @MainActor in NotificationCenter.default.post(name: .najwaOpenPage, object: nil) }
+        }
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshTask, using: nil) { task in
             Self.scheduleRefresh()
             let work = Task { @MainActor in
-                await Planner.shared.plan(SettingsStore.load())
+                await Planner.shared.plan(SettingsStore.load(), foreground: false)
                 WidgetCenter.shared.reloadAllTimelines()
                 task.setTaskCompleted(success: !Task.isCancelled)
             }
@@ -241,7 +283,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             guard let prayer, prayer.isPrayer, let at else { break }
             let prefs = SettingsStore.load()
             // The day of the adhan itself, whenever the card is answered.
-            let day = CivilDate(at, in: prefs.city.timeZone)
+            let day = WorshipDay.today(at, prefs)
             WorshipFile.mutate { $0.setPrayer(day, prayer, action == NotificationScheduler.jamaahAction ? .jamaah : .onTime) }
             NotificationScheduler.prayed(prayer, day, prefs)
             await PrayerTimers.mark(prayer, at)
@@ -301,7 +343,9 @@ struct NajwaApp: App {
                 }
         }
         .onChange(of: phase) { _, p in
+            if p == .background { model.planNow() }
             if p == .active {
+                if !model.demo { model.now = Date() }
                 model.reloadWorship()
                 model.takePendingPage()
                 if !model.demo { Task { await model.reschedule() } }

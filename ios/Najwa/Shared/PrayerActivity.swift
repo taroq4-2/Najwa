@@ -29,6 +29,8 @@ struct PrayerTimerAttributes: ActivityAttributes {
     var prayerName: String { NSLocalizedString("prayer." + prayer, comment: "") }
     /// Friday's noon prayer is Jumu'ah.
     var jumuah = false
+    /// Appears with a sound.
+    var alert = true
     func name(_ state: ContentState) -> String { jumuah ? T("prayer_jumuah") : prayerName }
     var isDemo: Bool { key.hasPrefix("demo:") }
 }

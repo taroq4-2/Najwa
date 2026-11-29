@@ -41,7 +41,7 @@ public struct QuranState: Codable, Equatable, Sendable {
     public var khatmaStart: String?
     public var khatmaLog: [Khatma] = []
     public struct Khatma: Codable, Equatable, Hashable, Sendable { public var date: String, days: Int; public init(date: String, days: Int) { self.date = date; self.days = days } }
-    public struct UndoPoint: Codable, Equatable, Sendable { public var id: String, page: Int, khatmas: Int, count: Int }
+    public struct UndoPoint: Codable, Equatable, Sendable { public var id: String, page: Int, khatmas: Int, count: Int; public var planEnd: String?, khatmaStart: String?, finished: Bool? }
     public struct Bookmark: Codable, Equatable, Hashable, Sendable, Identifiable {
         public var page: Int, date: Date
         public var id: Int { page }
@@ -90,6 +90,9 @@ public struct WorshipState: Codable, Equatable, Sendable {
                 let oldest = day.adding(days: -3).description
                 afterDone = afterDone.filter { String($0.prefix(10)) > oldest }
             }
+        } else if p.session == 0 {
+            adhkarDone[category.rawValue]?.remove(day.description)
+            if category == .after, let current { afterDone.remove("\(day):\(current.rawValue)") }
         }
     }
     public mutating func restart(_ category: AdhkarCategory, _ day: CivilDate) {
@@ -175,7 +178,7 @@ public struct WorshipState: Codable, Equatable, Sendable {
     /// Pages read outside the reader; passing the last page completes a khatma.
     @discardableResult public mutating func addPages(_ count: Int, _ day: CivilDate) -> Bool {
         guard count > 0 else { return false }
-        let before = (quran.page, quran.khatmas), from = quran.page + 1
+        let before = quran, from = quran.page + 1
         var page = quran.page + count, completed = false
         if quran.khatmaStart == nil { quran.khatmaStart = day.description }
         if page >= Mushaf.pages { page -= Mushaf.pages; finishKhatma(day); completed = true }
@@ -185,7 +188,7 @@ public struct WorshipState: Codable, Equatable, Sendable {
     }
     /// One page confirmed in the reader. Re-reading an earlier page counts without moving the position back.
     @discardableResult public mutating func readPage(_ page: Int, _ day: CivilDate) -> Bool {
-        let before = (quran.page, quran.khatmas)
+        let before = quran
         var completed = false
         if quran.khatmaStart == nil { quran.khatmaStart = day.description }
         if page >= Mushaf.pages { finishKhatma(day); quran.page = 0; completed = true }
@@ -193,17 +196,20 @@ public struct WorshipState: Codable, Equatable, Sendable {
         recordRange(page, 1, day, before)
         return completed
     }
-    private mutating func recordRange(_ from: Int, _ count: Int, _ day: CivilDate, _ before: (Int, Int)) {
+    private mutating func recordRange(_ from: Int, _ count: Int, _ day: CivilDate, _ before: QuranState) {
         quran.days[day.description, default: 0] += count
         quran.days = quran.days.filter { $0.key > day.adding(days: -400).description }
         let id = newId("q:")
         put((records[day.description] ?? []) + [WorshipRecord(id, WorshipRecord.range, count, .anyTime, from: from)], day)
-        quran.undo = QuranState.UndoPoint(id: id, page: before.0, khatmas: before.1, count: count)
+        quran.undo = QuranState.UndoPoint(id: id, page: before.page, khatmas: before.khatmas, count: count, planEnd: before.planEnd, khatmaStart: before.khatmaStart, finished: quran.khatmas > before.khatmas)
     }
     public mutating func undoRead(_ day: CivilDate) {
         guard let u = quran.undo, (records[day.description] ?? []).contains(where: { $0.id == u.id }) else { return }
         quran.page = u.page
         quran.khatmas = u.khatmas
+        quran.planEnd = u.planEnd
+        quran.khatmaStart = u.khatmaStart
+        if u.finished == true, !quran.khatmaLog.isEmpty { quran.khatmaLog.removeFirst() }
         quran.days[day.description] = max((quran.days[day.description] ?? 0) - u.count, 0)
         put((records[day.description] ?? []).filter { $0.id != u.id }, day)
         quran.undo = nil
@@ -254,8 +260,9 @@ public enum WorshipFile {
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         return base.appendingPathComponent("worship.json")
     }
-    private static var previous: URL { url.deletingPathExtension().appendingPathExtension("prev.json") }
-    public static func load() -> WorshipState { locked { (try? read()) ?? WorshipState() } }
+    private static func side(_ name: String) -> URL { url.deletingPathExtension().appendingPathExtension(name) }
+    private static var previous: URL { side("prev.json") }
+    public static func load() -> WorshipState { locked { (try? read())?.state ?? WorshipState() } }
 
     /// One reader or writer at a time, in the app, its widgets and its intents.
     private static func locked<T>(_ work: () -> T) -> T {
@@ -266,34 +273,43 @@ public enum WorshipFile {
         return work()
     }
     /// Empty only when nothing was ever saved. A file that cannot be read is never replaced by an empty one.
-    private static func read() throws -> WorshipState {
-        guard FileManager.default.fileExists(atPath: url.path) else { return WorshipState() }
+    /// `sound` says the file itself is good, so it may become the copy kept behind the next one.
+    private static func read() throws -> (state: WorshipState, sound: Bool) {
+        guard FileManager.default.fileExists(atPath: url.path) else { return (WorshipState(), false) }
         let data = try Data(contentsOf: url)
-        if let state = Tolerant.decode(data, WorshipState()) { return state }
+        if let r = Tolerant.read(data, WorshipState()) {
+            if !r.whole { try? data.write(to: side("bad.json"), options: .atomic) }
+            return (r.value, r.whole)
+        }
         // A damaged file is set aside and the copy before it is used.
-        try? data.write(to: url.deletingPathExtension().appendingPathExtension("bad.json"), options: .atomic)
-        if let old = try? Data(contentsOf: previous), let state = Tolerant.decode(old, WorshipState()) { return state }
+        try? data.write(to: side("bad.json"), options: .atomic)
+        if let old = try? Data(contentsOf: previous), let state = Tolerant.decode(old, WorshipState()) { return (state, false) }
         throw CocoaError(.coderReadCorrupt)
     }
     @discardableResult public static func mutate<T>(_ change: (inout WorshipState) -> T) -> (WorshipState, T) {
         locked {
             let saved = try? read()
-            var state = saved ?? WorshipState()
+            var state = saved?.state ?? WorshipState()
             let result = change(&state)
-            guard saved != nil, let data = try? JSONEncoder().encode(state) else { return (state, result) }
-            if FileManager.default.fileExists(atPath: url.path) {
+            guard let saved, let data = try? JSONEncoder().encode(state) else { return (state, result) }
+            if saved.sound {
                 try? FileManager.default.removeItem(at: previous)
                 try? FileManager.default.copyItem(at: url, to: previous)
             }
-            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            write(data)
             return (state, result)
         }
     }
+    @discardableResult private static func write(_ data: Data) -> Bool {
+        (try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
+    }
     /// Restoring a backup replaces everything, even a file that could not be read.
-    public static func replace(_ state: WorshipState) {
-        locked {
-            if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
-        }
+    @discardableResult public static func replace(_ state: WorshipState) -> Bool {
+        locked { (try? JSONEncoder().encode(state)).map { write($0) } ?? false }
+    }
+    /// Deletes everything recorded, with the copies kept behind it.
+    public static func erase() {
+        locked { for u in [url, previous, side("bad.json")] { try? FileManager.default.removeItem(at: u) } }
     }
 }
 

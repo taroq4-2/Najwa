@@ -53,7 +53,7 @@ struct HealthCard: View {
                     }.frame(width: 58, height: 58)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(model.prefs.city.name).font(.headline)
-                        Text(t: health.issues.isEmpty ? "status_ready_ios" : "settings_permissions_missing").font(.caption).foregroundStyle(.secondary)
+                        Text(t: health.issues.isEmpty ? "status_ready_ios" : health.issues.allSatisfy { $0.id == "off" } ? "status_off_ios" : "settings_permissions_missing").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
                 }
@@ -102,7 +102,7 @@ struct MosquesView: View {
             Section {
                 TextField(T("mosque_import"), text: $code).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button(T("mosque_continue")) {
-                    if let m = Mosque.decode(code) { model.pendingMosque = MosqueProfile(name: m.name, iqama: m.iqama, jumuah: m.jumuah); code = ""; invalid = false } else { invalid = true }
+                    if let m = Mosque.decode(code) { model.pendingMosque = model.profile(m); code = ""; invalid = false } else { invalid = true }
                 }.disabled(code.isEmpty)
                 if invalid { Text(t: "mosque_import_invalid").font(.footnote).foregroundStyle(.orange) }
             } header: { Text(t: "mosque_import") } footer: { Text(T("mosque_import_help") + "\n" + T("mosque_note")) }
@@ -165,7 +165,11 @@ struct MosqueIncomingView: View {
                 } header: { Text(t: "mosque_incoming_help") }
                 Section {
                     Button(T("mosque_save_use")) { model.prefs.use(mosque); dismiss() }
-                    Button(T("mosque_save_only")) { model.prefs.mosques.append(mosque); dismiss() }
+                    Button(T("mosque_save_only")) {
+                        if let i = model.prefs.mosques.firstIndex(where: { $0.id == mosque.id }) { model.prefs.mosques[i] = mosque; if model.prefs.activeMosque == mosque.id { model.prefs.use(mosque) } }
+                        else { model.prefs.mosques.append(mosque) }
+                        dismiss()
+                    }
                 }
             }
             .navigationTitle(mosque.name).navigationBarTitleDisplayMode(.inline)
@@ -267,7 +271,7 @@ enum Backup {
         }
         return SymmetricKey(data: out)
     }
-    static func open(_ data: Data, password: String?, current: Preferences) throws -> Archive {
+    static func open(_ data: Data, password: String?, current: Preferences, worship: WorshipState) throws -> Archive {
         guard data.count <= 8 * 1024 * 1024, let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { throw Failure.invalid }
         if o["najwaEncrypted"] as? Int == 1 {
             guard let password, !password.isEmpty else { throw Failure.needsPassword }
@@ -275,9 +279,9 @@ enum Backup {
                   let body = (o["data"] as? String).flatMap({ Data(base64Encoded: $0) }), body.count > 16, let n = o["rounds"] as? Int, (10_000...2_000_000).contains(n) else { throw Failure.invalid }
             guard let nonce = try? AES.GCM.Nonce(data: iv), let box = try? AES.GCM.SealedBox(nonce: nonce, ciphertext: body.dropLast(16), tag: body.suffix(16)),
                   let plain = try? AES.GCM.open(box, using: key(password, salt, n)) else { throw Failure.wrongPassword }
-            return try open(plain, password: nil, current: current)
+            return try open(plain, password: nil, current: current, worship: worship)
         }
-        if o["najwaBackup"] != nil { return try AndroidBackup.read(o, current: current) }
+        if o["najwaBackup"] != nil { return try AndroidBackup.read(o, current: current, worship: worship) }
         guard let pd = o["prefs"], let wd = o["worship"], let p = Preferences.decode(try JSONSerialization.data(withJSONObject: pd)), p.city.isValid,
               let w = Tolerant.decode(try JSONSerialization.data(withJSONObject: wd), WorshipState()) else { throw Failure.invalid }
         return Archive(version: 2, prefs: p, worship: clean(w))
@@ -304,7 +308,7 @@ enum Backup {
 
 /// Reads the Android app's backup: its settings and everything recorded.
 enum AndroidBackup {
-    static func read(_ o: [String: Any], current: Preferences) throws -> Backup.Archive {
+    static func read(_ o: [String: Any], current: Preferences, worship: WorshipState) throws -> Backup.Archive {
         guard let name = o["city"] as? String, let lat = num(o["lat"]), let lon = num(o["lon"]), let zone = o["zone"] as? String else { throw Backup.Failure.invalid }
         // The plain settings share their names and forms with iOS: lay them over the current ones.
         guard let base = try? JSONEncoder().encode(current), var d = (try? JSONSerialization.jsonObject(with: base)) as? [String: Any] else { throw Backup.Failure.invalid }
@@ -330,7 +334,8 @@ enum AndroidBackup {
             let city = City(name: n, latitude: a, longitude: b, zone: z, countryCode: text(c["country"]), catalogId: text(c["catalogId"]))
             if city.isValid { p.secondCity = city }
         }
-        var w = WorshipState()
+        // What the file does not hold stays as it is.
+        var w = worship
         let data = o["data"] as? [String: Any] ?? [:]
         let sets = data["preferences"] as? [String: Any] ?? [:], files = data["files"] as? [String: Any] ?? [:]
         func set(_ name: String) -> [String: Any] { (sets[name] as? [String: Any] ?? [:]).compactMapValues { ($0 as? [String: Any])?["v"] } }
@@ -340,13 +345,17 @@ enum AndroidBackup {
             return out
         }
         let q = set("quran")
+        if !q.isEmpty { w.quran.undo = nil
         w.quran.page = q["page"] as? Int ?? 0; w.quran.goal = q["goal"] as? Int ?? 4; w.quran.khatmas = q["khatmas"] as? Int ?? 0; w.quran.viewed = q["viewed"] as? Int ?? 0
         w.quran.days = days(q["days"]); w.quran.planEnd = text(q["planEnd"]); w.quran.khatmaStart = text(q["khatmaStart"])
         w.quran.khatmaLog = (q["khatmaLog"] as? String ?? "").split(separator: ";").compactMap { part -> QuranState.Khatma? in
-            let f = part.split(separator: "|")
-            guard f.count == 2, let n = Int(f[1]) else { return nil }
-            return QuranState.Khatma(date: String(f[0]), days: n)
-        }
+            let f = part.split(separator: "|", omittingEmptySubsequences: false)
+            guard let d = f.first, CivilDate(iso: String(d)) != nil else { return nil }
+            return QuranState.Khatma(date: String(d), days: f.count > 1 ? Int(f[1]) ?? 0 : 0)
+        } }
+        let reading = set("reading")
+        if let list = reading["marks_BOOKMARK"] as? [String] { w.quran.verses = Set(list.compactMap { Int($0) }) }
+        if let list = reading["marks_HIGHLIGHT"] as? [String] { w.quran.highlights = Dictionary(list.compactMap { Int($0) }.map { ($0, 0) }, uniquingKeysWith: { a, _ in a }) }
         if let auto = q["autoRecord"] as? Bool { p.autoRecord = auto }
         let a = set("adhkar")
         for c in AdhkarCategory.allCases {
@@ -359,9 +368,10 @@ enum AndroidBackup {
             }
         }
         let t = set("tasbeeh")
-        w.tasbeeh.phrase = t["phrase"] as? Int ?? 0; w.tasbeeh.target = t["target"] as? Int ?? 33; w.tasbeeh.count = t["count"] as? Int ?? 0; w.tasbeeh.total = t["total"] as? Int ?? 0
-        w.tasbeeh.rounds = t["rounds"] as? Int ?? 0; w.tasbeeh.step = t["step"] as? Int ?? 0; w.tasbeeh.sequence = t["sequence"] as? Bool ?? false; w.tasbeeh.days = days(t["days"])
+        if !t.isEmpty { w.tasbeeh.phrase = t["phrase"] as? Int ?? 0; w.tasbeeh.target = t["target"] as? Int ?? 33; w.tasbeeh.count = t["count"] as? Int ?? 0; w.tasbeeh.total = t["total"] as? Int ?? 0
+        w.tasbeeh.rounds = t["rounds"] as? Int ?? 0; w.tasbeeh.step = t["step"] as? Int ?? 0; w.tasbeeh.sequence = t["sequence"] as? Bool ?? false; w.tasbeeh.days = days(t["days"]) }
         let rec = set("worship")
+        if !rec.isEmpty { w.records = [:] }
         for (k, v) in rec where k.hasPrefix("d_") {
             let list = (v as? String ?? "").split(separator: ";").compactMap { r -> WorshipRecord? in
                 let f = r.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
@@ -370,15 +380,16 @@ enum AndroidBackup {
             }
             if !list.isEmpty { w.records[String(k.dropFirst(2))] = list }
         }
-        w.sequence = (rec["seq"] as? Int ?? 0) + 1
+        if !rec.isEmpty { w.sequence = max(w.sequence, (rec["seq"] as? Int ?? 0) + 1) }
         let plan = set("plan")
-        w.afterDone = Set(plan["afterDone"] as? [String] ?? []); w.qadaPerDay = plan["qadaPerDay"] as? Int ?? 0; w.qadaDays = days(plan["qadaDays"])
+        if !plan.isEmpty { w.afterDone = Set(plan["afterDone"] as? [String] ?? []); w.qadaPerDay = plan["qadaPerDay"] as? Int ?? 0; w.qadaDays = days(plan["qadaDays"]) }
         let ws = set("worship_settings")
         if let on = ws["enabled"] as? Bool { p.companion = on }
         if let on = ws["summary"] as? Bool { p.companionSummary = on }
         if let on = ws["focus"] as? Bool { p.companionFocus = on }
         if let g = (ws["goalKind"] as? String).flatMap(GoalKind.init(rawValue:)), let n = ws["goal"] as? Int, n > 0 { p.goalKind = g; p.goalValue = n }
         if let l = object(files["prayer-log.json"]) {
+            w.log = PrayerLog()
             w.log.qada = l["qada"] as? Int ?? 0
             for (day, list) in l["days"] as? [String: [String]] ?? [:] { for q in list { w.log.detail[day, default: [:]][q] = .onTime } }
             for (day, map) in l["detail"] as? [String: [String: String]] ?? [:] { for (q, s) in map { if let st = PrayerStatus(rawValue: s) { w.log.detail[day, default: [:]][q] = st } } }
@@ -460,7 +471,7 @@ struct BackupView: View {
         }
         .confirmationDialog(T("backup_preview_title"), isPresented: Binding(get: { preview != nil }, set: { if !$0 { preview = nil } }), titleVisibility: .visible) {
             Button(T("backup_replace"), role: .destructive) {
-                if let a = preview { model.prefs = a.prefs; model.replaceWorship(a.worship); message = T("backup_restored") }
+                if let a = preview { model.prefs = a.prefs; message = T(model.replaceWorship(a.worship) ? "backup_restored" : "backup_save_failed") }
                 preview = nil
             }
             Button(T("action_cancel"), role: .cancel) { preview = nil }
@@ -480,9 +491,9 @@ struct BackupView: View {
     }
     private func read(_ key: String?) {
         guard let data = incoming else { message = T("backup_invalid"); return }
-        let current = model.prefs
+        let current = model.prefs, worship = model.worship
         Task {
-            let result = await Task.detached { Result { try Backup.open(data, password: key, current: current) } }.value
+            let result = await Task.detached { Result { try Backup.open(data, password: key, current: current, worship: worship) } }.value
             switch result {
             case .success(let a): preview = a; message = nil
             case .failure(let e):

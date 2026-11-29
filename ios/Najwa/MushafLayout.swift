@@ -346,7 +346,7 @@ struct MushafPageCanvas: UIViewRepresentable {
 
 extension Mushaf {
     /// Verses as one flowing attributed text (the enlarged, reflowing view).
-    func flow(page: Int, size: CGFloat, palette: ReadingPalette, tajweed: Bool, highlights: [Int: Int]) -> NSAttributedString {
+    func flow(page: Int, size: CGFloat, palette: ReadingPalette, tajweed: Bool, highlights: [Int: Int], ribbons: Set<Int> = [], selected: Int? = nil) -> NSAttributedString {
         let out = NSMutableAttributedString()
         let font = MushafFont.font(size)
         let p = NSMutableParagraphStyle()
@@ -364,33 +364,59 @@ extension Mushaf {
             if let h = highlights[base + n], MushafPageView.marks.indices.contains(h) {
                 body.addAttribute(.backgroundColor, value: UIColor(hex: MushafPageView.marks[h]).withAlphaComponent(0.26), range: NSRange(location: 0, length: body.length))
             }
+            if selected == base + n { body.addAttribute(.backgroundColor, value: palette.marker.withAlphaComponent(0.20), range: NSRange(location: 0, length: body.length)) }
+            body.append(NSAttributedString(string: " " + MushafPageLayout.verseMark(v.aya) + " ", attributes: [.font: font, .foregroundColor: ribbons.contains(base + n) ? UIColor(hex: 0xFF9E6D) : palette.marker, .paragraphStyle: p]))
+            body.addAttribute(.najwaVerse, value: base + n, range: NSRange(location: 0, length: body.length))
             out.append(body)
-            out.append(NSAttributedString(string: " " + MushafPageLayout.verseMark(v.aya) + " ", attributes: [.font: font, .foregroundColor: palette.marker, .paragraphStyle: p]))
         }
         return out
     }
 }
 
+extension NSAttributedString.Key { static let najwaVerse = NSAttributedString.Key("najwa.verse") }
+
 struct FlowText: UIViewRepresentable {
     let text: NSAttributedString
+    /// A verse to bring into view.
+    var target: Int?
     var onTap: () -> Void = {}
+    var onVerse: (Int) -> Void = { _ in }
     final class Coordinator: NSObject {
         var onTap: () -> Void = {}
+        var onVerse: (Int) -> Void = { _ in }
+        var shown: NSAttributedString?
+        var reached: Int?
         @objc func tap() { onTap() }
+        @objc func press(_ g: UILongPressGestureRecognizer) {
+            guard g.state == .began, let v = g.view as? UITextView else { return }
+            let p = g.location(in: v)
+            guard let at = v.closestPosition(to: p) else { return }
+            let i = min(v.offset(from: v.beginningOfDocument, to: at), max(v.attributedText.length - 1, 0))
+            guard i >= 0, i < v.attributedText.length, let n = v.attributedText.attribute(.najwaVerse, at: i, effectiveRange: nil) as? Int else { return }
+            onVerse(n)
+        }
     }
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIView(context: Context) -> UITextView {
         let v = UITextView()
         v.isEditable = false
+        v.isSelectable = false
         v.backgroundColor = .clear
         v.textContainerInset = UIEdgeInsets(top: 20, left: 16, bottom: 120, right: 16)
-        let g = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap))
-        g.cancelsTouchesInView = false
-        v.addGestureRecognizer(g)
+        v.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap)))
+        v.addGestureRecognizer(UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.press)))
         return v
     }
     func updateUIView(_ v: UITextView, context: Context) {
-        context.coordinator.onTap = onTap
-        if v.attributedText.string != text.string || !v.attributedText.isEqual(to: text) { v.attributedText = text }
+        let c = context.coordinator
+        c.onTap = onTap
+        c.onVerse = onVerse
+        // Compared with what was given: the view itself may add attributes of its own.
+        if c.shown?.isEqual(to: text) != true { c.shown = text; v.attributedText = text }
+        if let target, c.reached != target {
+            text.enumerateAttribute(.najwaVerse, in: NSRange(location: 0, length: text.length)) { value, range, stop in
+                if value as? Int == target { c.reached = target; stop.pointee = true; DispatchQueue.main.async { v.scrollRangeToVisible(range) } }
+            }
+        }
     }
 }

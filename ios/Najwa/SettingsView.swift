@@ -387,7 +387,7 @@ struct AlertsView: View {
             } header: { Text(t: "sound_title") } footer: { Text(t: "sound_help_ios") }
             Section {
                 ForEach(Prayer.daily, id: \.self) { prayer in
-                    Stepper(value: Binding(get: { model.prefs.iqama(prayer) }, set: { model.prefs.iqamaMinutes[prayer] = $0 }), in: 1...120) {
+                    Stepper(value: Binding(get: { model.prefs.iqama(prayer) }, set: { model.prefs.iqamaMinutes[prayer] = $0; model.prefs.activeMosque = nil }), in: 1...120) {
                         LabeledContent { Text(T("minutes_ios", model.number(model.prefs.iqama(prayer)))) } label: { Text(prayer.title) }
                     }
                 }
@@ -567,7 +567,7 @@ struct CompanionView: View {
             Button(T("companion_delete_confirm"), role: .destructive) { model.record { $0.records = [:]; $0.quran.undo = nil } }
         } message: { Text(t: "companion_delete_help") }
         .confirmationDialog(T("delete_everything_ios"), isPresented: $confirmAll, titleVisibility: .visible) {
-            Button(T("companion_delete_confirm"), role: .destructive) { model.replaceWorship(WorshipState()) }
+            Button(T("companion_delete_confirm"), role: .destructive) { model.eraseWorship() }
         } message: { Text(t: "companion_delete_help_ios") }
     }
 }

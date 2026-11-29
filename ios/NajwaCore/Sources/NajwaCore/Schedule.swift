@@ -64,7 +64,11 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
         if p.sleepReminder { add(.sleepAdhkar, .isha, isha.addingTimeInterval(TimeInterval(p.sleepReminderMinutes * 60))) }
     }
     let future = alerts.filter { $0.at > now }.sorted { $0.at < $1.at }
-    guard future.count > limit else { return future }
+    if future.count < limit {
+        // Everything fits: after the last alert, ask to open Najwa.
+        guard let last = future.last(where: { $0.kind.essential }) ?? future.last else { return [] }
+        return (future + [ScheduledAlert(kind: .renew, event: last.event, at: last.at.addingTimeInterval(60))]).sorted { $0.at < $1.at }
+    }
     // Every adhan of the week first, then iqama, the alert before adhan and the reminders, each as far as they fit.
     // Reminders keep a share, and the last place asks to open Najwa before the alerts run out.
     let room = limit - 1

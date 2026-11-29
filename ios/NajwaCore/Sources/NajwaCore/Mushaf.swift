@@ -14,7 +14,15 @@ public final class Mushaf: @unchecked Sendable {
     public let surahs: [Surah]
     public let pageLetters: [Int]
     private let pageStarts: [Int], juzStarts: [Int]
-    private lazy var searchKeys: [String] = verses.map { Self.searchKey($0.text) }
+    private let searchLock = NSLock()
+    private var searchCache: [String]?
+    private var searchKeys: [String] {
+        searchLock.lock(); defer { searchLock.unlock() }
+        if let c = searchCache { return c }
+        let keys = verses.map { Self.searchKey($0.text) }
+        searchCache = keys
+        return keys
+    }
 
     public init?(folder: URL) {
         guard let text = try? String(contentsOf: folder.appendingPathComponent("quran-hafs.txt"), encoding: .utf8),
@@ -77,6 +85,8 @@ public final class Mushaf: @unchecked Sendable {
     public func page(ofVerse index: Int) -> Int { (pageStarts.lastIndex { $0 <= index } ?? 0) + 1 }
     public func page(ofJuz juz: Int) -> Int { page(ofVerse: juzStarts[min(max(juz, 1), 30) - 1]) }
     public var basmalah: String { verses[0].text }
+    /// The juz of a page without the full index (two pages of the Madinah mushaf begin their juz one page later).
+    public static func juz(page: Int) -> Int { min(max((page - 2 - (page == 62 || page == 502 ? 1 : 0)) / 20 + 1, 1), 30) }
     /// Letters of pages from..<from+count, wrapping after the last page.
     public func letters(from: Int, count: Int) -> Int {
         guard pageLetters.count == Self.pages else { return 0 }

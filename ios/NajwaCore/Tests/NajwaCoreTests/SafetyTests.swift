@@ -56,6 +56,65 @@ final class SafetyTests: XCTestCase {
         XCTAssertEqual(WorshipFile.load().tasbeeh.total, 60)
     }
 
+    func testOneBadRecordLosesOnlyItself() throws {
+        let d = day
+        WorshipFile.mutate { s in s.setPrayer(d, .fajr, .jamaah); s.setPrayer(d, .dhuhr, .onTime); s.addPages(2, d); s.tasbeeh.target = 1; _ = s.tapTasbeeh(d) }
+        var o = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: WorshipFile.url)) as? [String: Any])
+        var log = try XCTUnwrap(o["log"] as? [String: Any]), detail = try XCTUnwrap(log["detail"] as? [String: [String: Any]])
+        detail[d.description]?["DHUHR"] = "SOMETHING_NEW"
+        log["detail"] = detail; o["log"] = log
+        var records = try XCTUnwrap(o["records"] as? [String: [[String: Any]]])
+        records[d.description]?[0]["window"] = "NEXT_YEAR"
+        o["records"] = records
+        try JSONSerialization.data(withJSONObject: o).write(to: WorshipFile.url)
+        let s = WorshipFile.load()
+        XCTAssertEqual(s.log.status(d, .fajr), .jamaah)
+        XCTAssertNil(s.log.status(d, .dhuhr))
+        XCTAssertEqual(s.records[d.description]?.count, 1)
+        XCTAssertEqual(s.quran.page, 2)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("worship.bad.json").path), "the original is set aside")
+    }
+    func testErasingLeavesNothing() throws {
+        WorshipFile.mutate { $0.quran.page = 5 }
+        WorshipFile.mutate { $0.quran.page = 6 }
+        WorshipFile.erase()
+        XCTAssertEqual(WorshipFile.load(), WorshipState())
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".json") }, [])
+    }
+    func testUndoingAKhatmaLeavesNoTrace() {
+        var s = WorshipState()
+        s.movePage(603, day)
+        s.setPlan(days: 5, from: day)
+        let before = s.quran
+        XCTAssertTrue(s.readPage(604, day))
+        s.undoRead(page: 604, day)
+        XCTAssertEqual(s.quran.khatmaLog, [])
+        XCTAssertEqual(s.quran.planEnd, before.planEnd)
+        XCTAssertEqual(s.quran.khatmas, 0)
+        XCTAssertEqual(s.quran.page, 603)
+    }
+    func testTakingBackTheLastDhikrReopensTheSet() {
+        var s = WorshipState()
+        let full = Adhkar.morning.map { _ in 0 }
+        s.setRemaining(.morning, full, day)
+        XCTAssertEqual(s.adhkarStreak(.morning, day), 1)
+        var open = full
+        open[0] = 1
+        s.setRemaining(.morning, open, day)
+        XCTAssertEqual(s.adhkarStreak(.morning, day), 0)
+    }
+    func testIshaAfterMidnightBelongsToTheDayBefore() {
+        var p = Preferences()
+        p.city = City(name: "Berlin", latitude: 52.52, longitude: 13.405, zone: "Europe/Berlin", countryCode: "DE")
+        p.method = .mwl
+        let d = CivilDate(year: 2026, month: 7, day: 20), isha = PrayerCalculator().calculate(d, p).time(.isha)!
+        XCTAssertNotEqual(CivilDate(isha, in: p.city.timeZone), d, "past midnight in Berlin in July")
+        XCTAssertEqual(WorshipDay.today(isha, p), d)
+    }
+    func testJuzOfEveryPageWithoutTheIndex() {
+        XCTAssertEqual([1, 21, 22, 62, 63, 82, 502, 503, 604].map { Mushaf.juz(page: $0) }, [1, 1, 2, 3, 4, 5, 25, 26, 30])
+    }
+
     // MARK: Quran
 
     func testUndoTakesBackThePageItSays() {

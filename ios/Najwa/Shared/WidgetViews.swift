@@ -13,8 +13,12 @@ struct PrayerEntry: TimelineEntry {
     static func make(at date: Date, prefs: Preferences) -> PrayerEntry {
         DigitStyle.refresh(prefs)
         let countdown = widgetCountdown(date, prefs)
-        let day = CivilDate((countdown?.phase == .adhan ? countdown?.target : nil) ?? date, in: prefs.city.timeZone)
-        return PrayerEntry(date: date, prefs: prefs, countdown: countdown, today: PrayerCalculator().calculate(day, prefs))
+        let days = PrayerCalculator().around(date, prefs), civil = CivilDate(date, in: prefs.city.timeZone)
+        // The day of the prayer shown: tomorrow's after Isha, and the day before while an Isha runs past midnight.
+        let day = countdown.flatMap { c in
+            days.last { d in d.time(c.prayer).map { c.phase == .adhan ? abs($0.timeIntervalSince(c.target)) < 1 : $0 <= date } ?? false }
+        } ?? days.first { $0.date == civil } ?? days[1]
+        return PrayerEntry(date: date, prefs: prefs, countdown: countdown, today: day)
     }
 }
 

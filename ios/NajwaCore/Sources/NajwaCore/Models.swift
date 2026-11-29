@@ -233,8 +233,6 @@ public struct Preferences: Codable, Equatable, Sendable {
     }
     public func sound(_ prayer: Prayer) -> AdhanSound { prayer == .fajr && fajrOwnSound ? fajrSound : adhanSound }
     public var mosque: MosqueProfile? { mosques.first { $0.id == activeMosque } }
-    /// The alarm rings the adhan itself: its notification then stays silent.
-    public func alarmRings(_ prayer: Prayer) -> Bool { alarmAdhan && alarmPrayers.contains(prayer) }
 
     /// Settings saved by an older version keep their values and new fields take defaults.
     public static func decode(_ data: Data) -> Preferences? { Tolerant.decode(data, Preferences()) }
@@ -242,33 +240,44 @@ public struct Preferences: Codable, Equatable, Sendable {
 
 /// Reads saved JSON over its defaults: fields added by a newer version take defaults, and one unreadable value never loses the rest.
 public enum Tolerant {
-    public static func decode<T: Codable>(_ data: Data, _ defaults: T) -> T? {
+    public static func decode<T: Codable>(_ data: Data, _ defaults: T) -> T? { read(data, defaults)?.value }
+    /// `whole` is false when something in the file could not be read and was left out.
+    public static func read<T: Codable>(_ data: Data, _ defaults: T) -> (value: T, whole: Bool)? {
         guard let stored = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let base = try? JSONEncoder().encode(defaults), let start = (try? JSONSerialization.jsonObject(with: base)) as? [String: Any] else { return nil }
-        func attempt(_ dict: [String: Any]) -> T? {
-            guard let d = try? JSONSerialization.data(withJSONObject: dict) else { return nil }
+        func attempt(_ value: Any) -> T? {
+            guard JSONSerialization.isValidJSONObject(value), let d = try? JSONSerialization.data(withJSONObject: value) else { return nil }
             return try? JSONDecoder().decode(T.self, from: d)
         }
-        if let whole = attempt(merge(start, stored)) { return whole }
-        var kept = start
-        for (key, value) in stored {
-            var trial = kept
-            if let old = kept[key] as? [String: Any], !old.isEmpty, let new = value as? [String: Any] {
-                // A nested object: keep every part of it that reads.
-                for (k, v) in new {
-                    var inner = trial[key] as? [String: Any] ?? [:]
-                    inner[k] = v
-                    var test = trial
-                    test[key] = inner
-                    if attempt(test) != nil { trial = test }
-                }
-                kept = trial
-            } else {
-                trial[key] = value
-                if attempt(trial) != nil { kept = trial }
+        if let whole = attempt(merge(start, stored)) { return (whole, true) }
+        guard let kept = prune(stored, start, { attempt($0) != nil }) else { return nil }
+        return attempt(kept).map { ($0, false) }
+    }
+    /// The largest part of a value that still reads: objects key by key, lists item by item.
+    private static func prune(_ value: Any, _ base: Any?, _ ok: (Any) -> Bool) -> Any? {
+        if let d = value as? [String: Any] {
+            let start = base as? [String: Any] ?? [:]
+            let full = merge(start, d)
+            if ok(full) { return full }
+            guard ok(start) else { return nil }
+            var out = start
+            for (k, v) in d {
+                let now = out
+                if let p = prune(v, now[k], { x in var t = now; t[k] = x; return ok(t) }) { out[k] = p }
             }
+            return out
         }
-        return attempt(kept)
+        if ok(value) { return value }
+        if let a = value as? [Any] {
+            var out: [Any] = []
+            guard ok(out) else { return nil }
+            for v in a {
+                let now = out
+                if let p = prune(v, nil, { x in ok(now + [x]) }) { out.append(p) }
+            }
+            return out
+        }
+        return nil
     }
     private static func merge(_ base: [String: Any], _ over: [String: Any]) -> [String: Any] {
         base.merging(over) { old, new in

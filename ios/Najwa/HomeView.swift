@@ -302,7 +302,7 @@ struct TimeRow: View {
     let countdown: Countdown?
     var body: some View {
         let p = event.prayer, stage = countdown?.stage(at: model.now) ?? .adhan
-        let running = countdown.map { $0.prayer == p && ($0.phase != .adhan || abs($0.target.timeIntervalSince(event.time)) < 60) } ?? false
+        let running = countdown.map { $0.prayer == p && (($0.phase != .adhan && event.time <= model.now) || abs($0.target.timeIntervalSince(event.time)) < 60) } ?? false
         let passed = event.time <= model.now && !running, accent = Madar.deepAccent(stage), large = model.prefs.largeDisplay
         HStack(spacing: 12) {
             SoftBadge(symbol: p == .sunrise ? "sunrise.fill" : running ? "circle.fill" : symbol(p), color: running ? accent : passed ? .secondary : Ui.mint)
@@ -406,7 +406,7 @@ struct TravelCard: View {
                 if kind == .away { Text(t: "travel_rukhsa").font(.caption).foregroundStyle(.secondary) }
                 Button {
                     if kind == .home, let home = model.prefs.homeCity { model.prefs.city = home; model.prefs.homeCity = nil; model.prefs.travelSeen = nil }
-                    else { if model.prefs.homeCity == nil { model.prefs.homeCity = model.prefs.city }; choose() }
+                    else { choose() }
                 } label: { Text(kind == .home ? (model.prefs.homeCity?.name ?? "") : T("second_city_choose")).frame(maxWidth: .infinity) }.buttonStyle(.glassProminent)
             }
         }
@@ -421,6 +421,8 @@ struct SecondCityCard: View {
         var p = model.prefs
         p.city = city
         p.offsets = [:]
+        p.elevation = 0
+        p.showIqamaCountdown = false
         let c = prayerCountdown(PrayerCalculator().around(model.now, p).flatMap(\.events), now: model.now, prefs: p)
         return GlassCard {
             HStack(spacing: 14) {

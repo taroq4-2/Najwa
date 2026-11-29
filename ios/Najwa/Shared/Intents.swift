@@ -21,7 +21,7 @@ enum PrayerChoice: String, AppEnum {
 }
 
 /// Marks a prayer as prayed (or clears it), from a widget or Siri.
-struct MarkPrayerIntent: AppIntent {
+struct MarkPrayerIntent: LiveActivityIntent { // runs in the app, so its reminders and timer follow
     static let title: LocalizedStringResource = "intent_mark_title"
     static let description = IntentDescription("intent_mark_help")
     @Parameter(title: "intent_prayer") var prayer: PrayerChoice
@@ -41,12 +41,14 @@ struct MarkPrayerIntent: AppIntent {
         let prefs = SettingsStore.load(), now = Date(), p = prayer.prayer
         let date = CivilDate(iso: day) ?? WorshipDay.today(now, prefs)
         guard prefs.prayerLog, let at = PrayerCalculator().calculate(date, prefs).time(p), at <= now else { return .result() }
+        var new: PrayerStatus?
         WorshipFile.mutate { s in
             let old = s.log.status(date, p)
-            let new: PrayerStatus? = toggle ? (old == nil || old == .missed ? .onTime : old == .jamaah ? nil : .jamaah) : (jamaah ? .jamaah : .onTime)
+            new = toggle ? (old == nil || old == .missed ? .onTime : old == .jamaah ? nil : .jamaah) : (jamaah ? .jamaah : .onTime)
             s.setPrayer(date, p, new)
         }
-        await PrayerTimers.mark(p, at)
+        if new?.prayed == true { await PrayerTimers.mark(p, at) }
+        PrayerTimers.recorded?(p, date, new)
         reloadNajwaWidgets()
         return .result()
     }
@@ -63,8 +65,10 @@ struct PrayedFromTimerIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         let prefs = SettingsStore.load(), p = prayer.prayer
         if prefs.prayerLog {
-            let day = CivilDate(at, in: prefs.city.timeZone)
+            // The worship day of that adhan: an Isha after midnight belongs to the day before.
+            let day = WorshipDay.today(at, prefs)
             WorshipFile.mutate { $0.setPrayer(day, p, .onTime) }
+            PrayerTimers.recorded?(p, day, .onTime)
             reloadNajwaWidgets()
         }
         await PrayerTimers.mark(p, at)
@@ -144,9 +148,8 @@ struct PrepareTimersIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "intent_timers_title"
     static let description = IntentDescription("intent_timers_help")
     func perform() async throws -> some IntentResult {
-        let prefs = SettingsStore.load()
-        await PrayerTimers.sync(prefs)
-        await PrayerTimers.prepareAll?(prefs)
+        guard SettingsStore.setupDone else { return .result() }
+        await PrayerTimers.prepareAll?(SettingsStore.load())
         return .result()
     }
 }
@@ -160,43 +163,55 @@ enum PrayerTimers {
     @MainActor static var lastError = ""
     /// Set by the app: the daily automation also renews alerts and alarms.
     nonisolated(unsafe) static var prepareAll: (@Sendable (Preferences) async -> Void)?
+    /// Set by the app: a prayer was recorded outside it, so its reminders follow.
+    nonisolated(unsafe) static var recorded: (@Sendable (Prayer, CivilDate, PrayerStatus?) -> Void)?
     private static let dismissedKey = "najwa.timers.dismissed"
+    private static func key(_ prayer: String, _ adhan: Date) -> String { "\(prayer):\(Int(adhan.timeIntervalSince1970))" }
 
-    @MainActor static func sync(_ prefs: Preferences, now: Date = Date()) async {
+    /// In the background iOS may refuse new timers, so there only finished ones end and running ones are refreshed.
+    @MainActor static func sync(_ prefs: Preferences, now: Date = Date(), foreground: Bool = true) async {
         let wanted = Array(liveTimers(from: now, prefs: prefs).prefix(ahead))
         let keys = Dictionary(wanted.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let digits = NajwaFormat.arabicDigits(prefs.digits)
+        let events = PrayerCalculator().around(now, prefs).flatMap(\.events), recorded = WorshipFile.load().log
         var dismissed = SettingsStore.defaults.stringArray(forKey: dismissedKey) ?? []
         for activity in Activity<PrayerTimerAttributes>.activities {
             let state = activity.content.state, a: PrayerTimerAttributes = activity.attributes
+            let own = key(a.prayer, state.adhan), name = Prayer(rawValue: a.prayer) ?? .fajr
             // A timer the person swiped away does not come back for the same prayer.
-            if activity.activityState == .dismissed, !dismissed.contains(a.key) { dismissed.append(a.key) }
+            if activity.activityState == .dismissed, !a.isDemo, !dismissed.contains(own) { dismissed.append(own) }
             if a.isDemo { if state.end <= now { await activity.end(nil, dismissalPolicy: .immediate) }; continue }
+            guard activity.activityState != .dismissed, activity.activityState != .ended else { continue }
             let last = a.kind == .adhan && !a.continuous ? state.adhan.addingTimeInterval(60) : state.end
+            if last <= now { await activity.end(nil, dismissalPolicy: .immediate); continue }
             let running = activity.activityState == .active || activity.activityState == .stale
-            let sameLook = a.look == prefs.timerLook && a.arabicDigits == digits && a.city == prefs.city.name && a.silence == prefs.silenceButton
+            // What this prayer's timer should be today, with the settings of now.
+            let event = events.first { $0.prayer == name && abs($0.time.timeIntervalSince(state.adhan)) < 1 }
+            let iqama = event.map { $0.time.addingTimeInterval(Double(prefs.iqama(name)) * 60) } ?? state.iqama
+            let end = event.map { prefs.timerPrayer ? max(iqama, $0.time.addingTimeInterval(Double(prefs.window($0)) * 60)) : iqama } ?? state.end
+            let sameLook = a.look == prefs.timerLook && a.arabicDigits == digits && a.city == prefs.city.name && a.silence == prefs.silenceButton && a.alert == prefs.timerAlert && a.jumuah == (event.map { prefs.isJumuah($0) } ?? a.jumuah)
+            let wish = prefs.timerPrayers.contains(name) && (a.kind == .adhan ? prefs.timerAdhan : prefs.timerIqama)
             let keep: Bool
-            if let w = keys[a.key] {
-                let end = prefs.timerPrayer ? w.end : w.iqama
-                keep = sameLook && w.adhan == state.adhan && w.iqama == state.iqama && end == state.end && a.continuous == continuous(w, prefs) && (running || w.showFrom == state.from)
-            } else {
-                // The running prayer stays through its iqama and its window.
-                keep = running && sameLook && a.continuous && prefs.timerAdhan && prefs.timerPrayers.contains(Prayer(rawValue: a.prayer) ?? .fajr) && state.adhan <= now
-            }
-            if last <= now || !keep { await activity.end(nil, dismissalPolicy: .immediate); continue }
-            // After the adhan the next redraw is due at the iqama.
-            if running && a.kind == .adhan && a.continuous && state.adhan <= now && state.iqama > now && activity.content.staleDate != state.iqama {
-                await activity.update(ActivityContent(state: state, staleDate: state.iqama, relevanceScore: 100))
-            }
+            if let w = keys[a.key] { keep = wish && sameLook && a.continuous == continuous(w, prefs) && (running || (w.showFrom == state.from && iqama == state.iqama && end == state.end)) }
+            else { keep = wish && sameLook && event != nil && running && now >= (a.kind == .adhan ? state.adhan : state.iqama) }
+            if !keep { if foreground { await activity.end(nil, dismissalPolicy: .immediate) }; continue }
+            guard running else { continue }
+            // A changed iqama shows at once; after the adhan the next redraw is due at the iqama.
+            var next = state
+            next.iqama = iqama; next.end = end
+            let stale = a.kind == .adhan && state.adhan <= now && iqama > now ? iqama : activity.content.staleDate
+            if next != state || stale != activity.content.staleDate { await activity.update(ActivityContent(state: next, staleDate: stale, relevanceScore: 100)) }
         }
         SettingsStore.defaults.set(Array(dismissed.suffix(20)), forKey: dismissedKey)
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        guard foreground, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let live = Activity<PrayerTimerAttributes>.activities.filter { $0.activityState != .ended && $0.activityState != .dismissed }
         let have = Set(live.map(\.attributes.key)), adhans = Set(live.filter(\.attributes.continuous).map(\.content.state.adhan))
-        for w in wanted where !have.contains(w.id) && !dismissed.contains(w.id) {
+        for w in wanted where !have.contains(w.id) && !dismissed.contains(key(w.prayer.rawValue, w.adhan)) {
+            // Already recorded: nothing to count down to.
+            if w.adhan <= now && prefs.prayerLog && recorded.prayed(WorshipDay.today(w.adhan, prefs), w.prayer) { continue }
             if w.kind == .iqama && adhans.contains(w.adhan) { continue }
             let attributes = PrayerTimerAttributes(prayer: w.prayer.rawValue, city: prefs.city.name, key: w.id, kind: w.kind, continuous: continuous(w, prefs), look: prefs.timerLook, silence: prefs.silenceButton, arabicDigits: digits,
-                                                   jumuah: prefs.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)))
+                                                   jumuah: prefs.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)), alert: prefs.timerAlert)
             let state = PrayerTimerAttributes.ContentState(adhan: w.adhan, iqama: w.iqama, end: prefs.timerPrayer ? w.end : w.iqama, from: w.showFrom)
             let content = ActivityContent(state: state, staleDate: w.target, relevanceScore: 100)
             do {

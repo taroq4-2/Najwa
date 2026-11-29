@@ -75,6 +75,10 @@ struct AdhkarView: View {
 
     private func pick(_ c: AdhkarCategory) {
         category = c
+        if c == .after, model.worship.left(.after, model.day) == 0, let p = model.currentPrayer, !model.worship.afterDone.contains("\(model.day):\(p.rawValue)") {
+            let d = model.day
+            model.record { $0.restart(.after, d) }
+        }
         remaining = model.worship.remaining(c, model.day)
         history = []
         index = remaining.firstIndex { $0 > 0 } ?? 0
@@ -112,8 +116,8 @@ struct AdhkarView: View {
     private func undo(_ i: Int) {
         guard remaining.indices.contains(i), remaining[i] < items[i].count else { return }
         remaining[i] += 1
-        let values = remaining, d = model.day, c = category
-        model.record { $0.setRemaining(c, values, d) }
+        let values = remaining, d = model.day, c = category, current = model.currentPrayer
+        model.record { $0.setRemaining(c, values, d, current: current) }
     }
 
     private var categories: some View {

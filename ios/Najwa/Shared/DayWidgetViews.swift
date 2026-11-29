@@ -174,7 +174,7 @@ struct QuranWidgetView: View {
                 }.frame(width: 42, height: 42).widgetAccentable()
             }
             Spacer(minLength: 0)
-            Text(T("quran_position", entry.n(page), entry.n(min(max((page - 2) / 20 + 1, 1), 30)))).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(2).minimumScaleFactor(0.7)
+            Text(T("quran_position", entry.n(page), entry.n(Mushaf.juz(page: page)))).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(2).minimumScaleFactor(0.7)
             Text(left == 0 ? T("day_wird_done") : T("day_of_five", entry.n(entry.summary.pages), entry.n(entry.summary.goal))).font(.headline).foregroundStyle(left == 0 ? palette.accent(.adhan) : palette.text)
             StageBar(value: min(Double(entry.summary.pages) / Double(max(entry.summary.goal, 1)), 1), color: palette.accent(.adhan), track: palette.secondary.opacity(0.22), height: 4, dot: false)
         }
