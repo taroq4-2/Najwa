@@ -305,12 +305,12 @@ actor Planner {
         let task = Task {
             _ = await before?.value
             if Task.isCancelled { return }
+            // The timers stand on their own: nothing slow in the alerts holds them back.
+            async let timers: Void = PrayerTimers.sync(prefs, foreground: foreground)
             // Alarms first: a notification is silent only where an alarm really rings.
             await PrayerAlarms.sync(prefs)
-            if Task.isCancelled { return }
-            await NotificationScheduler.reschedule(prefs)
-            if Task.isCancelled { return }
-            await PrayerTimers.sync(prefs, foreground: foreground)
+            if !Task.isCancelled { await NotificationScheduler.reschedule(prefs) }
+            await timers
         }
         running = task
         let mine = generation

@@ -221,8 +221,8 @@ enum PrayerTimers {
                 if w.showFrom <= now {
                     _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
                 } else {
-                    let title = T(w.kind == .adhan ? "timer_alert_adhan" : "timer_alert_iqama", attributes.name(state))
-                    let alert = AlertConfiguration(title: LocalizedStringResource(stringLiteral: title), body: LocalizedStringResource(stringLiteral: prefs.hideDetails ? T("system_private_alert") : prefs.city.name), sound: prefs.timerAlert ? .default : .named("silence.caf"))
+                    let title = T(w.kind == .adhan ? "timer_alert_adhan" : "timer_alert_iqama", attributes.jumuah ? T("prayer_jumuah") : attributes.prayerName)
+                    let alert = AlertConfiguration(title: LocalizedStringResource(stringLiteral: prefs.hideDetails ? T("system_brand") : title), body: LocalizedStringResource(stringLiteral: prefs.hideDetails ? T("system_private_alert") : prefs.city.name), sound: prefs.timerAlert ? .default : .named("silence.caf"))
                     _ = try Activity.request(attributes: attributes, content: content, pushType: nil, style: .standard, alertConfiguration: alert, start: w.showFrom)
                 }
             } catch {

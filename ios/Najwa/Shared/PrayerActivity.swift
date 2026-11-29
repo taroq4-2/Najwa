@@ -99,6 +99,26 @@ struct TimerText: View {
     }
 }
 
+/// What follows this countdown, already running: at the adhan the person reads the time to the iqama, and at the iqama
+/// the time to the end, even before iOS redraws the timer.
+struct TimerNext: View {
+    @Environment(\.layoutDirection) private var direction
+    let model: TimerModel
+    var body: some View {
+        if let n = model.next {
+            HStack(spacing: 4) {
+                Text(t: n.key)
+                Text(timerInterval: n.range, countsDown: true)
+                    .monospacedDigit()
+                    .multilineTextAlignment(direction == .rightToLeft ? .leading : .trailing)
+                    .timerDigits(model.attributes)
+                    .frame(width: n.range.upperBound.timeIntervalSince(n.range.lowerBound) >= 3600 ? 50 : 38, alignment: .trailing)
+            }
+            .font(.caption2.weight(.semibold)).foregroundStyle(n.color).lineLimit(1)
+        }
+    }
+}
+
 /// The compact island: Najwa's mark inside the running ring.
 struct TimerRing: View {
     let model: TimerModel
@@ -114,6 +134,14 @@ struct TimerRing: View {
 }
 
 extension TimerModel {
+    /// Counted from the timer's start, so it is right before, at and after the turn.
+    var next: (key: String, range: ClosedRange<Date>, color: Color)? {
+        switch phase {
+        case .toAdhan: attributes.continuous && state.iqama > state.adhan ? ("timer_to_iqama", min(state.from, state.adhan)...state.iqama, Madar.gold) : nil
+        case .toIqama: state.end > state.iqama ? ("widget_prayer_ends", min(state.from, state.iqama)...state.end, Madar.sky) : nil
+        default: nil
+        }
+    }
     var share: Double {
         let total = range.upperBound.timeIntervalSince(range.lowerBound)
         return total > 0 ? min(max(Date().timeIntervalSince(range.lowerBound) / total, 0), 1) : 0
@@ -162,7 +190,10 @@ struct TimerLockScreenView: View {
                     Text(model.attributes.name(model.state)).font(.system(size: 30, weight: .bold)).foregroundStyle(Madar.ivory).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 8)
-                TimerText(model: model, size: 44).frame(maxWidth: 180, alignment: .trailing)
+                VStack(alignment: .trailing, spacing: 0) {
+                    TimerText(model: model, size: 40).frame(maxWidth: 180, alignment: .trailing)
+                    TimerNext(model: model)
+                }
             }
             RunningBar(range: model.range, color: model.accent)
             TimerFooter(model: model)
@@ -203,7 +234,7 @@ struct TimerExpandedView: View {
                     Text(model.attributes.name(model.state)).font(.title2.weight(.bold)).foregroundStyle(.white)
                 }
                 Spacer()
-                TimerText(model: model, size: 36)
+                VStack(alignment: .trailing, spacing: 0) { TimerText(model: model, size: 33); TimerNext(model: model) }
             }
             RunningBar(range: model.range, color: model.accent)
             TimerFooter(model: model)

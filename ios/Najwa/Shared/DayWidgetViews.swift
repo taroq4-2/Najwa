@@ -52,7 +52,7 @@ struct DayWidgetView: View {
                     Spacer(minLength: 4)
                     WidgetHero(entry: entry.prayer, name: 26, timer: 33)
                     WidgetBar(entry: entry.prayer).padding(.top, 8)
-                    MarkRow(entry: entry, size: 11.5, height: 58).padding(.top, 7)
+                    MarkRow(entry: entry, size: 11.5, height: 55).padding(.top, 6)
                     if p.companion && p.widgetReward { hasanat(palette).padding(.top, 8) }
                     if p.companion {
                         HStack(spacing: 6) {
@@ -98,7 +98,7 @@ struct DayWidgetView: View {
                     Text(entry.n(s.hasanat)).font(.system(size: 19, weight: .bold, design: .rounded)).foregroundStyle(gold).contentTransition(.numericText(value: Double(s.hasanat))).widgetAccentable()
                 }
                 StageBar(value: s.progress, color: gold, track: palette.secondary.opacity(0.22), height: 4, dot: false).widgetAccentable()
-                Text(s.target > s.hasanat ? T("day_goal_remaining", entry.n(s.target - s.hasanat), entry.n(s.target)) : T("day_goal_reached")).font(.system(size: 10)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6)
+                Text(s.target > s.hasanat ? T("day_goal_remaining", entry.n(s.target - s.hasanat), entry.n(s.target)) : T("day_goal_reached")).font(.system(size: 9.5)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 0) {
                     part(palette, "day_src_quran", s.sources.quran)
                     part(palette, "day_src_adhkar", s.sources.adhkar)

@@ -142,7 +142,11 @@ struct PrayerTimerActivity: Widget {
                     .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    TimerText(model: model, size: 36).frame(maxWidth: 130, alignment: .trailing).padding(.trailing, 6).padding(.top, 8)
+                    VStack(alignment: .trailing, spacing: 0) {
+                        TimerText(model: model, size: 33).frame(maxWidth: 130, alignment: .trailing)
+                        TimerNext(model: model)
+                    }
+                    .padding(.trailing, 6).padding(.top, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 10) {

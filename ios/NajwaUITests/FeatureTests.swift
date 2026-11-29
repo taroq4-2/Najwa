@@ -5,7 +5,26 @@ class FeatureBase: XCTestCase {
     var app: XCUIApplication!
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
-    override func setUp() { continueAfterFailure = true }
+    private static var asked = false
+    override func setUp() {
+        continueAfterFailure = true
+        // A question from iOS that comes late is answered as the person would.
+        addUIInterruptionMonitor(withDescription: "permission") { alert in
+            let b = alert.buttons["Allow"]
+            if b.exists { b.tap(); return true }
+            return false
+        }
+    }
+    /// Alerts are allowed once for each group.
+    func allowAlertsOnce() {
+        guard !Self.asked else { return }
+        Self.asked = true
+        start(["-NajwaAsk"]); allow(60); sleep(2)
+        app.terminate()
+        start()
+        until("the planner answers", 120) { number("pendAdhan") >= 1 }
+        app.terminate()
+    }
 
     // MARK: Helpers
 
@@ -54,7 +73,7 @@ class FeatureBase: XCTestCase {
     }
     /// Within the part of the screen no bar covers; controls in a bar or a full-screen page are also taken first.
     private func visible(_ q: XCUIElementQuery, edge: Bool = false) -> XCUIElement? {
-        let list = q.allElementsBoundByIndex.prefix(6).filter { $0.exists && $0.isHittable }
+        let list = q.allElementsBoundByIndex.prefix(6).filter { $0.exists && $0.frame.width > 1 && $0.frame.midX > 0 && $0.frame.midX < app.frame.maxX && $0.frame.midY > 0 && $0.frame.midY < app.frame.maxY && $0.isHittable }
         return list.first { $0.frame.midY > 120 && $0.frame.midY < app.frame.maxY - 125 } ?? (edge ? list.first { $0.frame.midY < 110 || $0.frame.midY > app.frame.maxY - 60 } : list.first)
     }
     private func scroll(_ turn: Int) {
@@ -99,7 +118,7 @@ class FeatureBase: XCTestCase {
         XCTFail("no page \(page)", file: file, line: line)
     }
     func back() { app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1) }
-    func allow() { let b = springboard.buttons["Allow"]; if b.waitForExistence(timeout: 6) { b.tap() } }
+    func allow(_ seconds: Double = 12) { let b = springboard.buttons["Allow"]; if b.waitForExistence(timeout: seconds) { b.tap() } }
 
     func lockscreenAllow() {
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8)))
@@ -120,7 +139,7 @@ final class FeatureTests: FeatureBase {
         shot("setup1")
         app.buttons["Next"].tap(); sleep(1); shot("setup2")
         app.buttons["Next"].tap(); sleep(1)
-        tap("Allow notifications"); allow(); sleep(2); shot("setup3")
+        tap("Allow notifications"); allow(60); sleep(3); shot("setup3")
         XCTAssertTrue(app.staticTexts["✓ Allowed"].waitForExistence(timeout: 6) || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Allowed'")).firstMatch.exists, "the permission shows as given")
         app.buttons["Next"].tap(); sleep(1); shot("setup4")
         tap("Start using Najwa")
@@ -290,18 +309,7 @@ final class FeatureTests: FeatureBase {
 }
 
 final class FeatureTests2: FeatureBase {
-    private static var asked = false
-    /// Alerts are allowed once for this group, as a person would.
-    override func setUp() {
-        super.setUp()
-        guard !Self.asked else { return }
-        Self.asked = true
-        start(["-NajwaAsk"]); allow(); sleep(2)
-        app.terminate()
-        start()
-        until("the planner answers", 90) { number("pendAdhan") >= 1 }
-        app.terminate()
-    }
+    override func setUp() { super.setUp(); allowAlertsOnce() }
     func test11TimerRunsThroughItsStages() {
         start()
         settings("timer")
@@ -356,7 +364,7 @@ final class FeatureTests2: FeatureBase {
     func test16GoalAndBackup() {
         start()
         settings("companion")
-        tap("Daily goal"); sleep(1)
+        tap("Daily goal"); sleep(3)
         tap("Quran pages")
         expect("goal", "QURAN_PAGES")
         back()
@@ -383,6 +391,10 @@ final class FeatureTests2: FeatureBase {
         until("the adhan alert was delivered", 10) { number("delivered") >= 1 }
         XCTAssertGreaterThanOrEqual(number("timers"), 1)
     }
+}
+
+final class FeatureTests3: FeatureBase {
+    override func setUp() { super.setUp(); allowAlertsOnce() }
 
     func test18ReaderZoomsBothWays() {
         start()
@@ -409,6 +421,7 @@ final class FeatureTests2: FeatureBase {
         flip("Tajweed colours"); sleep(1)
         until("tajweed") { probe()["tajweed"] == "1" }
         shot("reading-custom")
+        for _ in 0..<3 { app.swipeDown(); sleep(1) }
         tap("Paper"); expect("reading", "PAPER")
     }
 
@@ -433,7 +446,6 @@ final class FeatureTests2: FeatureBase {
         settings("appearance")
         tap("Violet"); expect("accent", "VIOLET")
         tab("Home"); sleep(1); shot("violet")
-        settings("appearance")
     }
 
     func test22IqamaPageAndSounds() {
@@ -449,8 +461,9 @@ final class FeatureTests2: FeatureBase {
     /// From home to its silence page, and on to the prayer lengths behind it.
     func test24SilenceLeadsToPrayerLengths() {
         start(["-NajwaAfternoon"])
-        app.open(URL(string: "najwa://silence")!); sleep(3)
+        sleep(2)
         shot("silence")
+        tap("Silence for prayer"); sleep(2)
         tap("Prayer duration"); sleep(2)
         shot("silence-lengths")
         XCTAssertTrue(app.steppers.firstMatch.waitForExistence(timeout: 5), "the prayer lengths open")

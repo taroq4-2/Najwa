@@ -60,6 +60,7 @@ enum TestHooks {
 struct TestProbe: View {
     @EnvironmentObject private var model: AppModel
     @State private var planned = ""
+    @State private var step = "start"
     var body: some View {
         let s = model.summary, w = model.worship, p = model.prefs
         let route = model.homePath.last.map { "\($0)" } ?? ""
@@ -71,15 +72,19 @@ struct TestProbe: View {
         ]
         Text(verbatim: ".").font(.system(size: 2)).opacity(0.02)
             .accessibilityElement().accessibilityIdentifier("najwa.probe").accessibilityLabel("probe")
-            .accessibilityValue(facts.map { $0.0 + "=" + $0.1 }.joined(separator: ";") + ";" + planned)
+            .accessibilityValue(facts.map { $0.0 + "=" + $0.1 }.joined(separator: ";") + ";step=" + step + ";timers=\(PrayerTimers.scheduled);" + planned)
             .allowsHitTesting(false)
             .task {
                 while !Task.isCancelled {
+                    step = "pending"
                     let ids = await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
                     func n(_ k: String) -> Int { ids.filter { $0.hasPrefix(k + ":") }.count }
+                    step = "delivered"
                     let delivered = await UNUserNotificationCenter.current().deliveredNotifications().count
+                    step = "alarms"
                     let alarms = (try? AlarmManager.shared.alarms.count) ?? 0
-                    planned = "pendAll=\(ids.count);pendAdhan=\(n("adhan"));pendIqama=\(n("iqama"));pendRenew=\(n("renew"));pendMorning=\(n("morningAdhkar"));pendWird=\(n("wird"));pendCheck=\(n("logCheck"));pendWeekly=\(n("weekly"));delivered=\(delivered);alarms=\(alarms);timers=\(PrayerTimers.scheduled)"
+                    planned = "pendAll=\(ids.count);pendAdhan=\(n("adhan"));pendIqama=\(n("iqama"));pendRenew=\(n("renew"));pendMorning=\(n("morningAdhkar"));pendWird=\(n("wird"));pendCheck=\(n("logCheck"));pendWeekly=\(n("weekly"));delivered=\(delivered);alarms=\(alarms)"
+                    step = "done"
                     try? await Task.sleep(for: .seconds(1))
                 }
             }
