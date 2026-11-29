@@ -1,18 +1,25 @@
 package org.najwa.core
 
+/**
+ * The bottom bar has four tabs: home (0), the mushaf (1), adhkar (2) and settings (3). Silence lives in settings.
+ */
 enum class Screen(val tab: Int) {
-    HOME(0), SILENCE(1), SETTINGS(2), PERMISSIONS(1), NOTIFICATIONS(2),
-    WIDGET(2), INFORMATION(2), ABOUT(2), CONTACT(2), PRIVACY(2), CALCULATION(2), APPEARANCE(2);
+    HOME(0), SILENCE(3), SETTINGS(3), PERMISSIONS(3), NOTIFICATIONS(3),
+    WIDGET(3), INFORMATION(3), ABOUT(3), CONTACT(3), PRIVACY(3), CALCULATION(3), APPEARANCE(3), QIBLA(0), BACKUP(3),
+    MOSQUES(3), SOUND(3), SUNNAH(3), ADVANCED(3), TASBEEH(0), ADHKAR(2), TIMETABLE(0), PRAYER_LOG(0), QURAN(1), MUSHAF(1);
     val parent: Screen? get() = when(this) {
         HOME -> null
-        SILENCE, SETTINGS -> HOME
+        SETTINGS, QIBLA, TASBEEH, ADHKAR, TIMETABLE, PRAYER_LOG, QURAN -> HOME
+        SILENCE -> SETTINGS
         PERMISSIONS -> SILENCE
-        NOTIFICATIONS, WIDGET, INFORMATION, CALCULATION, APPEARANCE -> SETTINGS
+        NOTIFICATIONS, WIDGET, INFORMATION, CALCULATION, APPEARANCE, BACKUP, MOSQUES, SOUND, SUNNAH, ADVANCED -> SETTINGS
         ABOUT, CONTACT, PRIVACY -> INFORMATION
+        MUSHAF -> QURAN
     }
     companion object {
         fun fromSaved(value: String) = entries.firstOrNull {it.name==value} ?: HOME
-        fun forTab(index: Int) = when(index) {1->SILENCE;2->SETTINGS;else->HOME}
+        const val TABS = 4
+        fun forTab(index: Int) = when(index) {1->QURAN;2->ADHKAR;3->SETTINGS;else->HOME}
     }
 }
 
@@ -41,7 +48,7 @@ fun prayerCountdown(events: List<PrayerEvent>,now: java.time.Instant,p: Preferen
         val iqama=previous.time.plusSeconds(p.iqamaMinutes.getValue(previous.prayer)*60L)
         if(now<iqama)return WidgetPrayer(p.city.name,previous.prayer,iqama,displayTime(iqama,p),displayTime(iqama,p),CountdownPhase.IQAMA,previous.time)
         // The prayer lasts until the silence window chosen for it (counted from adhan) ends.
-        val end=previous.time.plusSeconds(p.silenceMinutes.getValue(previous.prayer)*60L)
+        val end=previous.time.plusSeconds(p.silenceFor(previous)*60L)
         if(includePrayer && now<end)return WidgetPrayer(p.city.name,previous.prayer,end,displayTime(end,p),displayTime(iqama,p),CountdownPhase.PRAYER,iqama)
     }
     val event=prayers.firstOrNull {it.time>now} ?: return null

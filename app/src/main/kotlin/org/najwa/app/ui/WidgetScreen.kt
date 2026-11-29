@@ -33,6 +33,7 @@ import java.time.Instant
     val c=LocalPalette.current
     TextButton(onClick=onBack) {Text(uiText("الرجوع إلى الإعدادات"))}
     PageHeading("ويدجت نجوى","مواقيتك أمامك على الشاشة الرئيسية")
+    WidgetGallery()
     var previewSize by rememberSaveable {mutableIntStateOf(1)}
     var background by rememberSaveable {mutableIntStateOf(0)}
     var opacity by remember(p.widgetOpacity) {mutableFloatStateOf(p.widgetOpacity.toFloat())}
@@ -42,14 +43,14 @@ import java.time.Instant
         val transparencyLabel=stringResource(R.string.widget_transparency_label)
         val transparencyState=stringResource(R.string.widget_transparency_value,100-opacity.toInt())
         Text(stringResource(R.string.widget_transparency_display,100-opacity.toInt()),color=c.text,fontSize=14.sp)
-        Slider(value=opacity,onValueChange={opacity=it},onValueChangeFinished={onSave(p.copy(widgetOpacity=opacity.toInt()))},valueRange=80f..100f,steps=3,modifier=Modifier.semantics {contentDescription=transparencyLabel;stateDescription=transparencyState})
-        Text(uiText("شفافية خفيفة للخلفية فقط، ضمن نطاق يحافظ على تباين النص فوق الخلفيات الفاتحة والداكنة."),color=c.secondary,fontSize=12.sp)
+        Slider(value=opacity,onValueChange={opacity=it},onValueChangeFinished={onSave(p.copy(widgetOpacity=opacity.toInt()))},valueRange=0f..100f,steps=19,modifier=Modifier.semantics {contentDescription=transparencyLabel;stateDescription=transparencyState})
+        Text(uiText("من خلفية كاملة حتى شفافة تمامًا. عند الشفافية العالية اختر المظهر الذي يناسب لون خلفية هاتفك ليبقى النص واضحًا."),color=c.secondary,fontSize=12.sp)
     }
     SectionLabel("معاينة مظهر الويدجت")
     OptionGrid(listOf(0,1,2),background,{listOf("ليلية","فاتحة","ملونة")[it]}) {background=it}
     Spacer(Modifier.height(12.dp))
-    val sizes=listOf(110 to 100,180 to 210,280 to 110,180 to 300,360 to 240,110 to 280)
-    OptionGrid(sizes.indices.toList(),previewSize.coerceIn(sizes.indices),{listOf("مصغّر","صغير","عريض","طولي","كبير","طولي نحيف")[it]},3) {previewSize=it}
+    val sizes=listOf(110 to 100,180 to 210,280 to 110,180 to 300,360 to 240,110 to 280,340 to 390)
+    OptionGrid(sizes.indices.toList(),previewSize.coerceIn(sizes.indices),{listOf("مصغّر","صغير","عريض","طولي","كبير","طولي نحيف","يومي")[it]},3) {previewSize=it}
     Spacer(Modifier.height(16.dp))
     val (width,height)=sizes[previewSize.coerceIn(sizes.indices)]
     val wallpapers=listOf(listOf(Color(0xFF081629),Color(0xFF38546C)),listOf(Color(0xFFEAD5AA),Color(0xFFF9F4E9)),listOf(Color(0xFF735DA5),Color(0xFFD3978F),Color(0xFF537E87)))
@@ -59,8 +60,10 @@ import java.time.Instant
         val previewTheme=if(p.widgetTheme!=WidgetTheme.AUTO)p.widgetTheme
             else if(background==1)WidgetTheme.LIGHT else WidgetTheme.DARK
         val preview=p.copy(widgetOpacity=opacity.toInt(),widgetTheme=previewTheme)
-        val remote=remember(preview,now.epochSecond/60,actualWidth,height) {
-            PrayerWidget.views(context,preview,now,actualWidth,height)
+        val remote=remember(preview,now.epochSecond/60,actualWidth,height,previewSize) {
+            // The last size is the "My day" card, rendered exactly as on the home screen.
+            if(previewSize==sizes.lastIndex) org.najwa.app.platform.DayWidget.render(context,preview,now,height)
+            else PrayerWidget.views(context,preview,now,actualWidth,height)
         }
         androidx.compose.ui.viewinterop.AndroidView(
             factory={android.widget.FrameLayout(it)},
@@ -83,5 +86,41 @@ import java.time.Instant
         Text(uiText("اضغط زر الإضافة ووافق في نافذة الهاتف. إذا لم يدعم مشغّل الشاشة هذه الطريقة، اضغط مطولًا على الشاشة الرئيسية ثم اختر الأدوات وابحث عن نجوى."),color=c.secondary)
         Text(uiText("الويدجت يتبع المدينة وطريقة الحساب في التطبيق. اضغط عليه لفتح نجوى، أو على ↻ للتحديث، واسحب أطرافه لتغيير الحجم."),color=c.secondary)
         Text(uiText("قد يؤخر الهاتف تحديث الصلاة التالية أثناء السكون. فتح الشاشة أو تحديث الويدجت يعيد عرض المواقيت؛ لا يغيّر ذلك جدولة الصمت وتنبيهات الصلاة."),color=c.secondary,fontSize=12.sp)
+    }
+}
+
+/**
+ * Every Najwa widget in one list, each with what it shows and a button that places it on the home screen (the
+ * launcher shows its live preview before adding). The one that fits how you use Najwa is marked as suggested.
+ */
+@Composable fun WidgetGallery() {
+    val c=LocalPalette.current
+    val context=LocalContext.current
+    val manager=remember {android.appwidget.AppWidgetManager.getInstance(context)}
+    val canPin=remember {android.os.Build.VERSION.SDK_INT>=26 && manager.isRequestPinAppWidgetSupported}
+    val worship=remember {org.najwa.app.platform.WorshipSettingsStore.read(context).enabled}
+    val reading=remember {org.najwa.app.platform.QuranStore.days(context).isNotEmpty()}
+    val counting=remember {org.najwa.app.platform.TasbeehStore.read(context).total>0}
+    data class Item(val cls: Class<*>,val label: Int,val description: Int,val suggested: Boolean)
+    val items=listOf(
+        Item(org.najwa.app.platform.DayWidget::class.java,R.string.widget_day_label,R.string.widget_desc_day,worship),
+        Item(org.najwa.app.platform.PrayerWidget::class.java,R.string.widget_gallery_title,R.string.widget_desc_prayer,!worship),
+        Item(org.najwa.app.platform.PrayerListWidget::class.java,R.string.widget_gallery_title,R.string.widget_desc_list,false),
+        Item(org.najwa.app.platform.MinimalWidget::class.java,R.string.widget_gallery_title,R.string.widget_desc_minimal,false),
+        Item(org.najwa.app.platform.QuranWidget::class.java,R.string.widget_quran_label,R.string.widget_desc_quran,reading && !worship),
+        Item(org.najwa.app.platform.PrayerLogWidget::class.java,R.string.widget_gallery_title,R.string.widget_desc_log,false),
+        Item(org.najwa.app.platform.TasbeehWidget::class.java,R.string.widget_tasbeeh_label,R.string.widget_desc_tasbeeh,counting))
+    SettingsCard(stringResource(R.string.widget_gallery_title),stringResource(R.string.widget_gallery_help)) {
+        items.sortedByDescending {it.suggested}.forEach {item->
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(item.description),color=c.text,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                    if(item.suggested)Text(stringResource(R.string.widget_suggested),color=c.mint,fontSize=12.sp)
+                }
+                if(canPin)TextButton(onClick={runCatching {manager.requestPinAppWidget(android.content.ComponentName(context,item.cls),null,null)}}) {
+                    Text(stringResource(R.string.widget_add),color=c.mint,fontWeight=FontWeight.Bold)
+                }
+            }
+        }
     }
 }

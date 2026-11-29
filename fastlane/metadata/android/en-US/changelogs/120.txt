@@ -1,0 +1,4 @@
+Najwa 1.7.2
+• A hoped-for hasanat counter from Quran, adhkar and prayers, with the share of each
+• Easier setup: opens Najwa's page in the phone's settings, comes back and shows "Granted" at once
+• A calmer "My day" widget that fills its card

@@ -1,9 +1,6 @@
 package org.najwa.app.ui
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -17,14 +14,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.najwa.app.NajwaRuntime
 import org.najwa.app.R
-import org.najwa.app.platform.openSystemSettings
+import org.najwa.app.platform.AccessPages
+import org.najwa.app.platform.PhoneAccess
 import org.najwa.core.Method
 import org.najwa.core.Preferences
 
@@ -49,23 +49,23 @@ private const val STEPS=4
     var friday by rememberSaveable {mutableStateOf(true)}
     var silence by rememberSaveable {mutableStateOf(false)}
     var error by remember {mutableStateOf<String?>(null)}
-    var revision by remember {mutableIntStateOf(0)}
     var asked by rememberSaveable {mutableStateOf(false)}
     val request=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        org.najwa.app.prayerExecutor.execute {runtime.reconcile()};revision++
+        org.najwa.app.prayerExecutor.execute {runtime.reconcile()}
     }
-    fun open(intent: Intent) {if(!openSystemSettings(context,intent))error=context.getString(R.string.en_setup_system_error)}
+    fun open(access: PhoneAccess) {error=if(AccessPages.open(context,access,runtime))null else context.getString(R.string.en_setup_system_error)}
     fun askNotifications() {
         val permission=android.Manifest.permission.POST_NOTIFICATIONS
         val rationale=(context as? android.app.Activity)?.shouldShowRequestPermissionRationale(permission)==true
         if(Build.VERSION.SDK_INT>=33 && context.checkSelfPermission(permission)!=android.content.pm.PackageManager.PERMISSION_GRANTED && (!asked || rationale)) {
             asked=true;request.launch(permission)
-        } else open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,context.packageName))
+        } else open(PhoneAccess.NOTIFICATIONS)
     }
-    // Read live each composition: the page recomposes every second and on resume.
-    val notificationsOk=revision.let {runtime.notifications.granted}
-    val exactOk=runtime.alarms.exactAccess
-    val policyOk=runtime.audio.policyAccess
+    // Live: each turns to "granted" as soon as the person is back from its system page.
+    val access=rememberAccess(runtime)
+    val notificationsOk=access.notifications
+    val exactOk=access.exact
+    val policyOk=access.ringer
     val fixed=runtime.audio.fixed
     val alerts=adhan || iqama || friday
 
@@ -123,11 +123,10 @@ private const val STEPS=4
             val needed=buildList {
                 if(alerts)add(PermissionItem(R.string.en_setup_notifications,R.string.en_setup_notifications_help,R.string.en_setup_allow_notifications,notificationsOk) {askNotifications()})
                 if(alerts || silence)add(PermissionItem(R.string.en_setup_exact,R.string.en_setup_exact_help,R.string.en_setup_open_exact,exactOk) {
-                    open(if(Build.VERSION.SDK_INT>=31)Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:${context.packageName}"))
-                        else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:${context.packageName}")))
+                    open(PhoneAccess.EXACT_ALARMS)
                 })
                 if(silence && !fixed)add(PermissionItem(R.string.en_setup_policy,R.string.en_setup_policy_help,R.string.en_setup_open_policy,policyOk) {
-                    open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                    open(PhoneAccess.RINGER)
                 })
             }
             if(needed.isEmpty())Text(stringResource(R.string.setup_permissions_none),color=c.text)
@@ -147,6 +146,16 @@ private const val STEPS=4
                     if(iqama)SummaryRow("dot",uiText("تذكير الإقامة"),null,alertsReady)
                     if(friday)SummaryRow("check",uiText("تذكير يوم الجمعة"),null,alertsReady)
                     if(silence && !fixed)SummaryRow("sound",stringResource(R.string.settings_quick_silence),null,policyOk && exactOk)
+                }
+            }
+            // The Quran portion is chosen here too, so the worship companion starts from the person's own plan.
+            Spacer(Modifier.height(18.dp))
+            Panel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.setup_plan_title),color=c.text,fontSize=16.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text(stringResource(R.string.setup_plan_help),color=c.secondary,fontSize=12.sp)
+                    val planGoal=remember {org.najwa.app.platform.QuranStore.read(context).goal}
+                    KhatmaPlanPicker(planGoal,appPlanColors()) {}
                 }
             }
             Spacer(Modifier.height(18.dp))
@@ -198,7 +207,8 @@ private data class PermissionItem(val title: Int,val help: Int,val action: Int,v
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Text(stringResource(item.title),Modifier.weight(1f),color=c.text,fontWeight=FontWeight.Bold,fontSize=15.sp)
                 Text(stringResource(if(item.granted)R.string.en_setup_granted else R.string.en_setup_not_granted),
-                    color=if(item.granted)c.mint else c.amber,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                    color=if(item.granted)c.mint else c.amber,fontSize=13.sp,fontWeight=FontWeight.Bold,
+                    modifier=Modifier.semantics {liveRegion=LiveRegionMode.Polite})
             }
             Text(stringResource(item.help),color=c.secondary,fontSize=12.sp)
             if(!item.granted)Action(stringResource(item.action),Modifier.fillMaxWidth(),true,item.onGrant)
