@@ -56,8 +56,9 @@ struct TestProbe: View {
                 while !Task.isCancelled {
                     let ids = await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
                     func n(_ k: String) -> Int { ids.filter { $0.hasPrefix(k + ":") }.count }
+                    let delivered = await UNUserNotificationCenter.current().deliveredNotifications().count
                     let alarms = (try? AlarmManager.shared.alarms.count) ?? 0
-                    planned = "pendAll=\(ids.count);pendAdhan=\(n("adhan"));pendIqama=\(n("iqama"));pendRenew=\(n("renew"));pendMorning=\(n("morningAdhkar"));pendWird=\(n("wird"));pendCheck=\(n("logCheck"));pendWeekly=\(n("weekly"));alarms=\(alarms);timers=\(PrayerTimers.scheduled)"
+                    planned = "pendAll=\(ids.count);pendAdhan=\(n("adhan"));pendIqama=\(n("iqama"));pendRenew=\(n("renew"));pendMorning=\(n("morningAdhkar"));pendWird=\(n("wird"));pendCheck=\(n("logCheck"));pendWeekly=\(n("weekly"));delivered=\(delivered);alarms=\(alarms);timers=\(PrayerTimers.scheduled)"
                     try? await Task.sleep(for: .seconds(1))
                 }
             }

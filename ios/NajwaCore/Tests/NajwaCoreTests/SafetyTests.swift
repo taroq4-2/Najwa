@@ -204,6 +204,12 @@ final class SafetyTests: XCTestCase {
         let times = PrayerCalculator().calculate(day, p)
         XCTAssertTrue(list.contains { $0.kind == .logCheck && $0.event.prayer == .dhuhr && $0.at == times.time(.asr)!.addingTimeInterval(-1200) })
         XCTAssertTrue(list.contains { $0.kind == .weekly })
+        var busy = p
+        busy.adhanNotifications = true; busy.iqamaNotifications = true; busy.adhkarReminders = true; busy.wirdReminder = true; busy.afterPrayerCard = true; busy.kahfReminder = true
+        let full = upcomingAlerts(from: now, prefs: busy)
+        XCTAssertTrue(full.contains { $0.kind == .weekly }, "the week's summary keeps its place on a full schedule")
+        XCTAssertTrue(full.contains { $0.kind == .kahf })
+        XCTAssertGreaterThanOrEqual(full.filter { $0.kind == .adhan }.count, 35)
         XCTAssertFalse(list.contains { $0.kind == .ramadan })
         p.ramadanMode = false
         let eve = (0..<400).map { day.adding(days: $0) }.first { Hijri.isRamadan($0.adding(days: 1), p) && !Hijri.isRamadan($0, p) }!

@@ -82,6 +82,7 @@ jobs:
           for t in m:
               for a in t['attachments']:
                   n = a.get('suggestedHumanReadableName', a['exportedFileName']).split('_')[0]
+                  if not n.startswith(('f-', 'w-', 'island')): continue
                   shutil.copy('attachments/' + a['exportedFileName'], 'shots/' + n + os.path.splitext(a['exportedFileName'])[1])
           P
           ls shots

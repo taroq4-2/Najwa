@@ -79,7 +79,9 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
         let left = room - share - kept.count
         if left > 0 { kept += future.filter { $0.kind.tier == tier }.prefix(left) }
     }
-    kept += reminders.prefix(room - kept.count)
+    // What comes once a week or a month is not pushed out by what comes every day.
+    let rare = reminders.filter { [.weekly, .kahf, .fasting, .ramadan].contains($0.kind) }, daily = reminders.filter { ![.weekly, .kahf, .fasting, .ramadan].contains($0.kind) }
+    kept += (rare.prefix(5) + daily + rare.dropFirst(5)).prefix(room - kept.count)
     kept.sort { $0.at < $1.at }
     // Alerts of a kind that had to be cut end here: say so a little before.
     let cut = (0...2).compactMap { tier -> Date? in

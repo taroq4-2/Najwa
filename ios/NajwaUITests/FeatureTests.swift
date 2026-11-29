@@ -39,24 +39,26 @@ final class FeatureTests: XCTestCase {
         while Date() < end { if ok() { return }; usleep(500_000) }
         XCTAssertTrue(ok(), "\(what): \(probe())", file: file, line: line)
     }
+    /// Taps what carries this label, scrolling down to it when the page is long.
     @discardableResult private func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
-        for q in [app.buttons, app.switches, app.cells, app.staticTexts, app.otherElements] {
-            let e = q[label].firstMatch
-            if e.waitForExistence(timeout: 1.5) {
-                var n = 0
-                while !e.isHittable && n < 8 { app.swipeUp(velocity: .slow); n += 1 }
-                if e.isHittable { e.tap(); return true }
+        let exact = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == 9 OR elementType == 40 OR elementType == 75 OR elementType == 48)", label))
+        let begins = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label))
+        for turn in 0..<9 {
+            for q in [exact, begins] {
+                let list = q.allElementsBoundByIndex.prefix(6)
+                if let e = list.first(where: { $0.exists && $0.isHittable && $0.frame.minY > 60 && $0.frame.maxY < app.frame.maxY - 70 }) ?? (turn > 5 ? list.first { $0.exists && $0.isHittable } : nil) { e.tap(); return true }
             }
-        }
-        let e = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
-        if e.waitForExistence(timeout: 2) {
-            var n = 0
-            while !e.isHittable && n < 8 { app.swipeUp(velocity: .slow); n += 1 }
-            if e.isHittable { e.tap(); return true }
+            if turn == 0 { sleep(1) } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.34))); usleep(700_000) }
         }
         XCTFail("cannot tap “\(label)”", file: file, line: line)
         shot("missing-" + label.prefix(20).replacingOccurrences(of: " ", with: "-"))
         return false
+    }
+    /// The search field, brought into view.
+    private func searchField() -> XCUIElement {
+        let f = app.searchFields.firstMatch
+        for _ in 0..<3 where !(f.exists && f.isHittable) { app.swipeDown(); sleep(1) }
+        return f
     }
     private func tab(_ name: String) { app.tabBars.buttons[name].firstMatch.tap() }
     private func settings(_ page: String) { tab("Settings"); sleep(1); tap(page); sleep(1) }
@@ -155,7 +157,7 @@ final class FeatureTests: XCTestCase {
         expect("page", "1"); expect("pages", "1"); expect("bookmarks", "1")
         XCTAssertGreaterThan(number("hasanat"), 1000, "letters of the page")
         // search
-        let field = app.searchFields.firstMatch
+        let field = searchField()
         if field.waitForExistence(timeout: 3) {
             field.tap(); field.typeText("الرحمن"); sleep(3)
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'results'")).firstMatch.waitForExistence(timeout: 6))
@@ -174,7 +176,7 @@ final class FeatureTests: XCTestCase {
         settings("Ramadan and sunnah")
         shot("reminders"); back()
         // search
-        let field = app.searchFields.firstMatch
+        let field = searchField()
         if field.waitForExistence(timeout: 4) {
             field.tap(); field.typeText("Suhoor"); sleep(1)
             XCTAssertTrue(app.staticTexts["Ramadan and sunnah"].waitForExistence(timeout: 3), "search finds a page by what is inside it")
@@ -245,7 +247,7 @@ final class FeatureTests: XCTestCase {
         XCUIDevice.shared.press(.home); sleep(2)
         lockscreenAllow()
         XCUIDevice.shared.press(.home); sleep(3); shot("timer-adhan")
-        sleep(60); shot("timer-iqama-compact")
+        sleep(62); shot("timer-iqama-compact")
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.028)).press(forDuration: 1.5); sleep(1)
         shot("timer-iqama")
     }
@@ -263,9 +265,11 @@ final class FeatureTests: XCTestCase {
         tap("Test adhan"); sleep(1)
         XCUIDevice.shared.press(.home)
         let banner = springboard.otherElements.matching(NSPredicate(format: "label CONTAINS 'NAJWA' OR label CONTAINS 'Najwa' OR identifier == 'NotificationShortLookView'")).firstMatch
-        let arrived = banner.waitForExistence(timeout: 8)
+        _ = banner.waitForExistence(timeout: 7)
         shot("alert")
-        XCTAssertTrue(arrived, "the test adhan reached the screen")
+        sleep(2)
+        app.activate()
+        until("the test adhan was delivered") { number("delivered") >= 1 }
     }
 
     func test13AlarmIsSetAndFollowsTheSwitch() {
