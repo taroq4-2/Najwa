@@ -91,6 +91,20 @@ public struct PrayerLog: Codable, Equatable, Sendable {
         while prayedCount(day) == 5 { n += 1; day = day.adding(days: -1) }
         return n
     }
+    /// The longest run of complete days kept in the log.
+    public func bestStreak(_ today: CivilDate) -> Int {
+        var best = 0, run = 0
+        for i in (0..<400).reversed() {
+            if prayedCount(today.adding(days: -i)) == 5 { run += 1; best = max(best, run) } else { run = 0 }
+        }
+        return best
+    }
+    /// Consecutive days with this prayer, ending today or yesterday.
+    public func prayerStreak(_ prayer: Prayer, _ today: CivilDate) -> Int {
+        var day = prayed(today, prayer) ? today : today.adding(days: -1), n = 0
+        while prayed(day, prayer) { n += 1; day = day.adding(days: -1) }
+        return n
+    }
     /// The prayer most often left unmarked lately, when one clearly lags.
     public func weakest(_ today: CivilDate, _ days: Int = 14) -> Prayer? {
         let rates = Prayer.daily.map { p in (p, prayerDays(p, prayed(today, p) ? today : today.adding(days: -1), days)) }
@@ -161,6 +175,8 @@ public enum WorshipDay {
 public struct Mosque: Equatable, Sendable {
     public let name: String
     public let iqama: [Prayer: Int]
+    /// Length of the Jumu'ah window, when the mosque gives one.
+    public var jumuah: Int?
     /// Accepts a shared link, an app link or the bare code (N1|name|fajr,dhuhr,asr,maghrib,isha|friday).
     public static func decode(_ text: String) -> Mosque? {
         var code = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -170,14 +186,68 @@ public struct Mosque: Equatable, Sendable {
         guard let data = Data(base64Encoded: code), let raw = String(data: data, encoding: .utf8) else { return nil }
         let parts = raw.split(separator: "|", omittingEmptySubsequences: false)
         guard parts.count >= 3, parts[0] == "N1" else { return nil }
+        let name = parts[1].trimmingCharacters(in: .whitespaces)
         let minutes = parts[2].split(separator: ",").compactMap { Int($0) }
-        guard minutes.count == 5, minutes.allSatisfy({ (1...120).contains($0) }) else { return nil }
-        return Mosque(name: String(parts[1].prefix(60)), iqama: Dictionary(uniqueKeysWithValues: zip(Prayer.daily, minutes)))
+        guard !name.isEmpty, minutes.count == 5, minutes.allSatisfy({ (1...120).contains($0) }) else { return nil }
+        let friday = parts.count > 3 ? Int(parts[3]).flatMap { (5...120).contains($0) ? $0 : nil } : nil
+        return Mosque(name: String(name.prefix(60)), iqama: Dictionary(uniqueKeysWithValues: zip(Prayer.daily, minutes)), jumuah: friday)
     }
-    public static func link(_ name: String, _ p: Preferences) -> URL? {
+    public static func link(_ name: String, _ p: Preferences) -> URL? { link(name, Prayer.daily.map { p.iqama($0) }, nil) }
+    public static func link(_ m: MosqueProfile) -> URL? { link(m.name, Prayer.daily.map { m.minutes($0) }, m.jumuah) }
+    static func link(_ name: String, _ minutes: [Int], _ friday: Int?) -> URL? {
         let safe = name.replacingOccurrences(of: "|", with: " ").prefix(60)
-        let raw = "N1|\(safe)|\(Prayer.daily.map { String(p.iqama($0)) }.joined(separator: ","))|"
+        let raw = "N1|\(safe)|\(minutes.map(String.init).joined(separator: ","))|\(friday.map(String.init) ?? "")"
         let code = Data(raw.utf8).base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
         return URL(string: "https://taroq4-2.github.io/Najwa/m.html#" + code)
+    }
+}
+
+/// A saved mosque.
+public struct MosqueProfile: Codable, Equatable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    /// Minutes by prayer name, as Android saves them.
+    public var iqama: [String: Int]
+    public var jumuah: Int?
+    public init(id: String = UUID().uuidString, name: String, iqama: [Prayer: Int], jumuah: Int? = nil) {
+        self.id = id; self.name = name; self.jumuah = jumuah
+        self.iqama = Dictionary(uniqueKeysWithValues: iqama.map { ($0.key.rawValue, $0.value) })
+    }
+    public func minutes(_ p: Prayer) -> Int { iqama[p.rawValue] ?? defaultIqamaMinutes[p] ?? 15 }
+    public var isValid: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty && Prayer.daily.allSatisfy { (1...120).contains(minutes($0)) } && (jumuah.map { (5...120).contains($0) } ?? true) }
+}
+
+extension Preferences {
+    /// Follows a mosque's iqama times (and its Jumu'ah window when it has one).
+    public mutating func use(_ m: MosqueProfile) {
+        if let i = mosques.firstIndex(where: { $0.id == m.id }) { mosques[i] = m } else { mosques.append(m) }
+        activeMosque = m.id
+        for p in Prayer.daily { iqamaMinutes[p] = m.minutes(p) }
+        if let j = m.jumuah { fridaySilenceMinutes = j }
+    }
+    /// The personal goal, when one is chosen (older versions kept only a hasanat number).
+    public var goal: (kind: GoalKind, value: Int)? {
+        if goalKind != .off, goalValue > 0 { return (goalKind, goalValue) }
+        return hasanatGoal > 0 ? (.hasanat, hasanatGoal) : nil
+    }
+    /// The phone is in another zone than the city: (travelling, or back home).
+    public enum Travel: Sendable { case away, home }
+    public func travel(phone: TimeZone, now: Date) -> Travel? {
+        if let home = homeCity, home.timeZone.secondsFromGMT(for: now) == phone.secondsFromGMT(for: now), city.timeZone.secondsFromGMT(for: now) != phone.secondsFromGMT(for: now) { return .home }
+        if city.timeZone.secondsFromGMT(for: now) != phone.secondsFromGMT(for: now), travelSeen != phone.identifier { return .away }
+        return nil
+    }
+}
+
+// MARK: Week
+
+/// The last seven worship days, for the summary after Jumu'ah.
+public struct WeekSummary: Equatable, Sendable {
+    public let prayed: Int, pages: Int, adhkarDays: Int, khatmaPercent: Int
+    public static func build(_ s: WorshipState, _ day: CivilDate) -> WeekSummary {
+        let days = (0..<7).map { day.adding(days: -$0) }
+        return WeekSummary(prayed: s.log.total(day, 7), pages: days.reduce(0) { $0 + s.pagesToday($1) },
+                           adhkarDays: days.filter { d in s.adhkarDone["morning"]?.contains(d.description) == true && s.adhkarDone["evening"]?.contains(d.description) == true }.count,
+                           khatmaPercent: s.quran.page * 100 / Mushaf.pages)
     }
 }

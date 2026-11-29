@@ -1,0 +1,182 @@
+import SwiftUI
+import UIKit
+import NajwaCore
+
+// Madar Al-Sakeenah, Najwa's identity on every platform: ink, jade and dawn gold, with quiet orbits behind the next prayer.
+// On iOS the same surfaces are Liquid Glass.
+
+/// The identity's page colours, in both appearances.
+enum Ui {
+    private static func pair(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(UIColor { UIColor(Color(hex: $0.userInterfaceStyle == .dark ? dark : light)) })
+    }
+    static let bg = pair(0xF5F3EB, 0x071715)
+    static let surface = pair(0xFEFDF7, 0x112521)
+    static let text = pair(0x19352E, 0xF6F4EC)
+    static let secondary = pair(0x58756A, 0xA9C0B6)
+    static let border = pair(0xD8E0D4, 0x2D4840)
+    static let mint = pair(0x126D53, 0xA5E8C4)
+    static let amber = pair(0x81551E, 0xF0C787)
+    static let selected = pair(0xE6F1E8, 0x1B3B32)
+    static let track = pair(0xDCE7DE, 0x29483D)
+    static let goldTint = pair(0xFAEEDA, 0x3A2F14)
+    static let goldInk = pair(0x854F0B, 0xF0B85A)
+}
+
+/// The page behind everything: the identity's paper or ink with a breath of jade.
+struct BrandBackground: View {
+    var body: some View {
+        ZStack {
+            Ui.bg
+            RadialGradient(colors: [Madar.green.opacity(0.16), .clear], center: .init(x: 0.1, y: -0.05), startRadius: 0, endRadius: 460)
+            RadialGradient(colors: [Madar.gold.opacity(0.09), .clear], center: .init(x: 1.05, y: 0.75), startRadius: 0, endRadius: 420)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// The orbits: wide quiet circles entering from the upper corner.
+struct Orbits: View {
+    @Environment(\.layoutDirection) private var direction
+    let accent: Color
+    let fill: Color
+    var body: some View {
+        Canvas { ctx, s in
+            let x = direction == .rightToLeft ? s.width * 0.35 : s.width * 0.65
+            let r = max(s.width * 0.65, s.height * 0.72)
+            func ring(_ q: CGFloat) -> Path { Path(ellipseIn: CGRect(x: x - q, y: -q, width: q * 2, height: q * 2)) }
+            ctx.fill(ring(r + 84), with: .color(accent.opacity(0.035)))
+            ctx.fill(ring(r + 42), with: .color(accent.opacity(0.035)))
+            ctx.fill(ring(r), with: .color(fill.opacity(0.24)))
+            ctx.stroke(ring(r), with: .color(accent.opacity(0.14)), lineWidth: 1)
+            let g = CGPoint(x: direction == .rightToLeft ? 24 : s.width - 24, y: 0)
+            ctx.fill(Path(ellipseIn: CGRect(x: g.x - 90, y: g.y - 90, width: 180, height: 180)), with: .radialGradient(Gradient(colors: [accent.opacity(0.20), accent.opacity(0)]), center: g, startRadius: 0, endRadius: 90))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The card of the next prayer: deep jade at night, a soft daylight card in light, warm while waiting for iqama.
+struct HeroSurface: View {
+    let stage: Stage
+    let light: Bool
+    var body: some View {
+        let start: UInt32 = switch stage {
+        case .adhan: light ? 0xDDF2E6 : 0x184B3C
+        case .soon: light ? 0xFBE7DC : 0x43291E
+        case .iqama: light ? 0xF8EBD3 : 0x3A2E22
+        case .prayer: light ? 0xDDEEF5 : 0x163A48
+        }
+        LinearGradient(colors: light ? [Color(hex: start), Color(hex: 0xEFF8F3), Color(hex: 0xFBFDFC)] : [Color(hex: start), Color(hex: 0x0E2D26), Color(hex: 0x081C19)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            .overlay { Orbits(accent: WidgetPalette(light: light).accent(stage), fill: Color(hex: start)) }
+    }
+}
+
+/// How much of the wait has passed, brightest at its moving end.
+struct StageBar: View {
+    @Environment(\.layoutDirection) private var direction
+    let value: Double
+    let color: Color
+    var track: Color = .primary.opacity(0.12)
+    var height: CGFloat = 4
+    var dot = true
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width * CGFloat(min(max(value, 0), 1))
+            ZStack(alignment: .leading) {
+                Capsule().fill(track)
+                Capsule().fill(LinearGradient(colors: [color.opacity(0.55), color], startPoint: .leading, endPoint: .trailing)).frame(width: max(w, height))
+                if dot { Circle().fill(color).frame(width: height * 3, height: height * 3).shadow(color: color.opacity(0.6), radius: 4).offset(x: max(w - height * 1.5, 0)) }
+            }
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The same bar where views cannot animate: it fills by itself with the running time.
+struct RunningBar: View {
+    let range: ClosedRange<Date>
+    let color: Color
+    var height: CGFloat = 5
+    /// The self-running bar exists only in widgets and activities.
+    static var live: Bool { Bundle.main.bundlePath.hasSuffix(".appex") }
+    var body: some View {
+        if Self.live {
+            ProgressView(timerInterval: range, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                .progressViewStyle(.linear).tint(color)
+        } else {
+            let total = range.upperBound.timeIntervalSince(range.lowerBound)
+            StageBar(value: total > 0 ? Date().timeIntervalSince(range.lowerBound) / total : 0, color: color, track: .white.opacity(0.16), height: height, dot: false)
+        }
+    }
+}
+
+// MARK: The five prayers
+
+struct PrayerCellModel: Identifiable {
+    let prayer: Prayer
+    var name: String
+    var time: String
+    var active: Bool
+    var passed: Bool
+    var status: PrayerStatus?
+    /// Its time has not come, so there is nothing to record yet.
+    var future: Bool
+    var id: Prayer { prayer }
+}
+
+/// The row of prayers for a day; after midnight or after Isha the leading one is the coming Fajr.
+func prayerCells(_ prefs: Preferences, log: PrayerLog?, day: PrayerDay, countdown: Countdown?, now: Date) -> [PrayerCellModel] {
+    day.prayers.map { e in
+        let active = e.prayer == countdown?.prayer
+        let coming = active && countdown?.phase == .adhan && (countdown?.target ?? e.time) > e.time.addingTimeInterval(60)
+        return PrayerCellModel(prayer: e.prayer, name: prefs.prayerName(e), time: NajwaFormat.time(coming ? countdown?.target ?? e.time : e.time, prefs), active: active,
+                               passed: !active && e.time <= now, status: coming ? nil : log?.status(day.date, e.prayer), future: coming || e.time > now)
+    }
+}
+
+extension Preferences {
+    /// Friday's noon prayer is Jumu'ah.
+    func prayerName(_ e: PrayerEvent) -> String { isJumuah(e) ? T("prayer_jumuah") : e.prayer.name }
+    func prayerName(_ c: Countdown) -> String {
+        let at = c.phase == .adhan ? c.target : (c.phase == .iqama ? c.start : nil) ?? c.target
+        return prayerName(PrayerEvent(prayer: c.prayer, time: at))
+    }
+}
+
+/// One prayer in a widget's row: its name, time and mark; the next one framed in the stage's colour.
+struct PrayerCell: View {
+    @Environment(\.najwaPalette) private var palette
+    let cell: PrayerCellModel
+    let stage: Stage
+    var size: CGFloat = 11
+    var marks = false
+    var body: some View {
+        let accent = palette.accent(stage)
+        VStack(spacing: size * 0.28) {
+            Text(cell.name).font(.system(size: size * 0.95)).foregroundStyle(cell.active ? accent : palette.secondary).lineLimit(1).minimumScaleFactor(0.6)
+            Text(cell.time).font(.system(size: size * 1.05, weight: .semibold).monospacedDigit()).foregroundStyle(cell.active ? accent : cell.passed ? palette.secondary : palette.text).lineLimit(1).minimumScaleFactor(0.5)
+            if marks { mark.frame(height: size * 1.1) }
+        }
+        .padding(.vertical, size * 0.5).padding(.horizontal, 2)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            if cell.active {
+                RoundedRectangle(cornerRadius: size * 1.1, style: .continuous).fill(accent.opacity(0.15))
+                    .overlay { RoundedRectangle(cornerRadius: size * 1.1, style: .continuous).strokeBorder(accent.opacity(0.45), lineWidth: 1) }
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([cell.name, cell.time, cell.status.map { T("log_status_" + $0.rawValue.lowercased()) }].compactMap { $0 }.joined(separator: " · "))
+    }
+    @ViewBuilder private var mark: some View {
+        switch cell.status {
+        case .jamaah: Image(systemName: "person.2.circle.fill").font(.system(size: size)).foregroundStyle(palette.accent(.iqama))
+        case .onTime, .late: Image(systemName: "checkmark.circle.fill").font(.system(size: size)).foregroundStyle(palette.accent(.adhan))
+        case .missed: Image(systemName: "circle.dashed").font(.system(size: size)).foregroundStyle(palette.accent(.soon))
+        case nil: Image(systemName: "circle").font(.system(size: size)).foregroundStyle(palette.secondary.opacity(cell.future ? 0 : 0.8))
+        }
+    }
+}

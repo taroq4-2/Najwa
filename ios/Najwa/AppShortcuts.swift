@@ -9,6 +9,10 @@ struct NajwaShortcuts: AppShortcutsProvider {
                     shortTitle: "intent_next_title", systemImageName: "clock")
         AppShortcut(intent: TasbeehIntent(), phrases: ["Tasbeeh in \(.applicationName)", "تسبيحة في \(.applicationName)"],
                     shortTitle: "intent_tasbeeh_title", systemImageName: "circle.dotted.circle")
+        AppShortcut(intent: MarkPrayerIntent(), phrases: ["Mark prayer in \(.applicationName)", "سجّل صلاتي في \(.applicationName)"],
+                    shortTitle: "intent_mark_title", systemImageName: "checkmark.circle")
+        AppShortcut(intent: OpenPageIntent(), phrases: ["Open \(.applicationName)", "افتح \(.applicationName)"],
+                    shortTitle: "intent_open_title", systemImageName: "book")
         AppShortcut(intent: PrepareTimersIntent(), phrases: ["Prepare timers in \(.applicationName)", "جهّز مؤقتات \(.applicationName)"],
                     shortTitle: "intent_timers_title", systemImageName: "timer")
         AppShortcut(intent: SilenceMinutesIntent(), phrases: ["Prayer silence in \(.applicationName)", "صمت الصلاة في \(.applicationName)"],
@@ -16,17 +20,18 @@ struct NajwaShortcuts: AppShortcutsProvider {
     }
 }
 
-/// Focus filter: while a chosen Focus is on (a "Prayer" Focus, say), Najwa holds back its gentle reminders.
+/// Focus filter: while a chosen Focus is on (a "Prayer" Focus, say), prayers come through and gentle reminders wait in silence.
 struct NajwaFocusFilter: SetFocusFilterIntent {
     static let title: LocalizedStringResource = "focus_filter_title"
     static let description: IntentDescription? = IntentDescription("focus_filter_help")
-    @Parameter(title: "focus_filter_quiet", default: true) var quietReminders: Bool
+    /// iOS runs the filter with its defaults when the Focus ends, so the default lets everything through.
+    @Parameter(title: "focus_filter_quiet", default: false) var quietReminders: Bool
     var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: LocalizedStringResource("focus_filter_title"),
                               subtitle: quietReminders ? LocalizedStringResource("focus_filter_quiet") : LocalizedStringResource("focus_filter_all"))
     }
-    func perform() async throws -> some IntentResult {
-        SettingsStore.defaults.set(quietReminders, forKey: "najwa.focus.quiet")
-        return .result()
+    var appContext: FocusFilterAppContext {
+        FocusFilterAppContext(notificationFilterPredicate: quietReminders ? NSPredicate(format: "SELF IN %@", ["prayer"]) : nil)
     }
+    func perform() async throws -> some IntentResult { .result() }
 }

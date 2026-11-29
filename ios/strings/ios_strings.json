@@ -99,13 +99,13 @@
 "Biçim"
 ],
 "timer_look_ring": [
-"المشهد",
-"Scene",
-"Pemandangan",
-"منظر",
-"দৃশ্য",
-"दृश्य",
-"Manzara"
+"حلقة",
+"Ring",
+"Cincin",
+"حلقہ",
+"বলয়",
+"छल्ला",
+"Halka"
 ],
 "timer_look_bar": [
 "مع الاسم",
@@ -136,11 +136,21 @@
 ],
 "timer_off_system": [
 "الأنشطة المباشرة متوقفة لنجوى. فعّلها من إعدادات iPhone ← نجوى.",
-"Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa."
+"Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.",
+"Aktivitas Langsung Najwa mati. Nyalakan di Pengaturan iPhone → Najwa.",
+"نجویٰ کی لائیو سرگرمیاں بند ہیں۔ iPhone ترتیبات ← نجویٰ سے آن کریں۔",
+"নাজওয়ার লাইভ অ্যাক্টিভিটি বন্ধ। iPhone সেটিংস → নাজওয়া থেকে চালু করুন।",
+"नजवा की लाइव गतिविधियाँ बंद हैं। iPhone सेटिंग्स → नजवा में चालू करें।",
+"Necva için Canlı Etkinlikler kapalı. iPhone Ayarlar → Necva'dan açın."
 ],
 "timer_help": [
 "يظهر في الجزيرة التفاعلية وشاشة القفل ووضع الاستعداد، وعلى Apple Watch وCarPlay.",
-"Shows in the Dynamic Island, on the lock screen, in StandBy, on Apple Watch and in CarPlay."
+"Shows in the Dynamic Island, on the lock screen, in StandBy, on Apple Watch and in CarPlay.",
+"Tampil di Dynamic Island, layar kunci, StandBy, Apple Watch, dan CarPlay.",
+"ڈائنامک آئی لینڈ، لاک اسکرین، StandBy، Apple Watch اور CarPlay پر۔",
+"ডাইনামিক আইল্যান্ড, লক স্ক্রিন, StandBy, Apple Watch ও CarPlay-তে দেখা যায়।",
+"डायनामिक आइलैंड, लॉक स्क्रीन, StandBy, Apple Watch और CarPlay पर।",
+"Dynamic Island, kilit ekranı, StandBy, Apple Watch ve CarPlay'de görünür."
 ],
 "timer_before_adhan": [
 "قبل الأذان",
@@ -152,8 +162,13 @@
 "Ezandan önce"
 ],
 "timer_before_adhan_help": [
-"يبدأ العدّ التنازلي قبل الأذان بـ%1$@ دقائق.",
-"The countdown starts %1$@ minutes before adhan."
+"يبدأ العدّ التنازلي قبل الأذان بهذه المدة (بالدقائق): %1$@",
+"The countdown starts this many minutes before adhan: %1$@",
+"Hitung mundur dimulai sebelum azan (menit): %1$@",
+"اذان سے اتنے منٹ پہلے الٹی گنتی: %1$@",
+"আজানের এত মিনিট আগে গণনা শুরু: %1$@",
+"अज़ान से इतने मिनट पहले उलटी गिनती: %1$@",
+"Geri sayım ezandan şu kadar dakika önce başlar: %1$@"
 ],
 "timer_before_iqama": [
 "قبل الإقامة",
@@ -175,11 +190,21 @@
 ],
 "timer_continuous_help": [
 "مؤقت واحد لكل صلاة: يعدّ إلى الأذان ثم إلى الإقامة. هذا الوضع يغطي صلوات اليوم الخمس، لأن iPhone يسمح بعدد محدود من المؤقتات المجدولة.",
-"One timer per prayer: it counts to the adhan, then to the iqama. This covers all five prayers of the day, because iPhone allows only a few scheduled timers."
+"One timer per prayer: it counts to the adhan, then to the iqama. This covers all five prayers of the day, because iPhone allows only a few scheduled timers.",
+"Satu pengatur waktu per salat: ke azan lalu ke iqamah. Ini mencakup lima salat karena iPhone membatasi jumlah terjadwal.",
+"ہر نماز کا ایک ٹائمر: اذان پھر اقامت تک۔ یوں پانچوں نمازیں آ جاتی ہیں کیونکہ iPhone محدود ٹائمر شیڈول کرتا ہے۔",
+"প্রতি নামাজে একটি টাইমার: আজান, তারপর ইকামত। iPhone সীমিত টাইমার অনুমোদন করে বলে এতে পাঁচ ওয়াক্তই আসে।",
+"हर नमाज़ का एक टाइमर: अज़ान, फिर इक़ामत। iPhone सीमित टाइमर देता है, इसलिए पाँचों नमाज़ें आ जाती हैं।",
+"Her namaza bir zamanlayıcı: ezana, sonra kamete sayar. iPhone sınırlı sayıda planladığından beş vakti kapsar."
 ],
 "timer_separate_help": [
 "مؤقتان منفصلان لكل صلاة، يظهر كلٌّ منهما في وقته. يُجدول عدد أقل من الصلوات مسبقًا.",
-"Two separate timers per prayer, each at its own time. Fewer prayers can be scheduled ahead."
+"Two separate timers per prayer, each at its own time. Fewer prayers can be scheduled ahead.",
+"Dua pengatur waktu terpisah per salat. Lebih sedikit salat yang bisa dijadwalkan.",
+"ہر نماز کے دو الگ ٹائمر۔ پہلے سے کم نمازیں شیڈول ہوں گی۔",
+"প্রতি নামাজে দুটি আলাদা টাইমার। আগে থেকে কম নামাজ নির্ধারিত হয়।",
+"हर नमाज़ के दो अलग टाइमर। पहले से कम नमाज़ें निर्धारित होंगी।",
+"Her namaza iki ayrı zamanlayıcı. Önceden daha az vakit planlanır."
 ],
 "timer_prayer_phase": [
 "إظهار «قد قامت الصلاة»",
@@ -219,7 +244,12 @@
 ],
 "timer_daily_help": [
 "يجدول نجوى مؤقتات اليوم كلما فتحته. ولتعمل حتى في الأيام التي لا تفتحه فيها، أضف إجراء «جهّز مؤقتات الصلاة» إلى أتمتة يومية في تطبيق الاختصارات.",
-"Najwa schedules the day's timers each time you open it. To have them on days you don't, add “Prepare prayer timers” to a daily automation in Shortcuts."
+"Najwa schedules the day's timers each time you open it. To have them on days you don't, add “Prepare prayer timers” to a daily automation in Shortcuts.",
+"Najwa menjadwalkan pengatur waktu tiap dibuka. Untuk hari lain, tambahkan “Siapkan pengatur waktu” ke otomatisasi harian di Pintasan.",
+"نجویٰ ہر بار کھولنے پر ٹائمر شیڈول کرتا ہے۔ دیگر دنوں کے لیے شارٹ کٹس میں روزانہ آٹومیشن شامل کریں۔",
+"প্রতিবার খুললে নাজওয়া টাইমার নির্ধারণ করে। অন্য দিনের জন্য শর্টকাটে দৈনিক অটোমেশন যোগ করুন।",
+"हर बार खोलने पर नजवा टाइमर तय करता है। बाकी दिनों के लिए शॉर्टकट में दैनिक ऑटोमेशन जोड़ें।",
+"Necva her açılışta günün zamanlayıcılarını planlar. Diğer günler için Kestirmeler'de günlük otomasyon ekleyin."
 ],
 "timer_setup_help": [
 "عدّاد في الجزيرة التفاعلية قبل الأذان والإقامة بخمس دقائق",
@@ -241,7 +271,12 @@
 ],
 "alarm_help": [
 "منبّه iPhone نفسه: يرنّ في وقته حتى في الوضع الصامت أو مع التركيز، ويظهر في الجزيرة التفاعلية وعلى ساعتك.",
-"iPhone's own alarm: it rings on time even in silent mode or a Focus, and shows in the Dynamic Island and on your watch."
+"iPhone's own alarm: it rings on time even in silent mode or a Focus, and shows in the Dynamic Island and on your watch.",
+"Alarm iPhone: berbunyi meski senyap atau Fokus, tampil di Dynamic Island dan jam.",
+"iPhone کا اپنا الارم: خاموش موڈ یا فوکس میں بھی بجتا ہے۔",
+"iPhone-এর নিজস্ব অ্যালার্ম: নীরব মোড বা ফোকাসেও বাজে।",
+"iPhone का अपना अलार्म: साइलेंट या फ़ोकस में भी बजता है।",
+"iPhone'un kendi alarmı: sessizde veya Odak'ta da çalar."
 ],
 "alarm_at_adhan": [
 "عند الأذان",
@@ -263,7 +298,12 @@
 ],
 "alarm_denied": [
 "لم يُسمح بالمنبّهات. فعّلها من إعدادات iPhone ← نجوى.",
-"Alarms are not allowed. Turn them on in iPhone Settings → Najwa."
+"Alarms are not allowed. Turn them on in iPhone Settings → Najwa.",
+"Alarm tidak diizinkan. Nyalakan di Pengaturan iPhone → Najwa.",
+"الارم کی اجازت نہیں۔ iPhone ترتیبات ← نجویٰ سے آن کریں۔",
+"অ্যালার্মের অনুমতি নেই। iPhone সেটিংস → নাজওয়া থেকে চালু করুন।",
+"अलार्म की अनुमति नहीं। iPhone सेटिंग्स → नजवा में चालू करें।",
+"Alarmlara izin yok. iPhone Ayarlar → Necva'dan açın."
 ],
 "alarm_adhan": [
 "أذان %1$@",
@@ -393,7 +433,12 @@
 ],
 "widget_hasanat_help": [
 "الحسنات المرجوّة اليوم والمتبقي للهدف",
-"Today's hoped-for hasanat and what is left to the goal"
+"Today's hoped-for hasanat and what is left to the goal",
+"Hasanat yang diharapkan hari ini dan sisanya",
+"آج کی متوقع حسنات اور ہدف تک باقی",
+"আজকের প্রত্যাশিত হাসানাত ও বাকি",
+"आज की अपेक्षित हसनात और शेष",
+"Bugün umulan hasenat ve kalan"
 ],
 "widgets_title_ios": [
 "الويدجت",
@@ -415,15 +460,30 @@
 ],
 "widget_step1": [
 "اضغط مطولًا على الشاشة الرئيسية ثم «تعديل» ← «إضافة ويدجت»، وابحث عن نجوى.",
-"Touch and hold the Home Screen, tap Edit → Add Widget, and search for Najwa."
+"Touch and hold the Home Screen, tap Edit → Add Widget, and search for Najwa.",
+"Tekan lama Layar Utama → Edit → Tambah Widget, cari Najwa.",
+"ہوم اسکرین دبائے رکھیں ← ترمیم ← وجیٹ شامل کریں، نجویٰ تلاش کریں۔",
+"হোম স্ক্রিন চেপে ধরুন → সম্পাদনা → উইজেট যোগ, নাজওয়া খুঁজুন।",
+"होम स्क्रीन दबाए रखें → संपादित → विजेट जोड़ें, नजवा खोजें।",
+"Ana Ekrana basılı tutun → Düzenle → Araç Takımı Ekle, Necva'yı arayın."
 ],
 "widget_step2": [
 "في مركز التحكم: اضغط + ثم «إضافة عنصر تحكم» وابحث عن نجوى.",
-"In Control Center: tap +, Add a Control, and search for Najwa."
+"In Control Center: tap +, Add a Control, and search for Najwa.",
+"Di Pusat Kontrol: ketuk +, Tambah Kontrol, cari Najwa.",
+"کنٹرول سینٹر میں + ← کنٹرول شامل کریں، نجویٰ تلاش کریں۔",
+"কন্ট্রোল সেন্টারে + → কন্ট্রোল যোগ, নাজওয়া খুঁজুন।",
+"कंट्रोल सेंटर में + → कंट्रोल जोड़ें, नजवा खोजें।",
+"Denetim Merkezi'nde + → Denetim Ekle, Necva'yı arayın."
 ],
 "widget_step3": [
 "في شاشة القفل: اضغط مطولًا ← تخصيص ← شاشة القفل، وأضف ويدجت نجوى تحت الساعة.",
-"On the lock screen: touch and hold → Customize → Lock Screen, and add Najwa under the clock."
+"On the lock screen: touch and hold → Customize → Lock Screen, and add Najwa under the clock.",
+"Di layar kunci: tekan lama → Sesuaikan → Layar Kunci, tambahkan Najwa.",
+"لاک اسکرین دبائے رکھیں ← حسب ضرورت ← لاک اسکرین، نجویٰ شامل کریں۔",
+"লক স্ক্রিন চেপে ধরুন → কাস্টমাইজ → লক স্ক্রিন, নাজওয়া যোগ করুন।",
+"लॉक स्क्रीन दबाए रखें → अनुकूलित → लॉक स्क्रीन, नजवा जोड़ें।",
+"Kilit ekranına basılı tutun → Özelleştir → Kilit Ekranı, Necva'yı ekleyin."
 ],
 "connections_title": [
 "الربط مع iPhone",
@@ -436,115 +496,255 @@
 ],
 "link_siri_title": [
 "Siri",
+"Siri",
+"Siri",
+"Siri",
+"Siri",
+"Siri",
 "Siri"
 ],
 "link_siri_text": [
 "قل: «متى الصلاة القادمة في نجوى» أو «تسبيحة في نجوى».",
-"Say “Next prayer in Najwa” or “Tasbeeh in Najwa”."
+"Say “Next prayer in Najwa” or “Tasbeeh in Najwa”.",
+"Ucapkan “Next prayer in Najwa” atau “Tasbeeh in Najwa”.",
+"کہیں: “Next prayer in Najwa” یا “Tasbeeh in Najwa”۔",
+"বলুন “Next prayer in Najwa” বা “Tasbeeh in Najwa”।",
+"कहें “Next prayer in Najwa” या “Tasbeeh in Najwa”।",
+"“Next prayer in Najwa” veya “Tasbeeh in Najwa” deyin."
 ],
 "link_shortcuts_title": [
 "الاختصارات",
-"Shortcuts"
+"Shortcuts",
+"Pintasan",
+"شارٹ کٹس",
+"শর্টকাট",
+"शॉर्टकट",
+"Kestirmeler"
 ],
 "link_shortcuts_text": [
 "إجراءات جاهزة: الصلاة القادمة، وتسجيل صلاة، وتسبيحة، ونهاية صمت الصلاة، وتجهيز المؤقتات.",
-"Ready actions: next prayer, record a prayer, tasbeeh, end of prayer silence, and prepare timers."
+"Ready actions: next prayer, record a prayer, tasbeeh, end of prayer silence, and prepare timers.",
+"Tindakan siap pakai: salat berikutnya, catat salat, tasbih, akhir senyap, siapkan pengatur waktu.",
+"تیار ایکشنز: اگلی نماز، نماز درج کرنا، تسبیح، خاموشی کا اختتام، ٹائمر۔",
+"প্রস্তুত অ্যাকশন: পরবর্তী নামাজ, নামাজ লেখা, তাসবিহ, নীরবতার শেষ, টাইমার।",
+"तैयार क्रियाएँ: अगली नमाज़, नमाज़ दर्ज, तस्बीह, मौन का अंत, टाइमर।",
+"Hazır eylemler: sıradaki namaz, namaz kaydı, tesbih, sessizliğin sonu, zamanlayıcılar."
 ],
 "link_focus_title": [
 "التركيز",
-"Focus"
+"Focus",
+"Fokus",
+"فوکس",
+"ফোকাস",
+"फ़ोकस",
+"Odak"
 ],
 "link_focus_text": [
 "أضف نجوى إلى مرشّحات التركيز «الصلاة» لتهدأ التذكيرات اللطيفة أثناءه.",
-"Add Najwa to your Prayer Focus filters to hold back its gentle reminders."
+"Add Najwa to your Prayer Focus filters to hold back its gentle reminders.",
+"Tambahkan Najwa ke filter Fokus Salat untuk menahan pengingat lembut.",
+"نماز فوکس کے فلٹرز میں نجویٰ شامل کریں تاکہ یاد دہانیاں رک جائیں۔",
+"নামাজ ফোকাসের ফিল্টারে নাজওয়া যোগ করুন।",
+"नमाज़ फ़ोकस फ़िल्टर में नजवा जोड़ें।",
+"Namaz Odağı filtrelerine Necva'yı ekleyin."
 ],
 "link_control_title": [
 "مركز التحكم",
-"Control Center"
+"Control Center",
+"Pusat Kontrol",
+"کنٹرول سینٹر",
+"কন্ট্রোল সেন্টার",
+"कंट्रोल सेंटर",
+"Denetim Merkezi"
 ],
 "link_control_text": [
-"أزرار للمسبحة والمصحف والأذكار، وتصلح لشاشة القفل أيضًا.",
-"Buttons for tasbeeh, the mushaf and adhkar, also on the lock screen."
+"أزرار للمسبحة والمصحف والأذكار والصمت والقبلة، وتصلح لشاشة القفل أيضًا.",
+"Buttons for tasbeeh, the mushaf, adhkar, silence and Qibla, also on the lock screen.",
+"Tombol tasbih, mushaf, zikir, senyap, kiblat; juga di layar kunci.",
+"تسبیح، مصحف، اذکار، خاموشی اور قبلہ کے بٹن، لاک اسکرین پر بھی۔",
+"তাসবিহ, মুসহাফ, যিকির, নীরবতা ও কিবলার বোতাম, লক স্ক্রিনেও।",
+"तस्बीह, मुसहफ़, अज़कार, मौन और क़िबला के बटन, लॉक स्क्रीन पर भी।",
+"Tesbih, mushaf, zikir, sessizlik ve kıble düğmeleri; kilit ekranında da."
 ],
 "link_action_title": [
 "زر الإجراء",
-"Action button"
+"Action button",
+"Tombol Tindakan",
+"ایکشن بٹن",
+"অ্যাকশন বোতাম",
+"ऐक्शन बटन",
+"Eylem düğmesi"
 ],
 "link_action_text": [
 "اختر «عناصر التحكم» ثم مسبحة نجوى أو مصحفها.",
-"Choose Controls, then Najwa's tasbeeh or mushaf."
+"Choose Controls, then Najwa's tasbeeh or mushaf.",
+"Pilih Kontrol, lalu tasbih atau mushaf Najwa.",
+"کنٹرولز چنیں، پھر نجویٰ کی تسبیح یا مصحف۔",
+"কন্ট্রোল বেছে নিন, তারপর নাজওয়ার তাসবিহ বা মুসহাফ।",
+"कंट्रोल चुनें, फिर नजवा की तस्बीह या मुसहफ़।",
+"Denetimler'i, sonra Necva tesbih veya mushafını seçin."
 ],
 "link_watch_title": [
 "Apple Watch وCarPlay",
-"Apple Watch and CarPlay"
+"Apple Watch and CarPlay",
+"Apple Watch dan CarPlay",
+"Apple Watch اور CarPlay",
+"Apple Watch ও CarPlay",
+"Apple Watch और CarPlay",
+"Apple Watch ve CarPlay"
 ],
 "link_watch_text": [
 "يظهر مؤقت الصلاة وتنبيهات الأذان على ساعتك وفي سيارتك.",
-"The prayer timer and adhan alerts appear on your watch and in your car."
+"The prayer timer and adhan alerts appear on your watch and in your car.",
+"Pengatur waktu dan pengingat azan tampil di jam dan mobil.",
+"نماز ٹائمر اور اذان الرٹس گھڑی اور گاڑی میں۔",
+"নামাজের টাইমার ও আজানের সতর্কতা ঘড়ি ও গাড়িতে।",
+"नमाज़ टाइमर और अज़ान सूचनाएँ घड़ी व कार में।",
+"Namaz zamanlayıcısı ve ezan uyarıları saatte ve arabada görünür."
 ],
 "link_standby_title": [
 "وضع الاستعداد",
+"StandBy",
+"StandBy",
+"StandBy",
+"StandBy",
+"StandBy",
 "StandBy"
 ],
 "link_standby_text": [
 "ضع iPhone أفقيًا على الشاحن وأضف ويدجت نجوى.",
-"Place iPhone on its side while charging and add a Najwa widget."
+"Place iPhone on its side while charging and add a Najwa widget.",
+"Letakkan iPhone miring saat mengisi daya dan tambahkan widget Najwa.",
+"چارج پر iPhone افقی رکھیں اور نجویٰ وجیٹ شامل کریں۔",
+"চার্জে iPhone আড়াআড়ি রেখে নাজওয়া উইজেট যোগ করুন।",
+"चार्जिंग पर iPhone आड़ा रखें और नजवा विजेट जोड़ें।",
+"Şarjdayken iPhone'u yan koyup Necva aracını ekleyin."
 ],
 "silence_explain_ios": [
 "لا يسمح iPhone لأي تطبيق بتغيير الوضع الصامت. الطريقة الأنسب: تركيز باسم «الصلاة» يفعّله تطبيق الاختصارات مع الأذان حتى الوقت الذي يحسبه نجوى.",
-"iPhone does not let any app change silent mode. The best way is a “Prayer” Focus that Shortcuts turns on at adhan, until the time Najwa works out."
+"iPhone does not let any app change silent mode. The best way is a “Prayer” Focus that Shortcuts turns on at adhan, until the time Najwa works out.",
+"iPhone tidak mengizinkan aplikasi mengubah mode senyap. Cara terbaik: Fokus “Salat” yang dinyalakan Pintasan saat azan sampai waktu yang dihitung Najwa.",
+"iPhone کسی ایپ کو خاموش موڈ بدلنے نہیں دیتا۔ بہترین طریقہ: «نماز» فوکس جسے شارٹ کٹس اذان پر نجویٰ کے وقت تک آن کرے۔",
+"iPhone কোনো অ্যাপকে নীরব মোড বদলাতে দেয় না। সেরা উপায়: «নামাজ» ফোকাস, যা শর্টকাট আজানে নাজওয়ার হিসাব করা সময় পর্যন্ত চালু করে।",
+"iPhone किसी ऐप को साइलेंट मोड बदलने नहीं देता। सबसे अच्छा: «नमाज़» फ़ोकस, जिसे शॉर्टकट अज़ान पर नजवा के समय तक चालू करे।",
+"iPhone hiçbir uygulamanın sessiz modu değiştirmesine izin vermez. En iyisi: Kestirmeler'in ezanda, Necva'nın hesapladığı saate kadar açtığı “Namaz” Odağı."
 ],
 "silence_focus_title_ios": [
 "1 · تركيز «الصلاة»",
-"1 · A Prayer Focus"
+"1 · A Prayer Focus",
+"1 · Fokus Salat",
+"1 · نماز فوکس",
+"1 · নামাজ ফোকাস",
+"1 · नमाज़ फ़ोकस",
+"1 · Namaz Odağı"
 ],
 "silence_focus_step1": [
 "الإعدادات ← التركيز ← + ← مخصص، وسمِّه «الصلاة».",
-"Settings → Focus → + → Custom, and name it Prayer."
+"Settings → Focus → + → Custom, and name it Prayer.",
+"Pengaturan → Fokus → + → Khusus, beri nama Salat.",
+"ترتیبات ← فوکس ← + ← کسٹم، نام «نماز» رکھیں۔",
+"সেটিংস → ফোকাস → + → কাস্টম, নাম দিন নামাজ।",
+"सेटिंग्स → फ़ोकस → + → कस्टम, नाम नमाज़ रखें।",
+"Ayarlar → Odak → + → Özel; adı Namaz olsun."
 ],
 "silence_focus_step2": [
 "اختر من يُسمح له بالاتصال أثناءه، أو لا أحد.",
-"Choose who may call during it, or no one."
+"Choose who may call during it, or no one.",
+"Pilih siapa yang boleh menelepon, atau tidak seorang pun.",
+"چنیں کون کال کر سکے، یا کوئی نہیں۔",
+"কে কল করতে পারবে বেছে নিন, বা কেউ নয়।",
+"चुनें कौन कॉल कर सके, या कोई नहीं।",
+"Kimin arayabileceğini seçin veya hiç kimse."
 ],
 "silence_focus_step3": [
 "من «مرشّحات التركيز» أضف نجوى لتهدأ تذكيراته.",
-"Under Focus Filters, add Najwa to quiet its reminders."
+"Under Focus Filters, add Najwa to quiet its reminders.",
+"Di Filter Fokus, tambahkan Najwa.",
+"فوکس فلٹرز میں نجویٰ شامل کریں۔",
+"ফোকাস ফিল্টারে নাজওয়া যোগ করুন।",
+"फ़ोकस फ़िल्टर में नजवा जोड़ें।",
+"Odak Filtreleri'ne Necva'yı ekleyin."
 ],
 "silence_focus_step4": [
 "فعّل «إسكات الإشعارات» و«تعتيم شاشة القفل» إن أحببت.",
-"Turn on Silence Notifications and Dim Lock Screen if you like."
+"Turn on Silence Notifications and Dim Lock Screen if you like.",
+"Nyalakan Senyapkan Notifikasi dan Redupkan Layar Kunci bila mau.",
+"چاہیں تو اطلاعات خاموش اور لاک اسکرین مدھم کریں۔",
+"চাইলে বিজ্ঞপ্তি নীরব ও লক স্ক্রিন ম্লান চালু করুন।",
+"चाहें तो सूचनाएँ मौन और लॉक स्क्रीन मंद करें।",
+"İsterseniz Bildirimleri Sustur ve Kilit Ekranını Karart'ı açın."
 ],
 "silence_auto_title": [
 "2 · تشغيله مع كل صلاة",
-"2 · Turn it on with every prayer"
+"2 · Turn it on with every prayer",
+"2 · Nyalakan tiap salat",
+"2 · ہر نماز پر آن کریں",
+"2 · প্রতি নামাজে চালু",
+"2 · हर नमाज़ पर चालू",
+"2 · Her namazda aç"
 ],
 "silence_auto_step1": [
 "الاختصارات ← الأتمتة ← + ← «وقت من اليوم»، أتمتة لكل صلاة.",
-"Shortcuts → Automation → + → Time of Day, one for each prayer."
+"Shortcuts → Automation → + → Time of Day, one for each prayer.",
+"Pintasan → Otomatisasi → + → Waktu, satu per salat.",
+"شارٹ کٹس ← آٹومیشن ← + ← دن کا وقت، ہر نماز کے لیے۔",
+"শর্টকাট → অটোমেশন → + → দিনের সময়, প্রতি নামাজে একটি।",
+"शॉर्टकट → ऑटोमेशन → + → दिन का समय, हर नमाज़ के लिए।",
+"Kestirmeler → Otomasyon → + → Günün Saati, her namaza bir tane."
 ],
 "silence_auto_step2": [
 "أضف إجراء نجوى: «نهاية صمت الصلاة».",
-"Add Najwa's action: End of prayer silence."
+"Add Najwa's action: End of prayer silence.",
+"Tambahkan tindakan Najwa: akhir senyap salat.",
+"نجویٰ کا ایکشن شامل کریں: نماز کی خاموشی کا اختتام۔",
+"নাজওয়ার অ্যাকশন যোগ করুন: নামাজের নীরবতার শেষ।",
+"नजवा की क्रिया जोड़ें: नमाज़ मौन का अंत।",
+"Necva eylemini ekleyin: namaz sessizliğinin sonu."
 ],
 "silence_auto_step3": [
 "أضف «ضبط التركيز»: شغّل «الصلاة» حتى «وقت»، واختر نتيجة إجراء نجوى.",
-"Add Set Focus: turn Prayer on until Time, and choose the result of Najwa's action."
+"Add Set Focus: turn Prayer on until Time, and choose the result of Najwa's action.",
+"Tambahkan Atur Fokus: nyalakan Salat hingga Waktu, pilih hasil tindakan Najwa.",
+"Set Focus شامل کریں: نماز «وقت» تک، نجویٰ کا نتیجہ چنیں۔",
+"Set Focus যোগ করুন: নামাজ «সময়» পর্যন্ত, নাজওয়ার ফল বেছে নিন।",
+"Set Focus जोड़ें: नमाज़ «समय» तक, नजवा का परिणाम चुनें।",
+"Odağı Ayarla: Namaz'ı Saate kadar açın, Necva sonucunu seçin."
 ],
 "silence_auto_step4": [
 "اختر «التشغيل فورًا» دون سؤال.",
-"Choose Run Immediately."
+"Choose Run Immediately.",
+"Pilih Jalankan Segera.",
+"«فوراً چلائیں» چنیں۔",
+"«সাথে সাথে চালান» বেছে নিন।",
+"«तुरंत चलाएँ» चुनें।",
+"Hemen Çalıştır'ı seçin."
 ],
 "silence_auto_footer": [
 "ينتهي التركيز وحده مع نهاية مدة الصلاة. ولأن المواقيت تتغير دقائق مع الأيام، حدّث وقت الأتمتة كل فترة، أو استخدم زر «صمت» في إشعار الأذان والجزيرة التفاعلية.",
-"The Focus ends by itself with the prayer window. Because times shift by minutes over the days, update the automation's time now and then, or use the Silence button in the adhan alert and the Dynamic Island."
+"The Focus ends by itself with the prayer window. Because times shift by minutes over the days, update the automation's time now and then, or use the Silence button in the adhan alert and the Dynamic Island.",
+"Fokus berakhir sendiri. Karena waktu bergeser, perbarui otomatisasi sesekali atau gunakan tombol Senyap.",
+"فوکس خود ختم ہوتا ہے۔ اوقات بدلتے ہیں، لہٰذا آٹومیشن کبھی کبھار تازہ کریں یا خاموشی بٹن استعمال کریں۔",
+"ফোকাস নিজে শেষ হয়। সময় বদলায় বলে মাঝে মাঝে অটোমেশন হালনাগাদ করুন, বা নীরব বোতাম ব্যবহার করুন।",
+"फ़ोकस अपने आप समाप्त होता है। समय बदलता है, इसलिए ऑटोमेशन अद्यतन करें या मौन बटन उपयोग करें।",
+"Odak kendiliğinden biter. Vakitler kaydığından otomasyonu ara sıra güncelleyin veya Sessiz düğmesini kullanın."
 ],
 "silence_open_shortcuts": [
 "فتح تطبيق الاختصارات",
-"Open Shortcuts"
+"Open Shortcuts",
+"Buka Pintasan",
+"شارٹ کٹس کھولیں",
+"শর্টকাট খুলুন",
+"शॉर्टकट खोलें",
+"Kestirmeler'i aç"
 ],
 "sound_help_ios": [
 "يسمح iPhone بصوت إشعار حتى 30 ثانية، فيُسمع أول الأذان. أما التشغيل هنا فكامل.",
-"iPhone allows a 30-second alert sound, so the opening of the adhan is heard. The preview here plays in full."
+"iPhone allows a 30-second alert sound, so the opening of the adhan is heard. The preview here plays in full.",
+"iPhone membatasi suara 30 detik, jadi awal azan terdengar. Pratinjau di sini penuh.",
+"iPhone 30 سیکنڈ کی آواز دیتا ہے، اذان کا آغاز سنائی دے گا۔ یہاں مکمل چلتی ہے۔",
+"iPhone ৩০ সেকেন্ডের শব্দ দেয়, আজানের শুরু শোনা যায়। এখানে পুরোটা বাজে।",
+"iPhone 30 सेकंड की ध्वनि देता है, अज़ान की शुरुआत सुनाई देगी। यहाँ पूरी बजती है।",
+"iPhone 30 saniyelik sese izin verir; ezanın başı duyulur. Önizleme tamdır."
 ],
 "sound_system_ios": [
 "صوت النظام",
@@ -556,8 +756,13 @@
 "Sistem sesi"
 ],
 "reminders_limit_ios": [
-"يحتفظ iPhone بـ64 إشعارًا مجدولًا لكل تطبيق؛ تُقدَّم تنبيهات الصلاة ثم التذكيرات. افتح نجوى كل يومين ليبقى الجدول ممتلئًا.",
-"iPhone keeps 64 scheduled notifications per app; prayer alerts come first, then reminders. Open Najwa every couple of days to keep the schedule full."
+"يحتفظ iPhone بـ64 إشعارًا مجدولًا لكل تطبيق؛ يُقدَّم الأذان ثم الإقامة ثم التذكيرات. وقبل أن ينفد الجدول يذكّرك نجوى بفتحه.",
+"iPhone keeps 64 scheduled notifications per app; adhan comes first, then iqama, then reminders. Before they run out, Najwa reminds you to open it.",
+"iPhone menyimpan 64 notifikasi per aplikasi; azan dahulu, lalu iqamah dan pengingat. Najwa mengingatkan sebelum habis.",
+"iPhone فی ایپ 64 اطلاعات رکھتا ہے؛ پہلے اذان، پھر اقامت، پھر یاد دہانیاں۔ ختم ہونے سے پہلے نجویٰ یاد دلائے گا۔",
+"iPhone অ্যাপপ্রতি ৬৪টি বিজ্ঞপ্তি রাখে; আগে আজান, তারপর ইকামত ও স্মরণ। শেষ হওয়ার আগে নাজওয়া মনে করায়।",
+"iPhone प्रति ऐप 64 सूचनाएँ रखता है; पहले अज़ान, फिर इक़ामत, फिर स्मरण। समाप्त होने से पहले नजवा याद दिलाएगा।",
+"iPhone uygulama başına 64 bildirim tutar; önce ezan, sonra kamet, sonra hatırlatıcılar. Bitmeden Necva hatırlatır."
 ],
 "goal_auto_ios": [
 "تلقائي",
@@ -578,8 +783,13 @@
 "Sayarken titreşim"
 ],
 "companion_delete_help_ios": [
-"يحذف السجل والختمة والأذكار والمسبحة والحسنات من هذا الجهاز نهائيًا.",
-"Permanently deletes the log, khatma, adhkar, tasbeeh and hasanat from this device."
+"يحذف سجل الصلوات والقضاء والختمة والعلامات والتظليل والأذكار والمسبحة والحسنات من هذا الجهاز نهائيًا.",
+"Permanently deletes the prayer log, make-up prayers, khatma, bookmarks, highlights, adhkar, tasbeeh and hasanat from this device.",
+"Menghapus permanen catatan salat, qada, khatam, penanda, sorotan, zikir, tasbih, dan hasanat dari perangkat ini.",
+"نماز کا ریکارڈ، قضا، ختم، نشانات، ہائی لائٹس، اذکار، تسبیح اور حسنات اس ڈیوائس سے مستقل حذف ہوں گے۔",
+"এই ডিভাইস থেকে নামাজের লগ, কাজা, খতম, বুকমার্ক, হাইলাইট, যিকির, তাসবিহ ও হাসানাত স্থায়ীভাবে মুছে যায়।",
+"इस डिवाइस से नमाज़ लॉग, क़ज़ा, ख़त्म, बुकमार्क, हाइलाइट, अज़कार, तस्बीह और हसनात स्थायी रूप से हटते हैं।",
+"Namaz kaydı, kaza, hatim, yer imleri, vurgular, zikirler, tesbih ve hasenat bu cihazdan kalıcı olarak silinir."
 ],
 "method_suggested_ios": [
 "المعتاد في بلدك: %1$@",
@@ -681,40 +891,85 @@
 "Ezan ve kamet vaktinde gelsin"
 ],
 "setup_timer_note": [
-"لا يحتاج المؤقت إذنًا: يظهر في الجزيرة التفاعلية وشاشة القفل.",
-"The timer needs no permission: it shows in the Dynamic Island and on the lock screen."
+"يسألك iPhone مرة واحدة عن السماح بالأنشطة المباشرة عند أول مؤقت.",
+"iPhone asks once to allow Live Activities when the first timer appears.",
+"iPhone bertanya sekali untuk mengizinkan Aktivitas Langsung.",
+"پہلے ٹائمر پر iPhone ایک بار لائیو سرگرمیوں کی اجازت پوچھے گا۔",
+"প্রথম টাইমারে iPhone একবার লাইভ অ্যাক্টিভিটির অনুমতি চাইবে।",
+"पहले टाइमर पर iPhone एक बार लाइव गतिविधि की अनुमति पूछेगा।",
+"iPhone ilk zamanlayıcıda Canlı Etkinlikler için bir kez sorar."
 ],
 "setup_silence_note_ios": [
 "للصمت أثناء الصلاة يستخدم iPhone «التركيز»؛ الخطوات في الإعدادات ← الصمت.",
-"For silence during prayer iPhone uses Focus; the steps are in Settings → Silence."
+"For silence during prayer iPhone uses Focus; the steps are in Settings → Silence.",
+"Untuk senyap saat salat iPhone memakai Fokus; langkahnya di Pengaturan → Senyap.",
+"نماز میں خاموشی کے لیے iPhone فوکس استعمال کرتا ہے؛ ترتیبات ← خاموشی۔",
+"নামাজে নীরবতার জন্য iPhone ফোকাস ব্যবহার করে; সেটিংস → নীরবতা।",
+"नमाज़ में मौन के लिए iPhone फ़ोकस उपयोग करता है; सेटिंग्स → मौन।",
+"Namazda sessizlik için iPhone Odak kullanır; Ayarlar → Sessizlik."
 ],
 "setup_done_help_ios": [
-"هذا شكل مؤقت الصلاة على جهازك.",
-"This is how the prayer timer looks on your device."
+"هذا ما اخترته، وشكل مؤقت الصلاة على جهازك.",
+"What you chose, and how the prayer timer looks on your device.",
+"Pilihanmu dan tampilan pengatur waktu salat.",
+"آپ کا انتخاب اور نماز ٹائمر کی شکل۔",
+"আপনার পছন্দ ও নামাজ টাইমারের রূপ।",
+"आपकी पसंद और नमाज़ टाइमर का रूप।",
+"Seçtikleriniz ve namaz zamanlayıcısının görünümü."
 ],
 "setup_widget_tip": [
 "أضف ويدجت «يومي» إلى شاشتك الرئيسية، وأزرار نجوى إلى مركز التحكم.",
-"Add the My day widget to your Home Screen and Najwa's buttons to Control Center."
+"Add the My day widget to your Home Screen and Najwa's buttons to Control Center.",
+"Tambahkan widget Hariku ke Layar Utama dan tombol Najwa ke Pusat Kontrol.",
+"«میرا دن» وجیٹ ہوم اسکرین اور نجویٰ بٹن کنٹرول سینٹر میں شامل کریں۔",
+"হোম স্ক্রিনে «আমার দিন» উইজেট ও কন্ট্রোল সেন্টারে নাজওয়া বোতাম যোগ করুন।",
+"होम स्क्रीन पर «मेरा दिन» विजेट और कंट्रोल सेंटर में नजवा बटन जोड़ें।",
+"Ana Ekrana Günüm aracını, Denetim Merkezi'ne Necva düğmelerini ekleyin."
 ],
 "backup_help_ios": [
 "ملف واحد فيه إعداداتك وسجلك وختمتك، تحفظه حيث تشاء من تطبيق الملفات. الاستعادة تستبدل ما على الجهاز.",
-"One file with your settings, log and khatma, saved wherever you like in Files. Restoring replaces what is on the device."
+"One file with your settings, log and khatma, saved wherever you like in Files. Restoring replaces what is on the device.",
+"Satu berkas berisi pengaturan, catatan, dan khatam. Memulihkan akan mengganti isi perangkat.",
+"ایک فائل میں ترتیبات، ریکارڈ اور ختم۔ بحالی ڈیوائس کا ڈیٹا بدل دے گی۔",
+"এক ফাইলে সেটিংস, লগ ও খতম। ফেরালে ডিভাইসের তথ্য বদলে যায়।",
+"एक फ़ाइल में सेटिंग्स, लॉग और ख़त्म। बहाली डिवाइस का डेटा बदल देगी।",
+"Ayarlar, kayıt ve hatim tek dosyada. Geri yükleme cihazdakini değiştirir."
 ],
 "focus_filter_title": [
 "نجوى أثناء التركيز",
-"Najwa during Focus"
+"Najwa during Focus",
+"Najwa saat Fokus",
+"فوکس کے دوران نجویٰ",
+"ফোকাসে নাজওয়া",
+"फ़ोकस के दौरान नजवा",
+"Odak sırasında Necva"
 ],
 "focus_filter_help": [
 "يهدّئ التذكيرات اللطيفة ويبقي تنبيهات الصلاة.",
-"Holds back gentle reminders and keeps prayer alerts."
+"Holds back gentle reminders and keeps prayer alerts.",
+"Menahan pengingat lembut, tetap menampilkan pengingat salat.",
+"یاد دہانیاں روکتا ہے، نماز الرٹس رہتے ہیں۔",
+"স্মরণ আটকে রাখে, নামাজের সতর্কতা থাকে।",
+"स्मरण रोकता है, नमाज़ सूचनाएँ रहती हैं।",
+"Hatırlatıcıları tutar, namaz uyarılarını bırakır."
 ],
 "focus_filter_quiet": [
 "تهدئة التذكيرات",
-"Quiet reminders"
+"Quiet reminders",
+"Tenangkan pengingat",
+"یاد دہانیاں خاموش",
+"স্মরণ নীরব",
+"स्मरण मौन",
+"Hatırlatıcıları sustur"
 ],
 "focus_filter_all": [
 "كل التنبيهات",
-"All alerts"
+"All alerts",
+"Semua pengingat",
+"تمام الرٹس",
+"সব সতর্কতা",
+"सभी सूचनाएँ",
+"Tüm uyarılar"
 ],
 "intent_prayer": [
 "الصلاة",
@@ -754,7 +1009,12 @@
 ],
 "intent_mark_help": [
 "يسجّل صلاة من صلوات اليوم في سجلك.",
-"Records one of today's prayers in your log."
+"Records one of today's prayers in your log.",
+"Mencatat salah satu salat hari ini.",
+"آج کی ایک نماز درج کرتا ہے۔",
+"আজকের একটি নামাজ লগে লেখে।",
+"आज की एक नमाज़ दर्ज करता है।",
+"Bugünün bir namazını kaydeder."
 ],
 "intent_tasbeeh_title": [
 "تسبيحة",
@@ -767,7 +1027,12 @@
 ],
 "intent_tasbeeh_help": [
 "يعدّ تسبيحة واحدة.",
-"Counts one tasbeeh."
+"Counts one tasbeeh.",
+"Menghitung satu tasbih.",
+"ایک تسبیح گنتا ہے۔",
+"একটি তাসবিহ গোনে।",
+"एक तस्बीह गिनता है।",
+"Bir tesbih sayar."
 ],
 "intent_next_title": [
 "الصلاة القادمة",
@@ -780,7 +1045,12 @@
 ],
 "intent_next_help": [
 "يخبرك بالصلاة القادمة وموعدها.",
-"Tells you the next prayer and its time."
+"Tells you the next prayer and its time.",
+"Memberi tahu salat berikutnya dan waktunya.",
+"اگلی نماز اور وقت بتاتا ہے۔",
+"পরবর্তী নামাজ ও সময় জানায়।",
+"अगली नमाज़ और समय बताता है।",
+"Sıradaki namazı ve vaktini söyler."
 ],
 "intent_next_dialog": [
 "%1$@ الساعة %2$@",
@@ -802,7 +1072,12 @@
 ],
 "intent_next_none": [
 "تعذّر حساب المواقيت لهذه المدينة اليوم.",
-"Times can't be worked out for this city today."
+"Times can't be worked out for this city today.",
+"Waktu tidak dapat dihitung untuk kota ini hari ini.",
+"آج اس شہر کے اوقات معلوم نہیں ہو سکے۔",
+"আজ এই শহরের সময় হিসাব করা যায়নি।",
+"आज इस शहर का समय नहीं निकाला जा सका।",
+"Bugün bu şehir için vakitler hesaplanamıyor."
 ],
 "intent_silence_title": [
 "نهاية صمت الصلاة",
@@ -815,7 +1090,12 @@
 ],
 "intent_silence_help": [
 "وقت نهاية صمت الصلاة الحالية، لاستخدامه مع «ضبط التركيز حتى».",
-"When the current prayer's silence ends, to use with Set Focus until."
+"When the current prayer's silence ends, to use with Set Focus until.",
+"Akhir senyap salat saat ini, untuk Atur Fokus hingga.",
+"موجودہ نماز کی خاموشی کا اختتام، Set Focus کے لیے۔",
+"চলতি নামাজের নীরবতার শেষ, Set Focus-এর জন্য।",
+"वर्तमान नमाज़ मौन का अंत, Set Focus के लिए।",
+"Şu anki namaz sessizliğinin sonu; Odağı Ayarla için."
 ],
 "intent_timers_title": [
 "جهّز مؤقتات الصلاة",
@@ -827,8 +1107,13 @@
 "Namaz zamanlayıcılarını hazırla"
 ],
 "intent_timers_help": [
-"يجدول مؤقتات الجزيرة التفاعلية لصلوات اليوم.",
-"Schedules today's Dynamic Island timers."
+"يجدول مؤقتات الجزيرة التفاعلية لصلوات اليوم، ويجدّد التنبيهات والمنبّهات.",
+"Schedules today's Dynamic Island timers and renews alerts and alarms.",
+"Menjadwalkan pengatur waktu hari ini serta memperbarui pengingat dan alarm.",
+"آج کے ٹائمر شیڈول کرتا اور الرٹس و الارم تازہ کرتا ہے۔",
+"আজকের টাইমার নির্ধারণ করে, সতর্কতা ও অ্যালার্ম নবায়ন করে।",
+"आज के टाइमर तय करता है, सूचनाएँ और अलार्म नवीनीकृत करता है।",
+"Bugünün zamanlayıcılarını planlar, uyarı ve alarmları yeniler."
 ],
 "intent_open_title": [
 "افتح صفحة في نجوى",
@@ -850,35 +1135,75 @@
 ],
 "privacy_short_ios": [
 "لا يتصل نجوى بالإنترنت إطلاقًا: لا حسابات ولا إعلانات ولا تتبع ولا أدوات تحليل. كل شيء يُحسب ويُحفظ على جهازك.",
-"Najwa makes no network connection at all: no accounts, ads, tracking or analytics. Everything is worked out and kept on your device."
+"Najwa makes no network connection at all: no accounts, ads, tracking or analytics. Everything is worked out and kept on your device.",
+"Najwa tidak terhubung ke internet: tanpa akun, iklan, pelacakan, atau analitik. Semua di perangkatmu.",
+"نجویٰ انٹرنیٹ سے بالکل نہیں جڑتا: نہ اکاؤنٹ، نہ اشتہار، نہ ٹریکنگ۔ سب کچھ آپ کی ڈیوائس پر۔",
+"নাজওয়া ইন্টারনেটে যুক্ত হয় না: অ্যাকাউন্ট, বিজ্ঞাপন, ট্র্যাকিং নেই। সব আপনার ডিভাইসে।",
+"नजवा इंटरनेट से नहीं जुड़ता: न खाता, न विज्ञापन, न ट्रैकिंग। सब आपके डिवाइस पर।",
+"Necva internete hiç bağlanmaz: hesap, reklam, izleme yok. Her şey cihazınızda."
 ],
 "privacy_stored_ios": [
 "إعداداتك وسجل صلواتك وختمتك وأذكارك ومسبحتك، في مساحة نجوى المشتركة مع ويدجتاته فقط. وقد يدخل ذلك في النسخة الاحتياطية لجهازك على iCloud إن كانت مفعّلة لديك.",
-"Your settings, prayer log, khatma, adhkar and tasbeeh, in the space Najwa shares only with its own widgets. They may be part of your device's iCloud backup if you have it on."
+"Your settings, prayer log, khatma, adhkar and tasbeeh, in the space Najwa shares only with its own widgets. They may be part of your device's iCloud backup if you have it on.",
+"Pengaturan, catatan salat, khatam, zikir, dan tasbih, hanya dibagi dengan widget Najwa. Bisa masuk cadangan iCloud bila aktif.",
+"ترتیبات، نماز ریکارڈ، ختم، اذکار اور تسبیح، صرف نجویٰ وجیٹس کے ساتھ۔ iCloud بیک اپ آن ہو تو شامل ہو سکتے ہیں۔",
+"সেটিংস, নামাজ লগ, খতম, যিকির ও তাসবিহ, শুধু নাজওয়ার উইজেটের সাথে। iCloud ব্যাকআপ চালু থাকলে অন্তর্ভুক্ত হতে পারে।",
+"सेटिंग्स, नमाज़ लॉग, ख़त्म, अज़कार और तस्बीह, केवल नजवा विजेट के साथ। iCloud बैकअप चालू हो तो शामिल हो सकते हैं।",
+"Ayarlar, namaz kaydı, hatim, zikir ve tesbih yalnızca Necva araçlarıyla paylaşılır. iCloud yedeği açıksa dahil olabilir."
 ],
 "privacy_leaves_ios": [
-"لا شيء إلا بقرارك: ملف نسخة احتياطية تحفظه، أو نص أو صورة آية تشاركها، أو رسالة بريد ترسلها.",
-"Nothing unless you decide: a backup file you save, a text or verse image you share, or an email you send."
+"لا شيء إلا بقرارك: ملف نسخة احتياطية تحفظه، أو نص أو صورة تشاركها، أو رسالة بريد ترسلها.",
+"Nothing unless you decide: a backup file you save, a text or image you share, or an email you send.",
+"Tidak ada kecuali kamu putuskan: berkas cadangan, teks atau gambar yang dibagikan, atau email.",
+"کچھ نہیں، سوائے آپ کے فیصلے سے: بیک اپ فائل، متن یا تصویر، یا ای میل۔",
+"আপনার সিদ্ধান্ত ছাড়া কিছু নয়: ব্যাকআপ ফাইল, লেখা বা ছবি, বা ইমেইল।",
+"आपके निर्णय के बिना कुछ नहीं: बैकअप फ़ाइल, पाठ या चित्र, या ईमेल।",
+"Siz karar vermedikçe hiçbir şey: yedek dosyası, metin veya görsel ya da e-posta."
 ],
 "privacy_permissions_ios": [
-"الإشعارات: للأذان والإقامة والتذكيرات.\nالموقع أثناء الاستخدام: مرة واحدة عند الضغط على زر تحديد الموقع أو القبلة، ولا يُحفظ إلا المدينة.\nالمنبّهات: فقط إن فعّلت منبّه النظام.",
-"Notifications: adhan, iqama and reminders.\nLocation while using: once, when you tap locate or use the Qibla; only the city is kept.\nAlarms: only if you turn on the system alarm."
+"الإشعارات: للأذان والإقامة والتذكيرات.\nالموقع أثناء الاستخدام: عند الضغط على زر تحديد الموقع، وأثناء فتح صفحة القبلة لمعرفة الشمال الحقيقي إن سبق سماحك؛ ولا يُحفظ إلا المدينة.\nالمنبّهات: فقط إن فعّلت منبّه النظام.",
+"Notifications: adhan, iqama and reminders.\nLocation while using: when you tap locate, and while the Qibla page is open to find true north if you allowed it before; only the city is kept.\nAlarms: only if you turn on the system alarm.",
+"Notifikasi: azan, iqamah, pengingat.\nLokasi saat digunakan: saat mengetuk lokasi dan di halaman kiblat untuk utara sejati; hanya kota yang disimpan.\nAlarm: hanya bila dinyalakan.",
+"اطلاعات: اذان، اقامت، یاد دہانیاں۔\nمقام استعمال کے دوران: مقام بٹن پر، اور قبلہ صفحے پر حقیقی شمال کے لیے؛ صرف شہر محفوظ ہوتا ہے۔\nالارم: صرف آن کرنے پر۔",
+"বিজ্ঞপ্তি: আজান, ইকামত, স্মরণ।\nব্যবহারকালে অবস্থান: অবস্থান বোতামে, ও কিবলা পৃষ্ঠায় প্রকৃত উত্তরের জন্য; শুধু শহর রাখা হয়।\nঅ্যালার্ম: শুধু চালু করলে।",
+"सूचनाएँ: अज़ान, इक़ामत, स्मरण।\nउपयोग के दौरान स्थान: स्थान बटन पर, और क़िबला पृष्ठ पर सही उत्तर के लिए; केवल शहर रखा जाता है।\nअलार्म: केवल चालू करने पर।",
+"Bildirimler: ezan, kamet, hatırlatıcılar.\nKullanırken konum: konum düğmesinde ve kıble sayfasında gerçek kuzey için; yalnızca şehir saklanır.\nAlarmlar: yalnızca açarsanız."
 ],
 "privacy_control_ios": [
 "احذف سجلاتك من «رفيق العبادة»، أو احذف التطبيق فيُحذف كل شيء.",
-"Delete your records in the worship companion, or delete the app and everything goes with it."
+"Delete your records in the worship companion, or delete the app and everything goes with it.",
+"Hapus catatan di pendamping ibadah, atau hapus aplikasi.",
+"رفیق عبادت میں ریکارڈ حذف کریں، یا ایپ حذف کریں۔",
+"ইবাদত সঙ্গীতে রেকর্ড মুছুন, বা অ্যাপ মুছুন।",
+"इबादत साथी में रिकॉर्ड हटाएँ, या ऐप हटाएँ।",
+"İbadet yoldaşında kayıtları silin ya da uygulamayı silin."
 ],
 "about_what_ios": [
 "نجوى رفيق هادئ ليومك: مواقيت الصلاة مع الأذان والإقامة ومؤقت الجزيرة التفاعلية، ومصحف بخط مجمع الملك فهد ونصه، وأذكار ببطاقات، وسجل ومسبحة وقبلة، وعدّاد للحسنات المرجوّة.",
-"Najwa is a calm companion for your day: prayer times with adhan, iqama and a Dynamic Island timer, a mushaf in the King Fahd Complex's script and text, adhkar on cards, a log, tasbeeh and Qibla, and a counter of hoped-for hasanat."
+"Najwa is a calm companion for your day: prayer times with adhan, iqama and a Dynamic Island timer, a mushaf in the King Fahd Complex's script and text, adhkar on cards, a log, tasbeeh and Qibla, and a counter of hoped-for hasanat.",
+"Najwa teman tenang harimu: waktu salat, azan, iqamah, pengatur waktu Dynamic Island, mushaf naskah Kompleks Raja Fahd, zikir, catatan, tasbih, kiblat, dan penghitung hasanat yang diharapkan.",
+"نجویٰ آپ کے دن کا پرسکون ساتھی: اوقات نماز، اذان، اقامت، ڈائنامک آئی لینڈ ٹائمر، شاہ فہد کمپلیکس کا مصحف، اذکار، ریکارڈ، تسبیح، قبلہ اور متوقع حسنات۔",
+"নাজওয়া আপনার দিনের শান্ত সঙ্গী: নামাজের সময়, আজান, ইকামত, ডাইনামিক আইল্যান্ড টাইমার, কিং ফাহদ কমপ্লেক্সের মুসহাফ, যিকির, লগ, তাসবিহ, কিবলা ও প্রত্যাশিত হাসানাত।",
+"नजवा आपके दिन का शांत साथी: नमाज़ समय, अज़ान, इक़ामत, डायनामिक आइलैंड टाइमर, किंग फ़हद कॉम्प्लेक्स का मुसहफ़, अज़कार, लॉग, तस्बीह, क़िबला और अपेक्षित हसनात।",
+"Necva gününüzün sakin yoldaşı: namaz vakitleri, ezan, kamet, Dynamic Island zamanlayıcısı, Kral Fahd Kompleksi mushafı, zikirler, kayıt, tesbih, kıble ve umulan hasenat."
 ],
 "about_sources_ios": [
 "نص المصحف وخطه من مجمع الملك فهد لطباعة المصحف الشريف (حفص)، وحقوقهما محفوظة للمجمع. تبدأ كل صفحة وتنتهي كما في مصحف المدينة، وتوزيع الأسطر من التطبيق. الأذكار من «حصن المسلم». الأماكن من GeoNames، وفهرس السور من Tanzil.",
-"The Quran text and font are the King Fahd Complex's (Hafs); all rights are the Complex's. Each page starts and ends as in the Madinah mushaf; lines are laid out by the app. Adhkar from Hisn al-Muslim. Places from GeoNames, surah index from Tanzil."
+"The Quran text and font are the King Fahd Complex's (Hafs); all rights are the Complex's. Each page starts and ends as in the Madinah mushaf; lines are laid out by the app. Adhkar from Hisn al-Muslim. Places from GeoNames, surah index from Tanzil.",
+"Teks dan font Al-Qur'an milik Kompleks Raja Fahd (Hafs). Halaman mengikuti mushaf Madinah; baris disusun aplikasi. Zikir dari Hisnul Muslim. Tempat dari GeoNames, indeks surah dari Tanzil.",
+"قرآن کا متن اور خط شاہ فہد کمپلیکس (حفص) کے ہیں۔ صفحات مصحف مدینہ کے مطابق، سطریں ایپ کی۔ اذکار حصن المسلم سے، مقامات GeoNames، فہرست Tanzil۔",
+"কুরআনের পাঠ ও ফন্ট কিং ফাহদ কমপ্লেক্সের (হাফস)। পৃষ্ঠা মদিনা মুসহাফ অনুযায়ী, লাইন অ্যাপের। যিকির হিসনুল মুসলিম, স্থান GeoNames, সূচি Tanzil।",
+"क़ुरआन का पाठ और फ़ॉन्ट किंग फ़हद कॉम्प्लेक्स (हफ़्स) के हैं। पृष्ठ मदीना मुसहफ़ जैसे, पंक्तियाँ ऐप की। अज़कार हिस्नुल मुस्लिम, स्थान GeoNames, सूची Tanzil।",
+"Kur'an metni ve yazı tipi Kral Fahd Kompleksi'nindir (Hafs). Sayfalar Medine mushafına göredir; satırları uygulama dizer. Zikirler Hısnü'l-Müslim, yerler GeoNames, sure dizini Tanzil."
 ],
 "about_note_ios": [
 "المواقيت حسابية؛ راجعها مع تقويم بلدك. وقواعد الحسنات أفاد مالك التطبيق باعتماد مختص شرعي لها، وما يُعرض رجاءٌ لا حساب.",
-"Times are calculated; check them with your local calendar. The app's owner reports that a qualified scholar approved the hasanat rules; what is shown is a hope, not a reckoning."
+"Times are calculated; check them with your local calendar. The app's owner reports that a qualified scholar approved the hasanat rules; what is shown is a hope, not a reckoning.",
+"Waktu hasil hitungan; cocokkan dengan kalender setempat. Pemilik aplikasi menyatakan aturan hasanat disetujui ahli; yang tampil adalah harapan.",
+"اوقات حسابی ہیں؛ مقامی کیلنڈر سے ملا لیں۔ ایپ کے مالک کے مطابق قواعد حسنات ایک اہل عالم نے منظور کیے؛ یہ امید ہے، حساب نہیں۔",
+"সময় হিসাবকৃত; স্থানীয় ক্যালেন্ডারে মেলান। অ্যাপের মালিকের মতে হাসানাতের নিয়ম একজন যোগ্য আলেম অনুমোদন করেছেন; এটি আশা, হিসাব নয়।",
+"समय गणना से हैं; स्थानीय कैलेंडर से मिलाएँ। ऐप के मालिक के अनुसार हसनात नियम एक योग्य विद्वान ने स्वीकृत किए; यह आशा है, हिसाब नहीं।",
+"Vakitler hesaplıdır; yerel takvimle karşılaştırın. Uygulama sahibi, hasenat kurallarını ehil bir âlimin onayladığını bildirir; gösterilen umuttur, hesap değil."
 ],
 "info_location": [
 "لتحديد مدينتك واتجاه القبلة عند طلبك فقط.",
@@ -943,24 +1268,6 @@
 "सेकंड",
 "saniye"
 ],
-"travel_next": [
-"القادمة حينها",
-"Next then",
-"Berikutnya saat itu",
-"اس وقت اگلی",
-"তখন পরবর্তী",
-"तब अगली",
-"O an sıradaki"
-],
-"travel_hint": [
-"اسحب لترى يومك",
-"Drag to see your day",
-"Geser untuk melihat harimu",
-"اپنا دن دیکھنے کے لیے کھینچیں",
-"দিনটি দেখতে টানুন",
-"अपना दिन देखने के लिए खींचें",
-"Gününü görmek için kaydır"
-],
 "detail_window": [
 "تنتهي",
 "Ends",
@@ -979,40 +1286,301 @@
 "बंद करें",
 "Kapat"
 ],
-"face_title": [
-"وجه نجوى",
-"Najwa's face",
-"Wajah Najwa",
-"نجویٰ کا چہرہ",
-"নাজওয়ার রূপ",
-"नजवा का रूप",
-"Necva'nın yüzü"
+"notify_snooze": [
+"بعد ساعة",
+"In an hour",
+"Satu jam lagi",
+"ایک گھنٹے بعد",
+"এক ঘণ্টা পরে",
+"एक घंटे बाद",
+"Bir saat sonra"
 ],
-"face_dunes": [
-"الكثبان",
-"Dunes",
-"Bukit pasir",
-"ریت کے ٹیلے",
-"বালিয়াড়ি",
-"रेत के टीले",
-"Kumullar"
+"notify_renew_title": [
+"جدّد تنبيهات نجوى",
+"Renew Najwa's alerts",
+"Perbarui pengingat Najwa",
+"نجویٰ کے الرٹس کی تجدید کریں",
+"নাজওয়ার সতর্কতা নবায়ন করুন",
+"नजवा की सूचनाएँ नवीनीकृत करें",
+"Necva uyarılarını yenile"
 ],
-"face_astrolabe": [
-"الأسطرلاب",
-"Astrolabe",
-"Astrolab",
-"اسطرلاب",
-"অ্যাস্ট্রোলেব",
-"एस्ट्रोलैब",
-"Usturlap"
+"notify_renew_body": [
+"افتح نجوى مرة لتُجدول تنبيهات الأيام القادمة.",
+"Open Najwa once to schedule the coming days' alerts.",
+"Buka Najwa sekali untuk menjadwalkan pengingat hari-hari berikutnya.",
+"آنے والے دنوں کے الرٹس کے لیے نجویٰ ایک بار کھولیں۔",
+"আগামী দিনের সতর্কতার জন্য একবার নাজওয়া খুলুন।",
+"आने वाले दिनों की सूचनाओं के लिए नजवा एक बार खोलें।",
+"Gelecek günlerin uyarıları için Necva'yı bir kez açın."
 ],
-"face_help": [
-"يظهر في الرئيسية والويدجت والجزيرة وشاشة القفل.",
-"Shown on home, the widgets, the Dynamic Island and the lock screen.",
-"Tampil di beranda, widget, Dynamic Island, dan layar kunci.",
-"ہوم، وجیٹس، ڈائنامک آئی لینڈ اور لاک اسکرین پر۔",
-"হোম, উইজেট, ডাইনামিক আইল্যান্ড ও লক স্ক্রিনে দেখা যায়।",
-"होम, विजेट, डायनामिक आइलैंड और लॉक स्क्रीन पर।",
-"Ana ekran, araçlar, Dynamic Island ve kilit ekranında görünür."
+"health_sound_ios": [
+"صوت الإشعارات متوقف لنجوى.",
+"Notification sounds are off for Najwa.",
+"Suara notifikasi Najwa mati.",
+"نجویٰ کی اطلاعات کی آواز بند ہے۔",
+"নাজওয়ার বিজ্ঞপ্তির শব্দ বন্ধ।",
+"नजवा की सूचना ध्वनि बंद है।",
+"Necva bildirim sesi kapalı."
+],
+"health_time_sensitive_ios": [
+"الإشعارات العاجلة متوقفة، فقد يُكتم الأذان أثناء التركيز.",
+"Time-sensitive alerts are off, so a Focus may silence the adhan.",
+"Notifikasi mendesak mati; Fokus bisa membisukan azan.",
+"فوری اطلاعات بند ہیں؛ فوکس اذان کو خاموش کر سکتا ہے۔",
+"সময়-সংবেদনশীল বিজ্ঞপ্তি বন্ধ; ফোকাস আজান নীরব করতে পারে।",
+"समय-संवेदी सूचनाएँ बंद हैं; फ़ोकस अज़ान को मौन कर सकता है।",
+"Zamana duyarlı uyarılar kapalı; Odak ezanı susturabilir."
+],
+"health_summary_ios": [
+"إشعارات نجوى في الملخص المجدول، فتصل متأخرة.",
+"Najwa is in the scheduled summary, so alerts arrive late.",
+"Najwa masuk ringkasan terjadwal, notifikasi bisa terlambat.",
+"نجویٰ شیڈول شدہ خلاصے میں ہے، الرٹس دیر سے آئیں گے۔",
+"নাজওয়া নির্ধারিত সারাংশে আছে, সতর্কতা দেরিতে আসবে।",
+"नजवा निर्धारित सारांश में है, सूचनाएँ देर से आएँगी।",
+"Necva planlı özette; uyarılar geç gelir."
+],
+"health_refresh_ios": [
+"تحديث التطبيق في الخلفية متوقف؛ افتح نجوى كل بضعة أيام.",
+"Background App Refresh is off; open Najwa every few days.",
+"Penyegaran latar belakang mati; buka Najwa tiap beberapa hari.",
+"پس منظر ریفریش بند ہے؛ ہر چند دن نجویٰ کھولیں۔",
+"ব্যাকগ্রাউন্ড রিফ্রেশ বন্ধ; কয়েক দিন পরপর নাজওয়া খুলুন।",
+"बैकग्राउंड रिफ़्रेश बंद है; हर कुछ दिन में नजवा खोलें।",
+"Arka planda yenileme kapalı; birkaç günde bir Necva'yı açın."
+],
+"backup_android_ios": [
+"يفتح ملفات نجوى المحفوظة من iPhone أو من Android، ولو كانت محمية بكلمة مرور.",
+"Opens Najwa files saved on iPhone or Android, even when protected by a password.",
+"Membuka berkas Najwa dari iPhone atau Android, termasuk yang berkata sandi.",
+"آئی فون یا اینڈرائیڈ سے محفوظ نجویٰ فائلیں کھولتا ہے، پاس ورڈ والی بھی۔",
+"আইফোন বা অ্যান্ড্রয়েডে সংরক্ষিত নাজওয়া ফাইল খোলে, পাসওয়ার্ড থাকলেও।",
+"iPhone या Android पर सहेजी नजवा फ़ाइलें खोलता है, पासवर्ड वाली भी।",
+"iPhone veya Android'de kaydedilen Necva dosyalarını açar; parolalı olanları da."
+],
+"alerts_next_ios": [
+"التنبيه القادم",
+"Next alert",
+"Pengingat berikutnya",
+"اگلا الرٹ",
+"পরবর্তী সতর্কতা",
+"अगली सूचना",
+"Sonraki uyarı"
+],
+"alerts_test_sent_ios": [
+"سيصل الإشعار التجريبي خلال ثوانٍ.",
+"The test alert arrives in a few seconds.",
+"Pengingat uji tiba dalam beberapa detik.",
+"آزمائشی الرٹ چند سیکنڈ میں آئے گا۔",
+"পরীক্ষামূলক সতর্কতা কয়েক সেকেন্ডে আসবে।",
+"परीक्षण सूचना कुछ सेकंड में आएगी।",
+"Deneme uyarısı birkaç saniye içinde gelir."
+],
+"alerts_test_blocked_ios": [
+"تعذّر الإرسال: اسمح بإشعارات نجوى أولًا.",
+"Couldn't send: allow Najwa's notifications first.",
+"Gagal: izinkan notifikasi Najwa dahulu.",
+"نہیں بھیجا جا سکا: پہلے اطلاعات کی اجازت دیں۔",
+"পাঠানো যায়নি: আগে বিজ্ঞপ্তির অনুমতি দিন।",
+"नहीं भेजा जा सका: पहले सूचनाओं की अनुमति दें।",
+"Gönderilemedi: önce bildirimlere izin verin."
+],
+"contact_title_ios": [
+"تواصل معنا",
+"Contact us",
+"Hubungi kami",
+"ہم سے رابطہ",
+"যোগাযোগ",
+"संपर्क करें",
+"Bize ulaşın"
+],
+"contact_message_ios": [
+"اكتب رسالتك أو وصف المشكلة",
+"Write your message or describe the problem",
+"Tulis pesan atau jelaskan masalah",
+"اپنا پیغام یا مسئلہ لکھیں",
+"আপনার বার্তা বা সমস্যা লিখুন",
+"अपना संदेश या समस्या लिखें",
+"Mesajınızı veya sorunu yazın"
+],
+"contact_device_ios": [
+"إرفاق إصدار التطبيق والجهاز",
+"Include app and device version",
+"Sertakan versi aplikasi dan perangkat",
+"ایپ اور ڈیوائس ورژن شامل کریں",
+"অ্যাপ ও ডিভাইসের সংস্করণ যোগ করুন",
+"ऐप और डिवाइस संस्करण जोड़ें",
+"Uygulama ve cihaz sürümünü ekle"
+],
+"contact_send_ios": [
+"إرسال بالبريد",
+"Send by email",
+"Kirim lewat email",
+"ای میل سے بھیجیں",
+"ইমেইলে পাঠান",
+"ईमेल से भेजें",
+"E-postayla gönder"
+],
+"timer_sound_ios": [
+"صوت عند ظهور المؤقت",
+"Sound when the timer appears",
+"Suara saat pengatur waktu muncul",
+"ٹائمر ظاہر ہونے پر آواز",
+"টাইমার দেখা দিলে শব্দ",
+"टाइमर दिखने पर ध्वनि",
+"Zamanlayıcı görününce ses"
+],
+"fajr_own_ios": [
+"أذان خاص للفجر",
+"A separate adhan for Fajr",
+"Azan khusus Subuh",
+"فجر کی الگ اذان",
+"ফজরের আলাদা আজান",
+"फ़ज्र की अलग अज़ान",
+"Sabah için ayrı ezan"
+],
+"defaults_ios": [
+"استعادة الأوقات الافتراضية",
+"Restore default times",
+"Pulihkan waktu bawaan",
+"ڈیفالٹ اوقات بحال کریں",
+"ডিফল্ট সময় ফেরান",
+"डिफ़ॉल्ट समय बहाल करें",
+"Varsayılan süreleri geri yükle"
+],
+"silence_shortcut_title": [
+"3 · اختصار «صمت نجوى» لزر الصمت",
+"3 · A “Najwa silence” shortcut for the button",
+"3 · Pintasan “senyap Najwa” untuk tombol",
+"3 · بٹن کے لیے «نجویٰ خاموشی» شارٹ کٹ",
+"3 · বোতামের জন্য «নাজওয়া নীরবতা» শর্টকাট",
+"3 · बटन के लिए «नजवा मौन» शॉर्टकट",
+"3 · Düğme için “Necva sessizlik” kestirmesi"
+],
+"silence_shortcut_step1": [
+"الاختصارات ← + وسمِّ الاختصار بالاسم المكتوب أدناه تمامًا.",
+"Shortcuts → + and give the shortcut exactly the name written below.",
+"Pintasan → + lalu beri nama persis seperti di bawah.",
+"شارٹ کٹس ← + اور نیچے لکھا نام بالکل ویسے ہی دیں۔",
+"শর্টকাট → + এবং নিচের নামটি হুবহু দিন।",
+"शॉर्टकट → + और नीचे लिखा नाम हूबहू दें।",
+"Kestirmeler → + ve aşağıdaki adı aynen verin."
+],
+"silence_shortcut_step2": [
+"أضف «تعديل التاريخ»: التاريخ الحالي + «مدخل الاختصار» دقيقة.",
+"Add Adjust Date: Current Date + Shortcut Input minutes.",
+"Tambahkan Sesuaikan Tanggal: Tanggal Saat Ini + Masukan Pintasan menit.",
+"Adjust Date شامل کریں: موجودہ تاریخ + شارٹ کٹ ان پٹ منٹ۔",
+"Adjust Date যোগ করুন: বর্তমান তারিখ + Shortcut Input মিনিট।",
+"Adjust Date जोड़ें: वर्तमान तारीख + Shortcut Input मिनट।",
+"Tarihi Ayarla ekleyin: Geçerli Tarih + Kestirme Girişi dakika."
+],
+"silence_shortcut_step3": [
+"أضف «ضبط التركيز»: شغّل «الصلاة» حتى «التاريخ المعدَّل».",
+"Add Set Focus: turn Prayer on until Adjusted Date.",
+"Tambahkan Atur Fokus: nyalakan Salat hingga Tanggal yang Disesuaikan.",
+"Set Focus شامل کریں: «نماز» Adjusted Date تک آن کریں۔",
+"Set Focus যোগ করুন: «নামাজ» Adjusted Date পর্যন্ত চালু।",
+"Set Focus जोड़ें: «नमाज़» Adjusted Date तक चालू।",
+"Odağı Ayarla ekleyin: Namaz'ı Ayarlanan Tarihe kadar açın."
+],
+"delete_everything_ios": [
+"حذف كل السجلات",
+"Delete all records",
+"Hapus semua catatan",
+"تمام ریکارڈ حذف کریں",
+"সব রেকর্ড মুছুন",
+"सभी रिकॉर्ड हटाएँ",
+"Tüm kayıtları sil"
+],
+"about_features_ios": [
+"• يعمل بلا إنترنت: تُحسب المواقيت على جهازك، بلا حسابات ولا إعلانات.\n• مؤقت الصلاة في الجزيرة التفاعلية وشاشة القفل وعلى ساعتك.\n• مصحف بخط مجمع الملك فهد ونصه، ووضع للحفظ وتلوين التجويد.\n• أذكار، ومسبحة، وسجل صلوات، وقبلة، وجدول شهري للطباعة.\n• ويدجت للشاشة الرئيسية وشاشة القفل ومركز التحكم، وSiri والاختصارات والتركيز.",
+"• Works without internet: times are worked out on your device, with no accounts and no ads.\n• The prayer timer in the Dynamic Island, on the lock screen and on your watch.\n• A mushaf in the King Fahd Complex's script and text, with a memorising mode and tajweed colours.\n• Adhkar, tasbeeh, prayer log, Qibla and a monthly timetable to print.\n• Widgets for the Home Screen, lock screen and Control Center; Siri, Shortcuts and Focus.",
+"• Bekerja tanpa internet: waktu dihitung di perangkat, tanpa akun dan iklan.\n• Pengatur waktu salat di Dynamic Island, layar kunci, dan jam.\n• Mushaf dengan naskah Kompleks Raja Fahd, mode hafalan, dan warna tajwid.\n• Zikir, tasbih, catatan salat, kiblat, dan jadwal bulanan.\n• Widget, Pusat Kontrol, Siri, Pintasan, dan Fokus.",
+"• انٹرنیٹ کے بغیر: اوقات آپ کی ڈیوائس پر، نہ اکاؤنٹ نہ اشتہار۔\n• ڈائنامک آئی لینڈ، لاک اسکرین اور گھڑی پر نماز ٹائمر۔\n• شاہ فہد کمپلیکس کے خط میں مصحف، حفظ موڈ اور تجوید رنگ۔\n• اذکار، تسبیح، نماز ریکارڈ، قبلہ اور ماہانہ جدول۔\n• وجیٹس، کنٹرول سینٹر، Siri، شارٹ کٹس اور فوکس۔",
+"• ইন্টারনেট ছাড়াই: সময় আপনার ডিভাইসে হিসাব হয়, অ্যাকাউন্ট বা বিজ্ঞাপন নেই।\n• ডাইনামিক আইল্যান্ড, লক স্ক্রিন ও ঘড়িতে নামাজের টাইমার।\n• কিং ফাহদ কমপ্লেক্সের লিপিতে মুসহাফ, হিফজ মোড ও তাজবিদের রং।\n• যিকির, তাসবিহ, নামাজ লগ, কিবলা ও মাসিক সময়সূচি।\n• উইজেট, কন্ট্রোল সেন্টার, Siri, শর্টকাট ও ফোকাস।",
+"• इंटरनेट के बिना: समय आपके डिवाइस पर, न खाता न विज्ञापन।\n• डायनामिक आइलैंड, लॉक स्क्रीन और घड़ी पर नमाज़ टाइमर।\n• किंग फ़हद कॉम्प्लेक्स की लिपि में मुसहफ़, हिफ़्ज़ मोड और तजवीद रंग।\n• अज़कार, तस्बीह, नमाज़ लॉग, क़िबला और मासिक समय-सारणी।\n• विजेट, कंट्रोल सेंटर, Siri, शॉर्टकट और फ़ोकस।",
+"• İnternetsiz çalışır: vakitler cihazınızda hesaplanır; hesap ve reklam yok.\n• Dynamic Island, kilit ekranı ve saatte namaz zamanlayıcısı.\n• Kral Fahd Kompleksi hattıyla mushaf, ezber modu ve tecvid renkleri.\n• Zikirler, tesbih, namaz kaydı, kıble ve aylık takvim.\n• Araç takımları, Denetim Merkezi, Siri, Kestirmeler ve Odak."
+],
+"city_manual_ios": [
+"إدخال موقع يدويًا",
+"Enter a place by hand",
+"Masukkan lokasi manual",
+"مقام خود درج کریں",
+"নিজে স্থান লিখুন",
+"स्थान स्वयं दर्ज करें",
+"Konumu elle gir"
+],
+"city_name_ios": [
+"اسم المكان",
+"Place name",
+"Nama tempat",
+"مقام کا نام",
+"স্থানের নাম",
+"स्थान का नाम",
+"Yer adı"
+],
+"city_latitude_ios": [
+"خط العرض",
+"Latitude",
+"Lintang",
+"عرض بلد",
+"অক্ষাংশ",
+"अक्षांश",
+"Enlem"
+],
+"city_longitude_ios": [
+"خط الطول",
+"Longitude",
+"Bujur",
+"طول بلد",
+"দ্রাঘিমাংশ",
+"देशांतर",
+"Boylam"
+],
+"city_zone_ios": [
+"المنطقة الزمنية",
+"Time zone",
+"Zona waktu",
+"ٹائم زون",
+"সময় অঞ্চল",
+"समय क्षेत्र",
+"Saat dilimi"
+],
+"action_back_ios": [
+"السابق",
+"Back",
+"Kembali",
+"پیچھے",
+"পেছনে",
+"पीछे",
+"Geri"
+],
+"log_best_ios": [
+"أطول سلسلة",
+"Longest run",
+"Rangkaian terpanjang",
+"طویل ترین سلسلہ",
+"দীর্ঘতম ধারা",
+"सबसे लंबी श्रृंखला",
+"En uzun seri"
+],
+"qibla_magnetic_ios": [
+"الإبرة على الشمال المغناطيسي. اضغط «استخدام موقعي» لاتجاه أدق.",
+"The needle follows magnetic north. Tap “Use my location” for a truer direction.",
+"Jarum mengikuti utara magnetik. Ketuk “Gunakan lokasiku” agar lebih tepat.",
+"سوئی مقناطیسی شمال پر ہے۔ بہتر سمت کے لیے اپنا مقام استعمال کریں۔",
+"কাঁটা চৌম্বক উত্তর অনুসরণ করে। আরও সঠিক দিকের জন্য অবস্থান ব্যবহার করুন।",
+"सुई चुंबकीय उत्तर पर है। सटीक दिशा के लिए स्थान उपयोग करें।",
+"İğne manyetik kuzeyi gösterir. Daha doğru yön için konumu kullanın."
+],
+"timetable_hijri_ios": [
+"هجري",
+"Hijri",
+"Hijriah",
+"ہجری",
+"হিজরি",
+"हिजरी",
+"Hicrî"
 ]
 }

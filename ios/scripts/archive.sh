@@ -5,12 +5,15 @@ set -eo pipefail
 cd "$(dirname "$0")/.."
 BUILD="${1:-1}"
 xcodegen generate
+rm -rf Najwa.xcarchive
 xcodebuild archive -project Najwa.xcodeproj -scheme Najwa -configuration Release -destination 'generic/platform=iOS' \
   -archivePath Najwa.xcarchive -derivedDataPath device CURRENT_PROJECT_VERSION="$BUILD" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > device.log 2>&1 || true
 grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" device.log | sort -u | head -30
 APP=Najwa.xcarchive/Products/Applications/Najwa.app
+grep -q "ARCHIVE SUCCEEDED" device.log
 test -d "$APP/PlugIns/NajwaWidget.appex"
+test -f "$APP/adhan1.caf" && test -f "$APP/adhan2.caf"
 codesign --force --sign - --entitlements NajwaWidget/NajwaWidget.entitlements "$APP/PlugIns/NajwaWidget.appex"
 codesign --force --sign - --entitlements Najwa/Najwa.entitlements "$APP"
 codesign -d --entitlements - "$APP" 2>/dev/null | head -20

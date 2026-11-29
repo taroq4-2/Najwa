@@ -114,10 +114,3 @@ extension EnvironmentValues {
         set { self[WidgetPaletteKey.self] = newValue }
     }
 }
-
-/// Widget background following the widget theme.
-struct WidgetBackground: View {
-    @Environment(\.colorScheme) private var scheme
-    let theme: WidgetTheme
-    var body: some View { Rectangle().fill(WidgetPalette.resolve(theme, scheme).background) }
-}

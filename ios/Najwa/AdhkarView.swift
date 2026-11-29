@@ -30,6 +30,10 @@ struct AdhkarView: View {
     @State private var category: AdhkarCategory = .morning
     @State private var index: Int? = 0
     @State private var remaining: [Int] = []
+    /// Counts taken back one by one, within this category and day.
+    @State private var history: [Int] = []
+    @State private var confirmRestart = false
+    @State private var opened = false
 
     private var items: [Dhikr] { Adhkar.items(category) }
 
@@ -39,7 +43,7 @@ struct AdhkarView: View {
                 categories
                 if model.prefs.adhkarList { list } else { cards }
             }
-            .background { SkyBackground(sky: background) }
+            .background { BrandBackground() }
             .navigationTitle(T("adhkar_title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -51,22 +55,28 @@ struct AdhkarView: View {
                         }
                         Button { model.prefs.adhkarScale = min(model.prefs.adhkarScale + 0.1, 1.6) } label: { Label(T("adhkar_larger"), systemImage: "textformat.size.larger") }
                         Button { model.prefs.adhkarScale = max(model.prefs.adhkarScale - 0.1, 0.8) } label: { Label(T("adhkar_smaller"), systemImage: "textformat.size.smaller") }
-                        Button { restart() } label: { Label(T("adhkar_restart"), systemImage: "arrow.counterclockwise") }
+                        Button { if remaining == items.map(\.count) { restart() } else { confirmRestart = true } } label: { Label(T("adhkar_restart"), systemImage: "arrow.counterclockwise") }
                     } label: { Image(systemName: "ellipsis") }
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { undoLast() } label: { Image(systemName: "arrow.uturn.backward") }.disabled(history.isEmpty).accessibilityLabel(T("undo"))
                 }
             }
         }
-        .onAppear { pick(model.adhkarCategory ?? model.summary.adhkarNow); model.adhkarCategory = nil }
+        .onAppear {
+            if let c = model.adhkarCategory { pick(c); model.adhkarCategory = nil } else if !opened { pick(model.summary.adhkarNow) }
+            opened = true
+        }
+        // The next worship day starts afresh, even with this page left open.
+        .onChange(of: model.day) { _, _ in pick(category) }
+        .confirmationDialog(T("restart_confirm"), isPresented: $confirmRestart, titleVisibility: .visible) { Button(T("restart_confirm")) { restart() } } message: { Text(t: "restart_confirm_text") }
         .onChange(of: model.adhkarCategory) { _, c in if let c { pick(c); model.adhkarCategory = nil } }
-    }
-
-    private var background: Sky {
-        switch category { case .morning, .waking: .sunrise; case .evening: .maghrib; case .sleep: .night; case .after, .mosque: .dhuhr }
     }
 
     private func pick(_ c: AdhkarCategory) {
         category = c
         remaining = model.worship.remaining(c, model.day)
+        history = []
         index = remaining.firstIndex { $0 > 0 } ?? 0
     }
     private func restart() {
@@ -75,14 +85,29 @@ struct AdhkarView: View {
         pick(c)
     }
     private func count(_ i: Int) {
+        if model.worship.remaining(category, model.day) != remaining { pick(category) }
         guard remaining.indices.contains(i), remaining[i] > 0 else { return }
         remaining[i] -= 1
+        history.append(i)
         let values = remaining, d = model.day, c = category, current = model.currentPrayer
         model.record { $0.setRemaining(c, values, d, current: current) }
         if remaining[i] > 0 { Haptic.tap(model.prefs.haptics); return }
         Haptic.done(model.prefs.haptics)
+        if values.allSatisfy({ $0 == 0 }) { finished(c) }
         guard !model.prefs.adhkarList, let next = remaining.indices.first(where: { $0 > i && remaining[$0] > 0 }) ?? remaining.firstIndex(where: { $0 > 0 }) else { return }
-        Task { try? await Task.sleep(for: .milliseconds(420)); withAnimation(.snappy) { index = next } }
+        Task { try? await Task.sleep(for: .milliseconds(420)); if category == c { withAnimation(.snappy) { index = next } } }
+    }
+    /// Its reminder is no longer needed.
+    private func finished(_ c: AdhkarCategory) {
+        let prefix = switch c { case .morning: "morningAdhkar"; case .evening: "eveningAdhkar"; case .sleep: "sleepAdhkar"; default: "" }
+        guard !prefix.isEmpty else { return }
+        let end = model.calculator.calculate(model.day.adding(days: 1), model.prefs).time(.fajr)?.timeIntervalSince1970 ?? 0
+        NotificationScheduler.drop { id in id.hasPrefix(prefix + ":") && (id.split(separator: ":").last.flatMap { Double($0) } ?? 0) < end }
+    }
+    private func undoLast() {
+        guard let i = history.popLast() else { return }
+        undo(i)
+        if !model.prefs.adhkarList { withAnimation(.snappy) { index = i } }
     }
     private func undo(_ i: Int) {
         guard remaining.indices.contains(i), remaining[i] < items[i].count else { return }
@@ -106,7 +131,7 @@ struct AdhkarView: View {
                             .foregroundStyle(on ? .white : .primary)
                             .padding(.horizontal, 14).padding(.vertical, 10)
                             .glassEffect(on ? .regular.tint(Madar.green).interactive() : .regular.interactive(), in: .capsule)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
             }
@@ -118,13 +143,15 @@ struct AdhkarView: View {
 
     private var cards: some View {
         VStack(spacing: 14) {
-            HStack(spacing: 4) {
+            if allDone { banner.padding(.horizontal, 18) }
+            if !focus { HStack(spacing: 4) {
                 ForEach(items.indices, id: \.self) { i in
                     Capsule().fill(done(i) ? Madar.green : i == (index ?? 0) ? Madar.green.opacity(0.45) : Color.primary.opacity(0.12)).frame(height: 5)
                 }
                 Text(T("day_of_five", model.number(remaining.filter { $0 == 0 }.count), model.number(items.count))).font(.caption2).foregroundStyle(.secondary).lineLimit(1).fixedSize().padding(.leading, 6)
+                if model.worship.adhkarStreak(category, model.day) > 1 { Label(model.number(model.worship.adhkarStreak(category, model.day)), systemImage: "flame.fill").font(.caption2).foregroundStyle(Madar.coral).fixedSize() }
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 22) }
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 14) {
                     ForEach(items.indices, id: \.self) { i in
@@ -142,13 +169,27 @@ struct AdhkarView: View {
         }
         .padding(.bottom, 14)
     }
+    private var focus: Bool { model.prefs.companionFocus }
+    private var allDone: Bool { !remaining.isEmpty && remaining.allSatisfy { $0 == 0 } }
+    private var banner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.seal.fill").font(.title2).foregroundStyle(Madar.green).symbolEffect(.bounce, value: allDone)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(T("adhkar_done_title", T(category.titleKey))).font(.headline)
+                Text(t: "adhkar_done_text").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14).glassEffect(.regular.tint(Madar.green.opacity(0.18)), in: .rect(cornerRadius: 22, style: .continuous))
+        .transition(.scale.combined(with: .opacity))
+    }
     private func done(_ i: Int) -> Bool { remaining.indices.contains(i) && remaining[i] == 0 }
 
     private func card(_ i: Int) -> some View {
         let d = items[i]
         return VStack(spacing: 0) {
             HStack {
-                Text(T("day_of_five", model.number(i + 1), model.number(items.count))).font(.caption).foregroundStyle(.secondary)
+                if !focus { Text(T("day_of_five", model.number(i + 1), model.number(items.count))).font(.caption).foregroundStyle(.secondary) }
                 Spacer()
                 if d.count > 1 { Text(T("adhkar_times", model.number(d.count))).font(.caption.weight(.semibold)).foregroundStyle(Color(hex: 0xB07C33)) }
             }
@@ -173,6 +214,7 @@ struct AdhkarView: View {
         .contentShape(RoundedRectangle(cornerRadius: 32))
         .onTapGesture { count(i) }
         .accessibilityAddTraits(.isButton)
+        .frame(maxWidth: 720)
     }
 
     private var counter: some View {
@@ -180,7 +222,7 @@ struct AdhkarView: View {
         let d = items.indices.contains(i) ? items[i] : items[0]
         let left = remaining.indices.contains(i) ? remaining[i] : 0
         return HStack(spacing: 22) {
-            Button { withAnimation(.snappy) { index = max(i - 1, 0) } } label: { Image(systemName: "chevron.backward").frame(width: 30, height: 30) }.buttonStyle(.glass).buttonBorderShape(.circle).disabled(i == 0)
+            Button { withAnimation(.snappy) { index = max(i - 1, 0) } } label: { Image(systemName: "chevron.backward").frame(width: 30, height: 30) }.accessibilityLabel(T("action_back_ios")).buttonStyle(.glass).buttonBorderShape(.circle).disabled(i == 0)
             Button { count(i) } label: {
                 ZStack {
                     Ring(value: 1 - Double(left) / Double(max(d.count, 1)), color: Madar.green, width: 9)
@@ -199,7 +241,7 @@ struct AdhkarView: View {
             .buttonStyle(.plain)
             .contextMenu { Button { undo(i) } label: { Label(T("undo"), systemImage: "arrow.uturn.backward") } }
             .accessibilityLabel(T("adhkar_count_label", model.number(left)))
-            Button { withAnimation(.snappy) { index = min(i + 1, items.count - 1) } } label: { Image(systemName: "chevron.forward").frame(width: 30, height: 30) }.buttonStyle(.glass).buttonBorderShape(.circle).disabled(i >= items.count - 1)
+            Button { withAnimation(.snappy) { index = min(i + 1, items.count - 1) } } label: { Image(systemName: "chevron.forward").frame(width: 30, height: 30) }.accessibilityLabel(T("setup.next")).buttonStyle(.glass).buttonBorderShape(.circle).disabled(i >= items.count - 1)
         }
         .padding(.bottom, 4)
     }
@@ -226,7 +268,12 @@ struct AdhkarView: View {
                         .glassEffect(left == 0 ? .regular.tint(Madar.green.opacity(0.2)).interactive() : .regular.interactive(), in: .rect(cornerRadius: 24, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .contextMenu {
+                        Button { undo(i) } label: { Label(T("undo"), systemImage: "arrow.uturn.backward") }
+                        ShareLink(item: d.text + "\n\n" + d.source) { Label(T("share_link_ios"), systemImage: "square.and.arrow.up") }
+                    }
                 }
+                if allDone { banner }
                 Text(t: "adhkar_source_note").font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
             }
             .padding(18)

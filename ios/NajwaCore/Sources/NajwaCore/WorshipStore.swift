@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
 
 /// Adhkar progress of one category on one worship day.
 public struct AdhkarProgress: Codable, Equatable, Sendable {
@@ -29,6 +34,11 @@ public struct QuranState: Codable, Equatable, Sendable {
     public var bookmarks: [Bookmark] = []
     /// Verse index → colour (0 gold, 1 green, 2 blue, 3 rose).
     public var highlights: [Int: Int] = [:]
+    /// Verses kept with a ribbon.
+    public var verses: Set<Int> = []
+    public var khatmaStart: String?
+    public var khatmaLog: [Khatma] = []
+    public struct Khatma: Codable, Equatable, Hashable, Sendable { public var date: String, days: Int }
     public struct UndoPoint: Codable, Equatable, Sendable { public var id: String, page: Int, khatmas: Int, count: Int }
     public struct Bookmark: Codable, Equatable, Hashable, Sendable, Identifiable {
         public var page: Int, date: Date
@@ -73,7 +83,11 @@ public struct WorshipState: Codable, Equatable, Sendable {
             var done = adhkarDone[category.rawValue] ?? []
             done.insert(day.description)
             adhkarDone[category.rawValue] = done.filter { $0 > day.adding(days: -400).description }
-            if category == .after, let current { afterDone.insert("\(day):\(current.rawValue)") }
+            if category == .after, let current {
+                afterDone.insert("\(day):\(current.rawValue)")
+                let oldest = day.adding(days: -3).description
+                afterDone = afterDone.filter { String($0.prefix(10)) > oldest }
+            }
         }
     }
     public mutating func restart(_ category: AdhkarCategory, _ day: CivilDate) {
@@ -130,7 +144,23 @@ public struct WorshipState: Codable, Equatable, Sendable {
         let days = max(end.epochDay - day.epochDay + 1, 1)
         return min(max((left + days - 1) / days, 1), 120)
     }
-    public mutating func setPlan(days: Int, from day: CivilDate) { quran.planEnd = day.adding(days: min(max(days, 1), 365) - 1).description }
+    public mutating func setPlan(days: Int, from day: CivilDate) {
+        quran.planEnd = day.adding(days: min(max(days, 1), 365) - 1).description
+        quran.goal = goal(day)
+    }
+    /// "I reached page…": moves the bookmark without counting the pages as read.
+    public mutating func movePage(_ page: Int, _ day: CivilDate) {
+        quran.page = min(max(page, 0), Mushaf.pages - 1)
+        quran.undo = nil
+        if quran.page > 0 && quran.khatmaStart == nil { quran.khatmaStart = day.description }
+    }
+    private mutating func finishKhatma(_ day: CivilDate) {
+        quran.khatmas += 1
+        quran.planEnd = nil
+        let days = quran.khatmaStart.flatMap { CivilDate(iso: $0) }.map { max(day.epochDay - $0.epochDay + 1, 1) } ?? 0
+        quran.khatmaLog = Array(([QuranState.Khatma(date: day.description, days: days)] + quran.khatmaLog).prefix(60))
+        quran.khatmaStart = nil
+    }
     public mutating func setGoal(_ pages: Int) { quran.planEnd = nil; quran.goal = min(max(pages, 1), 120) }
     public func finishDate(_ day: CivilDate) -> CivilDate {
         if let raw = quran.planEnd, let end = CivilDate(iso: raw), end >= day { return end }
@@ -145,7 +175,8 @@ public struct WorshipState: Codable, Equatable, Sendable {
         guard count > 0 else { return false }
         let before = (quran.page, quran.khatmas), from = quran.page + 1
         var page = quran.page + count, completed = false
-        if page >= Mushaf.pages { page -= Mushaf.pages; quran.khatmas += 1; quran.planEnd = nil; completed = true }
+        if quran.khatmaStart == nil { quran.khatmaStart = day.description }
+        if page >= Mushaf.pages { page -= Mushaf.pages; finishKhatma(day); completed = true }
         quran.page = min(max(page, 0), Mushaf.pages - 1)
         recordRange(from, count, day, before)
         return completed
@@ -154,7 +185,8 @@ public struct WorshipState: Codable, Equatable, Sendable {
     @discardableResult public mutating func readPage(_ page: Int, _ day: CivilDate) -> Bool {
         let before = (quran.page, quran.khatmas)
         var completed = false
-        if page >= Mushaf.pages { quran.page = 0; quran.khatmas += 1; quran.planEnd = nil; completed = true }
+        if quran.khatmaStart == nil { quran.khatmaStart = day.description }
+        if page >= Mushaf.pages { finishKhatma(day); quran.page = 0; completed = true }
         else if page > quran.page { quran.page = page }
         recordRange(page, 1, day, before)
         return completed
@@ -174,6 +206,17 @@ public struct WorshipState: Codable, Equatable, Sendable {
         put((records[day.description] ?? []).filter { $0.id != u.id }, day)
         quran.undo = nil
     }
+    /// Takes back one page recorded today, whichever it was.
+    public mutating func undoRead(page: Int, _ day: CivilDate) {
+        let list = records[day.description] ?? []
+        guard let r = list.last(where: { $0.action == WorshipRecord.range && $0.from == page && $0.count == 1 }) else { return }
+        if quran.undo?.id == r.id { undoRead(day); return }
+        quran.days[day.description] = max((quran.days[day.description] ?? 0) - 1, 0)
+        put(list.filter { $0.id != r.id }, day)
+        // The bookmark falls back to the last page still read in a row before it.
+        if quran.page == page { quran.page = page - 1 }
+        if quran.undo?.page == page { quran.undo = nil }
+    }
     public func quranStreak(_ day: CivilDate) -> Int { Self.streak(Set(quran.days.filter { $0.value > 0 }.keys), day) }
 
     // MARK: Prayers
@@ -183,6 +226,8 @@ public struct WorshipState: Codable, Equatable, Sendable {
         let before = log.qada
         log.qada = min(max(log.qada + delta, 0), 100_000)
         qadaDays[day.description] = max((qadaDays[day.description] ?? 0) + (before - log.qada), 0)
+        let oldest = day.adding(days: -400).description
+        qadaDays = qadaDays.filter { $0.key > oldest }
     }
     public func qadaLeft(_ day: CivilDate) -> Int {
         qadaPerDay == 0 ? 0 : min(max(qadaPerDay - (qadaDays[day.description] ?? 0), 0), log.qada)
@@ -207,22 +252,46 @@ public enum WorshipFile {
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         return base.appendingPathComponent("worship.json")
     }
-    public static func load() -> WorshipState {
+    private static var previous: URL { url.deletingPathExtension().appendingPathExtension("prev.json") }
+    public static func load() -> WorshipState { locked { (try? read()) ?? WorshipState() } }
+
+    /// One reader or writer at a time, in the app, its widgets and its intents.
+    private static func locked<T>(_ work: () -> T) -> T {
         lock.lock(); defer { lock.unlock() }
-        return read()
+        let fd = open(url.deletingPathExtension().appendingPathExtension("lock").path, O_CREAT | O_RDWR, 0o600)
+        if fd >= 0 { flock(fd, LOCK_EX) }
+        defer { if fd >= 0 { flock(fd, LOCK_UN); close(fd) } }
+        return work()
     }
-    private static func read() -> WorshipState {
-        guard let data = try? Data(contentsOf: url) else { return WorshipState() }
-        return (try? JSONDecoder().decode(WorshipState.self, from: data)) ?? WorshipState()
+    /// Empty only when nothing was ever saved. A file that cannot be read is never replaced by an empty one.
+    private static func read() throws -> WorshipState {
+        guard FileManager.default.fileExists(atPath: url.path) else { return WorshipState() }
+        let data = try Data(contentsOf: url)
+        if let state = Tolerant.decode(data, WorshipState()) { return state }
+        // A damaged file is set aside and the copy before it is used.
+        try? data.write(to: url.deletingPathExtension().appendingPathExtension("bad.json"), options: .atomic)
+        if let old = try? Data(contentsOf: previous), let state = Tolerant.decode(old, WorshipState()) { return state }
+        throw CocoaError(.coderReadCorrupt)
     }
     @discardableResult public static func mutate<T>(_ change: (inout WorshipState) -> T) -> (WorshipState, T) {
-        lock.lock(); defer { lock.unlock() }
-        var state = read()
-        let result = change(&state)
-        if let data = try? JSONEncoder().encode(state) {
+        locked {
+            let saved = try? read()
+            var state = saved ?? WorshipState()
+            let result = change(&state)
+            guard saved != nil, let data = try? JSONEncoder().encode(state) else { return (state, result) }
+            if FileManager.default.fileExists(atPath: url.path) {
+                try? FileManager.default.removeItem(at: previous)
+                try? FileManager.default.copyItem(at: url, to: previous)
+            }
             try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            return (state, result)
         }
-        return (state, result)
+    }
+    /// Restoring a backup replaces everything, even a file that could not be read.
+    public static func replace(_ state: WorshipState) {
+        locked {
+            if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+        }
     }
 }
 
@@ -235,6 +304,10 @@ public struct DaySummary: Sendable {
     public let prayed: Int
     public let pages: Int, goal: Int
     public let morningLeft: Int, eveningLeft: Int
+    /// Adhkar completed today, in every category.
+    public let adhkarItems: Int
+    /// The personal goal and what is done of it.
+    public let personal: (kind: GoalKind, value: Int, target: Int)?
     public let adhkarNow: AdhkarCategory
     public let virtues: DayVirtues
     public let sources: HasanatSources
@@ -267,7 +340,11 @@ public struct DaySummary: Sendable {
         if p.prayerLog { full += Prayer.daily.filter { state.log.status(day, $0) != .missed }.map { WorshipRecorder.fatihah($0, day) } }
         let due = max(goal - pages, 0)
         if due > 0, let m = mushaf { full.append(WorshipRecord("q:due", Act.letter, m.letters(from: state.quran.page + 1, count: due), .anyTime)) }
-        let target = p.hasanatGoal > 0 ? p.hasanatGoal : max(total(all + full), virtues.hasanat)
+        let items = AdhkarCategory.allCases.reduce(0) { $0 + state.done($1, day) }
+        let personal: (kind: GoalKind, value: Int, target: Int)? = p.goal.map { g in
+            switch g.kind { case .pages: (g.kind, pages, g.value); case .adhkar: (g.kind, items, g.value); default: (g.kind, virtues.hasanat, g.value) }
+        }
+        let target = personal?.kind == .hasanat ? personal!.target : max(total(all + full), virtues.hasanat)
 
         let current = p.prayerLog ? DayEngine.currentPrayer(now, times, nextFajr: nextFajr) : nil
         var d = DayProgress()
@@ -297,7 +374,7 @@ public struct DaySummary: Sendable {
             next = NextStep(due > 0 ? .wird : .done, due)
             moment = d.morningLeft > 0 ? .morning : .evening
         }
-        return DaySummary(day: day, prayed: state.log.prayedCount(day), pages: pages, goal: goal, morningLeft: d.morningLeft, eveningLeft: d.eveningLeft,
+        return DaySummary(day: day, prayed: p.prayerLog ? state.log.prayedCount(day) : 0, pages: pages, goal: goal, morningLeft: d.morningLeft, eveningLeft: d.eveningLeft, adhkarItems: items, personal: personal,
                           adhkarNow: moment, virtues: virtues,
                           sources: HasanatSources(quran: total(readings), adhkar: total(adhkar), prayers: total(prayers)), target: target, next: next)
     }

@@ -8,13 +8,12 @@ struct ToolPage<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
     var body: some View {
-        let civil = CivilDate(model.now, in: model.prefs.city.timeZone)
         ScrollView {
             VStack(spacing: 16) { content }
                 .padding(.horizontal, 18).padding(.bottom, 30)
                 .frame(maxWidth: 720).frame(maxWidth: .infinity)
         }
-        .background { SkyBackground(sky: Sky.at(model.now, day: model.calculator.calculate(civil, model.prefs))) }
+        .background { BrandBackground() }
         .navigationTitle(T(title))
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -30,14 +29,14 @@ struct LogView: View {
         let log = model.worship.log
         ToolPage(title: "log_title") {
             HStack {
-                Button { offset = min(offset + 1, 60) } label: { Image(systemName: "chevron.backward") }.buttonStyle(.glass)
+                Button { offset = min(offset + 1, 399) } label: { Image(systemName: "chevron.backward") }.buttonStyle(.glass).accessibilityLabel(T("action_back_ios"))
                 Spacer()
                 VStack(spacing: 1) {
                     Text(offset == 0 ? T("log_today") : NajwaFormat.weekdayDate(day.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!, digits: model.prefs.digits)).font(.headline)
                     Text(T("day_of_five", model.number(log.prayedCount(day)), model.number(5))).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button { offset = max(offset - 1, 0) } label: { Image(systemName: "chevron.forward") }.buttonStyle(.glass).disabled(offset == 0)
+                Button { offset = max(offset - 1, 0) } label: { Image(systemName: "chevron.forward") }.buttonStyle(.glass).disabled(offset == 0).accessibilityLabel(T("setup.next"))
             }
             GlassCard {
                 VStack(spacing: 14) {
@@ -57,13 +56,15 @@ struct LogView: View {
                                 Label(T("log_sunnah_" + s.rawValue.lowercased()), systemImage: on ? "checkmark.circle.fill" : "circle")
                                     .font(.subheadline).frame(maxWidth: .infinity, alignment: .leading).padding(11)
                                     .background(on ? Madar.green.opacity(0.18) : Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
                 }
             }
+            insight(log)
             HStack(spacing: 10) {
                 stat("log_streak", model.number(log.streak(model.day)), "flame.fill", Madar.coral)
+                stat("log_best_ios", model.number(log.bestStreak(model.day)), "trophy.fill", Madar.gold)
                 stat("log_last_days", model.number(log.total(model.day, 7)) + "/" + model.number(35), "calendar", Madar.green)
                 stat("log_status_jamaah", model.number(log.jamaah(model.day, 30)), "person.2.fill", Color(hex: 0xC89A4E))
             }
@@ -75,36 +76,64 @@ struct LogView: View {
                         Text(t: "log_qada_help").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button { model.record { $0.changeQada(-1, model.day) } } label: { Image(systemName: "minus") }.buttonStyle(.glass)
+                    Button { model.record { $0.changeQada(-1, model.day) } } label: { Image(systemName: "minus") }.buttonStyle(.glass).accessibilityLabel("−1")
                     Text(model.number(log.qada)).font(.title3.weight(.semibold).monospacedDigit()).frame(minWidth: 40)
-                    Button { model.record { $0.changeQada(1, model.day) } } label: { Image(systemName: "plus") }.buttonStyle(.glass)
+                    Button { model.record { $0.changeQada(1, model.day) } } label: { Image(systemName: "plus") }.buttonStyle(.glass).accessibilityLabel("+1")
                 }
             }
             Text(t: "log_privacy").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
     }
+    /// The prayer that needs care, the Fajr run, and each prayer over a month.
+    private func insight(_ log: PrayerLog) -> some View {
+        let today = model.day, fajr = log.prayerStreak(.fajr, today), best = log.bestStreak(today)
+        return GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                if let w = log.weakest(today) { Label(T("log_insight_weakest", w.name, log.prayerDays(w, today, 14)), systemImage: "heart").font(.subheadline) }
+                if fajr > 1 { Label(T("log_insight_fajr", fajr), systemImage: "sun.haze").font(.subheadline) }
+                Text(t: "log_by_prayer").font(.headline)
+                ForEach(Prayer.daily, id: \.self) { p in
+                    let n = log.prayerDays(p, today, 30)
+                    HStack(spacing: 10) {
+                        Text(p.title).font(.footnote).frame(width: 66, alignment: .leading).lineLimit(1).minimumScaleFactor(0.7)
+                        StageBar(value: Double(n) / 30, color: Madar.green, height: 7, dot: false)
+                        Text(model.number(n)).font(.footnote.monospacedDigit()).frame(width: 26, alignment: .trailing)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                HStack(spacing: 8) {
+                    ForEach([7, 30, 40, 100], id: \.self) { n in
+                        Label(model.number(n), systemImage: best >= n ? "seal.fill" : "seal").font(.footnote.weight(.semibold)).foregroundStyle(best >= n ? Color(hex: 0xC89A4E) : .secondary).frame(maxWidth: .infinity)
+                    }
+                }
+                .accessibilityElement(children: .ignore).accessibilityLabel(T("log_best", best))
+            }
+        }
+    }
     private func row(_ p: Prayer, _ day: CivilDate) -> some View {
         let status = model.worship.log.status(day, p)
+        let t = model.calculator.calculate(day, model.prefs).time(p), future = (t ?? .distantPast) > model.now
         return VStack(alignment: .leading, spacing: 9) {
             HStack {
                 Text(p.title).font(.headline)
                 Spacer()
-                if let t = model.calculator.calculate(day, model.prefs).time(p) { Text(model.time(t)).font(.subheadline).foregroundStyle(.secondary) }
+                if let t { Text(model.time(t)).font(.subheadline).foregroundStyle(.secondary) }
             }
             HStack(spacing: 6) {
                 ForEach(PrayerStatus.allCases, id: \.self) { s in
                     let on = status == s
                     Button {
-                        model.record { $0.setPrayer(day, p, on ? nil : s) }
+                        model.setPrayer(p, on ? nil : s, on: day)
                         Haptic.tap(model.prefs.haptics)
                     } label: {
                         Text(T("log_status_" + s.rawValue.lowercased())).font(.caption.weight(on ? .bold : .regular)).lineLimit(1).minimumScaleFactor(0.7)
                             .foregroundStyle(on ? .white : .primary)
                             .frame(maxWidth: .infinity).padding(.vertical, 8)
                             .background(on ? AnyShapeStyle(s.color.gradient) : AnyShapeStyle(Color.primary.opacity(0.06)), in: Capsule())
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
+            .disabled(future).opacity(future ? 0.4 : 1)
         }
     }
     private func stat(_ key: String, _ value: String, _ symbol: String, _ color: Color) -> some View {
@@ -123,13 +152,16 @@ struct LogView: View {
                 Text(t: "log_map_title").font(.headline)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
                     ForEach((0..<49).reversed(), id: \.self) { i in
-                        let n = model.worship.log.prayedCount(model.day.adding(days: -i))
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        let d = model.day.adding(days: -i), n = model.worship.log.prayedCount(d)
+                        Button { withAnimation(.snappy) { offset = i } } label: { RoundedRectangle(cornerRadius: 7, style: .continuous)
                             .fill(n == 0 ? Color.primary.opacity(0.07) : Madar.green.opacity(0.18 + Double(n) * 0.16))
                             .frame(height: 26)
-                            .overlay { if n == 5 { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white) } }
+                            .overlay { if n == 5 { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white) } else { Text(model.number(d.day)).font(.system(size: 10)).foregroundStyle(.secondary) } }
+                            .overlay { if i == offset { RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Madar.green, lineWidth: 2) } } }
+                        .buttonStyle(.plain).accessibilityLabel("\(model.number(d.day)) · " + T("day_of_five", model.number(n), model.number(5)))
                     }
                 }
+                Text(t: "log_map_help").font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -139,20 +171,26 @@ struct LogView: View {
 
 struct TasbeehView: View {
     @EnvironmentObject private var model: AppModel
+    @AppStorage("najwa.tasbeeh.awake") private var awake = false
+    @State private var note: String?
+    @State private var confirm = false
     var body: some View {
         let t = model.worship.tasbeeh
         ToolPage(title: "tasbeeh_title") {
-            Picker("", selection: Binding(get: { t.sequence }, set: { v in model.record { $0.tasbeeh.sequence = v; $0.tasbeeh.count = 0; $0.tasbeeh.step = 0 } })) {
+            Picker(T("tasbeeh_title"), selection: Binding(get: { t.sequence }, set: { v in model.record { $0.tasbeeh.sequence = v; $0.tasbeeh.count = 0; $0.tasbeeh.step = 0 } })) {
                 Text(t: "tasbeeh_short").tag(false)
                 Text(t: "tasbeeh_after_prayer").tag(true)
             }.pickerStyle(.segmented)
             Button {
                 let d = model.day
                 let result = model.record { $0.tapTasbeeh(d) }
-                if result == .counted { Haptic.tap(model.prefs.haptics) } else { Haptic.done(model.prefs.haptics) }
+                if result == .counted { Haptic.tap(model.prefs.haptics); note = nil } else {
+                    Haptic.done(model.prefs.haptics)
+                    note = result == .sequence ? T("tasbeeh_sequence_done") : t.sequence ? nil : T("tasbeeh_round_done", model.number(model.worship.tasbeeh.rounds))
+                }
             } label: {
                 ZStack {
-                    Ring(value: t.currentTarget > 0 ? Double(t.count) / Double(t.currentTarget) : 0, color: Madar.green, width: 16)
+                    Ring(value: t.currentTarget > 0 ? Double(t.count) / Double(t.currentTarget) : Double(t.count % 33) / 33, color: Madar.green, width: 16)
                     VStack(spacing: 10) {
                         Text(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : "")
                             .font(.custom("GeezaPro", size: 25)).multilineTextAlignment(.center).padding(.horizontal, 30).minimumScaleFactor(0.5)
@@ -165,6 +203,8 @@ struct TasbeehView: View {
                 .animation(.snappy, value: t.count)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(T("tasbeeh_tap", t.count))
+            if let note { Text(note).font(.subheadline.weight(.medium)).foregroundStyle(Madar.green).transition(.opacity) }
             if t.sequence {
                 HStack(spacing: 8) {
                     ForEach(0..<3, id: \.self) { i in
@@ -179,11 +219,11 @@ struct TasbeehView: View {
                             Button { model.record { $0.tasbeeh.phrase = i; $0.tasbeeh.count = 0 } } label: {
                                 Text(Adhkar.tasbeeh[i]).font(.subheadline).lineLimit(1).padding(.horizontal, 14).padding(.vertical, 9)
                                     .background(on ? Madar.green.opacity(0.22) : Color.primary.opacity(0.06), in: Capsule())
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }.padding(.horizontal, 2)
                 }
-                Picker("", selection: Binding(get: { t.target }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0 } })) {
+                Picker(T("tasbeeh_title"), selection: Binding(get: { t.target }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0 } })) {
                     ForEach([33, 99, 100, 0], id: \.self) { Text($0 == 0 ? "∞" : model.number($0)).tag($0) }
                 }.pickerStyle(.segmented)
             }
@@ -193,6 +233,17 @@ struct TasbeehView: View {
             }
             let week = (0..<7).reduce(0) { $0 + (t.days[model.day.adding(days: -$1).description] ?? 0) }
             Text(T("tasbeeh_stats", model.number(t.days[model.day.description] ?? 0), model.number(week), model.number(t.total))).font(.footnote).foregroundStyle(.secondary)
+            GlassCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle(isOn: $awake) { VStack(alignment: .leading, spacing: 2) { Text(t: "tasbeeh_keep_awake"); Text(t: "tasbeeh_keep_awake_help").font(.caption).foregroundStyle(.secondary) } }
+                    Button(T("tasbeeh_reset_all"), role: .destructive) { confirm = true }
+                }
+            }
+            .onChange(of: awake, initial: true) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
+            .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+            .confirmationDialog(T("tasbeeh_reset_all"), isPresented: $confirm, titleVisibility: .visible) {
+                Button(T("tasbeeh_reset_all"), role: .destructive) { model.record { $0.tasbeeh.count = 0; $0.tasbeeh.step = 0; $0.tasbeeh.total = 0; $0.tasbeeh.rounds = 0; $0.tasbeeh.days = [:] } }
+            } message: { Text(t: "tasbeeh_reset_all_confirm") }
         }
     }
 }
@@ -203,12 +254,14 @@ struct QiblaView: View {
     @EnvironmentObject private var model: AppModel
     @StateObject private var location = LocationModel()
     @State private var wasAligned = false
+    /// The heading counted on past north, so the dial never spins the long way round.
+    @State private var smooth = 0.0
     var body: some View {
         let lat = location.location?.coordinate.latitude ?? model.prefs.city.latitude
         let lon = location.location?.coordinate.longitude ?? model.prefs.city.longitude
         let bearing = Qibla.bearing(latitude: lat, longitude: lon)
-        let heading = location.heading ?? 0
-        let turn = ((bearing - heading + 540).truncatingRemainder(dividingBy: 360)) - 180
+        let heading = smooth
+        let turn = (((bearing - heading + 540).truncatingRemainder(dividingBy: 360)) + 360).truncatingRemainder(dividingBy: 360) - 180
         let aligned = location.heading != nil && abs(turn) < 4
         ToolPage(title: "qibla_title") {
             ZStack {
@@ -241,6 +294,7 @@ struct QiblaView: View {
             }
             .frame(width: 310, height: 310).padding(.vertical, 10)
             .animation(.interactiveSpring(response: 0.35), value: heading)
+            .accessibilityElement(children: .ignore).accessibilityLabel(T("qibla_degrees", Int(bearing.rounded())))
             .timerDigits()
             if location.heading == nil {
                 Text(location.hasCompass ? T("qibla_calibrate") : T("qibla_no_compass", Int(bearing.rounded()))).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -259,10 +313,17 @@ struct QiblaView: View {
                 if location.busy { ProgressView() } else { Label(T("qibla_use_location"), systemImage: "location") }
             }.buttonStyle(.glassProminent)
             if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(.orange) }
+            if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(.orange) }
+            if location.heading != nil && location.magnetic { Text(t: "qibla_magnetic_ios").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
             Text(t: "qibla_location_note").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .onAppear { location.startCompass() }
         .onDisappear { location.stopCompass() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in location.orient() }
+        .onChange(of: location.heading) { _, h in
+            guard let h else { return }
+            smooth += ((h - smooth).truncatingRemainder(dividingBy: 360) + 540).truncatingRemainder(dividingBy: 360) - 180
+        }
         .onChange(of: aligned) { _, now in
             if now && !wasAligned { Haptic.done(model.prefs.haptics) }
             wasAligned = now
@@ -284,57 +345,108 @@ struct KaabaIcon: View {
 struct TimetableView: View {
     @EnvironmentObject private var model: AppModel
     @State private var month = 0
+    @State private var data: Timetable?
+    @State private var image: Image?
+    @State private var pdf: URL?
     var body: some View {
         let today = CivilDate(model.now, in: model.prefs.city.timeZone)
-        let total = today.year * 12 + today.month - 1 + month
-        let first = CivilDate(year: total / 12, month: total % 12 + 1, day: 1)
-        let next = CivilDate(year: (total + 1) / 12, month: (total + 1) % 12 + 1, day: 1)
-        let days = (0..<(next.epochDay - first.epochDay)).map { model.calculator.calculate(first.adding(days: $0), model.prefs) }
         ToolPage(title: "timetable_title") {
             HStack {
-                Button { month -= 1 } label: { Image(systemName: "chevron.backward") }.buttonStyle(.glass)
+                Button { month -= 1 } label: { Image(systemName: "chevron.backward") }.buttonStyle(.glass).accessibilityLabel(T("action_back_ios"))
                 Spacer()
-                Text(monthTitle(first)).font(.headline)
-                Spacer()
-                Button { month += 1 } label: { Image(systemName: "chevron.forward") }.buttonStyle(.glass)
-            }
-            GlassCard(padding: 10) {
-                Grid(horizontalSpacing: 4, verticalSpacing: 7) {
-                    GridRow {
-                        Text(t: "timetable_day")
-                        ForEach([Prayer.fajr, .sunrise, .dhuhr, .asr, .maghrib, .isha], id: \.self) { Text($0.title).lineLimit(1).minimumScaleFactor(0.6) }
-                    }.font(.caption2.weight(.semibold)).foregroundStyle(Madar.green)
-                    ForEach(days, id: \.date) { d in
-                        GridRow {
-                            Text(model.number(d.date.day)).fontWeight(d.date == today ? .bold : .regular)
-                            ForEach([Prayer.fajr, .sunrise, .dhuhr, .asr, .maghrib, .isha], id: \.self) { p in
-                                Text(d.time(p).map { short($0) } ?? "—").lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity)
-                            }
-                        }
-                        .font(.system(size: 12).monospacedDigit())
-                        .foregroundStyle(d.date == today ? AnyShapeStyle(Madar.green) : d.date.isoWeekday == 5 ? AnyShapeStyle(Color(hex: 0xC8893A)) : AnyShapeStyle(.primary))
-                    }
+                VStack(spacing: 1) {
+                    Text(data?.title ?? "").font(.headline)
+                    Text(model.prefs.city.name + " · " + T("method." + model.prefs.method.rawValue)).font(.caption).foregroundStyle(.secondary)
                 }
+                Spacer()
+                Button { month += 1 } label: { Image(systemName: "chevron.forward") }.buttonStyle(.glass).accessibilityLabel(T("setup.next"))
             }
-            ShareLink(item: text(days, first)) { Label(T("timetable_share"), systemImage: "square.and.arrow.up") }.buttonStyle(.glassProminent)
+            if let data { GlassCard(padding: 10) { TimetableGrid(data: data, today: today, size: 12) } }
+            HStack(spacing: 10) {
+                if let image { ShareLink(item: image, preview: SharePreview(data?.title ?? "", image: image)) { Label(T("timetable_share"), systemImage: "square.and.arrow.up") }.buttonStyle(.glassProminent) }
+                if let pdf { ShareLink(item: pdf) { Label(T("timetable_print"), systemImage: "printer") }.buttonStyle(.glass) }
+            }
             Text(t: "timetable_note").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
+        .task(id: TimetableKey(month: month, prefs: model.prefs, day: today)) { build(today) }
     }
-    private func short(_ d: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = model.prefs.city.timeZone
-        f.dateFormat = model.prefs.hour24 ? "HH:mm" : "h:mm"
-        return NajwaFormat.render(f.string(from: d), model.prefs.digits)
+    private struct TimetableKey: Equatable { let month: Int, prefs: Preferences, day: CivilDate }
+
+    private func build(_ today: CivilDate) {
+        let p = model.prefs, total = today.year * 12 + today.month - 1 + month
+        let first = CivilDate(year: total / 12, month: total % 12 + 1, day: 1), next = CivilDate(year: (total + 1) / 12, month: (total + 1) % 12 + 1, day: 1)
+        let utc = TimeZone(identifier: "UTC")!
+        let clock = DateFormatter()
+        clock.calendar = Calendar(identifier: .gregorian); clock.locale = Locale(identifier: "en_US_POSIX"); clock.timeZone = p.city.timeZone; clock.dateFormat = p.hour24 ? "HH:mm" : "h:mm"
+        let name = DateFormatter()
+        name.calendar = Calendar(identifier: .gregorian); name.timeZone = utc; name.setLocalizedDateFormatFromTemplate("EEE")
+        let title = DateFormatter()
+        title.calendar = Calendar(identifier: .gregorian); title.timeZone = utc; title.setLocalizedDateFormatFromTemplate("MMMMy")
+        let rows = (0..<(next.epochDay - first.epochDay)).map { i -> Timetable.Row in
+            let d = first.adding(days: i), day = model.calculator.calculate(d, p), h = Hijri.components(d, offset: p.hijriOffset)
+            return Timetable.Row(date: d, weekday: name.string(from: d.utcStart.addingTimeInterval(43_200)), hijri: h.day.map { NajwaFormat.render(String($0), p.digits) } ?? "",
+                                 times: Prayer.allCases.map { q in day.time(q).map { NajwaFormat.render(clock.string(from: $0), p.digits) } ?? "—" })
+        }
+        let t = Timetable(title: NajwaFormat.render(title.string(from: first.utcStart.addingTimeInterval(43_200)), p.digits), city: p.city.name, rows: rows)
+        data = t
+        let poster = TimetablePoster(data: t, method: T("method." + p.method.rawValue)).environment(\.layoutDirection, Locale.current.language.characterDirection == .rightToLeft ? .rightToLeft : .leftToRight)
+        let r = ImageRenderer(content: poster)
+        r.scale = 2
+        image = r.uiImage.map { Image(uiImage: $0) }
+        let url = URL.temporaryDirectory.appending(path: "Najwa-\(first.year)-\(first.month).pdf")
+        r.render { size, draw in
+            var box = CGRect(origin: .zero, size: size)
+            guard let ctx = CGContext(url as CFURL, mediaBox: &box, nil) else { return }
+            ctx.beginPDFPage(nil); draw(ctx); ctx.endPDFPage(); ctx.closePDF()
+        }
+        pdf = url
     }
-    private func monthTitle(_ d: CivilDate) -> String {
-        let f = DateFormatter()
-        f.timeZone = TimeZone(identifier: "UTC")
-        f.setLocalizedDateFormatFromTemplate("MMMMy")
-        return NajwaFormat.render(f.string(from: d.utcStart), model.prefs.digits) + " · " + model.prefs.city.name
+}
+
+struct Timetable {
+    struct Row { let date: CivilDate, weekday: String, hijri: String, times: [String] }
+    let title: String, city: String, rows: [Row]
+}
+
+struct TimetableGrid: View {
+    let data: Timetable
+    let today: CivilDate?
+    let size: CGFloat
+    var body: some View {
+        Grid(horizontalSpacing: 3, verticalSpacing: size * 0.5) {
+            GridRow {
+                Text(t: "timetable_day").gridCellColumns(2)
+                Text(t: "timetable_hijri_ios")
+                ForEach(Prayer.allCases, id: \.self) { Text($0.title).lineLimit(1).minimumScaleFactor(0.5) }
+            }.font(.system(size: size * 0.85, weight: .semibold)).foregroundStyle(Ui.mint)
+            ForEach(data.rows, id: \.date) { r in
+                GridRow {
+                    Text(r.weekday).lineLimit(1).minimumScaleFactor(0.5)
+                    Text(NajwaFormat.render(String(r.date.day), DigitStyle.current)).fontWeight(r.date == today ? .bold : .medium)
+                    Text(r.hijri).foregroundStyle(.secondary)
+                    ForEach(Array(r.times.enumerated()), id: \.offset) { _, t in Text(t).lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity) }
+                }
+                .font(.system(size: size).monospacedDigit())
+                .foregroundStyle(r.date == today ? AnyShapeStyle(Madar.green) : r.date.isoWeekday == 5 ? AnyShapeStyle(Color(hex: 0xC8893A)) : AnyShapeStyle(.primary))
+            }
+        }
     }
-    private func text(_ days: [PrayerDay], _ first: CivilDate) -> String {
-        ([monthTitle(first)] + days.map { d in "\(d.date)  " + d.events.map { short($0.time) }.joined(separator: "  ") }).joined(separator: "\n")
+}
+
+/// The month on one sheet, to share or print.
+struct TimetablePoster: View {
+    let data: Timetable, method: String
+    var body: some View {
+        VStack(spacing: 18) {
+            HStack(spacing: 12) {
+                NajwaMark().fill(Color(hex: 0x126D53)).frame(width: 30, height: 36)
+                VStack(alignment: .leading, spacing: 2) { Text(data.title).font(.system(size: 24, weight: .bold)); Text(data.city + " · " + method).font(.system(size: 13)).foregroundStyle(Color(hex: 0x58756A)) }
+                Spacer()
+            }
+            TimetableGrid(data: data, today: nil, size: 13)
+            Text(t: "timetable_footer").font(.system(size: 11)).foregroundStyle(Color(hex: 0x58756A))
+        }
+        .foregroundStyle(Color(hex: 0x19352E)).padding(34).frame(width: 720).background(Color(hex: 0xFBFAF4)).environment(\.colorScheme, .light)
     }
 }
 

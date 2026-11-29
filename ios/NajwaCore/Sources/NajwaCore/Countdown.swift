@@ -68,6 +68,10 @@ public func stageBoundaries(from now: Date, prefs: Preferences, horizon: TimeInt
                    adhan.addingTimeInterval(TimeInterval(prefs.iqama(event.prayer) * 60)),
                    adhan.addingTimeInterval(TimeInterval(prefs.window(event) * 60))]
     }
+    // The sky and the bar move on between the stages too.
+    for event in calculator.around(now, prefs).flatMap(\.events) where event.prayer == .sunrise { points.append(event.time) }
+    var hour = now.addingTimeInterval(1800)
+    while hour < end { points.append(hour); hour = hour.addingTimeInterval(1800) }
     let today = CivilDate(now, in: prefs.city.timeZone)
     points.append(today.adding(days: 1).utcStart.addingTimeInterval(-TimeInterval(prefs.city.timeZone.secondsFromGMT(for: now))))
     return Array(Set(points.filter { $0 > now && $0 <= end })).sorted()
@@ -88,6 +92,8 @@ public struct TimerWindow: Equatable, Sendable, Identifiable {
     public let showFrom: Date
     public var target: Date { kind == .adhan ? adhan : iqama }
     public var id: String { "\(kind.rawValue):\(prayer.rawValue):\(Int(adhan.timeIntervalSince1970))" }
+    /// Changes with anything the alarm itself depends on.
+    public func alarmKey(_ sound: AdhanSound) -> String { "\(id):\(Int(target.timeIntervalSince1970)):\(sound.rawValue)" }
 }
 
 /// Upcoming (or running) timers, soonest first: `timerAdhanLead` minutes before adhan and `timerIqamaLead` before iqama.
@@ -125,10 +131,11 @@ public func liveTimers(from now: Date, prefs: Preferences, calculator: PrayerCal
 }
 
 /// Moments for the system alarm, soonest first.
-public func alarmMoments(from now: Date, prefs: Preferences, limit: Int = 12, calculator: PrayerCalculator = PrayerCalculator()) -> [TimerWindow] {
+public func alarmMoments(from now: Date, prefs: Preferences, limit: Int = 28, calculator: PrayerCalculator = PrayerCalculator()) -> [TimerWindow] {
     guard prefs.alarmAdhan || prefs.alarmIqama else { return [] }
     var out: [TimerWindow] = []
-    for event in calculator.around(now, prefs).flatMap(\.events) where event.prayer.isPrayer && prefs.alarmPrayers.contains(event.prayer) {
+    let today = CivilDate(now, in: prefs.city.timeZone)
+    for event in (-1...7).flatMap({ calculator.calculate(today.adding(days: $0), prefs).events }) where event.prayer.isPrayer && prefs.alarmPrayers.contains(event.prayer) {
         let iqama = event.time.addingTimeInterval(TimeInterval(prefs.iqama(event.prayer) * 60))
         if prefs.alarmAdhan && event.time > now { out.append(TimerWindow(kind: .adhan, prayer: event.prayer, adhan: event.time, iqama: iqama, end: iqama, showFrom: event.time)) }
         if prefs.alarmIqama && iqama > now { out.append(TimerWindow(kind: .iqama, prayer: event.prayer, adhan: event.time, iqama: iqama, end: iqama, showFrom: iqama)) }

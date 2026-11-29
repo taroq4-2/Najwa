@@ -186,10 +186,19 @@ final class MushafPageView: UIView {
     var tajweed = false { didSet { if tajweed != oldValue { setNeedsDisplay() } } }
     var highlights: [Int: Int] = [:] { didSet { if highlights != oldValue { setNeedsDisplay() } } }
     var selected: Int? { didSet { if selected != oldValue { setNeedsDisplay() } } }
+    var ribbons: Set<Int> = [] { didSet { if ribbons != oldValue { setNeedsDisplay() } } }
+    /// Memorising: words are covered until touched, in order.
+    var memorise = false { didSet { if memorise != oldValue { shown = 0; opened = []; setNeedsDisplay() } } }
+    private var shown = 0
+    private var opened: Set<Int> = []
+    private var wordCount = 0
+    private var drawn = 0
     var onVerse: ((Int) -> Void)?
     var onTap: (() -> Void)?
     private var layoutCache: (CGSize, MushafPageLayout)?
     private var boxes: [(CGRect, Int)] = []
+    private var nextWord: [String?] = []
+    private var following: String?
     static let marks: [UInt32] = [0xE9C46A, 0x52B788, 0x4EA8DE, 0xE5989B]
 
     override init(frame: CGRect) {
@@ -203,15 +212,22 @@ final class MushafPageView: UIView {
     required init?(coder: NSCoder) { fatalError() }
     private func invalidate() {
         layoutCache = nil
+        shown = 0; opened = []
         accessibilityLabel = mushaf?.page(page).map(\.text).joined(separator: " ")
         setNeedsDisplay()
     }
     @objc private func press(_ g: UILongPressGestureRecognizer) {
         guard g.state == .began else { return }
         let p = g.location(in: self)
-        if let hit = boxes.first(where: { $0.0.insetBy(dx: -4, dy: -6).contains(p) }) { onVerse?(hit.1) }
+        guard let hit = boxes.first(where: { $0.0.insetBy(dx: -4, dy: -6).contains(p) }) else { return }
+        if memorise { opened.insert(hit.1); setNeedsDisplay() } else { onVerse?(hit.1) }
     }
-    @objc private func tap() { onTap?() }
+    @objc private func tap() {
+        guard memorise, shown < wordCount else { onTap?(); return }
+        // The next word still covered.
+        repeat { shown += 1 } while shown < wordCount && shown <= boxes.count && opened.contains(boxes[min(shown - 1, boxes.count - 1)].1)
+        setNeedsDisplay()
+    }
 
     override func draw(_ rect: CGRect) {
         guard mushaf != nil, bounds.width > 40, bounds.height > 80 else { return }
@@ -226,7 +242,11 @@ final class MushafPageView: UIView {
         var y = compact ? (area.height - rowHeight * CGFloat(layout.rows.count)) / 2 : 0
         let font = MushafFont.font(layout.fontSize)
         boxes = []
-        for row in layout.rows {
+        drawn = 0
+        wordCount = layout.rows.reduce(0) { if case .line(let w) = $1 { $0 + w.count } else { $0 } }
+        nextWord = layout.rows.map { if case .line(let w) = $0 { w.first?.text } else { nil } }
+        for (index, row) in layout.rows.enumerated() {
+            following = index + 1 < nextWord.count ? nextWord[index + 1] : nil
             let r = CGRect(x: 0, y: y, width: area.width, height: rowHeight)
             switch row {
             case .heading(let s): drawHeading(mushaf.surahs[s - 1], in: r)
@@ -285,19 +305,27 @@ final class MushafPageView: UIView {
                 body = String(w.text[..<mark.lowerBound]).trimmingCharacters(in: .whitespaces)
             }
             if tajweed {
-                let following = i + 1 < words.count ? words[i + 1].text : nil
-                for span in Tajweed.spans(body, following: w.isLast ? nil : following, verseEnd: w.isLast) {
+                let next = i + 1 < words.count ? words[i + 1].text : following
+                for span in Tajweed.spans(body, following: w.isLast ? nil : next, verseEnd: w.isLast) {
                     s.addAttribute(.foregroundColor, value: palette.color(span.rule), range: span.range)
                 }
             }
-            s.draw(at: CGPoint(x: x, y: r.midY - s.size().height / 2))
+            drawn += 1
+            if memorise && drawn > shown && !opened.contains(w.verse) {
+                palette.marker.withAlphaComponent(0.16).setFill()
+                UIBezierPath(roundedRect: box.insetBy(dx: 1, dy: r.height * 0.22), cornerRadius: 5).fill()
+            } else { s.draw(at: CGPoint(x: x, y: r.midY - s.size().height / 2)) }
+            if w.isLast, ribbons.contains(w.verse) {
+                UIColor(hex: 0xFF9E6D).setFill()
+                UIBezierPath(roundedRect: CGRect(x: box.minX + 2, y: r.minY + r.height * 0.06, width: 6, height: r.height * 0.22), cornerRadius: 1.5).fill()
+            }
             x -= gap
         }
     }
 }
 
 struct MushafPageCanvas: UIViewRepresentable {
-    let mushaf: Mushaf, page: Int, palette: ReadingPalette, tajweed: Bool, highlights: [Int: Int], selected: Int?
+    let mushaf: Mushaf, page: Int, palette: ReadingPalette, tajweed: Bool, highlights: [Int: Int], ribbons: Set<Int>, selected: Int?, memorise: Bool
     var onVerse: (Int) -> Void = { _ in }
     var onTap: () -> Void = {}
     func makeUIView(context: Context) -> MushafPageView { MushafPageView() }
@@ -307,10 +335,12 @@ struct MushafPageCanvas: UIViewRepresentable {
         v.palette = palette
         v.tajweed = tajweed
         v.highlights = highlights
+        v.ribbons = ribbons
         v.selected = selected
+        v.memorise = memorise
         v.onVerse = onVerse
         v.onTap = onTap
-        v.setNeedsDisplay()
+        if v.accessibilityLabel == nil { v.accessibilityLabel = mushaf.page(page).map(\.text).joined(separator: " ") }
     }
 }
 
@@ -343,12 +373,24 @@ extension Mushaf {
 
 struct FlowText: UIViewRepresentable {
     let text: NSAttributedString
+    var onTap: () -> Void = {}
+    final class Coordinator: NSObject {
+        var onTap: () -> Void = {}
+        @objc func tap() { onTap() }
+    }
+    func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIView(context: Context) -> UITextView {
         let v = UITextView()
         v.isEditable = false
         v.backgroundColor = .clear
         v.textContainerInset = UIEdgeInsets(top: 20, left: 16, bottom: 120, right: 16)
+        let g = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap))
+        g.cancelsTouchesInView = false
+        v.addGestureRecognizer(g)
         return v
     }
-    func updateUIView(_ v: UITextView, context: Context) { if v.attributedText != text { v.attributedText = text } }
+    func updateUIView(_ v: UITextView, context: Context) {
+        context.coordinator.onTap = onTap
+        if v.attributedText.string != text.string || !v.attributedText.isEqual(to: text) { v.attributedText = text }
+    }
 }

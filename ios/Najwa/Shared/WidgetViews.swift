@@ -6,106 +6,97 @@ struct PrayerEntry: TimelineEntry {
     let date: Date
     let prefs: Preferences
     let countdown: Countdown?
-    let today: [PrayerEvent]
+    let today: PrayerDay
     var stage: Stage { countdown?.stage(at: date) ?? .adhan }
-    var accent: Color { Madar.accent(stage) }
+    var name: String { countdown.map { prefs.prayerName($0) } ?? T("system_unavailable") }
 
     static func make(at date: Date, prefs: Preferences) -> PrayerEntry {
         DigitStyle.refresh(prefs)
         let countdown = widgetCountdown(date, prefs)
         let day = CivilDate((countdown?.phase == .adhan ? countdown?.target : nil) ?? date, in: prefs.city.timeZone)
-        return PrayerEntry(date: date, prefs: prefs, countdown: countdown, today: PrayerCalculator().calculate(day, prefs).prayers)
+        return PrayerEntry(date: date, prefs: prefs, countdown: countdown, today: PrayerCalculator().calculate(day, prefs))
     }
 }
 
-// MARK: - Views
-
-struct StageLabel: View {
-    @Environment(\.najwaPalette) private var palette
-    let entry: PrayerEntry
-    var body: some View {
-        HStack(spacing: 5) {
-            Circle().fill(palette.accent(entry.stage)).frame(width: 6, height: 6)
-            Text(entry.stage.heading).font(.caption2.weight(.bold)).foregroundStyle(entry.stage == .adhan ? palette.secondary : palette.accent(entry.stage))
-        }
-    }
-}
-
-struct LiveCountdown: View {
+/// The running countdown, in the stage's colour.
+struct CountdownText: View {
     @Environment(\.najwaPalette) private var palette
     let entry: PrayerEntry
     let size: CGFloat
     var body: some View {
         if let c = entry.countdown {
-            Text(timerInterval: entry.date...c.target, countsDown: true)
-                .font(.system(size: size, weight: .semibold, design: .rounded).monospacedDigit())
+            Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true)
+                .font(.system(size: size, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(palette.accent(entry.stage))
+                .multilineTextAlignment(.trailing)
+                .contentTransition(.numericText(countsDown: true))
                 .timerDigits()
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .lineLimit(1).minimumScaleFactor(0.5)
                 .widgetAccentable()
         }
     }
 }
 
-struct FillingBar: View {
+/// Mark, name, Hijri date and city.
+struct WidgetHeader: View {
+    @Environment(\.najwaPalette) private var palette
+    let entry: PrayerEntry
+    var compact = false
+    var body: some View {
+        HStack(spacing: 7) {
+            NajwaMark().fill(palette.mark).frame(width: 14, height: 17)
+            if !compact { Text("app.name").font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.text) }
+            Text(NajwaFormat.hijri(entry.date, zone: entry.prefs.city.timeZone, offset: entry.prefs.hijriOffset, digits: entry.prefs.digits)).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            Text(entry.prefs.city.name).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(1)
+                .padding(.horizontal, 9).padding(.vertical, 3)
+                .background(palette.chip, in: Capsule()).overlay { Capsule().strokeBorder(palette.secondary.opacity(0.35), lineWidth: 0.7) }
+        }
+    }
+}
+
+/// What is next: the stage, the prayer, its times, and the countdown beside it.
+struct WidgetHero: View {
+    @Environment(\.najwaPalette) private var palette
+    let entry: PrayerEntry
+    var name: CGFloat = 26
+    var timer: CGFloat = 30
+    var body: some View {
+        let accent = palette.accent(entry.stage), warm = entry.stage != .adhan
+        HStack(alignment: .bottom, spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(heading).font(.system(size: 11, weight: .medium)).foregroundStyle(warm ? accent : palette.secondary).lineLimit(1)
+                Text(entry.name).font(.system(size: name, weight: .bold)).foregroundStyle(palette.text).lineLimit(1).minimumScaleFactor(0.6)
+                if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6) }
+            }
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(label).font(.system(size: 11)).foregroundStyle(warm ? accent : palette.secondary).lineLimit(1)
+                CountdownText(entry: entry, size: timer).frame(maxWidth: timer * 4.6, alignment: .trailing)
+            }
+        }
+    }
+    private var heading: String { T(entry.countdown?.phase == .iqama ? "system_iqama_remaining" : entry.countdown?.phase == .prayer ? "widget_prayer_now" : "system_next") }
+    private var label: String { T(entry.countdown?.phase == .iqama ? "system_to_iqama" : entry.countdown?.phase == .prayer ? "widget_prayer_ends" : "system_to_adhan") }
+}
+
+struct WidgetBar: View {
     @Environment(\.najwaPalette) private var palette
     let entry: PrayerEntry
     var body: some View {
         if let c = entry.countdown, let start = c.start, start < c.target {
-            ProgressView(timerInterval: start...c.target, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-                .progressViewStyle(.linear).tint(palette.accent(entry.stage))
+            if RunningBar.live { RunningBar(range: start...c.target, color: palette.accent(entry.stage)) }
+            else { StageBar(value: c.progress(at: entry.date), color: palette.accent(entry.stage), track: palette.secondary.opacity(0.25), height: 5, dot: false) }
         }
     }
 }
 
-struct DayStrip: View {
-    @Environment(\.najwaPalette) private var palette
+struct WidgetRow: View {
     let entry: PrayerEntry
-    var vertical = false
+    var size: CGFloat = 11
     var body: some View {
-        let layout = vertical ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 4))
-        layout {
-            ForEach(entry.today, id: \.prayer) { event in
-                let active = event.prayer == entry.countdown?.prayer
-                let passed = !active && event.time <= entry.date
-                Group {
-                    if vertical {
-                        HStack {
-                            Text(event.prayer.title).font(.caption)
-                            Spacer()
-                            Text(NajwaFormat.time(event.time, entry.prefs)).font(.caption.weight(.bold))
-                        }
-                    } else {
-                        VStack(spacing: 1) {
-                            Text(event.prayer.title).font(.system(size: 10))
-                            Text(NajwaFormat.time(event.time, entry.prefs)).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                        }.frame(maxWidth: .infinity)
-                    }
-                }
-                .foregroundStyle(active ? palette.accent(entry.stage) : (passed ? palette.secondary.opacity(0.7) : palette.text))
-                .padding(.vertical, vertical ? 3 : 5).padding(.horizontal, 6)
-                .background(active ? palette.accent(entry.stage).opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(active ? palette.accent(entry.stage).opacity(0.45) : .clear, lineWidth: 1))
-            }
-        }
-    }
-}
-
-struct Hero: View {
-    @Environment(\.najwaPalette) private var palette
-    let entry: PrayerEntry
-    let nameSize: CGFloat
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            StageLabel(entry: entry)
-            if let c = entry.countdown {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(c.prayer.title).font(.system(size: nameSize, weight: .bold)).foregroundStyle(palette.text)
-                    Text(c.detail(entry.prefs)).font(.caption).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.7)
-                }
-            } else {
-                Text("widget.unavailable").font(.headline).foregroundStyle(palette.text)
-            }
+        HStack(spacing: 3) {
+            ForEach(prayerCells(entry.prefs, log: nil, day: entry.today, countdown: entry.countdown, now: entry.date)) { PrayerCell(cell: $0, stage: entry.stage, size: size) }
         }
     }
 }
@@ -125,161 +116,124 @@ struct NajwaWidgetView: View {
     @ViewBuilder private var content: some View {
         switch family {
         case .accessoryInline:
-            if let c = entry.countdown { Text("\(c.prayer.name) \(NajwaFormat.time(c.target, entry.prefs))") }
+            if let c = entry.countdown { Text("\(entry.name) \(NajwaFormat.time(c.target, entry.prefs))") }
         case .accessoryCircular:
             if let c = entry.countdown, let start = c.start {
-                ProgressView(timerInterval: start...c.target, countsDown: false) { Text(c.prayer.title) } currentValueLabel: {
-                    Text(c.prayer.title).font(.system(size: 10, weight: .bold))
+                ProgressView(timerInterval: start...max(c.target, start), countsDown: false) { Text(entry.name) } currentValueLabel: {
+                    VStack(spacing: -1) {
+                        Text(entry.name).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(NajwaFormat.time(c.target, entry.prefs)).font(.system(size: 8)).lineLimit(1).minimumScaleFactor(0.5)
+                    }
                 }.progressViewStyle(.circular)
             }
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {
-                Text(entry.stage.heading).font(.caption2.weight(.bold))
+                HStack(spacing: 4) { NajwaMark().frame(width: 9, height: 11); Text(entry.stage.heading).font(.caption2.weight(.semibold)) }
                 if let c = entry.countdown {
-                    Text(c.prayer.title).font(.headline)
-                    Text(timerInterval: entry.date...c.target, countsDown: true).font(.caption.monospacedDigit())
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(entry.name).font(.headline).widgetAccentable()
+                        Spacer()
+                        Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true).font(.system(size: 17, weight: .semibold, design: .rounded).monospacedDigit()).timerDigits().multilineTextAlignment(.trailing)
+                    }
+                    if let start = c.start { ProgressView(timerInterval: start...max(c.target, start), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }.progressViewStyle(.linear) }
                 }
             }
         case .systemSmall:
-            if entry.prefs.face == .astrolabe {
-                DialCenter(entry: entry, name: 13, timer: 25)
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 22, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                    SceneCountdown(entry: entry, size: 38)
-                    Spacer(minLength: 0)
-                    if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.6) }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    NajwaMark().fill(palette.mark).frame(width: 13, height: 16)
+                    Text(entry.stage.heading).font(.system(size: 11, weight: .medium)).foregroundStyle(entry.stage == .adhan ? palette.secondary : palette.accent(entry.stage)).lineLimit(1).minimumScaleFactor(0.7)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                Spacer(minLength: 0)
+                Text(entry.name).font(.system(size: 27, weight: .bold)).foregroundStyle(palette.text).lineLimit(1).minimumScaleFactor(0.6)
+                CountdownText(entry: entry, size: 30).frame(maxWidth: .infinity, alignment: .leading)
+                WidgetBar(entry: entry).padding(.vertical, 3)
+                if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.system(size: 10.5)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6) }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         case .systemLarge:
-            VStack(spacing: 0) {
-                SceneHeader(entry: entry)
-                Spacer(minLength: 4)
-                if entry.prefs.face == .astrolabe {
-                    DialCenter(entry: entry, name: 15, timer: 38, names: true).frame(height: 210)
-                } else {
-                    VStack(spacing: 0) {
-                        Text(entry.stage.heading).font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.9))
-                        Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
-                        SceneCountdown(entry: entry, size: 70)
-                        if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.92)).lineLimit(1) }
-                    }
-                    .shadow(color: .black.opacity(0.3), radius: 4, y: 1)
-                }
-                Spacer(minLength: 6)
-                SceneRow(entry: entry, size: 12.5).frame(height: 66)
+            VStack(alignment: .leading, spacing: 0) {
+                WidgetHeader(entry: entry)
+                Spacer(minLength: 10)
+                WidgetHero(entry: entry, name: 36, timer: 42)
+                WidgetBar(entry: entry).padding(.top, 12)
+                WidgetRow(entry: entry, size: 12.5).frame(height: 60).padding(.top, 12)
             }
         default:
-            VStack(spacing: 0) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 23, weight: .bold)).foregroundStyle(.white)
-                        if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.7) }
-                    }
-                    Spacer()
-                    if entry.prefs.face == .astrolabe { DialCenter(entry: entry, name: 0, timer: 0).frame(width: 74, height: 74).padding(.top, -6) }
-                    SceneCountdown(entry: entry, size: 40).padding(.top, -6)
-                }
-                .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
+            VStack(alignment: .leading, spacing: 0) {
+                WidgetHeader(entry: entry)
                 Spacer(minLength: 2)
-                SceneRow(entry: entry, size: 11.5).frame(height: 52)
+                WidgetHero(entry: entry, name: 23, timer: 28)
+                WidgetBar(entry: entry).padding(.top, 5)
+                WidgetRow(entry: entry, size: 10.5).frame(height: 38).padding(.top, 4)
             }
         }
     }
 }
 
-extension PrayerEntry {
-    /// The sky of this moment; after adhan it stays with the prayer.
-    var sky: Sky {
-        guard let c = countdown else { return .isha }
-        if c.phase != .adhan { return Sky.of(c.prayer) }
-        let civil = CivilDate(date, in: prefs.city.timeZone)
-        return Sky.at(date, day: PrayerCalculator().calculate(civil, prefs))
-    }
-}
-
-extension PrayerEntry {
-    var days: [PrayerDay] { PrayerCalculator().around(date, prefs) }
-    var moonDay: Int { Hijri.day(CivilDate(date, in: prefs.city.timeZone), offset: prefs.hijriOffset) ?? 10 }
-}
-
-/// The countdown in a scene.
-struct SceneCountdown: View {
-    let entry: PrayerEntry
-    let size: CGFloat
-    var body: some View {
-        if let c = entry.countdown {
-            Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true)
-                .font(.system(size: size, weight: size > 30 ? .thin : .light).monospacedDigit())
-                .foregroundStyle(.white)
-                .timerDigits()
-                .multilineTextAlignment(.center)
-                .lineLimit(1).minimumScaleFactor(0.5).widgetAccentable()
-        }
-    }
-}
-
-struct SceneHeader: View {
-    let entry: PrayerEntry
-    var body: some View {
-        HStack(spacing: 6) {
-            NajwaMark().fill(.white).frame(width: 13, height: 15)
-            Text(NajwaFormat.hijri(entry.date, zone: entry.prefs.city.timeZone, offset: entry.prefs.hijriOffset, digits: entry.prefs.digits)).font(.caption2).foregroundStyle(.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.7)
-            Spacer()
-            Label { Text(entry.prefs.city.name) } icon: { Image(systemName: "mappin") }.font(.caption2).foregroundStyle(.white.opacity(0.9)).lineLimit(1)
-        }
-        .shadow(color: .black.opacity(0.3), radius: 2)
-    }
-}
-
-/// The astrolabe with the countdown at its heart.
-struct DialCenter: View {
-    let entry: PrayerEntry
-    let name: CGFloat, timer: CGFloat
-    var names = false
-    var body: some View {
-        let zone = entry.prefs.city.timeZone, days = entry.days
-        ZStack {
-            Astrolabe(hour: AstrolabeDay.hour(entry.date, zone), target: AstrolabeDay.hour(entry.countdown?.target ?? entry.date, zone), day: AstrolabeDay.make(entry.date, days, zone),
-                      names: names ? Prayer.daily.map(\.name) : [], ticks: timer > 0)
-            if timer > 0 {
-                VStack(spacing: -1) {
-                    Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: name, weight: .semibold)).foregroundStyle(Madar.gold)
-                    SceneCountdown(entry: entry, size: timer)
-                }
-                .padding(.horizontal, timer * 1.2)
-            }
-        }
-    }
-}
-
-/// The five prayers in a widget.
-struct SceneRow: View {
-    let entry: PrayerEntry
-    let size: CGFloat
-    var body: some View {
-        let day = CivilDate(entry.date, in: entry.prefs.city.timeZone)
-        HStack(spacing: 3) {
-            ForEach(prayerCells(entry.prefs, log: nil, day: PrayerCalculator().calculate(day, entry.prefs), countdown: entry.countdown, now: entry.date)) { PrayerCell(cell: $0, size: size, marks: false) }
-        }
-    }
-}
-
-/// The widget's background: the chosen face at this hour.
-struct SceneBackground: View {
+/// All of today's times, the next one framed.
+struct ListWidgetView: View {
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.widgetFamily) private var environmentFamily
-    @Environment(\.layoutDirection) private var direction
     let entry: PrayerEntry
     var family: WidgetFamily?
     var body: some View {
-        let f = family ?? environmentFamily, phase = DayLight.phase(entry.date, entry.days)
-        if entry.prefs.face == .astrolabe { AstrolabeSky(phase: phase) } else {
-            DuneScene(phase: phase, moonDay: entry.moonDay, horizon: f == .systemSmall ? 0.66 : f == .systemMedium ? 0.56 : 0.58, amp: f == .systemLarge ? 0.034 : 0.048, stretch: f == .systemMedium ? 1.25 : 1,
-                      orb: f == .systemLarge ? 26 : 18, lift: f == .systemLarge ? 0.10 : 0.14, mirrored: direction == .rightToLeft)
-                .overlay(alignment: .top) { LinearGradient(colors: [.black.opacity(0.20), .clear], startPoint: .top, endPoint: .bottom).frame(height: f == .systemLarge ? 170 : 90) }
-                .overlay(alignment: .bottom) { LinearGradient(colors: [.clear, .black.opacity(0.28)], startPoint: .top, endPoint: .bottom).frame(height: f == .systemLarge ? 130 : 70) }
+        let palette = WidgetPalette.resolve(entry.prefs.widgetTheme, scheme)
+        Group {
+            if (family ?? environmentFamily) == .accessoryRectangular {
+                Grid(horizontalSpacing: 4, verticalSpacing: 1) {
+                    let cells = prayerCells(entry.prefs, log: nil, day: entry.today, countdown: entry.countdown, now: entry.date)
+                    GridRow { ForEach(cells) { Text($0.name).font(.system(size: 9, weight: $0.active ? .bold : .regular)).lineLimit(1).minimumScaleFactor(0.5) } }
+                    GridRow { ForEach(cells) { Text($0.time).font(.system(size: 10, weight: $0.active ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.45) } }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack { NajwaMark().fill(palette.mark).frame(width: 12, height: 14); Text(entry.prefs.city.name).font(.system(size: 12, weight: .semibold)).foregroundStyle(palette.text).lineLimit(1); Spacer() }
+                    Text(NajwaFormat.hijri(entry.date, zone: entry.prefs.city.timeZone, offset: entry.prefs.hijriOffset, digits: entry.prefs.digits)).font(.system(size: 10)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 1)
+                    ForEach(prayerCells(entry.prefs, log: nil, day: entry.today, countdown: entry.countdown, now: entry.date)) { c in
+                        HStack {
+                            Text(c.name)
+                            Spacer(minLength: 2)
+                            Text(c.time).fontWeight(.semibold).monospacedDigit()
+                        }
+                        .font(.system(size: 11.5)).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(c.active ? palette.accent(entry.stage) : c.passed ? palette.secondary : palette.text)
+                        .padding(.horizontal, 6).padding(.vertical, 1.5)
+                        .background { if c.active { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(palette.accent(entry.stage).opacity(0.15)) } }
+                    }
+                }
+            }
         }
+        .environment(\.najwaPalette, palette).widgetURL(URL(string: "najwa://home"))
+    }
+}
+
+/// The next prayer alone, on the wallpaper.
+struct ClearWidgetView: View {
+    let entry: PrayerEntry
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(entry.stage.heading).font(.system(size: 11, weight: .medium)).opacity(0.85)
+            Text(entry.name).font(.system(size: 26, weight: .bold))
+            if let c = entry.countdown {
+                Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true).font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit()).timerDigits().lineLimit(1).minimumScaleFactor(0.5)
+                Text(NajwaFormat.time(c.target, entry.prefs) + " · " + entry.prefs.city.name).font(.system(size: 11)).opacity(0.9).lineLimit(1).minimumScaleFactor(0.6)
+            }
+        }
+        .foregroundStyle(.white).shadow(color: .black.opacity(0.45), radius: 4, y: 1)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .widgetURL(URL(string: "najwa://home"))
+    }
+}
+
+/// The widget's background: the identity's gradient and orbits, following the chosen widget theme.
+struct OrbitBackground: View {
+    @Environment(\.colorScheme) private var scheme
+    let theme: WidgetTheme
+    let stage: Stage
+    var body: some View {
+        let palette = WidgetPalette.resolve(theme, scheme)
+        palette.background.overlay { Orbits(accent: palette.accent(stage), fill: palette.light ? .white : Madar.emerald) }
     }
 }

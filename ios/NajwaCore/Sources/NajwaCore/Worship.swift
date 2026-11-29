@@ -115,7 +115,7 @@ public enum WorshipEngine {
         for r in records { unique[r.id] = r }
         let qualified: [Qualified] = rules.compactMap { rule in
             let matching = unique.values.filter { $0.action == rule.action && (rule.window == .anyTime || rule.window == .day || rule.window == $0.window) }
-            let times = rule.perUnit ? matching.reduce(0) { $0 + $1.count } : min(matching.filter { $0.count >= rule.required }.count, rule.window.perDay)
+            let times = rule.perUnit ? min(matching.reduce(0) { $0 + min(max($1.count, 0), 1_000_000) }, 100_000_000) : min(matching.filter { $0.count >= rule.required }.count, rule.window.perDay)
             return times > 0 ? Qualified(rule: rule, times: times) : nil
         }
         let hasanat = qualified.filter(\.rule.numeric).reduce(0) { sum, q in

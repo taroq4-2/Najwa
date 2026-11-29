@@ -1,9 +1,10 @@
 import Foundation
 
 public enum AlertKind: String, Codable, Sendable {
-    case adhan, iqama, friday, preAdhan, suhoor, taraweeh, sunrise, duha, qiyam, morningAdhkar, eveningAdhkar, kahf, fasting, sleepAdhkar, wird, afterPrayer
+    case adhan, iqama, friday, preAdhan, suhoor, taraweeh, sunrise, duha, qiyam, morningAdhkar, eveningAdhkar, kahf, fasting, sleepAdhkar, wird, afterPrayer, logCheck, weekly, ramadan, renew
     /// Prayer alerts come first when iOS's limit of 64 pending notifications is reached.
-    public var essential: Bool { [.adhan, .iqama, .friday, .preAdhan].contains(self) }
+    public var essential: Bool { [.adhan, .iqama, .friday, .preAdhan, .renew].contains(self) }
+    var tier: Int { switch self { case .adhan, .friday, .renew: 0; case .iqama: 1; case .preAdhan: 2; default: 3 } }
 }
 
 public struct ScheduledAlert: Equatable, Sendable {
@@ -32,12 +33,21 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
             if p.adhanNotifications && p.adhanPrayers.contains(e.prayer) { add(.adhan, e.prayer, e.time) }
             if p.iqamaNotifications && p.iqamaPrayers.contains(e.prayer) { add(.iqama, e.prayer, e.time.addingTimeInterval(TimeInterval(p.iqama(e.prayer) * 60))) }
             if p.preAdhanReminder && p.adhanPrayers.contains(e.prayer) { add(.preAdhan, e.prayer, e.time.addingTimeInterval(-TimeInterval(p.preAdhanMinutes * 60))) }
+            if p.prayerLog && p.logCheckIn, let end = checkEnd(e.prayer, day, list[i + 1]) {
+                let at = end.addingTimeInterval(e.prayer == .isha ? -1800 : -1200)
+                if at > e.time.addingTimeInterval(600) { add(.logCheck, e.prayer, at) }
+            }
             if p.prayerLog && p.afterPrayerCard { add(.afterPrayer, e.prayer, e.time.addingTimeInterval(TimeInterval((p.iqama(e.prayer) + 10) * 60))) }
         }
         let friday = day.date.isoWeekday == 5
         let fajr = event(.fajr).time, sunrise = event(.sunrise).time, dhuhr = event(.dhuhr).time
         let asr = event(.asr).time, maghrib = event(.maghrib).time, isha = event(.isha).time
         if p.fridayReminder && friday { add(.friday, .dhuhr, dhuhr.addingTimeInterval(-TimeInterval(p.fridayLeadMinutes * 60))) }
+        if p.weeklySummary && friday { add(.weekly, .dhuhr, dhuhr.addingTimeInterval(7200)) }
+        if !p.ramadanMode, let y = Hijri.components(day.date.adding(days: 1), offset: p.hijriOffset).year, p.ramadanAsked != y {
+            if Hijri.isRamadan(day.date.adding(days: 1), p) && !Hijri.isRamadan(day.date, p) { add(.ramadan, .maghrib, maghrib.addingTimeInterval(1800)) }
+            if Hijri.isRamadan(day.date, p) && Hijri.day(day.date, offset: p.hijriOffset) == 1 { add(.ramadan, .sunrise, sunrise.addingTimeInterval(3600)) }
+        }
         if p.ramadanMode && p.suhoorReminder && Hijri.isRamadan(day.date, p) { add(.suhoor, .fajr, fajr.addingTimeInterval(-TimeInterval(p.suhoorMinutes * 60))) }
         if p.ramadanMode && p.taraweehReminder && Hijri.isRamadan(day.date.adding(days: 1), p) { add(.taraweeh, .isha, isha.addingTimeInterval(TimeInterval(p.taraweehMinutes * 60))) }
         if p.sunriseReminder { add(.sunrise, .sunrise, sunrise.addingTimeInterval(-TimeInterval(p.sunriseLeadMinutes * 60))) }
@@ -55,13 +65,37 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
     }
     let future = alerts.filter { $0.at > now }.sorted { $0.at < $1.at }
     guard future.count > limit else { return future }
-    // Reminders only within the span the prayer alerts still cover.
+    // Every adhan of the week first, then iqama, the alert before adhan and the reminders, each as far as they fit.
+    // Reminders keep a share, and the last place asks to open Najwa before the alerts run out.
+    let room = limit - 1
     var kept: [ScheduledAlert] = []
-    let reminderBudget = limit / 3
-    var reminders = 0
-    for alert in future {
-        if kept.count >= limit { break }
-        if alert.kind.essential { kept.append(alert) } else if reminders < reminderBudget { kept.append(alert); reminders += 1 }
+    let reminders = future.filter { $0.kind.tier == 3 }
+    let share = min(reminders.count, room / 4)
+    for tier in 0...2 {
+        let left = room - share - kept.count
+        if left > 0 { kept += future.filter { $0.kind.tier == tier }.prefix(left) }
     }
-    return kept
+    kept += reminders.prefix(room - kept.count)
+    kept.sort { $0.at < $1.at }
+    // Alerts of a kind that had to be cut end here: say so a little before.
+    let cut = (0...2).compactMap { tier -> Date? in
+        let all = future.filter { $0.kind.tier == tier }, have = kept.filter { $0.kind.tier == tier }
+        return have.count < all.count ? have.last?.at : nil
+    }.min()
+    if let end = cut ?? kept.last?.at, let last = kept.last(where: { $0.at <= end }) {
+        kept.append(ScheduledAlert(kind: .renew, event: last.event, at: last.at.addingTimeInterval(60)))
+    }
+    return kept.sorted { $0.at < $1.at }
+}
+
+/// When a prayer's time runs out for the check-in: Isha's by the middle of the night.
+private func checkEnd(_ p: Prayer, _ day: PrayerDay, _ next: PrayerDay) -> Date? {
+    switch p {
+    case .fajr: day.time(.sunrise)
+    case .dhuhr: day.time(.asr)
+    case .asr: day.time(.maghrib)
+    case .maghrib: day.time(.isha)
+    case .isha: extraTimes(day, next)?.midnight
+    case .sunrise: nil
+    }
 }

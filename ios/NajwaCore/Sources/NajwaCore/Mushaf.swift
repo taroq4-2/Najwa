@@ -89,7 +89,8 @@ public final class Mushaf: @unchecked Sendable {
         for s in text.unicodeScalars {
             switch s.value {
             case 0x0622, 0x0623, 0x0625, 0x0671: out.append("\u{0627}")
-            case 0x0649: out.append("\u{064A}")
+            case 0x0624: out.append("\u{0648}")
+            case 0x0649, 0x0626: out.append("\u{064A}")
             case 0x0629: out.append("\u{0647}")
             case 0x0621...0x063A, 0x0641...0x064A, 0x20: out.append(s)
             default: continue

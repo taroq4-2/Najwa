@@ -6,13 +6,13 @@ import WidgetKit
 import NajwaCore
 
 enum AppTab: String, Hashable { case home, mushaf, adhkar, settings }
-enum HomeRoute: Hashable { case log, tasbeeh, qibla, timetable, hasanat }
+enum HomeRoute: Hashable { case log, tasbeeh, qibla, timetable, hasanat, silence, timer }
 
 @MainActor
 final class AppModel: ObservableObject {
     @Published var prefs: Preferences { didSet { DigitStyle.refresh(prefs); if prefs != oldValue { persist() } } }
-    @Published var setupDone: Bool { didSet { SettingsStore.setupDone = setupDone } }
-    @Published private(set) var worship: WorshipState
+    @Published var setupDone: Bool { didSet { SettingsStore.setupDone = setupDone; if setupDone && !oldValue { persist() } } }
+    @Published private(set) var worship: WorshipState { didSet { worshipVersion += 1 } }
     @Published var tab: AppTab = .home
     @Published var homePath: [HomeRoute] = []
     @Published var adhkarCategory: AdhkarCategory?
@@ -20,6 +20,13 @@ final class AppModel: ObservableObject {
     @Published var openPage: Int?
     @Published var notificationsAllowed = false
     @Published var khatmaMoment = false
+    /// A mosque code waiting for the person's yes.
+    @Published var pendingMosque: MosqueProfile?
+    /// An outside request for silence waiting for the person's yes.
+    @Published var pendingSilence: Int?
+    @Published var notice: String?
+    /// The mushaf reader is open above everything.
+    @Published var reading = false
     @Published var now = Date()
 
     let calculator = PrayerCalculator()
@@ -45,20 +52,35 @@ final class AppModel: ObservableObject {
 
     private func persist() {
         SettingsStore.save(prefs)
-        WidgetCenter.shared.reloadAllTimelines()
         saveTask?.cancel()
-        saveTask = Task { try? await Task.sleep(for: .milliseconds(600)); if !Task.isCancelled { await reschedule() } }
+        saveTask = Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            WidgetCenter.shared.reloadAllTimelines()
+            await reschedule()
+        }
     }
     private var saveTask: Task<Void, Never>?
 
     /// Re-plans notifications, timers and alarms; also on every launch and return to the app.
     func reschedule() async {
-        await NotificationScheduler.reschedule(prefs)
-        await PrayerTimers.sync(prefs)
-        await PrayerAlarms.sync(prefs)
+        guard setupDone, !demo else { await refreshPermission(); return }
+        let prefs = prefs
+        await Planner.shared.plan(prefs)
         await refreshPermission()
         AppDelegate.scheduleRefresh()
     }
+    /// A new city; during setup it also brings its country's usual method.
+    func chooseCity(_ city: City) {
+        var p = prefs
+        p.city = city
+        if city.name.isEmpty { p.city.name = T("locate_my_location") }
+        if !setupDone, let m = NajwaCore.Method.suggested(city.countryCode) { p.method = m }
+        p.travelSeen = nil
+        prefs = p
+    }
+    /// The phone is in another zone than the city, or back home.
+    var travel: Preferences.Travel? { demo ? nil : prefs.travel(phone: .current, now: now) }
     func refreshPermission() async { notificationsAllowed = await NotificationScheduler.allowed() }
     func requestNotifications() async -> Bool {
         let granted = await NotificationScheduler.request()
@@ -69,7 +91,16 @@ final class AppModel: ObservableObject {
     // MARK: Worship
 
     var day: CivilDate { WorshipDay.today(now, prefs, calculator: calculator) }
-    var summary: DaySummary { DaySummary.build(worship, prefs, now: now, mushaf: mushaf, calculator: calculator) }
+    /// Built once a minute, and whenever something is recorded or a setting changes.
+    var summary: DaySummary {
+        let minute = Int(now.timeIntervalSince1970 / 60)
+        if let c = summaryCache, c.minute == minute, c.version == worshipVersion, c.prefs == prefs, c.mushaf == (mushaf != nil) { return c.value }
+        let s = DaySummary.build(worship, prefs, now: now, mushaf: mushaf, calculator: calculator)
+        summaryCache = (minute, worshipVersion, prefs, mushaf != nil, s)
+        return s
+    }
+    private var summaryCache: (minute: Int, version: Int, prefs: Preferences, mushaf: Bool, value: DaySummary)?
+    private var worshipVersion = 0
     /// Yesterday to the day after tomorrow, worked out once per day and setting.
     var days: [PrayerDay] {
         let civil = CivilDate(now, in: prefs.city.timeZone)
@@ -85,18 +116,34 @@ final class AppModel: ObservableObject {
     @discardableResult func record<V>(_ change: (inout WorshipState) -> V) -> V {
         let (state, result) = WorshipFile.mutate(change)
         worship = state
-        WidgetCenter.shared.reloadAllTimelines()
+        reloadNajwaWidgets()
         return result
     }
     func reloadWorship() { worship = WorshipFile.load() }
-    func replaceWorship(_ state: WorshipState) { record { $0 = state } }
-    func setPrayer(_ prayer: Prayer, _ status: PrayerStatus?) { let d = day; record { $0.setPrayer(d, prayer, status) } }
+    func replaceWorship(_ state: WorshipState) { WorshipFile.replace(state); worship = state; reloadNajwaWidgets() }
+    func setPrayer(_ prayer: Prayer, _ status: PrayerStatus?, on date: CivilDate? = nil) {
+        let d = date ?? day
+        record { $0.setPrayer(d, prayer, status) }
+        guard status != nil else { return }
+        NotificationScheduler.prayed(prayer, d, prefs)
+        if status?.prayed == true, let at = calculator.calculate(d, prefs).time(prayer) { Task { await PrayerTimers.mark(prayer, at) } }
+    }
     var currentPrayer: Prayer? {
         DayEngine.currentPrayer(now, calculator.calculate(day, prefs), nextFajr: calculator.calculate(day.adding(days: 1), prefs).time(.fajr))
     }
     func readPage(_ page: Int) {
         let d = day
         if record({ $0.readPage(page, d) }) { khatmaMoment = true }
+    }
+
+    /// Ramadan mode with its reminders and a khatma in thirty days.
+    func startRamadan() {
+        var p = prefs
+        p.ramadanMode = true; p.suhoorReminder = true; p.taraweehReminder = true
+        p.ramadanAsked = Hijri.components(day.adding(days: 1), offset: p.hijriOffset).year ?? 0
+        prefs = p
+        let d = day
+        record { $0.setPlan(days: 30, from: d) }
     }
 
     // MARK: Routes
@@ -109,24 +156,39 @@ final class AppModel: ObservableObject {
         case .tasbeeh: tab = .home; homePath = [.tasbeeh]
         case .log: tab = .home; homePath = [.log]
         case .qibla: tab = .home; homePath = [.qibla]
+        case .timetable: tab = .home; homePath = [.timetable]
+        case .hasanat: tab = .home; homePath = [.hasanat]
+        case .silence: tab = .home; homePath = [.silence]
+        case .settings: tab = .settings
         }
     }
     func open(_ url: URL) {
-        if url.host == "mosque", let m = Mosque.decode(url.absoluteString) {
-            for (p, v) in m.iqama { prefs.iqamaMinutes[p] = v }
-            return
+        let parts = url.pathComponents.filter { $0 != "/" }
+        switch url.host {
+        case "mosque":
+            // Never applied without asking: a link may come from anywhere.
+            if let m = Mosque.decode(url.absoluteString) { pendingMosque = MosqueProfile(name: m.name, iqama: m.iqama, jumuah: m.jumuah) } else { notice = T("mosque_import_invalid") }
+        case "silence":
+            let event = calculator.around(Date(), prefs).flatMap(\.events).last { $0.prayer.rawValue == (parts.last ?? "") && $0.time <= Date() }
+            let end = event.map { $0.time.addingTimeInterval(TimeInterval(prefs.window($0) * 60)) }
+            pendingSilence = max(Int((end?.timeIntervalSinceNow ?? 1800) / 60), 1)
+        default: openPath(url.host ?? "", parts.first)
         }
-        if url.host == "silence" {
-            let event = calculator.around(Date(), prefs).flatMap(\.events).last { $0.prayer.rawValue == url.lastPathComponent && $0.time <= Date() }
-            PrayerSilence.run(prefs, minutes: event.map { max(Int(($0.time.addingTimeInterval(TimeInterval(prefs.window($0) * 60))).timeIntervalSinceNow / 60), 1) } ?? 30)
-            return
-        }
-        if let page = NajwaPage(rawValue: url.host ?? "") { open(page) }
+    }
+    /// "adhkar/evening", "page/293", "log"…
+    func openPath(_ host: String, _ detail: String?) {
+        if host == "adhkar", let c = detail.flatMap(AdhkarCategory.init(rawValue:)) { tab = .adhkar; adhkarCategory = c; return }
+        if host == "page", let p = detail.flatMap(Int.init), (1...604).contains(p) { tab = .mushaf; openPage = p; return }
+        if let page = NajwaPage(rawValue: host) { open(page) }
     }
     func takePendingPage() {
+        let d = SettingsStore.defaults
+        if let minutes = d.object(forKey: "najwa.silence.minutes") as? Int { d.removeObject(forKey: "najwa.silence.minutes"); PrayerSilence.run(prefs, minutes: minutes) }
+        if d.bool(forKey: "najwa.ramadan.on") { d.removeObject(forKey: "najwa.ramadan.on"); startRamadan() }
         guard let raw = SettingsStore.defaults.string(forKey: "najwa.open.page") else { return }
         SettingsStore.defaults.removeObject(forKey: "najwa.open.page")
-        if let page = NajwaPage(rawValue: raw) { open(page) }
+        let parts = raw.split(separator: "/").map(String.init)
+        openPath(parts.first ?? "", parts.count > 1 ? parts[1] : nil)
     }
 }
 
@@ -137,22 +199,31 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         NotificationScheduler.registerCategories()
+        PrayerTimers.prepareAll = { p in await Planner.shared.plan(p) }
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshTask, using: nil) { task in
-            Task { @MainActor in
-                let prefs = SettingsStore.load()
-                await PrayerTimers.sync(prefs)
-                await NotificationScheduler.reschedule(prefs)
+            Self.scheduleRefresh()
+            let work = Task { @MainActor in
+                await Planner.shared.plan(SettingsStore.load())
                 WidgetCenter.shared.reloadAllTimelines()
-                Self.scheduleRefresh()
-                task.setTaskCompleted(success: true)
+                task.setTaskCompleted(success: !Task.isCancelled)
             }
+            task.expirationHandler = { work.cancel() }
         }
         return true
+    }
+    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        if let item = options.shortcutItem { SettingsStore.defaults.set(item.type, forKey: "najwa.open.page") }
+        let c = UISceneConfiguration(name: nil, sessionRole: session.role)
+        c.delegateClass = SceneDelegate.self
+        return c
     }
 
     static func scheduleRefresh() {
         let request = BGAppRefreshTaskRequest(identifier: refreshTask)
-        request.earliestBeginDate = Date().addingTimeInterval(3 * 3600)
+        // Soon after the running prayer ends, so its timer does not linger; otherwise within a few hours.
+        let prefs = SettingsStore.load(), now = Date()
+        let end = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer }.map { $0.time.addingTimeInterval(Double(prefs.window($0)) * 60 + 60) }.first { $0 > now }
+        request.earliestBeginDate = min(end ?? .distantFuture, now.addingTimeInterval(3 * 3600))
         try? BGTaskScheduler.shared.submit(request)
     }
 
@@ -161,22 +232,42 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let info = response.notification.request.content.userInfo
+        let content = response.notification.request.content, info = content.userInfo
         let action = response.actionIdentifier
-        await MainActor.run {
+        let prayer = (info["prayer"] as? String).flatMap(Prayer.init(rawValue:)), at = (info["at"] as? Double).map { Date(timeIntervalSince1970: $0) }
+        let until = (info["until"] as? Double).map { Date(timeIntervalSince1970: $0) }
+        switch action {
+        case NotificationScheduler.prayedAction, NotificationScheduler.jamaahAction:
+            guard let prayer, prayer.isPrayer, let at else { break }
             let prefs = SettingsStore.load()
-            if let raw = info["prayer"] as? String, let prayer = Prayer(rawValue: raw), prayer.isPrayer,
-               action == NotificationScheduler.prayedAction || action == NotificationScheduler.jamaahAction {
-                let day = WorshipDay.today(Date(), prefs)
-                WorshipFile.mutate { $0.setPrayer(day, prayer, action == NotificationScheduler.jamaahAction ? .jamaah : .onTime) }
-                reloadNajwaWidgets()
-            }
-            if action == NotificationScheduler.silenceAction { PrayerSilence.run(prefs, minutes: info["minutes"] as? Int ?? 30) }
-            if action == UNNotificationDefaultActionIdentifier, let page = info["page"] as? String {
-                SettingsStore.defaults.set(page, forKey: "najwa.open.page")
-            }
-            NotificationCenter.default.post(name: .najwaOpenPage, object: nil)
+            // The day of the adhan itself, whenever the card is answered.
+            let day = CivilDate(at, in: prefs.city.timeZone)
+            WorshipFile.mutate { $0.setPrayer(day, prayer, action == NotificationScheduler.jamaahAction ? .jamaah : .onTime) }
+            NotificationScheduler.prayed(prayer, day, prefs)
+            await PrayerTimers.mark(prayer, at)
+            reloadNajwaWidgets()
+        case NotificationScheduler.snoozeAction:
+            NotificationScheduler.snooze(content)
+        case NotificationScheduler.silenceAction:
+            SettingsStore.defaults.set(max(Int((until?.timeIntervalSinceNow ?? 1800) / 60), 1), forKey: "najwa.silence.minutes")
+        case NotificationScheduler.ramadanAction:
+            SettingsStore.defaults.set(true, forKey: "najwa.ramadan.on")
+        case NotificationScheduler.afterAction:
+            SettingsStore.defaults.set("adhkar/after", forKey: "najwa.open.page")
+        case UNNotificationDefaultActionIdentifier, NotificationScheduler.openAction:
+            if let page = info["page"] as? String { SettingsStore.defaults.set(page, forKey: "najwa.open.page") }
+        default: break
         }
+        await MainActor.run { NotificationCenter.default.post(name: .najwaOpenPage, object: nil) }
+    }
+}
+
+/// The app icon's quick actions.
+final class SceneDelegate: NSObject, UIWindowSceneDelegate {
+    func windowScene(_ windowScene: UIWindowScene, performActionFor item: UIApplicationShortcutItem) async -> Bool {
+        SettingsStore.defaults.set(item.type, forKey: "najwa.open.page")
+        NotificationCenter.default.post(name: .najwaOpenPage, object: nil)
+        return true
     }
 }
 
@@ -202,7 +293,7 @@ struct NajwaApp: App {
                 .task { await model.loadMushaf() }
                 .task {
                     // Screenshots only: a timer can start only once the app is in the foreground.
-                    guard ProcessInfo.processInfo.arguments.contains("-NajwaTimer") else { return }
+                    guard model.demo, ProcessInfo.processInfo.arguments.contains("-NajwaTimer") else { return }
                     try? await Task.sleep(for: .seconds(2))
                     let ok = await PrayerTimers.demo(model.prefs, minutes: 5)
                     let note = "timer started: \(ok) enabled: \(ActivityAuthorizationInfo().areActivitiesEnabled) error: \(PrayerTimers.lastError)"
@@ -215,6 +306,7 @@ struct NajwaApp: App {
                 model.takePendingPage()
                 if !model.demo { Task { await model.reschedule() } }
                 WidgetCenter.shared.reloadAllTimelines()
+                UIApplication.shared.shortcutItems = QuickActions.items
             }
         }
     }
@@ -231,7 +323,13 @@ struct RootView: View {
             else if model.setupDone { MainTabs() }
             else { SetupView() }
         }
-        .alert(T("khatma_done_title"), isPresented: $model.khatmaMoment) { Button(T("close")) {} } message: { Text(T("khatma_done_text", model.number(model.worship.quran.khatmas))) }
+        .sheet(isPresented: Binding(get: { model.khatmaMoment && !model.reading }, set: { model.khatmaMoment = $0 })) { KhatmaMomentView() }
+        .sheet(item: $model.pendingMosque) { m in MosqueIncomingView(mosque: m) }
+        .confirmationDialog(T("notify.silence_action"), isPresented: Binding(get: { model.pendingSilence != nil }, set: { if !$0 { model.pendingSilence = nil } }), titleVisibility: .visible) {
+            Button(T("notify.silence_action")) { if let m = model.pendingSilence { PrayerSilence.run(model.prefs, minutes: m) }; model.pendingSilence = nil }
+            Button(T("action_cancel"), role: .cancel) { model.pendingSilence = nil }
+        } message: { Text(T("minutes_ios", model.number(model.pendingSilence ?? 0))) }
+        .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) { Button(T("close")) {} }
     }
 }
 
@@ -255,7 +353,7 @@ struct NextPrayerBar: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     var body: some View {
-        if let c = prayerCountdown(model.calculator.around(model.now, model.prefs).flatMap(\.events), now: model.now, prefs: model.prefs, includePrayer: true) {
+        if let c = prayerCountdown(model.days.flatMap(\.events), now: model.now, prefs: model.prefs, includePrayer: true) {
             let stage = c.stage(at: model.now)
             Button { model.open(.home) } label: {
                 HStack(spacing: 10) {
@@ -263,8 +361,8 @@ struct NextPrayerBar: View {
                         Ring(value: c.progress(at: model.now), color: Madar.deepAccent(stage), width: 3)
                         NajwaMark().fill(Madar.deepAccent(stage)).frame(width: 9, height: 11)
                     }.frame(width: 24, height: 24)
-                    Text(c.prayer.title).font(.subheadline.weight(.semibold))
-                    if placement != .inline { Text(model.time(c.target)).font(.caption).foregroundStyle(.secondary) }
+                    Text(model.prefs.prayerName(c)).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    if placement != .inline { Text(T(c.phase == .iqama ? "system_to_iqama" : c.phase == .prayer ? "widget_prayer_ends" : "system_to_adhan")).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                     Spacer()
                     Text(timerInterval: model.now...max(c.target, model.now), countsDown: true)
                         .font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Madar.deepAccent(stage))
@@ -274,6 +372,15 @@ struct NextPrayerBar: View {
                 .padding(.horizontal, 16).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+        }
+    }
+}
+
+/// The app icon's quick actions.
+enum QuickActions {
+    @MainActor static var items: [UIApplicationShortcutItem] {
+        [("mushaf", "tab_mushaf", "book"), ("adhkar", "tab_adhkar", "circle.dotted.circle"), ("log", "log_title", "checklist"), ("qibla", "qibla_title", "location.north.line")].map { type, key, symbol in
+            UIApplicationShortcutItem(type: type, localizedTitle: T(key), localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: symbol))
         }
     }
 }

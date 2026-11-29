@@ -73,8 +73,8 @@ public enum Digits: String, CaseIterable, Codable, Sendable { case auto = "AUTO"
 public enum AdhanSound: String, CaseIterable, Codable, Sendable { case adhan1 = "ADHAN_1", adhan2 = "ADHAN_2", system = "SYSTEM" }
 /// The look of the Dynamic Island and lock-screen timer.
 public enum TimerLook: String, CaseIterable, Codable, Sendable { case ring = "RING", bar = "BAR", minimal = "MINIMAL" }
-/// The face of home, the widgets and the timer.
-public enum Face: String, CaseIterable, Codable, Sendable { case dunes = "DUNES", astrolabe = "ASTROLABE" }
+/// What the daily goal counts; automatic is today's hoped-for hasanat.
+public enum GoalKind: String, CaseIterable, Codable, Sendable { case off = "OFF", hasanat = "HASANAT", pages = "QURAN_PAGES", adhkar = "ADHKAR_ITEMS" }
 /// Reading appearance of the mushaf.
 public enum ReadingMode: String, CaseIterable, Codable, Sendable { case system = "SYSTEM", paper = "PAPER", night = "NIGHT", custom = "CUSTOM" }
 
@@ -107,6 +107,10 @@ public struct Preferences: Codable, Equatable, Sendable {
     // Place and calculation
     public var city: City = .jeddah
     public var secondCity: City?
+    /// The home city, kept while travelling.
+    public var homeCity: City?
+    /// Phone time zone for which the travel card was dismissed.
+    public var travelSeen: String?
     public var method: Method = .ummAlQura
     public var hanafi = false
     public var highLatitude: HighLatitude = .middle
@@ -121,7 +125,9 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var showExtraTimes = false
     // Appearance
     public var theme: ThemeChoice = .system
-    public var face: Face = .dunes
+    /// Larger prayer names and times on home.
+    public var largeDisplay = false
+    public var language: String?
     public var hour24 = false
     public var digits: Digits = .auto
     public var dailyDua = true
@@ -133,9 +139,14 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var adhanPrayers: Set<Prayer> = Set(Prayer.daily)
     public var iqamaPrayers: Set<Prayer> = Set(Prayer.daily)
     public var iqamaMinutes: [Prayer: Int] = defaultIqamaMinutes
+    /// Iqama times of mosques, switched with one tap.
+    public var mosques: [MosqueProfile] = []
+    public var activeMosque: String?
     /// Length of the prayer window, counted from adhan (Android's silence window).
     public var prayerMinutes: [Prayer: Int] = defaultSilenceMinutes
-    public var adhanSound: AdhanSound = .adhan1
+    public var adhanSound: AdhanSound = .adhan2
+    /// Fajr has its own adhan; off, it follows the main one.
+    public var fajrOwnSound = false
     public var fajrSound: AdhanSound = .adhan1
     public var showIqamaCountdown = true
     public var jumuah = true
@@ -160,6 +171,12 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var wirdReminder = false
     public var wirdReminderAfter: Prayer = .isha
     public var afterPrayerCard = false
+    /// "Have you prayed?" before a prayer's time runs out.
+    public var logCheckIn = false
+    /// The week's summary after Jumu'ah.
+    public var weeklySummary = false
+    /// Hijri year in which the Ramadan card was answered.
+    public var ramadanAsked = 0
     // Timer (Dynamic Island, lock screen, StandBy, Apple Watch Smart Stack, CarPlay)
     public var timerAdhan = true
     public var timerAdhanLead = 5
@@ -184,7 +201,14 @@ public struct Preferences: Codable, Equatable, Sendable {
     // Worship companion
     public var prayerLog = true
     public var companion = true
+    public var companionSummary = true
+    public var companionFocus = false
+    public var goalKind: GoalKind = .off
+    public var goalValue = 0
     public var hasanatGoal = 0
+    public var widgetReward = true
+    public var widgetAdhkar = true
+    public var widgetExpiation = true
     // Mushaf and adhkar
     public var readingMode: ReadingMode = .system
     public var readingBackground: UInt32 = 0xF7F0DC
@@ -207,27 +231,50 @@ public struct Preferences: Codable, Equatable, Sendable {
     public func window(_ event: PrayerEvent) -> Int {
         max(isJumuah(event) ? fridaySilenceMinutes : prayerWindow(event.prayer), min(iqama(event.prayer) + silenceAfterIqamaMinutes, 120))
     }
-    public func sound(_ prayer: Prayer) -> AdhanSound { prayer == .fajr ? fajrSound : adhanSound }
+    public func sound(_ prayer: Prayer) -> AdhanSound { prayer == .fajr && fajrOwnSound ? fajrSound : adhanSound }
+    public var mosque: MosqueProfile? { mosques.first { $0.id == activeMosque } }
+    /// The alarm rings the adhan itself: its notification then stays silent.
+    public func alarmRings(_ prayer: Prayer) -> Bool { alarmAdhan && alarmPrayers.contains(prayer) }
 
     /// Settings saved by an older version keep their values and new fields take defaults.
-    public static func decode(_ data: Data) -> Preferences? {
-        guard var stored = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
-        guard let base = try? JSONEncoder().encode(Preferences()),
-              let defaults = (try? JSONSerialization.jsonObject(with: base)) as? [String: Any] else { return nil }
-        stored = defaults.merging(stored) { _, kept in kept }
-        func attempt(_ dict: [String: Any]) -> Preferences? {
+    public static func decode(_ data: Data) -> Preferences? { Tolerant.decode(data, Preferences()) }
+}
+
+/// Reads saved JSON over its defaults: fields added by a newer version take defaults, and one unreadable value never loses the rest.
+public enum Tolerant {
+    public static func decode<T: Codable>(_ data: Data, _ defaults: T) -> T? {
+        guard let stored = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let base = try? JSONEncoder().encode(defaults), let start = (try? JSONSerialization.jsonObject(with: base)) as? [String: Any] else { return nil }
+        func attempt(_ dict: [String: Any]) -> T? {
             guard let d = try? JSONSerialization.data(withJSONObject: dict) else { return nil }
-            return try? JSONDecoder().decode(Preferences.self, from: d)
+            return try? JSONDecoder().decode(T.self, from: d)
         }
-        if let whole = attempt(stored) { return whole }
-        // One unreadable value must not lose the rest: drop it and keep its default.
-        var kept = defaults
+        if let whole = attempt(merge(start, stored)) { return whole }
+        var kept = start
         for (key, value) in stored {
             var trial = kept
-            trial[key] = value
-            if attempt(trial) != nil { kept = trial }
+            if let old = kept[key] as? [String: Any], !old.isEmpty, let new = value as? [String: Any] {
+                // A nested object: keep every part of it that reads.
+                for (k, v) in new {
+                    var inner = trial[key] as? [String: Any] ?? [:]
+                    inner[k] = v
+                    var test = trial
+                    test[key] = inner
+                    if attempt(test) != nil { trial = test }
+                }
+                kept = trial
+            } else {
+                trial[key] = value
+                if attempt(trial) != nil { kept = trial }
+            }
         }
         return attempt(kept)
+    }
+    private static func merge(_ base: [String: Any], _ over: [String: Any]) -> [String: Any] {
+        base.merging(over) { old, new in
+            if let a = old as? [String: Any], !a.isEmpty, let b = new as? [String: Any] { return merge(a, b) }
+            return new
+        }
     }
 }
 

@@ -1,0 +1,545 @@
+import ActivityKit
+import AlarmKit
+import CommonCrypto
+import CoreImage.CIFilterBuiltins
+import CryptoKit
+import SwiftUI
+import UniformTypeIdentifiers
+import UserNotifications
+import NajwaCore
+
+// MARK: Health
+
+/// What could keep an alert from arriving, and how to put it right.
+struct HealthIssue: Identifiable { let id: String; let text: String; var fix: (@MainActor () -> Void)? }
+
+@MainActor
+final class HealthModel: ObservableObject {
+    @Published var issues: [HealthIssue] = []
+    @Published var ready = false
+    var score: Int { max(100 - issues.count * 20, 0) }
+    func check(_ p: Preferences) async {
+        var list: [HealthIssue] = []
+        let s = await UNUserNotificationCenter.current().notificationSettings()
+        let wants = p.adhanNotifications || p.iqamaNotifications || p.fridayReminder
+        if wants {
+            if s.authorizationStatus != .authorized && s.authorizationStatus != .provisional {
+                list.append(HealthIssue(id: "n", text: T("status_needs_ios")) { Task { _ = await NotificationScheduler.request() } })
+            } else {
+                if s.soundSetting == .disabled { list.append(HealthIssue(id: "s", text: T("health_sound_ios"), fix: Self.settings)) }
+                if s.timeSensitiveSetting == .disabled { list.append(HealthIssue(id: "t", text: T("health_time_sensitive_ios"), fix: Self.settings)) }
+                if s.scheduledDeliverySetting == .enabled { list.append(HealthIssue(id: "d", text: T("health_summary_ios"), fix: Self.settings)) }
+            }
+        } else { list.append(HealthIssue(id: "off", text: T("status_off_ios"), fix: nil)) }
+        if p.timerAdhan || p.timerIqama, !ActivityAuthorizationInfo().areActivitiesEnabled { list.append(HealthIssue(id: "l", text: T("timer_off_system"), fix: Self.settings)) }
+        if p.alarmAdhan || p.alarmIqama, !PrayerAlarms.authorized { list.append(HealthIssue(id: "a", text: T("alarm_denied"), fix: Self.settings)) }
+        if UIApplication.shared.backgroundRefreshStatus != .available { list.append(HealthIssue(id: "b", text: T("health_refresh_ios"), fix: Self.settings)) }
+        issues = list
+        ready = true
+    }
+    private static func settings() { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
+}
+
+struct HealthCard: View {
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject var health: HealthModel
+    var body: some View {
+        GlassCard(radius: 28, tint: health.issues.isEmpty ? Madar.green : Madar.coral) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 14) {
+                    ZStack {
+                        Ring(value: Double(health.score) / 100, color: health.issues.isEmpty ? Madar.green : Madar.coral, width: 6)
+                        Text(model.number(health.score)).font(.headline).contentTransition(.numericText())
+                    }.frame(width: 58, height: 58)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.prefs.city.name).font(.headline)
+                        Text(t: health.issues.isEmpty ? "status_ready_ios" : "settings_permissions_missing").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                ForEach(health.issues) { i in
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Madar.coral)
+                        Text(i.text).font(.footnote)
+                        Spacer(minLength: 4)
+                        if let fix = i.fix { Button(T("settings_fix")) { fix() }.buttonStyle(.glass).font(.footnote) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: Mosques
+
+/// Mosques with their own iqama times, switched with one tap and shared by link or QR code.
+struct MosquesView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var edit: MosqueProfile?
+    @State private var qr: MosqueProfile?
+    @State private var code = ""
+    @State private var invalid = false
+    var body: some View {
+        Form {
+            if model.prefs.mosques.isEmpty {
+                Section { ContentUnavailableView { Label(T("mosque_empty_title"), systemImage: "building.columns") } description: { Text(t: "mosque_empty_help") } }
+            }
+            ForEach(model.prefs.mosques) { m in
+                Section {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack { Text(m.name).font(.headline); if m.id == model.prefs.activeMosque { Text(t: "mosque_active").font(.caption2.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 3).background(Madar.green, in: Capsule()) } }
+                            Text(Prayer.daily.map { "\($0.name) \(model.number(m.minutes($0)))" }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    if m.id != model.prefs.activeMosque { Button { model.prefs.use(m) } label: { Label(T("mosque_use"), systemImage: "checkmark.circle") } }
+                    Button { qr = m } label: { Label(T("mosque_share"), systemImage: "qrcode") }
+                    Button { edit = m } label: { Label(T("mosque_edit"), systemImage: "pencil") }
+                }
+                .swipeActions { Button(role: .destructive) { remove(m) } label: { Label(T("mosque_delete"), systemImage: "trash") } }
+            }
+            Section { Button { edit = MosqueProfile(name: "", iqama: Dictionary(uniqueKeysWithValues: Prayer.daily.map { ($0, model.prefs.iqama($0)) })) } label: { Label(T("mosque_add"), systemImage: "plus") } } footer: { Text(t: "mosque_intro") }
+            Section {
+                TextField(T("mosque_import"), text: $code).textInputAutocapitalization(.never).autocorrectionDisabled()
+                Button(T("mosque_continue")) {
+                    if let m = Mosque.decode(code) { model.pendingMosque = MosqueProfile(name: m.name, iqama: m.iqama, jumuah: m.jumuah); code = ""; invalid = false } else { invalid = true }
+                }.disabled(code.isEmpty)
+                if invalid { Text(t: "mosque_import_invalid").font(.footnote).foregroundStyle(.orange) }
+            } header: { Text(t: "mosque_import") } footer: { Text(T("mosque_import_help") + "\n" + T("mosque_note")) }
+        }
+        .navigationTitle(T("mosque_title"))
+        .sheet(item: $edit) { MosqueEditor(mosque: $0) }
+        .sheet(item: $qr) { MosqueShare(mosque: $0) }
+    }
+    private func remove(_ m: MosqueProfile) {
+        model.prefs.mosques.removeAll { $0.id == m.id }
+        if model.prefs.activeMosque == m.id { model.prefs.activeMosque = nil }
+    }
+}
+
+struct MosqueEditor: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State var mosque: MosqueProfile
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section { TextField(T("mosque_name"), text: $mosque.name) }
+                Section {
+                    ForEach(Prayer.daily, id: \.self) { p in
+                        Stepper(value: Binding(get: { mosque.minutes(p) }, set: { mosque.iqama[p.rawValue] = $0 }), in: 1...120) { LabeledContent(p.name, value: T("minutes_ios", model.number(mosque.minutes(p)))) }
+                    }
+                } footer: { Text(t: "mosque_minutes_help") }
+                Section {
+                    Toggle(T("mosque_jumuah"), isOn: Binding(get: { mosque.jumuah != nil }, set: { mosque.jumuah = $0 ? 60 : nil }))
+                    if let j = mosque.jumuah { Stepper(value: Binding(get: { j }, set: { mosque.jumuah = $0 }), in: 5...120, step: 5) { Text(T("minutes_ios", model.number(j))) } }
+                }
+                Section {
+                    Button(T("mosque_save_use")) { model.prefs.use(mosque); dismiss() }
+                    Button(T("mosque_save_only")) {
+                        if let i = model.prefs.mosques.firstIndex(where: { $0.id == mosque.id }) {
+                            model.prefs.mosques[i] = mosque
+                            if model.prefs.activeMosque == mosque.id { model.prefs.use(mosque) }
+                        } else { model.prefs.mosques.append(mosque) }
+                        dismiss()
+                    }
+                }.disabled(!mosque.isValid)
+            }
+            .navigationTitle(T("mosque_editor_title")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(T("common_close")) } }
+        }
+    }
+}
+
+/// A mosque that came by link: shown before anything changes.
+struct MosqueIncomingView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    let mosque: MosqueProfile
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    ForEach(Prayer.daily, id: \.self) { p in LabeledContent(p.name, value: T("minutes_ios", model.number(mosque.minutes(p)))) }
+                    if let j = mosque.jumuah { LabeledContent(T("prayer_jumuah"), value: T("minutes_ios", model.number(j))) }
+                } header: { Text(t: "mosque_incoming_help") }
+                Section {
+                    Button(T("mosque_save_use")) { model.prefs.use(mosque); dismiss() }
+                    Button(T("mosque_save_only")) { model.prefs.mosques.append(mosque); dismiss() }
+                }
+            }
+            .navigationTitle(mosque.name).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(T("common_close")) } }
+        }
+    }
+}
+
+enum QRCode {
+    static func image(_ text: String) -> UIImage? {
+        let f = CIFilter.qrCodeGenerator()
+        f.message = Data(text.utf8)
+        f.correctionLevel = "M"
+        guard let out = f.outputImage?.transformed(by: CGAffineTransform(scaleX: 12, y: 12)), let cg = CIContext().createCGImage(out, from: out.extent) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+}
+
+struct MosqueShare: View {
+    let mosque: MosqueProfile
+    var body: some View {
+        if let url = Mosque.link(mosque) { QRSheet(title: mosque.name, text: T("mosque_share_text", mosque.name) + "\n" + url.absoluteString, url: url.absoluteString, note: T("mosque_note")) }
+    }
+}
+
+struct QRSheet: View {
+    let title: String, text: String, url: String
+    var note = ""
+    var body: some View {
+        VStack(spacing: 20) {
+            Text(title).font(.title2.weight(.bold)).multilineTextAlignment(.center)
+            if let q = QRCode.image(url) {
+                Image(uiImage: q).interpolation(.none).resizable().scaledToFit().frame(width: 220, height: 220).padding(18).background(.white, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .accessibilityLabel(T("share_qr"))
+            }
+            HStack {
+                ShareLink(item: text) { Label(T("share_link"), systemImage: "link") }.buttonStyle(.glassProminent)
+                if let q = QRCode.image(url) { ShareLink(item: Image(uiImage: q), preview: SharePreview(title, image: Image(uiImage: q))) { Label(T("share_qr"), systemImage: "qrcode") }.buttonStyle(.glass) }
+            }
+            if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+        }
+        .padding(26)
+        .presentationDetents([.medium, .large])
+    }
+}
+
+// MARK: Khatma
+
+/// A whole khatma completed.
+struct KhatmaMomentView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        let last = model.worship.quran.khatmaLog.first
+        ZStack {
+            HeroSurface(stage: .adhan, light: false).ignoresSafeArea()
+            VStack(spacing: 22) {
+                Spacer()
+                Image(systemName: "book.closed.fill").font(.system(size: 54)).foregroundStyle(Madar.gold).symbolEffect(.bounce, value: last)
+                Text(t: "khatma_done_title").font(.title.weight(.bold)).foregroundStyle(Madar.ivory).multilineTextAlignment(.center)
+                Text(T("khatma_done_text", model.number(model.worship.quran.khatmas))).foregroundStyle(Madar.sage)
+                if let d = last?.days, d > 0 { Text(T("khatma_done_days", model.number(d) + " " + T("log_days"))).foregroundStyle(Madar.sage) }
+                if let m = model.mushaf, let i = m.verses.firstIndex(where: { $0.sura == 2 && $0.aya == 127 }) {
+                    Text(m.verses[i].text).font(.custom(MushafFont.name, size: 24)).foregroundStyle(Madar.mint).multilineTextAlignment(.center).lineSpacing(10).environment(\.layoutDirection, .rightToLeft)
+                }
+                Spacer()
+                Button { dismiss() } label: { Text(t: "khatma_next").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.buttonStyle(.glassProminent)
+            }
+            .padding(28)
+        }
+        .presentationDetents([.large])
+        .sensoryFeedback(.success, trigger: last)
+    }
+}
+
+// MARK: Backup
+
+/// Najwa's backup: one JSON file, with a password if wanted. Android's files open too.
+enum Backup {
+    struct Archive: Codable { var version: Int, prefs: Preferences, worship: WorshipState }
+    enum Failure: Error { case invalid, needsPassword, wrongPassword }
+    private static let rounds = 210_000
+
+    static func make(_ p: Preferences, _ w: WorshipState, password: String?) throws -> Data {
+        let plain = try JSONEncoder().encode(Archive(version: 2, prefs: p, worship: w))
+        guard let password, !password.isEmpty else { return plain }
+        var salt = Data(count: 16)
+        _ = salt.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 16, $0.baseAddress!) }
+        let box = try AES.GCM.seal(plain, using: key(password, salt, rounds))
+        let body: [String: Any] = ["najwaEncrypted": 1, "kdf": "PBKDF2WithHmacSHA256", "rounds": rounds, "salt": salt.base64EncodedString(),
+                                   "iv": Data(box.nonce).base64EncodedString(), "data": (box.ciphertext + box.tag).base64EncodedString()]
+        return try JSONSerialization.data(withJSONObject: body)
+    }
+    private static func key(_ password: String, _ salt: Data, _ rounds: Int) -> SymmetricKey {
+        var out = [UInt8](repeating: 0, count: 32)
+        let pass = Array(password.utf8).map { Int8(bitPattern: $0) }
+        _ = salt.withUnsafeBytes { s in
+            CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), pass, pass.count, s.bindMemory(to: UInt8.self).baseAddress, salt.count, CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), UInt32(rounds), &out, 32)
+        }
+        return SymmetricKey(data: out)
+    }
+    static func open(_ data: Data, password: String?, current: Preferences) throws -> Archive {
+        guard data.count <= 8 * 1024 * 1024, let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { throw Failure.invalid }
+        if o["najwaEncrypted"] as? Int == 1 {
+            guard let password, !password.isEmpty else { throw Failure.needsPassword }
+            guard let salt = (o["salt"] as? String).flatMap({ Data(base64Encoded: $0) }), let iv = (o["iv"] as? String).flatMap({ Data(base64Encoded: $0) }),
+                  let body = (o["data"] as? String).flatMap({ Data(base64Encoded: $0) }), body.count > 16, let n = o["rounds"] as? Int, (10_000...2_000_000).contains(n) else { throw Failure.invalid }
+            guard let nonce = try? AES.GCM.Nonce(data: iv), let box = try? AES.GCM.SealedBox(nonce: nonce, ciphertext: body.dropLast(16), tag: body.suffix(16)),
+                  let plain = try? AES.GCM.open(box, using: key(password, salt, n)) else { throw Failure.wrongPassword }
+            return try open(plain, password: nil, current: current)
+        }
+        if o["najwaBackup"] != nil { return try AndroidBackup.read(o, current: current) }
+        guard let pd = o["prefs"], let wd = o["worship"], let p = Preferences.decode(try JSONSerialization.data(withJSONObject: pd)), p.city.isValid,
+              let w = Tolerant.decode(try JSONSerialization.data(withJSONObject: wd), WorshipState()) else { throw Failure.invalid }
+        return Archive(version: 2, prefs: p, worship: clean(w))
+    }
+    /// Values outside what the app itself could record are brought back inside.
+    static func clean(_ state: WorshipState) -> WorshipState {
+        var w = state
+        w.quran.page = min(max(w.quran.page, 0), 603)
+        w.quran.goal = min(max(w.quran.goal, 1), 120)
+        w.quran.khatmas = min(max(w.quran.khatmas, 0), 10_000)
+        w.quran.viewed = min(max(w.quran.viewed, 0), 604)
+        w.quran.highlights = w.quran.highlights.filter { (0..<6236).contains($0.key) && (0..<4).contains($0.value) }
+        w.quran.verses = w.quran.verses.filter { (0..<6236).contains($0) }
+        w.quran.bookmarks = w.quran.bookmarks.filter { (1...604).contains($0.page) }
+        w.tasbeeh.step = min(max(w.tasbeeh.step, 0), 2)
+        w.tasbeeh.phrase = min(max(w.tasbeeh.phrase, 0), max(Adhkar.tasbeeh.count - 1, 0))
+        w.tasbeeh.count = max(w.tasbeeh.count, 0); w.tasbeeh.target = max(w.tasbeeh.target, 0)
+        w.tasbeeh.total = min(max(w.tasbeeh.total, 0), 1_000_000_000)
+        w.log.qada = min(max(w.log.qada, 0), 100_000)
+        w.qadaPerDay = min(max(w.qadaPerDay, 0), 20)
+        return w
+    }
+}
+
+/// Reads the Android app's backup: its settings and everything recorded.
+enum AndroidBackup {
+    static func read(_ o: [String: Any], current: Preferences) throws -> Backup.Archive {
+        guard let name = o["city"] as? String, let lat = num(o["lat"]), let lon = num(o["lon"]), let zone = o["zone"] as? String else { throw Backup.Failure.invalid }
+        // The plain settings share their names and forms with iOS: lay them over the current ones.
+        guard let base = try? JSONEncoder().encode(current), var d = (try? JSONSerialization.jsonObject(with: base)) as? [String: Any] else { throw Backup.Failure.invalid }
+        for (k, v) in o where d[k] != nil && !(v is [String: Any]) && !["city", "offsets", "iqamaMinutes", "mosques", "adhanPrayers", "iqamaPrayers"].contains(k) { d[k] = v }
+        guard var p = Preferences.decode(try JSONSerialization.data(withJSONObject: d)) else { throw Backup.Failure.invalid }
+        p.city = City(name: name, latitude: lat, longitude: lon, zone: zone, countryCode: text(o["cityCountry"]), catalogId: text(o["cityCatalogId"]))
+        guard p.city.isValid else { throw Backup.Failure.invalid }
+        func minutes(_ key: String) -> [Prayer: Int] {
+            var out: [Prayer: Int] = [:]
+            for (k, v) in o[key] as? [String: Any] ?? [:] { if let q = Prayer(rawValue: k), let n = v as? Int { out[q] = n } }
+            return out
+        }
+        func prayers(_ key: String) -> Set<Prayer>? { (o[key] as? [String]).map { Set($0.compactMap(Prayer.init(rawValue:))) } }
+        p.iqamaMinutes.merge(minutes("iqamaMinutes")) { $1 }
+        p.prayerMinutes.merge(minutes("silenceMinutes")) { $1 }
+        p.offsets = minutes("offsets")
+        if let s = prayers("adhanPrayers") { p.adhanPrayers = s }
+        if let s = prayers("iqamaPrayers") { p.iqamaPrayers = s }
+        if let h = (o["high"] as? String).flatMap(HighLatitude.init(rawValue:)) { p.highLatitude = h }
+        if let a = num(o["fajr"]) { p.customFajr = a }
+        if let a = num(o["isha"]) { p.customIsha = a }
+        if let c = o["secondCity"] as? [String: Any], let n = c["name"] as? String, let a = num(c["lat"]), let b = num(c["lon"]), let z = c["zone"] as? String {
+            let city = City(name: n, latitude: a, longitude: b, zone: z, countryCode: text(c["country"]), catalogId: text(c["catalogId"]))
+            if city.isValid { p.secondCity = city }
+        }
+        var w = WorshipState()
+        let data = o["data"] as? [String: Any] ?? [:]
+        let sets = data["preferences"] as? [String: Any] ?? [:], files = data["files"] as? [String: Any] ?? [:]
+        func set(_ name: String) -> [String: Any] { (sets[name] as? [String: Any] ?? [:]).compactMapValues { ($0 as? [String: Any])?["v"] } }
+        func days(_ raw: Any?) -> [String: Int] {
+            var out: [String: Int] = [:]
+            for part in (raw as? String ?? "").split(separator: ";") { let f = part.split(separator: "="); if f.count == 2, let n = Int(f[1]) { out[String(f[0])] = n } }
+            return out
+        }
+        let q = set("quran")
+        w.quran.page = q["page"] as? Int ?? 0; w.quran.goal = q["goal"] as? Int ?? 4; w.quran.khatmas = q["khatmas"] as? Int ?? 0; w.quran.viewed = q["viewed"] as? Int ?? 0
+        w.quran.days = days(q["days"]); w.quran.planEnd = text(q["planEnd"]); w.quran.khatmaStart = text(q["khatmaStart"])
+        w.quran.khatmaLog = (q["khatmaLog"] as? String ?? "").split(separator: ";").compactMap { let f = $0.split(separator: "|"); return f.count == 2 ? Int(f[1]).map { .init(date: String(f[0]), days: $0) } : nil }
+        if let auto = q["autoRecord"] as? Bool { p.autoRecord = auto }
+        let a = set("adhkar")
+        for c in AdhkarCategory.allCases {
+            let done = (a["done_" + c.rawValue] as? String ?? "").split(separator: ",").map(String.init)
+            if !done.isEmpty { w.adhkarDone[c.rawValue] = Set(done) }
+            let f = (a["p_" + c.rawValue] as? String ?? "").split(separator: "|")
+            if f.count == 2 {
+                let left = f[1].split(separator: ",").compactMap { Int($0) }
+                if left.count == Adhkar.items(c).count { w.adhkar[c.rawValue] = AdhkarProgress(date: String(f[0]), remaining: left) }
+            }
+        }
+        let t = set("tasbeeh")
+        w.tasbeeh.phrase = t["phrase"] as? Int ?? 0; w.tasbeeh.target = t["target"] as? Int ?? 33; w.tasbeeh.count = t["count"] as? Int ?? 0; w.tasbeeh.total = t["total"] as? Int ?? 0
+        w.tasbeeh.rounds = t["rounds"] as? Int ?? 0; w.tasbeeh.step = t["step"] as? Int ?? 0; w.tasbeeh.sequence = t["sequence"] as? Bool ?? false; w.tasbeeh.days = days(t["days"])
+        let rec = set("worship")
+        for (k, v) in rec where k.hasPrefix("d_") {
+            let list = (v as? String ?? "").split(separator: ";").compactMap { r -> WorshipRecord? in
+                let f = r.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+                guard f.count >= 4, let n = Int(f[2]), let win = TimeWindow(rawValue: f[3]) else { return nil }
+                return WorshipRecord(f[0], f[1], n, win, from: f.count > 4 ? Int(f[4]) ?? 0 : 0)
+            }
+            if !list.isEmpty { w.records[String(k.dropFirst(2))] = list }
+        }
+        w.sequence = (rec["seq"] as? Int ?? 0) + 1
+        let plan = set("plan")
+        w.afterDone = Set(plan["afterDone"] as? [String] ?? []); w.qadaPerDay = plan["qadaPerDay"] as? Int ?? 0; w.qadaDays = days(plan["qadaDays"])
+        let ws = set("worship_settings")
+        if let on = ws["enabled"] as? Bool { p.companion = on }
+        if let on = ws["summary"] as? Bool { p.companionSummary = on }
+        if let on = ws["focus"] as? Bool { p.companionFocus = on }
+        if let g = (ws["goalKind"] as? String).flatMap(GoalKind.init(rawValue:)), let n = ws["goal"] as? Int, n > 0 { p.goalKind = g; p.goalValue = n }
+        if let l = object(files["prayer-log.json"]) {
+            w.log.qada = l["qada"] as? Int ?? 0
+            for (day, list) in l["days"] as? [String: [String]] ?? [:] { for q in list { w.log.detail[day, default: [:]][q] = .onTime } }
+            for (day, map) in l["detail"] as? [String: [String: String]] ?? [:] { for (q, s) in map { if let st = PrayerStatus(rawValue: s) { w.log.detail[day, default: [:]][q] = st } } }
+            for (day, list) in l["sunnah"] as? [String: [String]] ?? [:] { w.log.sunnah[day] = Set(list.compactMap(SunnahPrayer.init(rawValue:))) }
+        }
+        if let m = object(files["mosques.json"])?["mosques"] as? [[String: Any]] {
+            p.mosques = m.compactMap { x in
+                guard let id = x["id"] as? String, let n = x["name"] as? String else { return nil }
+                var out: [Prayer: Int] = [:]
+                for (k, v) in x["iqama"] as? [String: Any] ?? [:] { if let q = Prayer(rawValue: k), let n = v as? Int { out[q] = n } }
+                let friday = x["jumuahSilence"] as? Int
+                return MosqueProfile(id: id, name: n, iqama: out, jumuah: friday.flatMap { (5...120).contains($0) ? $0 : nil })
+            }
+            p.activeMosque = text(o["activeMosque"])
+        }
+        return Backup.Archive(version: 2, prefs: p, worship: Backup.clean(w))
+    }
+    private static func num(_ v: Any?) -> Double? { (v as? NSNumber)?.doubleValue }
+    private static func text(_ v: Any?) -> String? { (v as? String).flatMap { $0.isEmpty ? nil : $0 } }
+    private static func object(_ v: Any?) -> [String: Any]? {
+        if let d = v as? [String: Any] { return d }
+        return (v as? String).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } as? [String: Any]
+    }
+}
+
+struct BackupFile: FileDocument {
+    static let readableContentTypes: [UTType] = [.json]
+    var data: Data
+    init(data: Data) { self.data = data }
+    init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
+}
+
+struct BackupView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var export = false
+    @State private var importing = false
+    @State private var document = BackupFile(data: Data())
+    @State private var message: String?
+    @State private var protect = false
+    @State private var password = ""
+    @State private var again = ""
+    @State private var incoming: Data?
+    @State private var unlock = ""
+    @State private var askPassword = false
+    @State private var preview: Backup.Archive?
+    @State private var busy = false
+    var body: some View {
+        Form {
+            Section {
+                Toggle(T("backup_protect"), isOn: $protect)
+                if protect {
+                    SecureField(T("backup_password"), text: $password)
+                    SecureField(T("backup_password_again"), text: $again)
+                    if !password.isEmpty && !valid { Text(t: "backup_password_mismatch").font(.footnote).foregroundStyle(.orange) }
+                }
+                Button { save() } label: { if busy { ProgressView() } else { Label(T("backup_save"), systemImage: "square.and.arrow.up") } }.disabled(protect && !valid || busy)
+            } header: { Text(t: "backup_save_title") } footer: { Text(T("backup_worship_note") + (protect ? "\n" + T("backup_protect_help") : "")) }
+            Section {
+                Button { importing = true } label: { Label(T("backup_restore"), systemImage: "square.and.arrow.down") }
+                if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+            } header: { Text(t: "backup_restore_title") } footer: { Text(t: "backup_android_ios") }
+        }
+        .navigationTitle(T("data_title"))
+        .fileExporter(isPresented: $export, document: document, contentType: .json, defaultFilename: "najwa-backup-\(CivilDate(Date(), in: .current))") { r in
+            switch r { case .success: message = T("backup_saved"); password = ""; again = ""; case .failure: message = T("backup_save_failed") }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .data]) { r in
+            guard case .success(let url) = r else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            incoming = try? Data(contentsOf: url)
+            read(nil)
+        }
+        .alert(T("backup_password_needed"), isPresented: $askPassword) {
+            SecureField(T("backup_password"), text: $unlock)
+            Button(T("backup_open")) { read(unlock); unlock = "" }
+            Button(T("action_cancel"), role: .cancel) { unlock = "" }
+        }
+        .confirmationDialog(T("backup_preview_title"), isPresented: Binding(get: { preview != nil }, set: { if !$0 { preview = nil } }), titleVisibility: .visible) {
+            Button(T("backup_replace"), role: .destructive) {
+                if let a = preview { model.prefs = a.prefs; model.replaceWorship(a.worship); message = T("backup_restored") }
+                preview = nil
+            }
+            Button(T("action_cancel"), role: .cancel) { preview = nil }
+        } message: {
+            if let a = preview { Text(T("backup_preview_text", a.prefs.city.name, model.number(a.worship.quran.page), model.number(a.worship.quran.khatmas), model.number(a.worship.log.detail.count), model.number(a.prefs.mosques.count))) }
+        }
+    }
+    private var valid: Bool { password.count >= 6 && password == again }
+    private func save() {
+        busy = true
+        let p = model.prefs, w = model.worship, key = protect ? password : nil
+        Task {
+            let data = await Task.detached { try? Backup.make(p, w, password: key) }.value
+            busy = false
+            if let data { document = BackupFile(data: data); export = true } else { message = T("backup_save_failed") }
+        }
+    }
+    private func read(_ key: String?) {
+        guard let data = incoming else { message = T("backup_invalid"); return }
+        let current = model.prefs
+        Task {
+            let result = await Task.detached { Result { try Backup.open(data, password: key, current: current) } }.value
+            switch result {
+            case .success(let a): preview = a; message = nil
+            case .failure(let e):
+                switch e as? Backup.Failure {
+                case .needsPassword: askPassword = true
+                case .wrongPassword: message = T("backup_password_wrong"); askPassword = true
+                default: message = T("backup_invalid")
+                }
+            }
+        }
+    }
+}
+
+// MARK: Test and status
+
+/// Sends a sample alert and says what is planned next.
+struct AlertStatusSection: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var result: String?
+    var body: some View {
+        Section {
+            if let a = upcomingAlerts(from: model.now, prefs: model.prefs).first(where: { $0.kind != .renew }) {
+                LabeledContent(T("alerts_next_ios"), value: "\(model.prefs.prayerName(a.event)) · \(model.time(a.at))")
+            }
+            Button { test(.adhan) } label: { Label(T("alerts_test_adhan"), systemImage: "bell") }
+            Button { test(.iqama) } label: { Label(T("alerts_test_iqama"), systemImage: "person.3") }
+            if let result { Text(result).font(.footnote).foregroundStyle(.secondary) }
+        } header: { Text(t: "alerts_status_title") }
+    }
+    private func test(_ kind: AlertKind) {
+        let p = model.prefs
+        Task { result = await NotificationScheduler.test(kind, p) ? T("alerts_test_sent_ios") : T("alerts_test_blocked_ios") }
+    }
+}
+
+// MARK: Contact
+
+struct ContactView: View {
+    @State private var copied = false
+    @State private var details = ""
+    @State private var device = true
+    private let address = "contact@os73.com"
+    var body: some View {
+        Form {
+            Section {
+                TextField(T("contact_message_ios"), text: $details, axis: .vertical).lineLimit(5...12)
+                Toggle(T("contact_device_ios"), isOn: $device)
+                Button { send() } label: { Label(T("contact_send_ios"), systemImage: "paperplane") }.disabled(details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            Section {
+                Button { UIPasteboard.general.string = address; copied = true } label: { LabeledContent { Image(systemName: copied ? "checkmark" : "doc.on.doc") } label: { Text(verbatim: address) } }
+                if copied { Text(t: "contact_email_copied").font(.footnote).foregroundStyle(.secondary) }
+            }
+        }
+        .navigationTitle(T("contact_title_ios"))
+    }
+    private func send() {
+        var c = URLComponents()
+        c.scheme = "mailto"; c.path = address
+        let info = device ? "\n\n— Najwa \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · iOS \(UIDevice.current.systemVersion) · \(UIDevice.current.model)" : ""
+        c.queryItems = [URLQueryItem(name: "subject", value: "Najwa iOS"), URLQueryItem(name: "body", value: details + info)]
+        if let url = c.url { UIApplication.shared.open(url) }
+    }
+}

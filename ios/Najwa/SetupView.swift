@@ -11,10 +11,11 @@ struct SetupView: View {
     @State private var iqama = true
     @State private var friday = true
     @State private var timer = true
+    @State private var plan = 0
 
     var body: some View {
         ZStack {
-            SkyBackground(sky: [.fajr, .sunrise, .dhuhr, .maghrib][step])
+            BrandBackground()
             VStack(spacing: 18) {
                 HStack(spacing: 6) {
                     ForEach(0..<4, id: \.self) { i in
@@ -36,7 +37,7 @@ struct SetupView: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollClipDisabled()
                 HStack(spacing: 12) {
-                    if step > 0 { Button { withAnimation { step -= 1 } } label: { Image(systemName: "chevron.backward").frame(width: 28, height: 34) }.buttonStyle(.glass).buttonBorderShape(.circle) }
+                    if step > 0 { Button { withAnimation { step -= 1 } } label: { Image(systemName: "chevron.backward").frame(width: 28, height: 34) }.accessibilityLabel(T("action_back_ios")).buttonStyle(.glass).buttonBorderShape(.circle) }
                     Button { next() } label: { Text(step == 3 ? T("setup.start") : T("setup.next")).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.buttonStyle(.glassProminent)
                 }
                 .frame(maxWidth: 560)
@@ -50,7 +51,7 @@ struct SetupView: View {
             guard let l, let catalog = model.catalog else { return }
             Task {
                 let found = await Task.detached { catalog.nearest(latitude: l.coordinate.latitude, longitude: l.coordinate.longitude, zone: TimeZone.current.identifier) }.value
-                if let found { model.prefs.city = found; if let m = NajwaCore.Method.suggested(found.countryCode) { model.prefs.method = m } }
+                if let found { model.chooseCity(found) } else { location.failed = true }
             }
         }
     }
@@ -62,6 +63,7 @@ struct SetupView: View {
         model.prefs.fridayReminder = friday
         model.prefs.timerAdhan = timer
         model.prefs.timerIqama = timer
+        if plan > 0 { model.record { $0.setPlan(days: plan, from: model.day) } }
         withAnimation { model.setupDone = true }
     }
 
@@ -85,6 +87,7 @@ struct SetupView: View {
                     }
                     Button { location.locate() } label: { if location.busy { ProgressView() } else { Label(T("locate_my_location"), systemImage: "location") } }.font(.subheadline)
                     if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(.orange) }
+                    if location.failed { Text(t: "locate_failed").font(.footnote).foregroundStyle(.orange) }
                     Divider()
                     LabeledContent("settings.method") { Picker("settings.method", selection: $model.prefs.method) { ForEach(NajwaCore.Method.allCases, id: \.self) { Text(T("method." + $0.rawValue)).tag($0) } }.labelsHidden() }
                     LabeledContent("settings.asr") { Picker("settings.asr", selection: $model.prefs.hanafi) { Text("asr.standard").tag(false); Text("asr.hanafi").tag(true) }.labelsHidden() }
@@ -129,11 +132,37 @@ struct SetupView: View {
     private var ready: some View {
         Group {
             heading("setup_done_title", "setup_done_help_ios")
+            GlassCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    summaryRow(true, model.prefs.city.name + " · " + T("method." + model.prefs.method.rawValue))
+                    if adhan { summaryRow(model.notificationsAllowed, T("alerts.adhan")) }
+                    if iqama { summaryRow(model.notificationsAllowed, T("alerts.iqama")) }
+                    if friday { summaryRow(model.notificationsAllowed, T("alerts.friday")) }
+                    if timer { summaryRow(true, T("timer_title")) }
+                }
+            }
+            GlassCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(t: "mushaf_plan_title").font(.headline)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach([0, 30, 60], id: \.self) { d in
+                                let on = plan == d
+                                Button { plan = d } label: { Text(d == 0 ? T("settings_off") : T("mushaf_plan_\(d)")).font(.subheadline.weight(on ? .semibold : .regular)).foregroundStyle(on ? .white : .primary).padding(.horizontal, 14).padding(.vertical, 9).background(on ? AnyShapeStyle(Madar.green) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule()) }
+                                    .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                            }
+                        }
+                    }
+                }
+            }
             IslandPreview(look: model.prefs.timerLook).opacity(timer ? 1 : 0.35)
             GlassCard { Label(T("setup_widget_tip"), systemImage: "square.grid.2x2").font(.subheadline) }
         }
     }
 
+    private func summaryRow(_ ok: Bool, _ text: String) -> some View {
+        Label { Text(text).font(.subheadline) } icon: { Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle").foregroundStyle(ok ? Madar.green : .orange) }
+    }
     private func heading(_ title: String, _ help: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(t: title).font(.largeTitle.weight(.bold))

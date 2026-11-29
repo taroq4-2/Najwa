@@ -26,6 +26,16 @@ for (source, name) in [("adhan_1.m4a", "adhan1"), ("adhan_2.m4a", "adhan2")] {
     convert.arguments = ["-f", "caff", "-d", "ima4@22050", "-c", "1", wav.path, out.appendingPathComponent(name + ".caf").path]
     try convert.run()
     convert.waitUntilExit()
+    guard convert.terminationStatus == 0 else { fatalError("afconvert failed for \(name)") }
     try FileManager.default.removeItem(at: wav)
     print(name, Double(frames) / format.sampleRate, "seconds")
+}
+// A second of silence, for timers that appear without a sound.
+do {
+    let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 22_050, channels: 1, interleaved: true)!
+    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 22_050)!
+    buffer.frameLength = 22_050
+    memset(buffer.int16ChannelData![0], 0, 22_050 * 2)
+    let file = try AVAudioFile(forWriting: out.appendingPathComponent("silence.caf"), settings: format.settings, commonFormat: .pcmFormatInt16, interleaved: true)
+    try file.write(from: buffer)
 }

@@ -36,7 +36,7 @@ jobs:
         run: |
           swift ios/scripts/make_sounds.swift app/src/main/res/raw ios/Sounds
           which xcodegen || brew install xcodegen
-          bash ios/scripts/archive.sh "${{ github.run_number }}"
+          bash ios/scripts/archive.sh "${{ github.run_number }}.${{ github.run_attempt }}"
       - name: Sign and upload to App Store Connect
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

@@ -1,80 +1,175 @@
 import ActivityKit
 import SwiftUI
-import UniformTypeIdentifiers
 import NajwaCore
+
+enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
+    case times, alerts, timer, silence, mosques, reminders, companion, khatma, reading, appearance, widgets, connections, data, language, share, contact, privacy, about
+    var id: String { rawValue }
+    var key: String {
+        switch self {
+        case .times: "settings.times"; case .alerts: "settings.alerts"; case .timer: "timer_title"; case .silence: "settings.silence"; case .mosques: "mosque_title"
+        case .reminders: "sunnah_title"; case .companion: "companion_title"; case .khatma: "mushaf_plan_title"; case .reading: "reading_appearance"; case .appearance: "settings.appearance"
+        case .widgets: "widgets_title_ios"; case .connections: "connections_title"; case .data: "data_title"; case .language: "settings.language"; case .share: "share_app_title"
+        case .contact: "contact_title_ios"; case .privacy: "privacy_title_page"; case .about: "about_title_page"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .times: "mappin.and.ellipse"; case .alerts: "bell.badge.fill"; case .timer: "timer"; case .silence: "moon.fill"; case .mosques: "building.columns.fill"
+        case .reminders: "sparkles"; case .companion: "chart.pie.fill"; case .khatma: "target"; case .reading: "textformat.size"; case .appearance: "paintbrush.fill"
+        case .widgets: "square.grid.2x2.fill"; case .connections: "link"; case .data: "externaldrive.fill"; case .language: "globe"; case .share: "qrcode"
+        case .contact: "envelope.fill"; case .privacy: "hand.raised.fill"; case .about: "info.circle.fill"
+        }
+    }
+    var color: Color {
+        switch self {
+        case .times, .khatma, .about: Madar.green
+        case .alerts: Color(hex: 0xD9534A); case .timer: Color(hex: 0xE08A2B); case .silence: Color(hex: 0x6A5BD0); case .mosques: Color(hex: 0x2F9C7A)
+        case .reminders: Color(hex: 0xC8893A); case .companion: Color(hex: 0x2F7BD6); case .reading: Color(hex: 0x8A6BD1); case .appearance: Color(hex: 0x3A9BD6)
+        case .widgets: Color(hex: 0x2F8F8F); case .connections: Color(hex: 0x4E6A8A); case .language: Color(hex: 0x3C8D6A); case .share: Color(hex: 0xB0698A)
+        case .contact: Color(hex: 0x2F7BD6); default: Color(hex: 0x7A7F87)
+        }
+    }
+    /// Words a search may use, besides the title.
+    var words: [String] {
+        switch self {
+        case .times: ["settings.city", "settings.method", "settings.asr", "offsets_title", "hijri_title", "elevation_title", "second_city_title"]
+        case .alerts: ["alerts.adhan", "alerts.iqama", "alerts.friday", "pre_adhan_title", "sound_title", "alerts.iqama_times", "alerts_status_title"]
+        case .timer: ["alarm_title", "timer_before_adhan", "timer_before_iqama"]
+        case .reminders: ["ramadan_title", "suhoor_title", "kahf_reminder", "adhkar_reminders", "qiyam_reminder", "sleep_reminder_title", "weekly_setting_title"]
+        case .companion: ["goal_title", "log_setting", "log_check_setting", "companion_focus", "day_hasanat_title"]
+        case .appearance: ["appearance.theme", "digits_title", "large_display_title", "appearance.hour24"]
+        case .data: ["backup_title", "backup_restore_title", "backup_protect"]
+        case .reading: ["tajweed_title", "mushaf_view", "mushaf_auto_title"]
+        default: []
+        }
+    }
+}
 
 struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var showCity = false
+    @StateObject private var health = HealthModel()
+    @State private var query = ""
+    @State private var path: [SettingsPage] = []
+    @Environment(\.horizontalSizeClass) private var width
+
+    private static let groups: [(String, [SettingsPage])] = [
+        ("settings_group_prayer", [.times, .timer, .silence, .mosques]),
+        ("settings_group_alerts", [.alerts, .reminders]),
+        ("companion_title", [.companion, .khatma, .reading]),
+        ("settings_group_display", [.appearance, .widgets, .connections, .language]),
+        ("settings_group_more", [.data, .share, .contact, .privacy, .about]),
+    ]
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    HStack(spacing: 14) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Madar.heroGradient).frame(width: 58, height: 58)
-                            NajwaMark().fill(Madar.mint).frame(width: 25, height: 30)
+        NavigationStack(path: $path) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if query.isEmpty {
+                        Text(t: "settings_subtitle").font(.subheadline).foregroundStyle(Ui.secondary)
+                        HealthCard(health: health)
+                        GlassEffectContainer(spacing: 10) {
+                            HStack(spacing: 10) {
+                                quick("alerts.adhan", "bell.fill", model.prefs.adhanNotifications) { model.prefs.adhanNotifications.toggle(); ask(model.prefs.adhanNotifications) }
+                                quick("alerts.iqama", "person.3.fill", model.prefs.iqamaNotifications) { model.prefs.iqamaNotifications.toggle(); ask(model.prefs.iqamaNotifications) }
+                                quick("timer_title", "timer", model.prefs.timerAdhan || model.prefs.timerIqama) {
+                                    let on = !(model.prefs.timerAdhan || model.prefs.timerIqama)
+                                    model.prefs.timerAdhan = on; model.prefs.timerIqama = on
+                                }
+                            }
                         }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("app.name").font(.title3.weight(.bold))
-                            Text(status).font(.caption).foregroundStyle(ready ? Madar.green : .orange)
+                        ForEach(Self.groups, id: \.0) { g in
+                            Text(t: g.0).font(.headline).foregroundStyle(Ui.text).accessibilityAddTraits(.isHeader).padding(.top, 4)
+                            grid(g.1)
                         }
+                        Text(verbatim: T("brand_version", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") + (Locale.current.language.languageCode?.identifier == "ar" ? " · اللهم ارحم ابي" : ""))
+                            .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 10)
+                    } else {
+                        let found = SettingsPage.allCases.filter { p in ([p.key] + p.words).contains { NajwaFormat.searchKey(T($0)).contains(NajwaFormat.searchKey(query)) } }
+                        if found.isEmpty { ContentUnavailableView(T("settings_search_none"), systemImage: "magnifyingglass") } else { grid(found) }
                     }
-                    if !model.notificationsAllowed {
-                        Button { Task { _ = await model.requestNotifications() } } label: { Label { Text("settings.allow_notifications") } icon: { Image(systemName: "bell.badge") } }
-                    }
                 }
-                Section {
-                    link("settings.times", model.prefs.city.name, "mappin.and.ellipse", Madar.green) { CalculationView() }
-                    link("settings.alerts", nil, "bell.badge.fill", Color(hex: 0xD9534A)) { AlertsView() }
-                    link("timer_title", timerSummary, "timer", Color(hex: 0xE08A2B)) { TimerSettingsView() }
-                    link("settings.silence", nil, "moon.fill", Color(hex: 0x6A5BD0)) { SilenceView() }
-                }
-                Section {
-                    link("sunnah_title", nil, "sparkles", Color(hex: 0x2F9C7A)) { RemindersView() }
-                    link("companion_title", nil, "chart.pie.fill", Color(hex: 0xC8893A)) { CompanionView() }
-                    link("reading_appearance", nil, "textformat.size", Color(hex: 0x8A6BD1)) { ReadingStyleSheet().navigationTitle(T("reading_appearance")) }
-                }
-                Section {
-                    link("settings.appearance", nil, "paintbrush.fill", Color(hex: 0x2F7BD6)) { AppearanceView() }
-                    link("widgets_title_ios", nil, "square.grid.2x2.fill", Color(hex: 0x3A9BD6)) { WidgetsView() }
-                    link("connections_title", nil, "link", Color(hex: 0x4E6A8A)) { ConnectionsView() }
-                    Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: {
-                        row("settings.language", nil, "globe", Color(hex: 0x3C8D6A))
-                    }.foregroundStyle(.primary)
-                }
-                Section {
-                    link("data_title", nil, "externaldrive.fill", Color(hex: 0x7A7F87)) { BackupView() }
-                    link("privacy_title_page", nil, "hand.raised.fill", Color(hex: 0x2F7BD6)) { InfoView(kind: .privacy) }
-                    link("about_title_page", nil, "info.circle.fill", Madar.green) { InfoView(kind: .about) }
-                } footer: {
-                    Text(verbatim: "Najwa \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · اللهم ارحم ابي").frame(maxWidth: .infinity).padding(.top, 12)
-                }
+                .padding(.horizontal, 18).padding(.bottom, 30)
+                .frame(maxWidth: 820).frame(maxWidth: .infinity)
             }
+            .background { BrandBackground() }
             .navigationTitle("tab.settings")
-            .task { await model.refreshPermission() }
+            .searchable(text: $query, prompt: T("settings_search"))
+            .navigationDestination(for: SettingsPage.self) { page($0) }
+            .task(id: model.notificationsAllowed) { await model.refreshPermission(); await health.check(model.prefs) }
+            .onChange(of: model.prefs) { _, p in Task { await health.check(p) } }
         }
     }
+    /// Turning an alert on asks for the permission it needs.
+    private func ask(_ on: Bool) { if on && !model.notificationsAllowed { Task { _ = await model.requestNotifications() } } }
 
-    private var ready: Bool { model.notificationsAllowed && (model.prefs.adhanNotifications || model.prefs.iqamaNotifications) }
-    private var status: String {
-        if !model.prefs.adhanNotifications && !model.prefs.iqamaNotifications { return T("status_off_ios") }
-        return model.notificationsAllowed ? T("status_ready_ios") : T("status_needs_ios")
+    private func quick(_ key: String, _ symbol: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button { withAnimation(.snappy) { action() }; Haptic.tap(model.prefs.haptics) } label: {
+            VStack(spacing: 7) {
+                Image(systemName: symbol).font(.title3).foregroundStyle(on ? Ui.mint : Ui.secondary).symbolEffect(.bounce, value: on)
+                Text(t: key).font(.footnote.weight(.semibold)).foregroundStyle(Ui.text).lineLimit(1).minimumScaleFactor(0.6)
+                Text(t: on ? "settings_on" : "settings_off").font(.caption2).foregroundStyle(Ui.secondary)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 6)
+            .glassEffect(on ? .regular.tint(Madar.green.opacity(0.22)).interactive() : .regular.interactive(), in: .rect(cornerRadius: 24, style: .continuous))
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
-    private var timerSummary: String {
-        guard model.prefs.timerAdhan || model.prefs.timerIqama else { return T("settings_off") }
-        return T("timer_summary", model.number(model.prefs.timerAdhan ? model.prefs.timerAdhanLead : model.prefs.timerIqamaLead))
+    private func grid(_ pages: [SettingsPage]) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: width == .regular ? 3 : 2), spacing: 12) {
+            ForEach(pages) { p in
+                if p == .language {
+                    Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: { tile(p) }.buttonStyle(.plain)
+                } else { NavigationLink(value: p) { tile(p) }.buttonStyle(.plain) }
+            }
+        }
     }
-    private func link<D: View>(_ key: String, _ detail: String?, _ symbol: String, _ color: Color, @ViewBuilder _ destination: @escaping () -> D) -> some View {
-        NavigationLink { destination() } label: { row(key, detail, symbol, color) }
+    private func tile(_ p: SettingsPage) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            IconBadge(symbol: p.symbol, color: p.color, size: 38)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(t: p.key).font(.subheadline.weight(.semibold)).foregroundStyle(Ui.text).lineLimit(2).minimumScaleFactor(0.8)
+                Text(summary(p) ?? " ").font(.caption).foregroundStyle(Ui.secondary).lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading).padding(15)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26, style: .continuous))
     }
-    private func row(_ key: String, _ detail: String?, _ symbol: String, _ color: Color) -> some View {
-        HStack(spacing: 14) {
-            IconBadge(symbol: symbol, color: color, size: 30)
-            Text(t: key)
-            Spacer()
-            if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+    private func summary(_ p: SettingsPage) -> String? {
+        let m = model.prefs
+        switch p {
+        case .times: return m.city.name + " · " + T("method." + m.method.rawValue)
+        case .alerts: return T(m.adhanNotifications || m.iqamaNotifications ? "settings_on" : "settings_off")
+        case .timer: return m.timerAdhan || m.timerIqama ? T("timer_summary", model.number(m.timerAdhan ? m.timerAdhanLead : m.timerIqamaLead)) : T("settings_off")
+        case .silence: return T(m.silenceButton ? "settings_on" : "settings_off")
+        case .mosques: return m.mosque?.name
+        case .companion: return T(m.companion ? "settings_on" : "settings_off")
+        case .khatma: return T("mushaf_plan_pages", model.number(model.worship.goal(model.day)))
+        case .appearance: return T(m.theme == .system ? "theme.system" : m.theme == .dark ? "theme.dark" : "theme.light")
+        case .language: return Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "")
+        default: return nil
+        }
+    }
+    @ViewBuilder private func page(_ p: SettingsPage) -> some View {
+        switch p {
+        case .times: CalculationView()
+        case .alerts: AlertsView()
+        case .timer: TimerSettingsView()
+        case .silence: SilenceView()
+        case .mosques: MosquesView()
+        case .reminders: RemindersView()
+        case .companion: CompanionView()
+        case .khatma: PlanForm().navigationTitle(T("mushaf_plan_title"))
+        case .reading: ReadingStyleSheet().navigationTitle(T("reading_appearance"))
+        case .appearance: AppearanceView()
+        case .widgets: WidgetsView()
+        case .connections: ConnectionsView()
+        case .data: BackupView()
+        case .share: QRSheet(title: T("share_app_title"), text: T("share_app_text") + "\nhttps://taroq4-2.github.io/Najwa/", url: "https://taroq4-2.github.io/Najwa/", note: T("share_app_summary"))
+        case .contact: ContactView()
+        case .privacy: InfoView(kind: .privacy)
+        case .about: InfoView(kind: .about)
+        case .language: EmptyView()
         }
     }
 }
@@ -109,6 +204,7 @@ struct TimerSettingsView: View {
                 if model.prefs.timerIqama { lead(p.timerIqamaLead, 1...30) }
                 if model.prefs.timerAdhan && model.prefs.timerIqama { Toggle(T("timer_continuous"), isOn: p.timerContinuous) }
                 Toggle(T("timer_prayer_phase"), isOn: p.timerPrayer)
+                Toggle(T("timer_sound_ios"), isOn: p.timerAlert)
             } footer: { Text(t: model.prefs.timerContinuous ? "timer_continuous_help" : "timer_separate_help") }
             Section(T("timer_prayers")) { PrayerChips(selection: p.timerPrayers) }
             Section {
@@ -157,11 +253,11 @@ struct IslandPreview: View {
     let look: TimerLook
     var body: some View {
         let now = model.now
-        let m = TimerModel(attributes: .init(prayer: "ASR", city: model.prefs.city.name, key: "preview", kind: .adhan, continuous: true, look: look, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits), face: model.prefs.face),
+        let m = TimerModel(attributes: .init(prayer: "ASR", city: model.prefs.city.name, key: "preview", kind: .adhan, continuous: true, look: look, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits)),
                            state: .init(adhan: now.addingTimeInterval(287), iqama: now.addingTimeInterval(1187), end: now.addingTimeInterval(2000), from: now.addingTimeInterval(-13)), stale: false)
         VStack(spacing: 14) {
             HStack(spacing: 0) {
-                TimerBead(model: m).frame(width: 24, height: 24)
+                TimerRing(model: m).frame(width: 24, height: 24)
                 if look == .bar { Text(m.attributes.prayerName).font(.caption2.weight(.bold)).foregroundStyle(.white).padding(.leading, 5) }
                 Spacer().frame(width: 106)
                 Text(NajwaFormat.render("4:47", model.prefs.digits)).font(.system(size: 15, weight: .semibold, design: .rounded).monospacedDigit()).foregroundStyle(m.accent)
@@ -186,7 +282,7 @@ struct PrayerChips: View {
                     Text(p.title).font(.footnote.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(on ? .white : .primary)
                         .frame(maxWidth: .infinity).padding(.vertical, 8)
                         .background(on ? AnyShapeStyle(Madar.green.gradient) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule())
-                }.buttonStyle(.plain)
+                }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
     }
@@ -208,7 +304,12 @@ struct CalculationView: View {
                 Button { showCity = true } label: { LabeledContent(model.prefs.city.name, value: model.prefs.city.zone) }.foregroundStyle(.primary)
                 Button { location.locate() } label: { if location.busy { ProgressView() } else { Label(T("locate_my_location"), systemImage: "location") } }
                 if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(.orange) }
+                if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(.orange) }
             }
+            Section {
+                Button { showSecond = true } label: { LabeledContent(T("second_city_title"), value: model.prefs.secondCity?.name ?? T("second_city_none")) }.foregroundStyle(.primary)
+                if model.prefs.secondCity != nil { Button(T("second_city_remove"), role: .destructive) { model.prefs.secondCity = nil } }
+            } footer: { Text(t: "second_city_help") }
             Section("settings.method") {
                 Picker("settings.method", selection: $model.prefs.method) {
                     ForEach(NajwaCore.Method.allCases, id: \.self) { Text(T("method." + $0.rawValue)).tag($0) }
@@ -217,9 +318,11 @@ struct CalculationView: View {
                     Button { model.prefs.method = s } label: { Label(T("method_suggested_ios", T("method." + s.rawValue)), systemImage: "wand.and.sparkles") }
                 }
                 if model.prefs.method == .custom {
-                    Stepper(value: $model.prefs.customFajr, in: 1...30, step: 0.5) { LabeledContent("settings.fajr_angle", value: "\(model.prefs.customFajr)°") }
-                    Stepper(value: $model.prefs.customIsha, in: 1...30, step: 0.5) { LabeledContent("settings.isha_angle", value: "\(model.prefs.customIsha)°") }
+                    Stepper(value: $model.prefs.customFajr, in: 1...30, step: 0.5) { LabeledContent("settings.fajr_angle", value: NajwaFormat.render("\(model.prefs.customFajr)°", model.prefs.digits)) }
+                    Stepper(value: $model.prefs.customIsha, in: 1...30, step: 0.5) { LabeledContent("settings.isha_angle", value: NajwaFormat.render("\(model.prefs.customIsha)°", model.prefs.digits)) }
                 }
+                if model.prefs.method == .ummAlQura { Text(t: "method_note_interval").font(.footnote).foregroundStyle(.secondary) }
+                if [.qatar, .dubai, .turkey, .singapore].contains(model.prefs.method) { Text(t: "method_note_adjusted").font(.footnote).foregroundStyle(.secondary) }
                 Picker("settings.asr", selection: $model.prefs.hanafi) { Text("asr.standard").tag(false); Text("asr.hanafi").tag(true) }
                 Picker("settings.high_latitude", selection: $model.prefs.highLatitude) {
                     ForEach(HighLatitude.allCases, id: \.self) { Text(T("high." + $0.rawValue)).tag($0) }
@@ -231,20 +334,25 @@ struct CalculationView: View {
                         LabeledContent { Text(verbatim: signed(model.prefs.offset(q))) } label: { Text(q.title) }
                     }
                 }
+                if !model.prefs.offsets.isEmpty { Button(T("offsets_reset"), role: .destructive) { model.prefs.offsets = [:] } }
             } header: { Text(t: "offsets_title") } footer: { Text(t: "offsets_help") }
             Section {
                 Stepper(value: $model.prefs.hijriOffset, in: -2...2) { LabeledContent(T("hijri_title"), value: signed(model.prefs.hijriOffset)) }
-                Stepper(value: $model.prefs.elevation, in: 0...6000, step: 50) { LabeledContent(T("elevation_title"), value: "\(model.prefs.elevation) m") }
+                Text(NajwaFormat.hijri(model.now, zone: model.prefs.city.timeZone, offset: model.prefs.hijriOffset, digits: model.prefs.digits)).font(.footnote).foregroundStyle(.secondary)
+                Stepper(value: $model.prefs.elevation, in: 0...6000, step: 50) { LabeledContent(T("elevation_title"), value: model.prefs.elevation == 0 ? T("elevation_sea") : T("elevation_meters", model.prefs.elevation)) }
+                Picker(T("elevation_title"), selection: $model.prefs.elevation) { ForEach([0, 250, 500, 1000, 1500, 2000], id: \.self) { Text($0 == 0 ? T("elevation_sea") : model.number($0)).tag($0) } }.pickerStyle(.segmented).labelsHidden()
+                Text(t: "elevation_help").font(.footnote).foregroundStyle(.secondary)
                 Toggle(T("extra_times_show"), isOn: $model.prefs.showExtraTimes)
             }
         }
         .navigationTitle("settings.times")
         .sheet(isPresented: $showCity) { CityPickerView() }
+        .sheet(isPresented: $showSecond) { CityPickerView(second: true) }
         .onChange(of: location.location) { _, l in
             guard let l, let catalog = model.catalog else { return }
             Task {
                 let found = await Task.detached { catalog.nearest(latitude: l.coordinate.latitude, longitude: l.coordinate.longitude, zone: TimeZone.current.identifier) }.value
-                if let found { model.prefs.city = found }
+                if let found { model.chooseCity(found) }
             }
         }
     }
@@ -271,9 +379,11 @@ struct AlertsView: View {
                     Picker(T("timer_lead"), selection: $model.prefs.preAdhanMinutes) { ForEach([5, 10, 15, 20, 30], id: \.self) { Text(T("minutes_ios", model.number($0))).tag($0) } }
                 }
             } footer: { Text("alerts.footer") }
+            AlertStatusSection()
             Section {
                 sound("section_adhan", $model.prefs.adhanSound)
-                sound("fajr_adhan_title", $model.prefs.fajrSound)
+                Toggle(T("fajr_own_ios"), isOn: $model.prefs.fajrOwnSound)
+                if model.prefs.fajrOwnSound { sound("fajr_adhan_title", $model.prefs.fajrSound) }
             } header: { Text(t: "sound_title") } footer: { Text(t: "sound_help_ios") }
             Section {
                 ForEach(Prayer.daily, id: \.self) { prayer in
@@ -281,11 +391,14 @@ struct AlertsView: View {
                         LabeledContent { Text(T("minutes_ios", model.number(model.prefs.iqama(prayer)))) } label: { Text(prayer.title) }
                     }
                 }
+                NavigationLink { MosquesView() } label: { LabeledContent(T("mosque_title"), value: model.prefs.mosque?.name ?? "") }
+                Button(T("defaults_ios")) { model.prefs.iqamaMinutes = defaultIqamaMinutes; model.prefs.activeMosque = nil }
             } header: { Text("alerts.iqama_times") } footer: { Text("alerts.iqama_footer") }
             Section {
                 ForEach(Prayer.daily, id: \.self) { prayer in
-                    Stepper(value: Binding(get: { model.prefs.prayerWindow(prayer) }, set: { model.prefs.prayerMinutes[prayer] = max($0, model.prefs.iqama(prayer) + 1) }), in: 5...120, step: 5) {
-                        LabeledContent { Text(T("minutes_ios", model.number(model.prefs.prayerWindow(prayer)))) } label: { Text(prayer.title) }
+                    let least = min(model.prefs.iqama(prayer) + silenceAfterIqamaMinutes, 120)
+                    Stepper(value: Binding(get: { max(model.prefs.prayerWindow(prayer), least) }, set: { model.prefs.prayerMinutes[prayer] = max($0, least) }), in: 5...120, step: 5) {
+                        LabeledContent { Text(T("minutes_ios", model.number(max(model.prefs.prayerWindow(prayer), least)))) } label: { Text(prayer.title) }
                     }
                 }
                 Toggle(T("jumuah_title"), isOn: $model.prefs.jumuah)
@@ -296,6 +409,9 @@ struct AlertsView: View {
         }
         .navigationTitle("settings.alerts")
         .onDisappear { preview.stop() }
+        .onChange(of: model.prefs.adhanNotifications || model.prefs.iqamaNotifications || model.prefs.fridayReminder || model.prefs.preAdhanReminder) { _, on in
+            if on && !model.notificationsAllowed { Task { _ = await model.requestNotifications() } }
+        }
     }
     private func sound(_ key: String, _ value: Binding<AdhanSound>) -> some View {
         HStack {
@@ -305,7 +421,7 @@ struct AlertsView: View {
                 Text(t: "sound_system_ios").tag(AdhanSound.system)
             }
             if value.wrappedValue != .system {
-                Button { preview.toggle(value.wrappedValue) } label: { Image(systemName: preview.playing == value.wrappedValue ? "stop.circle.fill" : "play.circle.fill").font(.title3) }.buttonStyle(.borderless)
+                Button { preview.toggle(value.wrappedValue) } label: { Image(systemName: preview.playing == value.wrappedValue ? "stop.circle.fill" : "play.circle.fill").font(.title3) }.buttonStyle(.borderless).accessibilityLabel(T("sound_title"))
             }
         }
     }
@@ -326,6 +442,9 @@ struct SilenceView: View {
                 Link(destination: URL(string: "shortcuts://")!) { Label(T("silence_open_shortcuts"), systemImage: "square.2.layers.3d") }
             } header: { Text(t: "silence_auto_title") } footer: { Text(t: "silence_auto_footer") }
             Section {
+                ForEach(1...3, id: \.self) { i in step(i, "silence_shortcut_step\(i)") }
+            } header: { Text(t: "silence_shortcut_title") }
+            Section {
                 Toggle("silence.button", isOn: $model.prefs.silenceButton)
                 LabeledContent("silence.shortcut_name") { TextField("silence.shortcut_name", text: $model.prefs.silenceShortcutName).multilineTextAlignment(.trailing) }
                 Button("silence.test") { PrayerSilence.run(model.prefs, minutes: 1) }
@@ -345,61 +464,109 @@ struct SilenceView: View {
 
 struct RemindersView: View {
     @EnvironmentObject private var model: AppModel
+    private var p: Binding<Preferences> { $model.prefs }
     var body: some View {
         Form {
-            Section(T("ramadan_title")) {
-                Toggle(T("ramadan_mode"), isOn: $model.prefs.ramadanMode)
+            Section {
+                item("ramadan_mode", "ramadan_mode_help", p.ramadanMode)
                 if model.prefs.ramadanMode {
-                    Toggle(T("suhoor_title"), isOn: $model.prefs.suhoorReminder)
-                    Toggle(T("taraweeh_title"), isOn: $model.prefs.taraweehReminder)
+                    item("suhoor_title", "suhoor_help", p.suhoorReminder)
+                    if model.prefs.suhoorReminder { lead(p.suhoorMinutes, [30, 45, 60, 90]) }
+                    item("taraweeh_title", "taraweeh_help", p.taraweehReminder)
+                    if model.prefs.taraweehReminder { lead(p.taraweehMinutes, [0, 15, 20, 30, 45]) }
                 }
-            }
+            } header: { Text(t: "ramadan_title") } footer: { Text(t: "ramadan_help") }
             Section(T("sunnah_reminders_title")) {
-                Toggle(T("adhkar_reminders"), isOn: $model.prefs.adhkarReminders)
-                Toggle(T("kahf_reminder"), isOn: $model.prefs.kahfReminder)
-                Toggle(T("fasting_reminders"), isOn: $model.prefs.fastingReminders)
-                Toggle(T("sunrise_reminder"), isOn: $model.prefs.sunriseReminder)
-                Toggle(T("duha_reminder"), isOn: $model.prefs.duhaReminder)
-                Toggle(T("qiyam_reminder"), isOn: $model.prefs.qiyamReminder)
-                Toggle(T("sleep_reminder_title"), isOn: $model.prefs.sleepReminder)
+                item("adhkar_reminders", "adhkar_reminders_help", p.adhkarReminders)
+                item("kahf_reminder", "kahf_reminder_help", p.kahfReminder)
+                item("fasting_reminders", "fasting_reminders_help", p.fastingReminders)
+                item("sunrise_reminder", "sunrise_reminder_help", p.sunriseReminder)
+                if model.prefs.sunriseReminder { lead(p.sunriseLeadMinutes, [10, 15, 20, 30]) }
+                item("duha_reminder", "duha_reminder_help", p.duhaReminder)
+                item("qiyam_reminder", "qiyam_reminder_help", p.qiyamReminder)
+                item("sleep_reminder_title", "sleep_reminder_help", p.sleepReminder)
+                if model.prefs.sleepReminder { lead(p.sleepReminderMinutes, [60, 90, 120, 180]) }
             }
             Section {
-                Toggle(T("wird_reminder_title"), isOn: $model.prefs.wirdReminder)
+                item("wird_reminder_title", nil, p.wirdReminder)
                 if model.prefs.wirdReminder {
-                    Picker(T("wird_reminder_after"), selection: $model.prefs.wirdReminderAfter) { ForEach([Prayer.fajr, .asr, .isha], id: \.self) { Text($0.title).tag($0) } }
+                    Picker(T("wird_reminder_after", ""), selection: p.wirdReminderAfter) { ForEach([Prayer.fajr, .asr, .isha], id: \.self) { Text($0.title).tag($0) } }
                 }
-                Toggle(T("after_prayer_card_title"), isOn: $model.prefs.afterPrayerCard)
+                if model.prefs.prayerLog {
+                    item("after_prayer_card_title", nil, p.afterPrayerCard)
+                    item("log_check_setting", "log_check_setting_help", p.logCheckIn)
+                }
+                item("weekly_setting_title", "weekly_setting_help", p.weeklySummary)
             } footer: { Text(t: "reminders_limit_ios") }
         }
         .navigationTitle(T("sunnah_title"))
+        .animation(.snappy, value: model.prefs)
+    }
+    private func item(_ key: String, _ help: String?, _ on: Binding<Bool>) -> some View {
+        Toggle(isOn: Binding(get: { on.wrappedValue }, set: { v in on.wrappedValue = v; if v && !model.notificationsAllowed && key != "ramadan_mode" { Task { _ = await model.requestNotifications() } } })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t: key)
+                if let help, T(help) != help { Text(t: help).font(.caption).foregroundStyle(.secondary) }
+            }
+        }
+    }
+    private func lead(_ value: Binding<Int>, _ options: [Int]) -> some View {
+        Picker(T("timer_lead"), selection: value) { ForEach(Array(Set(options + [value.wrappedValue])).sorted(), id: \.self) { Text(T("minutes_ios", model.number($0))).tag($0) } }
     }
 }
 
 struct CompanionView: View {
     @EnvironmentObject private var model: AppModel
     @State private var confirm = false
+    @State private var confirmAll = false
+    private var presets: [Int] { switch model.prefs.goalKind { case .pages: [2, 5, 10, 20]; case .adhkar: [10, 20, 30, 50]; default: [5_000, 10_000, 15_000, 25_000, 50_000] } }
     var body: some View {
         Form {
             Section {
                 Toggle(T("companion_enable"), isOn: $model.prefs.companion)
+                if model.prefs.companion {
+                    Toggle(T("companion_summary"), isOn: $model.prefs.companionSummary)
+                    Toggle(T("companion_focus"), isOn: $model.prefs.companionFocus)
+                }
                 Toggle(T("log_setting"), isOn: $model.prefs.prayerLog)
                 Toggle(T("dua_setting"), isOn: $model.prefs.dailyDua)
                 Toggle(T("haptics_ios"), isOn: $model.prefs.haptics)
-            } footer: { Text(t: "companion_enable_help") }
+            } footer: { Text(T("companion_enable_help") + "\n" + T("companion_focus_help")) }
             Section {
-                Picker(T("goal_kind_hasanat"), selection: $model.prefs.hasanatGoal) {
-                    Text(t: "goal_auto_ios").tag(0)
-                    ForEach([5_000, 10_000, 15_000, 25_000, 50_000], id: \.self) { Text(model.number($0)).tag($0) }
+                Picker(T("goal_title"), selection: Binding(get: { model.prefs.goalKind }, set: { k in model.prefs.goalKind = k; model.prefs.hasanatGoal = 0; if k != .off { model.prefs.goalValue = k == .pages ? 5 : k == .adhkar ? 20 : 10_000 } })) {
+                    Text(t: "goal_auto_ios").tag(GoalKind.off)
+                    Text(t: "goal_kind_hasanat").tag(GoalKind.hasanat)
+                    Text(t: "goal_kind_pages").tag(GoalKind.pages)
+                    Text(t: "goal_kind_adhkar").tag(GoalKind.adhkar)
+                }
+                if model.prefs.goalKind != .off {
+                    Picker(T("goal_title"), selection: $model.prefs.goalValue) { ForEach(Array(Set(presets + [model.prefs.goalValue])).sorted(), id: \.self) { Text(model.number($0)).tag($0) } }
+                    LabeledContent(T("goal_custom")) {
+                        TextField(T("goal_custom"), value: $model.prefs.goalValue, format: .number.grouping(.never)).keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                            .onChange(of: model.prefs.goalValue) { _, v in model.prefs.goalValue = min(max(v, 1), 1_000_000_000) }
+                    }
                 }
                 Stepper(value: Binding(get: { model.worship.qadaPerDay }, set: { v in model.record { $0.qadaPerDay = v } }), in: 0...20) {
                     LabeledContent(T("qada_plan_title"), value: model.number(model.worship.qadaPerDay))
                 }
-            } header: { Text(t: "goal_title") } footer: { Text(t: "goal_note") }
-            Section { Text(t: "reward_disclaimer").font(.footnote); Text(t: "companion_review_help").font(.footnote).foregroundStyle(.secondary) }
-            Section { Button(T("companion_delete"), role: .destructive) { confirm = true } }
+            } header: { Text(t: "goal_title") } footer: { Text(T("goal_help") + "\n" + T("goal_note")) }
+            Section {
+                Toggle(T("widget_day_goal"), isOn: $model.prefs.widgetReward)
+                Toggle(T("widget_day_adhkar"), isOn: $model.prefs.widgetAdhkar)
+                Toggle(T("widget_day_forgiveness"), isOn: $model.prefs.widgetExpiation)
+            } header: { Text(t: "widget_day_settings") }
+            Section { Text(t: "reward_disclaimer").font(.footnote); Text(t: "companion_review_help").font(.footnote).foregroundStyle(.secondary) } header: { Text(t: "companion_review_title") }
+            Section {
+                Button(T("companion_delete"), role: .destructive) { confirm = true }
+                Button(T("delete_everything_ios"), role: .destructive) { confirmAll = true }
+            }
         }
         .navigationTitle(T("companion_title"))
+        .animation(.snappy, value: model.prefs)
         .confirmationDialog(T("companion_delete"), isPresented: $confirm, titleVisibility: .visible) {
+            Button(T("companion_delete_confirm"), role: .destructive) { model.record { $0.records = [:]; $0.quran.undo = nil } }
+        } message: { Text(t: "companion_delete_help") }
+        .confirmationDialog(T("delete_everything_ios"), isPresented: $confirmAll, titleVisibility: .visible) {
             Button(T("companion_delete_confirm"), role: .destructive) { model.replaceWorship(WorshipState()) }
         } message: { Text(t: "companion_delete_help_ios") }
     }
@@ -409,11 +576,11 @@ struct AppearanceView: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
         Form {
-            Section { FacePicker(face: $model.prefs.face).listRowInsets(EdgeInsets(top: 14, leading: 12, bottom: 14, trailing: 12)) } header: { Text(t: "face_title") } footer: { Text(t: "face_help") }
             Picker("appearance.theme", selection: $model.prefs.theme) {
                 Text("theme.system").tag(ThemeChoice.system); Text("theme.light").tag(ThemeChoice.light); Text("theme.dark").tag(ThemeChoice.dark)
             }.pickerStyle(.inline)
             Section {
+                Toggle(isOn: $model.prefs.largeDisplay) { VStack(alignment: .leading, spacing: 2) { Text(t: "large_display"); Text(t: "large_display_help").font(.caption).foregroundStyle(.secondary) } }
                 Toggle("appearance.hour24", isOn: $model.prefs.hour24)
                 Toggle("appearance.iqama_countdown", isOn: $model.prefs.showIqamaCountdown)
                 Picker(T("digits_title"), selection: $model.prefs.digits) {
@@ -425,36 +592,6 @@ struct AppearanceView: View {
     }
 }
 
-/// The two faces, alive at this hour.
-struct FacePicker: View {
-    @EnvironmentObject private var model: AppModel
-    @Binding var face: Face
-    var body: some View {
-        HStack(spacing: 12) {
-            ForEach(Face.allCases, id: \.self) { f in
-                let on = face == f
-                Button { withAnimation(.snappy) { face = f } } label: {
-                    VStack(spacing: 8) {
-                        preview(f).frame(height: 190).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                            .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(on ? Madar.green : .clear, lineWidth: 3) }
-                        Label { Text(t: f == .dunes ? "face_dunes" : "face_astrolabe") } icon: { Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Madar.green : .secondary) }.font(.subheadline.weight(on ? .semibold : .regular))
-                    }
-                }
-                .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-    }
-    @ViewBuilder private func preview(_ f: Face) -> some View {
-        let phase = DayLight.phase(model.now, model.days), zone = model.prefs.city.timeZone
-        if f == .dunes { DuneScene(phase: phase, horizon: 0.62, amp: 0.045, orb: 17, lift: 0.14) } else {
-            AstrolabeSky(phase: phase).overlay {
-                let c = prayerCountdown(model.days.flatMap(\.events), now: model.now, prefs: model.prefs)
-                Astrolabe(hour: AstrolabeDay.hour(model.now, zone), target: AstrolabeDay.hour(c?.target ?? model.now, zone), day: AstrolabeDay.make(model.now, model.days, zone)).padding(6)
-            }
-        }
-    }
-}
-
 struct WidgetsView: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
@@ -463,7 +600,7 @@ struct WidgetsView: View {
                 Picker("appearance.widget_theme", selection: $model.prefs.widgetTheme) {
                     Text("theme.auto").tag(WidgetTheme.auto); Text("theme.dark").tag(WidgetTheme.dark); Text("theme.light").tag(WidgetTheme.light)
                 }.pickerStyle(.segmented)
-                WidgetShowcase(prefs: model.prefs, state: model.worship, mushaf: model.mushaf).listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 14, trailing: 0))
+                WidgetShowcase(prefs: model.prefs, state: model.worship, mushaf: model.mushaf, date: model.demo ? model.now : Date()).listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 14, trailing: 0))
             }
             Section { ForEach(1...3, id: \.self) { i in Label(T("widget_step\(i)"), systemImage: ["hand.tap", "plus.circle", "lock.display"][i - 1]) } } header: { Text(t: "widgets_add_ios") }
         }
@@ -494,43 +631,6 @@ struct ConnectionsView: View {
 
 // MARK: Data, privacy, about
 
-struct BackupFile: FileDocument {
-    static let readableContentTypes: [UTType] = [.json]
-    var data: Data
-    init(data: Data) { self.data = data }
-    init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
-}
-
-struct BackupView: View {
-    @EnvironmentObject private var model: AppModel
-    @State private var export = false
-    @State private var importing = false
-    @State private var message: String?
-    private struct Archive: Codable { var version: Int, prefs: Preferences, worship: WorshipState }
-    var body: some View {
-        Form {
-            Section {
-                Button { export = true } label: { Label(T("backup_save"), systemImage: "square.and.arrow.up") }
-                Button { importing = true } label: { Label(T("backup_restore"), systemImage: "square.and.arrow.down") }
-                if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
-            } footer: { Text(t: "backup_help_ios") }
-        }
-        .navigationTitle(T("data_title"))
-        .fileExporter(isPresented: $export, document: BackupFile(data: (try? JSONEncoder().encode(Archive(version: 1, prefs: model.prefs, worship: model.worship))) ?? Data()), contentType: .json, defaultFilename: "Najwa") { r in
-            if case .success = r { message = T("backup_saved") }
-        }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { r in
-            guard case .success(let url) = r, url.startAccessingSecurityScopedResource() else { return }
-            defer { url.stopAccessingSecurityScopedResource() }
-            guard let data = try? Data(contentsOf: url), let a = try? JSONDecoder().decode(Archive.self, from: data), a.prefs.city.isValid else { message = T("backup_invalid"); return }
-            model.prefs = a.prefs
-            model.replaceWorship(a.worship)
-            message = T("backup_restored")
-        }
-    }
-}
-
 struct InfoView: View {
     enum Kind { case privacy, about }
     let kind: Kind
@@ -540,14 +640,17 @@ struct InfoView: View {
                 ForEach(["short", "stored", "leaves", "permissions", "control"], id: \.self) { k in
                     Section(T("privacy_\(k)_title")) { Text(t: "privacy_\(k)_ios") }
                 }
+                Section { NavigationLink(T("contact_title_ios")) { ContactView() } }
             } else {
                 Section(T("about_what_title")) { Text(t: "about_what_ios") }
                 Section(T("about_sources_title")) { Text(t: "about_sources_ios") }
+                Section(T("about_features_title")) { Text(t: "about_features_ios") }
                 Section(T("about_note_title")) { Text(t: "about_note_ios") }
                 Section {
                     Link(T("settings.website"), destination: URL(string: "https://taroq4-2.github.io/Najwa/")!)
                     Link("os73.com", destination: URL(string: "https://os73.com/")!)
-                    Link("contact@os73.com", destination: URL(string: "mailto:contact@os73.com")!)
+                    NavigationLink(T("contact_title_ios")) { ContactView() }
+                    Text(t: "about_made_by").font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
@@ -560,55 +663,119 @@ struct InfoView: View {
 struct CityPickerView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    /// Chooses the second city instead of the main one.
+    var second = false
+    @StateObject private var location = LocationModel()
     @State private var countries: [CatalogCountry] = []
     @State private var country: CatalogCountry?
     @State private var query = ""
     @State private var results: [CatalogPlace] = []
+    @State private var choosing = false
+    @State private var manual = false
 
     var body: some View {
         NavigationStack {
             List {
-                if let country {
+                if !second {
                     Section {
-                        Picker("city.country", selection: Binding(get: { country }, set: { self.country = $0; search() })) {
-                            ForEach(countries) { Text($0.displayName()).tag($0) }
-                        }
+                        Button { location.locate() } label: { if location.busy { ProgressView() } else { Label(T("locate_button"), systemImage: "location.fill") } }
+                        if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(.orange) }
+                        if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(.orange) }
                     }
+                }
+                if let country {
+                    Section { Button { choosing = true } label: { LabeledContent { HStack { Text(country.displayName()); Image(systemName: "chevron.up.chevron.down").font(.caption) } } label: { Text("city.country") } }.foregroundStyle(.primary) }
                     Section {
                         ForEach(results) { place in
-                            Button {
-                                model.prefs.city = place.city(in: country)
-                                dismiss()
-                            } label: {
+                            Button { choose(place.city(in: country)) } label: {
                                 HStack {
                                     Text(place.label)
                                     Spacer()
-                                    if model.prefs.city.catalogId == place.id { Image(systemName: "checkmark").foregroundStyle(Madar.green) }
+                                    if (second ? model.prefs.secondCity : model.prefs.city)?.catalogId == place.id { Image(systemName: "checkmark").foregroundStyle(Madar.green) }
                                 }
                             }.foregroundStyle(.primary)
                         }
-                    } footer: { if results.isEmpty { Text("city.none") } }
+                    } footer: { if results.isEmpty { Text("city.none") } else if results.count >= 100 { Text(t: "city_search_limit") } }
+                    Section { Button { manual = true } label: { Label(T("city_manual_ios"), systemImage: "mappin.and.ellipse") } }
                 }
             }
             .searchable(text: $query, prompt: Text("city.search"))
             .onChange(of: query) { _, _ in search() }
-            .navigationTitle("city.title")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") } } }
+            .navigationTitle(second ? Text(t: "second_city_title") : Text("city.title"))
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(T("common_close")) } }
+            .sheet(isPresented: $choosing) { CountryPicker(countries: countries) { country = $0; query = ""; search() } }
+            .sheet(isPresented: $manual) { ManualCityView { choose($0) } }
             .task {
                 guard let catalog = model.catalog else { return }
-                countries = catalog.countries()
-                country = catalog.country(for: model.prefs.city, in: countries)
+                countries = await Task.detached { catalog.countries() }.value.map { ($0, $0.displayName()) }.sorted { $0.1.localizedStandardCompare($1.1) == .orderedAscending }.map(\.0)
+                country = catalog.country(for: (second ? model.prefs.secondCity : nil) ?? model.prefs.city, in: countries)
                 search()
+            }
+            .onChange(of: location.location) { _, l in
+                guard let l, let catalog = model.catalog else { return }
+                Task {
+                    let found = await Task.detached { catalog.nearest(latitude: l.coordinate.latitude, longitude: l.coordinate.longitude, zone: TimeZone.current.identifier) }.value
+                    if let found { choose(found) } else { location.failed = true }
+                }
             }
         }
     }
-
+    private func choose(_ city: City) {
+        guard city.isValid else { return }
+        if second { model.prefs.secondCity = city } else { model.chooseCity(city) }
+        dismiss()
+    }
     private func search() {
         guard let catalog = model.catalog, let country else { return }
-        let term = query
+        let term = query, code = country.code
         Task {
             let found = await Task.detached { catalog.search(country, term: term) }.value
-            if term == query { results = found }
+            if term == query && code == self.country?.code { results = found }
+        }
+    }
+}
+
+struct CountryPicker: View {
+    @Environment(\.dismiss) private var dismiss
+    let countries: [CatalogCountry]
+    let pick: (CatalogCountry) -> Void
+    @State private var query = ""
+    var body: some View {
+        NavigationStack {
+            List(countries.filter { query.isEmpty || NajwaFormat.searchKey($0.displayName()).contains(NajwaFormat.searchKey(query)) }) { c in
+                Button(c.displayName()) { pick(c); dismiss() }.foregroundStyle(.primary)
+            }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: T("city_search_country"))
+            .navigationTitle(T("city_choose_country")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(T("common_close")) } }
+        }
+    }
+}
+
+/// A place entered by hand.
+struct ManualCityView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var latitude = ""
+    @State private var longitude = ""
+    @State private var zone = TimeZone.current.identifier
+    let done: (City) -> Void
+    private var city: City? {
+        guard let a = Double(NajwaFormat.normalizedNumber(latitude)), let b = Double(NajwaFormat.normalizedNumber(longitude)), !name.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        let c = City(name: name.trimmingCharacters(in: .whitespaces), latitude: a, longitude: b, zone: zone)
+        return c.isValid ? c : nil
+    }
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField(T("city_name_ios"), text: $name)
+                TextField(T("city_latitude_ios"), text: $latitude).keyboardType(.numbersAndPunctuation)
+                TextField(T("city_longitude_ios"), text: $longitude).keyboardType(.numbersAndPunctuation)
+                Picker(T("city_zone_ios"), selection: $zone) { ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { Text(verbatim: $0).tag($0) } }.pickerStyle(.navigationLink)
+                Button(T("action_save")) { if let city { dismiss(); done(city) } }.disabled(city == nil)
+            }
+            .navigationTitle(T("city_manual_ios")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(T("common_close")) } }
         }
     }
 }

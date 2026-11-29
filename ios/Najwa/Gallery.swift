@@ -23,7 +23,8 @@ enum DemoData {
         if let m = value("-NajwaReading").flatMap(ReadingMode.init(rawValue:)) { p.readingMode = m }
         if let d = value("-NajwaDigits").flatMap(Digits.init(rawValue:)) { p.digits = d }
         if let l = value("-NajwaLook").flatMap(TimerLook.init(rawValue:)) { p.timerLook = l }
-        if let f = value("-NajwaFace").flatMap(Face.init(rawValue:)) { p.face = f }
+        p.mosques = [MosqueProfile(id: "demo", name: "جامع الحي", iqama: [.fajr: 25, .dhuhr: 15, .asr: 15, .maghrib: 10, .isha: 15], jumuah: 60)]
+        p.secondCity = City(name: "مكة المكرمة", latitude: 21.4225, longitude: 39.8262, zone: "Asia/Riyadh", countryCode: "SA")
         model.prefs = p
         model.setupDone = !args.contains("-NajwaSetup")
         model.now = now(Date())
@@ -66,28 +67,34 @@ struct WidgetShowcase: View {
     let prefs: Preferences, state: WorshipState, mushaf: Mushaf?
     var date: Date = Date()
     var body: some View {
-        let entry = DayEntry.make(at: date, prefs: prefs, state: state, mushaf: mushaf)
+        let entry = DayEntry.make(at: date, prefs: prefs, state: state, mushaf: mushaf), stage = entry.prayer.stage
         VStack(spacing: 18) {
-            frame(338, 354, scene: entry.prayer, .systemLarge) { DayWidgetView(entry: entry, family: .systemLarge) }
-            frame(338, 158, scene: entry.prayer, .systemMedium) { DayWidgetView(entry: entry, family: .systemMedium) }
-            frame(338, 354, scene: entry.prayer, .systemLarge) { NajwaWidgetView(entry: entry.prayer, family: .systemLarge) }
+            frame(338, 354, stage) { DayWidgetView(entry: entry, family: .systemLarge) }
+            frame(338, 158, stage) { DayWidgetView(entry: entry, family: .systemMedium) }
+            frame(338, 158, stage) { NajwaWidgetView(entry: entry.prayer, family: .systemMedium) }
+            frame(338, 354, stage) { NajwaWidgetView(entry: entry.prayer, family: .systemLarge) }
             HStack(spacing: 22) {
-                frame(158, 158, scene: entry.prayer, .systemSmall) { NajwaWidgetView(entry: entry.prayer, family: .systemSmall) }
-                frame(158, 158) { HasanatWidgetView(entry: entry, family: .systemSmall) }
+                frame(158, 158, stage) { NajwaWidgetView(entry: entry.prayer, family: .systemSmall) }
+                frame(158, 158, stage) { ListWidgetView(entry: entry.prayer, family: .systemSmall) }
             }
             HStack(spacing: 22) {
-                frame(158, 158) { QuranWidgetView(entry: entry) }
-                frame(158, 158) { TasbeehWidgetView(entry: entry) }
+                frame(158, 158, stage) { HasanatWidgetView(entry: entry, family: .systemSmall) }
+                frame(158, 158, stage) { QuranWidgetView(entry: entry) }
             }
-            frame(338, 158, scene: entry.prayer, .systemMedium) { LogWidgetView(entry: entry) }
+            frame(338, 158, stage) { LogWidgetView(entry: entry) }
+            HStack(spacing: 22) {
+                frame(158, 158, stage) { TasbeehWidgetView(entry: entry) }
+                ClearWidgetView(entry: entry.prayer).padding(16).frame(width: 158, height: 158).background(LinearGradient(colors: [Color(hex: 0x4A7BA6), Color(hex: 0xC98B6B)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            }
         }
         .frame(maxWidth: .infinity)
     }
-    private func frame<V: View>(_ w: CGFloat, _ h: CGFloat, scene: PrayerEntry? = nil, _ family: WidgetFamily = .systemLarge, @ViewBuilder _ content: () -> V) -> some View {
+    private func frame<V: View>(_ w: CGFloat, _ h: CGFloat, _ stage: Stage, @ViewBuilder _ content: () -> V) -> some View {
         content().padding(16).frame(width: w, height: h)
-            .background { if let scene { SceneBackground(entry: scene, family: family) } else { WidgetBackground(theme: prefs.widgetTheme) } }
+            .background { OrbitBackground(theme: prefs.widgetTheme, stage: stage) }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+            .allowsHitTesting(false)
     }
 }
 
@@ -95,7 +102,7 @@ struct WidgetGallery: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
         ZStack {
-            SkyBackground(sky: .maghrib)
+            BrandBackground()
             ScrollView { WidgetShowcase(prefs: model.prefs, state: model.worship, mushaf: model.mushaf, date: model.now).padding(.vertical, 40) }
         }
     }
@@ -107,11 +114,11 @@ struct IslandGallery: View {
     var body: some View {
         let now = Date()
         func m(_ kind: TimerKind, _ adhan: Double, _ iqama: Double, stale: Bool, _ prayer: String) -> TimerModel {
-            TimerModel(attributes: .init(prayer: prayer, city: model.prefs.city.name, key: "g", kind: kind, continuous: true, look: model.prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits), face: model.prefs.face),
+            TimerModel(attributes: .init(prayer: prayer, city: model.prefs.city.name, key: "g", kind: kind, continuous: true, look: model.prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits)),
                        state: .init(adhan: now.addingTimeInterval(adhan), iqama: now.addingTimeInterval(iqama), end: now.addingTimeInterval(iqama + 900), from: now.addingTimeInterval(min(adhan, iqama) - 300)), stale: stale)
         }
         return ZStack {
-            SkyBackground(sky: .isha)
+            BrandBackground()
             ScrollView { VStack(spacing: 18) {
                 ForEach(Array([m(.adhan, 287, 1187, stale: false, "ASR"), m(.adhan, -20, 880, stale: true, "ASR"), m(.iqama, -600, 291, stale: false, "MAGHRIB"), m(.iqama, -1300, -60, stale: true, "ISHA")].enumerated()), id: \.offset) { item in
                     VStack(spacing: 10) {
@@ -140,6 +147,8 @@ struct DemoScreen: View {
         case "reading": ReadingStyleSheet()
         case "calculation": CalculationView()
         case "appearance": AppearanceView()
+        case "mosques": MosquesView()
+        case "backup": BackupView()
         default: InfoView(kind: .about)
         }
     }

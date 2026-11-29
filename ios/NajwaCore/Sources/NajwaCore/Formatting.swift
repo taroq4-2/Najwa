@@ -6,7 +6,9 @@ public enum NajwaFormat {
         let f = DateFormatter()
         f.timeZone = prefs.city.timeZone
         let arabic = locale.language.languageCode?.identifier == "ar"
-        f.locale = arabic ? Locale(identifier: "ar@numbers=latn") : locale
+        f.calendar = Calendar(identifier: .gregorian)
+        // A plain identifier keeps the phone's own 12/24-hour switch from overriding Najwa's.
+        f.locale = prefs.hour24 ? Locale(identifier: "en_US_POSIX") : Locale(identifier: arabic ? "ar@numbers=latn" : locale.identifier)
         f.dateFormat = prefs.hour24 ? "HH:mm" : "h:mm a"
         return render(f.string(from: date), prefs.digits, locale: locale)
     }
@@ -42,10 +44,19 @@ public enum NajwaFormat {
 
     public static func weekdayDate(_ date: Date, zone: TimeZone, digits: Digits = .auto, locale: Locale = .current) -> String {
         let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
         f.timeZone = zone
         f.locale = locale
         f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
         return render(f.string(from: date), digits, locale: locale)
+    }
+
+    /// A duration in words, for VoiceOver.
+    public static func spoken(_ seconds: Int) -> String {
+        let f = DateComponentsFormatter()
+        f.unitsStyle = .full
+        f.allowedUnits = [.hour, .minute, .second]
+        return f.string(from: TimeInterval(seconds)) ?? ""
     }
 
     /// Umm al-Qura Hijri date, e.g. "٧ جمادى الآخرة ١٤٤٨ هـ".

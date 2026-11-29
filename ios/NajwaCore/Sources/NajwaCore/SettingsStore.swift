@@ -9,8 +9,10 @@ public enum SettingsStore {
     public static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
 
     public static func load() -> Preferences {
-        guard let data = defaults.data(forKey: key), let prefs = Preferences.decode(data), prefs.city.isValid
-        else { return Preferences() }
+        guard let data = defaults.data(forKey: key), var prefs = Preferences.decode(data) else { return Preferences() }
+        if !prefs.city.isValid { prefs.city = .jeddah }
+        if let c = prefs.secondCity, !c.isValid { prefs.secondCity = nil }
+        if let c = prefs.homeCity, !c.isValid { prefs.homeCity = nil }
         return prefs
     }
 

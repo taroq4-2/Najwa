@@ -18,100 +18,98 @@ struct DayEntry: TimelineEntry {
     func n(_ value: Int) -> String { NajwaFormat.number(value, prefs) }
 }
 
-/// "My day": the scene, the prayers (tap one to record it) and the day's tiles.
+/// "My day": the next prayer and today's times with their marks (tap one to record it), the hasanat, and the day's tiles.
 struct DayWidgetView: View {
     @Environment(\.widgetFamily) private var environmentFamily
+    @Environment(\.colorScheme) private var scheme
     let entry: DayEntry
     private let forced: WidgetFamily?
     init(entry: DayEntry, family: WidgetFamily? = nil) { self.entry = entry; forced = family }
 
     var body: some View {
+        let palette = WidgetPalette.resolve(entry.prefs.widgetTheme, scheme), p = entry.prefs
         Group {
             if (forced ?? environmentFamily) == .systemMedium {
                 VStack(alignment: .leading, spacing: 0) {
-                    head(23, 40)
-                    Spacer(minLength: 4)
-                    MarkRow(entry: entry, size: 12, height: 68)
+                    WidgetHeader(entry: entry.prayer)
+                    Spacer(minLength: 2)
+                    WidgetHero(entry: entry.prayer, name: 21, timer: 26)
+                    WidgetBar(entry: entry.prayer).padding(.top, 4)
+                    MarkRow(entry: entry, size: 10, height: 48).padding(.top, 3)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    SceneHeader(entry: entry.prayer)
+                    WidgetHeader(entry: entry.prayer)
                     Spacer(minLength: 4)
-                    head(27, 50)
-                    Spacer(minLength: 6)
-                    MarkRow(entry: entry, size: 12.5, height: 74)
-                    Spacer(minLength: 8)
-                    hasanat
-                    Spacer(minLength: 6)
-                    HStack(spacing: 6) {
-                        tile("day_prayers_title", T("day_of_five", entry.n(entry.summary.prayed), entry.n(5)))
-                        tile(entry.summary.adhkarNow == .morning ? "adhkar_morning" : "adhkar_evening", left == 0 ? T("day_routine_done_mark") : T("next_left", entry.n(left)))
-                        tile("day_wird_title", T("day_of_five", entry.n(entry.summary.pages), entry.n(entry.summary.goal)))
+                    WidgetHero(entry: entry.prayer, name: 27, timer: 33)
+                    WidgetBar(entry: entry.prayer).padding(.top, 7)
+                    MarkRow(entry: entry, size: 11.5, height: 64).padding(.top, 7)
+                    if p.companion && p.widgetReward { hasanat.padding(.top, 8) }
+                    if p.companion {
+                        HStack(spacing: 6) {
+                            if p.prayerLog { tile("day_prayers_title", T("day_of_five", entry.n(entry.summary.prayed), entry.n(5)), "najwa://log", entry.summary.prayed >= 5) }
+                            if p.widgetAdhkar { tile(entry.summary.adhkarNow == .morning ? "adhkar_morning" : "adhkar_evening", left == 0 ? T("day_routine_done_mark") : T("next_left", entry.n(left)), "najwa://adhkar/" + entry.summary.adhkarNow.rawValue, left == 0) }
+                            if p.widgetExpiation { tile("day_forgiveness_title", entry.n(entry.summary.virtues.expiationActions), "najwa://hasanat", false) }
+                        }
+                        .padding(.top, 7)
                     }
                 }
             }
         }
-        .environment(\.najwaPalette, WidgetPalette(light: false))
+        .environment(\.najwaPalette, palette)
         .widgetURL(URL(string: "najwa://home"))
     }
+    private var palette: WidgetPalette { WidgetPalette.resolve(entry.prefs.widgetTheme, scheme) }
     private var left: Int { entry.summary.adhkarNow == .morning ? entry.summary.morningLeft : entry.summary.eveningLeft }
 
-    private func head(_ name: CGFloat, _ timer: CGFloat) -> some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(entry.prayer.stage.heading).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
-                Text(entry.prayer.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: name, weight: .bold)).foregroundStyle(.white).lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            SceneCountdown(entry: entry.prayer, size: timer)
-        }
-        .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
-    }
     private var hasanat: some View {
-        HStack(spacing: 11) {
-            ZStack {
-                Ring(value: entry.summary.progress, color: Madar.gold, width: 5)
-                Image(systemName: "sparkles").font(.system(size: 12, weight: .semibold)).foregroundStyle(Madar.gold)
-            }.frame(width: 38, height: 38).widgetAccentable()
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(t: "day_hasanat_title").font(.caption2).foregroundStyle(.white.opacity(0.8))
-                    Spacer(minLength: 2)
-                    Text(entry.n(entry.summary.hasanat)).font(.system(size: 18, weight: .semibold, design: .rounded)).foregroundStyle(Madar.gold).contentTransition(.numericText(value: Double(entry.summary.hasanat)))
-                }
-                HStack(spacing: 8) {
-                    part("day_src_quran", entry.summary.sources.quran)
-                    part("day_src_adhkar", entry.summary.sources.adhkar)
-                    part("day_src_prayers", entry.summary.sources.prayers)
-                }
+        let s = entry.summary, gold = palette.accent(.iqama)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(t: "day_hasanat_title").font(.system(size: 11)).foregroundStyle(palette.secondary)
+                Spacer(minLength: 2)
+                Text(entry.n(s.hasanat)).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(gold).contentTransition(.numericText(value: Double(s.hasanat))).widgetAccentable()
             }
+            StageBar(value: s.progress, color: gold, track: palette.secondary.opacity(0.22), height: 4, dot: false)
+            HStack(spacing: 4) {
+                if s.target > s.hasanat { Text(T("widget_hasanat_left", entry.n(s.target - s.hasanat))).foregroundStyle(palette.secondary) }
+                Spacer(minLength: 0)
+                part("day_src_quran", s.sources.quran)
+                part("day_src_adhkar", s.sources.adhkar)
+                part("day_src_prayers", s.sources.prayers)
+            }
+            .font(.system(size: 9.5)).lineLimit(1).minimumScaleFactor(0.6)
         }
-        .padding(.horizontal, 11).padding(.vertical, 8)
-        .background(.black.opacity(0.24), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background(palette.chip, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
     private func part(_ key: String, _ value: Int) -> some View {
-        Text("\(Text(t: key).foregroundStyle(.white.opacity(0.7))) \(Text(entry.n(value)).foregroundStyle(.white))").font(.system(size: 10)).lineLimit(1).minimumScaleFactor(0.65)
+        Text("\(Text(t: key).foregroundStyle(palette.secondary)) \(Text(entry.n(value)).foregroundStyle(palette.text))")
     }
-    private func tile(_ key: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(t: key).font(.system(size: 9.5)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
-            Text(value).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.65)
+    private func tile(_ key: String, _ value: String, _ link: String, _ done: Bool) -> some View {
+        Link(destination: URL(string: link)!) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(t: key).font(.system(size: 9.5)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                Text(value).font(.system(size: 12, weight: .semibold)).foregroundStyle(done ? palette.accent(.adhan) : palette.text).lineLimit(1).minimumScaleFactor(0.65)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 9).padding(.vertical, 5)
+            .background(palette.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 9).padding(.vertical, 6)
-        .background(.black.opacity(0.24), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
-/// The day's prayers with their marks; tapping one records it.
+/// The day's prayers with their marks; tapping one records it, a second tap marks congregation, a third clears it.
 struct MarkRow: View {
     let entry: DayEntry
     let size: CGFloat, height: CGFloat
     var body: some View {
-        let cells = prayerCells(entry.prefs, log: entry.state.log, day: PrayerCalculator().calculate(entry.summary.day, entry.prefs), countdown: entry.prayer.countdown, now: entry.date)
+        let p = entry.prefs
+        let cells = prayerCells(p, log: p.prayerLog ? entry.state.log : nil, day: PrayerCalculator().calculate(entry.summary.day, p), countdown: entry.prayer.countdown, now: entry.date)
         HStack(spacing: 3) {
             ForEach(cells) { cell in
-                Button(intent: MarkPrayerIntent(cell.prayer, toggle: true)) { PrayerCell(cell: cell, size: size) }
-                    .buttonStyle(.plain).disabled(cell.coming)
+                if p.prayerLog && !cell.future {
+                    Button(intent: MarkPrayerIntent(cell.prayer, toggle: true, day: entry.summary.day)) { PrayerCell(cell: cell, stage: entry.prayer.stage, size: size, marks: true) }.buttonStyle(.plain)
+                } else { PrayerCell(cell: cell, stage: entry.prayer.stage, size: size, marks: p.prayerLog) }
             }
         }
         .frame(height: height)
@@ -159,28 +157,28 @@ struct HasanatWidgetView: View {
     }
 }
 
-/// Khatma and the day's portion.
+/// The khatma bookmark and the day's portion; opens the mushaf where you stopped.
 struct QuranWidgetView: View {
     @Environment(\.colorScheme) private var scheme
     let entry: DayEntry
     var body: some View {
         let palette = WidgetPalette.resolve(entry.prefs.widgetTheme, scheme)
-        let q = entry.state.quran
-        VStack(alignment: .leading, spacing: 8) {
+        let q = entry.state.quran, page = min(q.page + 1, Mushaf.pages), left = max(entry.summary.goal - entry.summary.pages, 0)
+        VStack(alignment: .leading, spacing: 5) {
             HStack {
-                ZStack {
-                    Ring(value: Double(q.page) / 604, color: Madar.green, width: 6)
-                    Text(entry.n(q.page * 100 / 604) + "%").font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.text)
-                }.frame(width: 48, height: 48).widgetAccentable()
-                Spacer()
                 Image(systemName: "book.fill").foregroundStyle(palette.mark)
+                Spacer()
+                ZStack {
+                    Ring(value: Double(q.page) / Double(Mushaf.pages), color: palette.accent(.adhan), width: 5)
+                    Text(entry.n(q.page * 100 / Mushaf.pages) + "%").font(.system(size: 10, weight: .semibold)).foregroundStyle(palette.text)
+                }.frame(width: 42, height: 42).widgetAccentable()
             }
             Spacer(minLength: 0)
-            Text(t: "day_wird_title").font(.caption2).foregroundStyle(palette.secondary)
-            Text(T("day_of_five", entry.n(entry.summary.pages), entry.n(entry.summary.goal))).font(.headline).foregroundStyle(palette.text)
-            ProgressView(value: min(Double(entry.summary.pages) / Double(max(entry.summary.goal, 1)), 1)).tint(Madar.green)
+            Text(T("quran_position", entry.n(page), entry.n(min(max((page - 2) / 20 + 1, 1), 30)))).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(2).minimumScaleFactor(0.7)
+            Text(left == 0 ? T("day_wird_done") : T("day_of_five", entry.n(entry.summary.pages), entry.n(entry.summary.goal))).font(.headline).foregroundStyle(left == 0 ? palette.accent(.adhan) : palette.text)
+            StageBar(value: min(Double(entry.summary.pages) / Double(max(entry.summary.goal, 1)), 1), color: palette.accent(.adhan), track: palette.secondary.opacity(0.22), height: 4, dot: false)
         }
-        .widgetURL(URL(string: "najwa://mushaf"))
+        .widgetURL(URL(string: "najwa://page/\(page)"))
     }
 }
 
@@ -190,14 +188,18 @@ struct LogWidgetView: View {
     let entry: DayEntry
     var body: some View {
         let palette = WidgetPalette.resolve(entry.prefs.widgetTheme, scheme)
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(t: "log_title").font(.footnote.weight(.semibold)).foregroundStyle(.white)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 7) {
+                NajwaMark().fill(palette.mark).frame(width: 13, height: 16)
+                Text(t: "widget_log_title").font(.footnote.weight(.semibold)).foregroundStyle(palette.text)
                 Spacer()
-                Text(T("day_of_five", entry.n(entry.summary.prayed), entry.n(5))).font(.footnote.weight(.semibold)).foregroundStyle(Madar.gold)
+                Text(T("day_of_five", entry.n(entry.summary.prayed), entry.n(5))).font(.footnote.weight(.semibold)).foregroundStyle(palette.mark)
             }
-            Spacer(minLength: 4)
-            MarkRow(entry: entry, size: 12.5, height: 84)
+            Spacer(minLength: 0)
+            if entry.prefs.prayerLog {
+                MarkRow(entry: entry, size: 12, height: 70)
+                Text(entry.summary.prayed >= 5 ? T("widget_log_complete", entry.state.log.streak(entry.summary.day)) : T("widget_log_hint")).font(.system(size: 9.5)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6)
+            } else { Text(t: "widget_log_disabled").font(.footnote).foregroundStyle(palette.secondary); Spacer() }
         }
         .environment(\.najwaPalette, palette)
         .widgetURL(URL(string: "najwa://log"))
@@ -211,22 +213,20 @@ struct TasbeehWidgetView: View {
     var body: some View {
         let palette = WidgetPalette.resolve(entry.prefs.widgetTheme, scheme)
         let t = entry.state.tasbeeh
-        Button(intent: TasbeehIntent()) {
-            VStack(spacing: 6) {
-                GeometryReader { g in
-                    let share = t.currentTarget > 0 ? Double(t.count) / Double(t.currentTarget) : 0
-                    ZStack {
-                        Mihrab(corner: 12).fill(palette.mark.opacity(0.16))
-                        Mihrab(corner: 12).fill(LinearGradient(colors: [Madar.mint, Madar.green], startPoint: .top, endPoint: .bottom)).mask(alignment: .bottom) { Rectangle().frame(height: g.size.height * share) }
-                        Mihrab(corner: 12).stroke(palette.mark.opacity(0.6), lineWidth: 1.2)
-                        Text(entry.n(t.count)).font(.system(size: 34, weight: .semibold, design: .rounded)).foregroundStyle(palette.text).contentTransition(.numericText(value: Double(t.count))).padding(.top, 16)
+        VStack(spacing: 5) {
+            Button(intent: TasbeehIntent()) {
+                ZStack {
+                    Ring(value: t.currentTarget > 0 ? Double(t.count) / Double(t.currentTarget) : 0, color: palette.accent(.adhan), width: 8)
+                    VStack(spacing: 0) {
+                        Text(entry.n(t.count)).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(palette.text).contentTransition(.numericText(value: Double(t.count)))
+                        if t.currentTarget > 0 { Text(T("tasbeeh_of", entry.n(t.currentTarget))).font(.system(size: 10)).foregroundStyle(palette.secondary) }
                     }
-                    .frame(width: min(g.size.width, 92)).frame(maxWidth: .infinity)
-                }.widgetAccentable()
-                Text(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : "").font(.system(size: 13)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .widgetAccentable().padding(4).contentShape(Circle())
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+            .buttonStyle(.plain)
+            Text(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : "").font(.system(size: 12)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6)
         }
-        .buttonStyle(.plain)
+        .widgetURL(URL(string: "najwa://tasbeeh"))
     }
 }

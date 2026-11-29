@@ -71,7 +71,16 @@ public struct CityCatalog: Sendable {
     /// The catalog place nearest to a location, in the country its time zone belongs to.
     public func nearest(latitude: Double, longitude: Double, zone: String) -> City? {
         let all = countries()
-        let country = country(for: City(name: "", latitude: latitude, longitude: longitude, zone: zone), in: all)
+        let zones = (try? String(contentsOf: root.appendingPathComponent("cities-world/zones.tsv"), encoding: .utf8)) ?? ""
+        let code = zones.split(separator: "\n").first { $0.hasPrefix(zone + "\u{09}") }.map { String($0.split(separator: "\u{09}").last ?? "").trimmingCharacters(in: .whitespaces) }
+        if let code, let c = all.first(where: { $0.code == code }), let (d, city) = closest(c, latitude, longitude), d <= 0.3 { return city }
+        // The phone's zone did not say: the nearest place anywhere.
+        if let best = all.compactMap({ closest($0, latitude, longitude) }).min(by: { $0.0 < $1.0 }), best.0 <= 0.3 { return best.1 }
+        // Open sea or desert: the point itself, in the phone's own time.
+        guard TimeZone(identifier: zone) != nil else { return nil }
+        return City(name: "", latitude: latitude, longitude: longitude, zone: zone)
+    }
+    private func closest(_ country: CatalogCountry, _ latitude: Double, _ longitude: Double) -> (Double, City)? {
         let folder = country.arabicName != nil ? "cities" : "cities-world"
         guard let text = try? String(contentsOf: root.appendingPathComponent(folder).appendingPathComponent("\(country.code).tsv"), encoding: .utf8) else { return nil }
         var best: (Double, CatalogPlace)?
@@ -84,11 +93,8 @@ public struct CityCatalog: Sendable {
                 best = (d, CatalogPlace(id: String(f[0]), name: String(f[1]), latitude: lat, longitude: lon, zone: String(f[5]), region: String(f[6])))
             }
         }
-        // Farther than about 60 km the place would not stand for the location: keep the exact point under its name.
         guard let (d, place) = best else { return nil }
-        var city = place.city(in: country)
-        if d > 0.3 { city.latitude = latitude; city.longitude = longitude; city.catalogId = nil }
-        return city
+        return (d, place.city(in: country))
     }
 
     /// IANA lists one national civil zone for these countries.
