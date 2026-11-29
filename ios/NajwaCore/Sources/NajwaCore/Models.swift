@@ -198,6 +198,10 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var silenceShortcutName = "صمت نجوى"
     // Widgets
     public var widgetTheme: WidgetTheme = .auto
+    /// Strength of the widget's colour over what lies behind it, 0…100.
+    public var widgetOpacity = 85
+    /// Show the person's own Home Screen picture behind the widgets.
+    public var widgetGlass = false
     // Worship companion
     public var prayerLog = true
     public var companion = true

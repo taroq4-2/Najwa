@@ -7,10 +7,11 @@ struct PrayerEntry: TimelineEntry {
     let prefs: Preferences
     let countdown: Countdown?
     let today: PrayerDay
+    var spot = Spot()
     var stage: Stage { countdown?.stage(at: date) ?? .adhan }
     var name: String { countdown.map { prefs.prayerName($0) } ?? T("system_unavailable") }
 
-    static func make(at date: Date, prefs: Preferences) -> PrayerEntry {
+    static func make(at date: Date, prefs: Preferences, spot: Spot = Spot()) -> PrayerEntry {
         DigitStyle.refresh(prefs)
         let countdown = widgetCountdown(date, prefs)
         let days = PrayerCalculator().around(date, prefs), civil = CivilDate(date, in: prefs.city.timeZone)
@@ -18,7 +19,7 @@ struct PrayerEntry: TimelineEntry {
         let day = countdown.flatMap { c in
             days.last { d in d.time(c.prayer).map { c.phase == .adhan ? abs($0.timeIntervalSince(c.target)) < 1 : $0 <= date } ?? false }
         } ?? days.first { $0.date == civil } ?? days[1]
-        return PrayerEntry(date: date, prefs: prefs, countdown: countdown, today: day)
+        return PrayerEntry(date: date, prefs: prefs, countdown: countdown, today: day, spot: spot)
     }
 }
 
@@ -41,25 +42,31 @@ struct CountdownText: View {
     }
 }
 
-/// Mark, name, Hijri date and city.
+/// Mark, name and Hijri date; the city and Android's ↻.
 struct WidgetHeader: View {
     @Environment(\.najwaPalette) private var palette
     let entry: PrayerEntry
-    var compact = false
+    var tall = false
     var body: some View {
-        HStack(spacing: 7) {
-            NajwaMark().fill(palette.mark).frame(width: 14, height: 17)
-            if !compact { Text("app.name").font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.text) }
-            Text(NajwaFormat.hijri(entry.date, zone: entry.prefs.city.timeZone, offset: entry.prefs.hijriOffset, digits: entry.prefs.digits)).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.7)
+        HStack(alignment: tall ? .top : .center, spacing: 7) {
+            NajwaMark().fill(palette.mark).frame(width: 14, height: 17).widgetAccentable()
+            if tall {
+                VStack(alignment: .leading, spacing: 1) { name; hijri }
+            } else { name; hijri }
             Spacer(minLength: 4)
             Text(entry.prefs.city.name).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(1)
-                .padding(.horizontal, 9).padding(.vertical, 3)
-                .background(palette.chip, in: Capsule()).overlay { Capsule().strokeBorder(palette.secondary.opacity(0.35), lineWidth: 0.7) }
+                .padding(.horizontal, 9).padding(.vertical, 3).pane(palette, radius: 11)
+            Button(intent: RefreshWidgetsIntent()) { Image(systemName: "arrow.clockwise").font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.secondary).frame(width: 22, height: 22).contentShape(Rectangle()) }
+                .buttonStyle(.plain).accessibilityLabel(T("system_refresh"))
         }
+    }
+    private var name: some View { Text("app.name").font(.system(size: 14, weight: .semibold)).foregroundStyle(palette.text) }
+    private var hijri: some View {
+        Text(NajwaFormat.hijri(entry.date, zone: entry.prefs.city.timeZone, offset: entry.prefs.hijriOffset, digits: entry.prefs.digits)).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.7)
     }
 }
 
-/// What is next: the stage, the prayer, its times, and the countdown beside it.
+/// What is next: the stage, the prayer with its times beside it, and the countdown.
 struct WidgetHero: View {
     @Environment(\.najwaPalette) private var palette
     let entry: PrayerEntry
@@ -70,17 +77,24 @@ struct WidgetHero: View {
     var body: some View {
         let accent = palette.accent(entry.stage), warm = entry.stage != .adhan
         HStack(alignment: .bottom, spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(heading).font(.system(size: 11, weight: .medium)).foregroundStyle(warm ? accent : palette.secondary).lineLimit(1)
-                Text(entry.name).font(.system(size: name, weight: .bold)).foregroundStyle(palette.text).lineLimit(1).minimumScaleFactor(0.6)
-                if detail, let c = entry.countdown { Text(c.detail(entry.prefs)).font(.system(size: 11)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(heading).font(.system(size: 11.5, weight: .medium)).foregroundStyle(warm ? accent : palette.secondary).lineLimit(1)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 7) { title; if detail { times } }
+                    VStack(alignment: .leading, spacing: 0) { title; if detail { times } }
+                }
             }
             Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: 1) {
-                Text(label).font(.system(size: 11)).foregroundStyle(warm ? accent : palette.secondary).lineLimit(1)
-                CountdownText(entry: entry, size: timer).frame(maxWidth: timer * 4.6, alignment: .trailing)
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(label).font(.system(size: 11.5)).foregroundStyle(warm ? accent : palette.secondary).lineLimit(1)
+                CountdownText(entry: entry, size: timer).frame(maxWidth: timer * 4.2, alignment: .trailing)
             }
+            .layoutPriority(1)
         }
+    }
+    private var title: some View { Text(entry.name).font(.system(size: name, weight: .bold)).foregroundStyle(palette.text).lineLimit(1).minimumScaleFactor(0.6).fixedSize(horizontal: false, vertical: true) }
+    @ViewBuilder private var times: some View {
+        if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.system(size: 12)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.7) }
     }
     private var heading: String { T(entry.countdown?.phase == .iqama ? "system_iqama_remaining" : entry.countdown?.phase == .prayer ? "widget_prayer_now" : "system_next") }
     private var label: String { T(entry.countdown?.phase == .iqama ? "system_to_iqama" : entry.countdown?.phase == .prayer ? "widget_prayer_ends" : "system_to_adhan") }
@@ -117,7 +131,7 @@ struct NajwaWidgetView: View {
     init(entry: PrayerEntry, family: WidgetFamily? = nil) { self.entry = entry; self.forcedFamily = family }
     private var family: WidgetFamily { forcedFamily ?? environmentFamily }
     var body: some View {
-        content.widgetURL(URL(string: "najwa://home")).environment(\.najwaPalette, palette)
+        content.onGlass(entry.prefs, light: palette.light).widgetURL(URL(string: "najwa://home")).environment(\.najwaPalette, palette)
     }
     @ViewBuilder private var content: some View {
         switch family {
@@ -159,11 +173,11 @@ struct NajwaWidgetView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         case .systemLarge:
             VStack(alignment: .leading, spacing: 0) {
-                WidgetHeader(entry: entry)
+                WidgetHeader(entry: entry, tall: true)
                 Spacer(minLength: 10)
-                WidgetHero(entry: entry, name: 36, timer: 42)
-                WidgetBar(entry: entry).padding(.top, 12)
-                WidgetRow(entry: entry, size: 12.5).frame(height: 60).padding(.top, 12)
+                WidgetHero(entry: entry, name: 34, timer: 44)
+                WidgetBar(entry: entry).padding(.top, 14)
+                WidgetRow(entry: entry, size: 13).frame(height: 62).padding(.top, 14)
             }
         default:
             VStack(alignment: .leading, spacing: 0) {
@@ -211,7 +225,7 @@ struct ListWidgetView: View {
                 }
             }
         }
-        .environment(\.najwaPalette, palette).widgetURL(URL(string: "najwa://home"))
+        .onGlass(entry.prefs, light: palette.light).environment(\.najwaPalette, palette).widgetURL(URL(string: "najwa://home"))
     }
 }
 
@@ -233,13 +247,11 @@ struct ClearWidgetView: View {
     }
 }
 
-/// The widget's background: the identity's gradient and orbits, following the chosen widget theme.
-struct OrbitBackground: View {
-    @Environment(\.colorScheme) private var scheme
-    let theme: WidgetTheme
-    let stage: Stage
+/// Behind the clear widget: the Home Screen itself when its picture is known.
+struct ClearBackground: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: PrayerEntry
     var body: some View {
-        let palette = WidgetPalette.resolve(theme, scheme)
-        palette.background.overlay { Orbits(accent: palette.accent(stage), fill: palette.light ? .white : Madar.emerald) }
+        if entry.prefs.widgetGlass, let image = Wallpaper.load() { WallpaperPiece(family: family, spot: entry.spot, image: image) } else { Color(hex: 0x0E2D26) }
     }
 }

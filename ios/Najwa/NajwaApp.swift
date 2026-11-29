@@ -39,6 +39,9 @@ final class AppModel: ObservableObject {
     init() {
         let args = ProcessInfo.processInfo.arguments
         demo = args.contains("-NajwaDemo")
+        #if DEBUG
+        TestHooks.prepare(args)
+        #endif
         prefs = SettingsStore.load()
         setupDone = SettingsStore.setupDone
         worship = WorshipFile.load()
@@ -366,6 +369,11 @@ struct RootView: View {
             else if let i = args.firstIndex(of: "-NajwaScreen"), args.indices.contains(i + 1) { NavigationStack { DemoScreen(name: args[i + 1]) } }
             else if model.setupDone { MainTabs() }
             else { SetupView() }
+        }
+        .overlay(alignment: .topLeading) {
+            #if DEBUG
+            if args.contains("-NajwaProbe") { TestProbe() }
+            #endif
         }
         .sheet(isPresented: Binding(get: { model.khatmaMoment && !model.reading }, set: { model.khatmaMoment = $0 })) { KhatmaMomentView() }
         .sheet(item: $model.pendingMosque) { m in MosqueIncomingView(mosque: m) }

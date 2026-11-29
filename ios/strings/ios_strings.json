@@ -1591,5 +1591,194 @@
 "নাজওয়া আগামী সপ্তাহের আজান ও যতটা জায়গা থাকে ইকামত ও স্মরণ নির্ধারণ করে, খুললে নবায়ন করে।",
 "नजवा अगले सप्ताह की अज़ान और जितनी जगह हो इक़ामत व स्मरण तय करता है, खोलने पर नवीनीकृत करता है।",
 "Necva gelecek haftanın ezanlarını ve sığdığı kadar kamet ve hatırlatıcıyı planlar; açıldığında yeniler."
+],
+"spot_row": [
+"الصف",
+"Row",
+"Baris",
+"قطار",
+"সারি",
+"पंक्ति",
+"Satır"
+],
+"spot_top": [
+"أعلى",
+"Top",
+"Atas",
+"اوپر",
+"উপরে",
+"ऊपर",
+"Üst"
+],
+"spot_middle": [
+"وسط",
+"Middle",
+"Tengah",
+"درمیان",
+"মাঝে",
+"मध्य",
+"Orta"
+],
+"spot_bottom": [
+"أسفل",
+"Bottom",
+"Bawah",
+"نیچے",
+"নিচে",
+"नीचे",
+"Alt"
+],
+"spot_side": [
+"الجهة",
+"Side",
+"Sisi",
+"طرف",
+"পাশ",
+"ओर",
+"Taraf"
+],
+"spot_right": [
+"اليمين",
+"Right",
+"Kanan",
+"دائیں",
+"ডান",
+"दाएँ",
+"Sağ"
+],
+"spot_left": [
+"اليسار",
+"Left",
+"Kiri",
+"بائیں",
+"বাম",
+"बाएँ",
+"Sol"
+],
+"widget_place_title": [
+"موضع الويدجت",
+"Widget place",
+"Letak widget",
+"وجیٹ کی جگہ",
+"উইজেটের অবস্থান",
+"विजेट का स्थान",
+"Aracın yeri"
+],
+"widget_place_help": [
+"يطابق الزجاج خلفيتك في هذا الموضع.",
+"Matches the glass to your wallpaper at this place.",
+"Menyesuaikan kaca dengan wallpaper di tempat ini.",
+"شیشے کو اس جگہ کے وال پیپر سے ملاتا ہے۔",
+"এই জায়গার ওয়ালপেপারের সাথে কাচ মেলায়।",
+"कांच को इस जगह के वॉलपेपर से मिलाता है।",
+"Camı bu yerdeki duvar kâğıdına uydurur."
+],
+"widget_transparency_help_ios": [
+"من لون نجوى الكامل حتى الزجاج الصافي. ومع «شفاف» في تخصيص الشاشة الرئيسية يحوّل iPhone الويدجت إلى زجاج سائل كامل.",
+"From Najwa's full colour to clear glass. With Clear in Home Screen customisation, iPhone turns the widgets into full Liquid Glass.",
+"Dari warna penuh hingga kaca bening. Dengan Bening di kustomisasi Layar Utama, iPhone menjadikannya Liquid Glass penuh.",
+"مکمل رنگ سے صاف شیشے تک۔ ہوم اسکرین میں Clear سے iPhone وجیٹس کو Liquid Glass بنا دیتا ہے۔",
+"পূর্ণ রং থেকে স্বচ্ছ কাচ। হোম স্ক্রিনে Clear দিলে iPhone উইজেটকে Liquid Glass করে।",
+"पूरे रंग से साफ़ कांच तक। होम स्क्रीन में Clear से iPhone विजेट को Liquid Glass बनाता है।",
+"Tam renkten berrak cama. Ana Ekran özelleştirmesinde Saydam seçilince iPhone araçları Liquid Glass yapar."
+],
+"widget_glass_header": [
+"زجاج على خلفيتك",
+"Glass over your wallpaper",
+"Kaca di atas wallpaper",
+"آپ کے وال پیپر پر شیشہ",
+"আপনার ওয়ালপেপারে কাচ",
+"आपके वॉलपेपर पर कांच",
+"Duvar kâğıdınız üzerinde cam"
+],
+"widget_glass_title": [
+"أظهر خلفيتي خلف الويدجت",
+"Show my wallpaper behind widgets",
+"Tampilkan wallpaper di belakang widget",
+"وجیٹس کے پیچھے میرا وال پیپر",
+"উইজেটের পেছনে আমার ওয়ালপেপার",
+"विजेट के पीछे मेरा वॉलपेपर",
+"Araçların arkasında duvar kâğıdım"
+],
+"widget_glass_choose": [
+"اختر صورة شاشتك الفارغة",
+"Choose a picture of your empty screen",
+"Pilih gambar layar kosong",
+"خالی اسکرین کی تصویر چنیں",
+"খালি স্ক্রিনের ছবি বাছুন",
+"खाली स्क्रीन की तस्वीर चुनें",
+"Boş ekranınızın resmini seçin"
+],
+"widget_glass_change": [
+"تغيير الصورة",
+"Change the picture",
+"Ganti gambar",
+"تصویر بدلیں",
+"ছবি বদলান",
+"तस्वीर बदलें",
+"Resmi değiştir"
+],
+"widget_glass_remove": [
+"إزالة الصورة",
+"Remove the picture",
+"Hapus gambar",
+"تصویر ہٹائیں",
+"ছবি সরান",
+"तस्वीर हटाएँ",
+"Resmi kaldır"
+],
+"widget_glass_help": [
+"لا يرى الويدجت ما خلفه في الألوان العادية، فالتقط صورة لصفحة فارغة من شاشتك الرئيسية (اضغط مطولًا ثم مرّر إلى آخر صفحة) واخترها هنا. يحفظ نجوى نسخة صغيرة مموّهة على جهازك فقط. ثم اضغط مطولًا على الويدجت ← تعديل الويدجت، وحدّد موضعه.",
+"In ordinary colours a widget cannot see behind it, so take a screenshot of an empty Home Screen page (touch and hold, then swipe to the last page) and choose it here. Najwa keeps a small blurred copy on your device only. Then touch and hold the widget → Edit Widget and set its place.",
+"Widget tidak bisa melihat ke belakangnya, jadi ambil tangkapan layar halaman kosong lalu pilih di sini. Najwa menyimpan salinan kecil buram di perangkat. Lalu tekan lama widget → Edit Widget untuk letaknya.",
+"عام رنگوں میں وجیٹ پیچھے نہیں دیکھ سکتا، خالی صفحے کا اسکرین شاٹ لے کر یہاں چنیں۔ نجویٰ صرف چھوٹی دھندلی نقل رکھتا ہے۔ پھر وجیٹ دبائیں ← ترمیم، جگہ مقرر کریں۔",
+"সাধারণ রঙে উইজেট পেছনে দেখতে পারে না; খালি পৃষ্ঠার স্ক্রিনশট নিয়ে এখানে বাছুন। নাজওয়া শুধু ছোট ঝাপসা কপি রাখে। তারপর উইজেট চেপে ধরে সম্পাদনায় অবস্থান দিন।",
+"सामान्य रंगों में विजेट पीछे नहीं देख सकता; खाली पृष्ठ का स्क्रीनशॉट लेकर यहाँ चुनें। नजवा केवल छोटी धुंधली प्रति रखता है। फिर विजेट दबाकर संपादित करें, स्थान चुनें।",
+"Araç normal renklerde arkasını göremez; boş bir Ana Ekran sayfasının ekran görüntüsünü burada seçin. Necva yalnızca küçük bulanık bir kopya saklar. Sonra araca basılı tutup yerini ayarlayın."
+],
+"widget_preview_ios": [
+"معاينة",
+"Preview",
+"Pratinjau",
+"پیش منظر",
+"প্রিভিউ",
+"पूर्वावलोकन",
+"Önizleme"
+],
+"widget_preview_0": [
+"ليلية",
+"Night",
+"Malam",
+"رات",
+"রাত",
+"रात",
+"Gece"
+],
+"widget_preview_1": [
+"فاتحة",
+"Light",
+"Terang",
+"روشن",
+"উজ্জ্বল",
+"उजला",
+"Açık"
+],
+"widget_preview_2": [
+"ملونة",
+"Colourful",
+"Berwarna",
+"رنگین",
+"রঙিন",
+"रंगीन",
+"Renkli"
+],
+"widget_day_settings_help_ios": [
+"ما يظهر في ويدجت «يومي» الكبير. ويتبع ويدجت السجل والحسنات ما تسجّله في أي مكان.",
+"What the large My day widget shows. The log and hasanat widgets follow what you record anywhere.",
+"Isi widget Hariku besar. Widget catatan dan hasanat mengikuti yang kamu catat.",
+"بڑے «میرا دن» وجیٹ میں کیا دکھے۔ ریکارڈ اور حسنات وجیٹ ہر اندراج کے ساتھ چلتے ہیں۔",
+"বড় «আমার দিন» উইজেটে কী থাকবে। লগ ও হাসানাত উইজেট সব রেকর্ড অনুসরণ করে।",
+"बड़े «मेरा दिन» विजेट में क्या दिखे। लॉग और हसनात विजेट हर प्रविष्टि का अनुसरण करते हैं।",
+"Büyük Günüm aracında ne görünsün. Kayıt ve hasenat araçları her kaydı izler."
 ]
 }

@@ -1,0 +1,94 @@
+import XCTest
+import UIKit
+import UserNotifications
+import NajwaCore
+import WidgetKit
+@testable import Najwa
+
+/// Backups made on either platform open here, protected or not.
+final class BackupTests: XCTestCase {
+    private func sample() -> (Preferences, WorshipState) {
+        var p = Preferences(), w = WorshipState()
+        p.iqamaMinutes[.fajr] = 27; p.widgetOpacity = 40
+        let d = CivilDate(year: 2026, month: 11, day: 29)
+        w.setPrayer(d, .fajr, .jamaah); w.addPages(9, d); w.quran.verses = [3, 4]
+        return (p, w)
+    }
+    func testPlainRoundTrip() throws {
+        let (p, w) = sample()
+        let a = try Backup.open(Backup.make(p, w, password: nil), password: nil, current: Preferences(), worship: WorshipState())
+        XCTAssertEqual(a.prefs, p); XCTAssertEqual(a.worship, w)
+    }
+    func testProtectedRoundTripAndWrongPassword() throws {
+        let (p, w) = sample()
+        let data = try Backup.make(p, w, password: "secret-12")
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("iqama"), "nothing readable without the password")
+        XCTAssertThrowsError(try Backup.open(data, password: nil, current: p, worship: w)) { XCTAssertEqual($0 as? Backup.Failure, .needsPassword) }
+        XCTAssertThrowsError(try Backup.open(data, password: "secret-13", current: p, worship: w)) { XCTAssertEqual($0 as? Backup.Failure, .wrongPassword) }
+        let a = try Backup.open(data, password: "secret-12", current: Preferences(), worship: WorshipState())
+        XCTAssertEqual(a.prefs, p); XCTAssertEqual(a.worship, w)
+    }
+    private func check(_ a: Backup.Archive) {
+        let p = a.prefs, w = a.worship
+        XCTAssertEqual(p.city.name, "القاهرة"); XCTAssertEqual(p.city.zone, "Africa/Cairo"); XCTAssertEqual(p.method, .egyptian)
+        XCTAssertTrue(p.hanafi); XCTAssertEqual(p.highLatitude, .seventh); XCTAssertTrue(p.hour24); XCTAssertEqual(p.theme, .dark)
+        XCTAssertTrue(p.adhanNotifications); XCTAssertEqual(p.adhanPrayers, [.fajr, .isha]); XCTAssertEqual(p.iqama(.fajr), 22); XCTAssertEqual(p.prayerWindow(.fajr), 40)
+        XCTAssertEqual(p.offset(.fajr), 2); XCTAssertEqual(p.hijriOffset, 1); XCTAssertEqual(p.widgetOpacity, 60); XCTAssertEqual(p.digits, .latin)
+        XCTAssertTrue(p.weeklySummary); XCTAssertTrue(p.logCheckIn); XCTAssertTrue(p.largeDisplay); XCTAssertEqual(p.secondCity?.name, "مكة")
+        XCTAssertEqual(p.mosque?.name, "جامع الحي"); XCTAssertEqual(p.mosque?.jumuah, 70); XCTAssertEqual(p.goalKind, .pages); XCTAssertEqual(p.goalValue, 8)
+        XCTAssertEqual(w.quran.page, 123); XCTAssertEqual(w.quran.khatmas, 2); XCTAssertEqual(w.quran.days["2026-11-29"], 3); XCTAssertEqual(w.quran.khatmaLog.count, 2)
+        XCTAssertEqual(w.quran.verses, [10, 255]); XCTAssertEqual(w.quran.highlights, [7: 0])
+        XCTAssertEqual(w.adhkarDone["morning"], ["2026-11-27", "2026-11-28"]); XCTAssertEqual(w.tasbeeh.total, 500); XCTAssertEqual(w.tasbeeh.count, 7)
+        XCTAssertEqual(w.records["2026-11-29"]?.count, 2); XCTAssertEqual(w.qadaPerDay, 2); XCTAssertEqual(w.log.qada, 4)
+        XCTAssertEqual(w.log.status(CivilDate(year: 2026, month: 11, day: 28), .fajr), .jamaah)
+        XCTAssertEqual(w.log.status(CivilDate(year: 2026, month: 11, day: 28), .asr), .late)
+        XCTAssertEqual(w.log.status(CivilDate(year: 2026, month: 11, day: 27), .dhuhr), .onTime)
+    }
+    func testAndroidPlain() throws { check(try Backup.open(Data(AndroidSample.plain.utf8), password: nil, current: Preferences(), worship: WorshipState())) }
+    func testAndroidProtected() throws {
+        let data = Data(AndroidSample.encrypted.utf8)
+        XCTAssertThrowsError(try Backup.open(data, password: "no", current: Preferences(), worship: WorshipState()))
+        check(try Backup.open(data, password: "najwa-test-1", current: Preferences(), worship: WorshipState()))
+    }
+    func testAndroidSettingsAloneKeepTheRecords() throws {
+        var o = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(AndroidSample.plain.utf8)) as? [String: Any])
+        o["data"] = nil
+        let (_, w) = sample()
+        let a = try Backup.open(JSONSerialization.data(withJSONObject: o), password: nil, current: Preferences(), worship: w)
+        XCTAssertEqual(a.worship, w)
+    }
+    func testRubbishIsRefused() {
+        for s in ["", "{}", "[]", "hello", "{\"najwaBackup\":1}"] {
+            XCTAssertThrowsError(try Backup.open(Data(s.utf8), password: nil, current: Preferences(), worship: WorshipState()), s)
+        }
+    }
+}
+
+final class GlassTests: XCTestCase {
+    func testTheHomeScreenPictureIsReducedAndBlurred() throws {
+        let size = CGSize(width: 1206, height: 2622)
+        let image = UIGraphicsImageRenderer(size: size, format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }()).image { c in
+            for i in 0..<40 { (i % 2 == 0 ? UIColor.white : .black).setFill(); c.fill(CGRect(x: CGFloat(i) * 30, y: 0, width: 30, height: 2622)) }
+        }
+        XCTAssertTrue(Wallpaper.save(image))
+        let small = try XCTUnwrap(Wallpaper.load())
+        XCTAssertLessThanOrEqual(small.size.width, 111)
+        XCTAssertEqual(small.size.height / small.size.width, 2622.0 / 1206.0, accuracy: 0.05)
+        Wallpaper.remove()
+        XCTAssertNil(Wallpaper.load())
+    }
+    func testEveryPlaceStaysOnTheScreen() {
+        let screen = CGSize(width: 402, height: 874)
+        for (family, size) in [(WidgetFamilyCase.small, CGSize(width: 164, height: 164)), (.medium, CGSize(width: 348, height: 164)), (.large, CGSize(width: 348, height: 364))] {
+            for row in [SpotRow.top, .middle, .bottom] { for side in [SpotSide.left, .right] {
+                var spot = Spot(); spot.row = row; spot.side = side
+                let f = Wallpaper.frame(size, family.family, spot, screen)
+                XCTAssertTrue(CGRect(origin: .zero, size: screen).contains(f), "\(family) \(row) \(side) \(f)")
+            } }
+        }
+    }
+}
+
+enum WidgetFamilyCase { case small, medium, large
+    var family: WidgetFamily { switch self { case .small: .systemSmall; case .medium: .systemMedium; case .large: .systemLarge } }
+}

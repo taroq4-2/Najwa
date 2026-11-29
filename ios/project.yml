@@ -118,6 +118,17 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.uitests
         TEST_TARGET_NAME: Najwa
+  NajwaAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [NajwaAppTests]
+    dependencies:
+      - target: Najwa
+      - package: NajwaCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.tests
 schemes:
   Najwa:
     build:
@@ -125,7 +136,8 @@ schemes:
         Najwa: all
         NajwaWidget: all
         NajwaUITests: [test]
+        NajwaAppTests: [test]
     test:
-      targets: [NajwaUITests]
+      targets: [NajwaUITests, NajwaAppTests]
     archive:
       config: Release

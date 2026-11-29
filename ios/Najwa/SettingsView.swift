@@ -1,5 +1,7 @@
 import ActivityKit
+import PhotosUI
 import SwiftUI
+import WidgetKit
 import NajwaCore
 
 enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
@@ -594,18 +596,57 @@ struct AppearanceView: View {
 
 struct WidgetsView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var picked: PhotosPickerItem?
+    @State private var known = Wallpaper.exists
+    @State private var wallpaper = 0
+    @State private var opacity = 85.0
+    @State private var failed = false
     var body: some View {
         Form {
-            Section("appearance.widget") {
+            Section {
                 Picker("appearance.widget_theme", selection: $model.prefs.widgetTheme) {
                     Text("theme.auto").tag(WidgetTheme.auto); Text("theme.dark").tag(WidgetTheme.dark); Text("theme.light").tag(WidgetTheme.light)
                 }.pickerStyle(.segmented)
-                WidgetShowcase(prefs: model.prefs, state: model.worship, mushaf: model.mushaf, date: model.demo ? model.now : Date()).listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 14, trailing: 0))
-            }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(T("widget_transparency_display", 100 - Int(opacity))).contentTransition(.numericText())
+                    Slider(value: Binding(get: { 100 - opacity }, set: { opacity = 100 - $0 }), in: 0...100, step: 5) { Text(t: "widget_transparency_label") } onEditingChanged: { editing in
+                        if !editing { model.prefs.widgetOpacity = Int(opacity) }
+                    }
+                    .accessibilityIdentifier("widget.transparency").accessibilityValue(T("widget_transparency_value", 100 - Int(opacity)))
+                }
+            } header: { Text("appearance.widget") } footer: { Text(t: "widget_transparency_help_ios") }
+            Section {
+                Toggle(T("widget_glass_title"), isOn: $model.prefs.widgetGlass).disabled(!known)
+                PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) { Label(T(known ? "widget_glass_change" : "widget_glass_choose"), systemImage: "photo.on.rectangle") }
+                if known { Button(T("widget_glass_remove"), role: .destructive) { Wallpaper.remove(); known = false; model.prefs.widgetGlass = false } }
+                if failed { Text(t: "backup_save_failed").font(.footnote).foregroundStyle(.orange) }
+            } header: { Text(t: "widget_glass_header") } footer: { Text(t: "widget_glass_help") }
+            Section {
+                Picker(T("widget_preview_ios"), selection: $wallpaper) { ForEach(0..<3, id: \.self) { Text(t: "widget_preview_\($0)").tag($0) } }.pickerStyle(.segmented)
+                WidgetShowcase(prefs: shown, state: model.worship, mushaf: model.mushaf, date: model.demo ? model.now : Date(), wallpaper: wallpaper)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)).listRowInsets(EdgeInsets(top: 10, leading: 8, bottom: 10, trailing: 8))
+            } header: { Text(t: "widget_preview_ios") }
+            Section {
+                Toggle(T("widget_day_goal"), isOn: $model.prefs.widgetReward)
+                Toggle(T("widget_day_adhkar"), isOn: $model.prefs.widgetAdhkar)
+                Toggle(T("widget_day_forgiveness"), isOn: $model.prefs.widgetExpiation)
+            } header: { Text(t: "widget_day_settings") } footer: { Text(t: "widget_day_settings_help_ios") }
             Section { ForEach(1...3, id: \.self) { i in Label(T("widget_step\(i)"), systemImage: ["hand.tap", "plus.circle", "lock.display"][i - 1]) } } header: { Text(t: "widgets_add_ios") }
         }
         .navigationTitle(T("widgets_title_ios"))
+        .onAppear { opacity = Double(model.prefs.widgetOpacity) }
+        .onChange(of: picked) { _, item in
+            guard let item else { return }
+            Task {
+                let data = try? await item.loadTransferable(type: Data.self)
+                let ok = await Task.detached { data.flatMap(UIImage.init(data:)).map(Wallpaper.save) ?? false }.value
+                failed = !ok
+                if ok { known = true; model.prefs.widgetGlass = true; WidgetCenter.shared.reloadAllTimelines() }
+                picked = nil
+            }
+        }
     }
+    private var shown: Preferences { var p = model.prefs; p.widgetOpacity = Int(opacity); return p }
 }
 
 /// Siri, Shortcuts, Focus, Control Center, Apple Watch and StandBy.

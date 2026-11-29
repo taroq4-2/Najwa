@@ -25,6 +25,7 @@ enum DemoData {
         if let l = value("-NajwaLook").flatMap(TimerLook.init(rawValue:)) { p.timerLook = l }
         p.mosques = [MosqueProfile(id: "demo", name: "جامع الحي", iqama: [.fajr: 25, .dhuhr: 15, .asr: 15, .maghrib: 10, .isha: 15], jumuah: 60)]
         p.secondCity = City(name: "مكة المكرمة", latitude: 21.4225, longitude: 39.8262, zone: "Asia/Riyadh", countryCode: "SA")
+        if let o = value("-NajwaOpacity").flatMap(Int.init) { p.widgetOpacity = o }
         model.prefs = p
         model.setupDone = !args.contains("-NajwaSetup")
         model.now = now(Date())
@@ -62,17 +63,20 @@ enum DemoData {
     }
 }
 
-/// Widgets at their real sizes, for the settings page and screenshots.
+/// Widgets at their real sizes over a Home Screen, for the settings page and screenshots.
 struct WidgetShowcase: View {
     let prefs: Preferences, state: WorshipState, mushaf: Mushaf?
     var date: Date = Date()
+    var wallpaper = 0
+    static let wallpapers: [[UInt32]] = [[0x081629, 0x38546C, 0x8A6B86], [0xEAD5AA, 0xF9F4E9, 0xC9DCD2], [0x735DA5, 0xD3978F, 0x537E87]]
     var body: some View {
         let entry = DayEntry.make(at: date, prefs: prefs, state: state, mushaf: mushaf), stage = entry.prayer.stage
         VStack(spacing: 18) {
             frame(338, 354, stage) { DayWidgetView(entry: entry, family: .systemLarge) }
             frame(338, 158, stage) { DayWidgetView(entry: entry, family: .systemMedium) }
-            frame(338, 158, stage) { NajwaWidgetView(entry: entry.prayer, family: .systemMedium) }
             frame(338, 354, stage) { NajwaWidgetView(entry: entry.prayer, family: .systemLarge) }
+            frame(338, 158, stage) { NajwaWidgetView(entry: entry.prayer, family: .systemMedium) }
+            frame(338, 158, stage) { HasanatWidgetView(entry: entry, family: .systemMedium) }
             HStack(spacing: 22) {
                 frame(158, 158, stage) { NajwaWidgetView(entry: entry.prayer, family: .systemSmall) }
                 frame(158, 158, stage) { ListWidgetView(entry: entry.prayer, family: .systemSmall) }
@@ -84,15 +88,17 @@ struct WidgetShowcase: View {
             frame(338, 158, stage) { LogWidgetView(entry: entry) }
             HStack(spacing: 22) {
                 frame(158, 158, stage) { TasbeehWidgetView(entry: entry) }
-                ClearWidgetView(entry: entry.prayer).padding(16).frame(width: 158, height: 158).background(LinearGradient(colors: [Color(hex: 0x4A7BA6), Color(hex: 0xC98B6B)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                ClearWidgetView(entry: entry.prayer).padding(16).frame(width: 158, height: 158)
             }
         }
-        .frame(maxWidth: .infinity)
+        .padding(.vertical, 18).frame(maxWidth: .infinity)
+        .background { LinearGradient(colors: Self.wallpapers[min(max(wallpaper, 0), 2)].map { Color(hex: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing) }
     }
     private func frame<V: View>(_ w: CGFloat, _ h: CGFloat, _ stage: Stage, @ViewBuilder _ content: () -> V) -> some View {
         content().padding(16).frame(width: w, height: h)
-            .background { OrbitBackground(theme: prefs.widgetTheme, stage: stage) }
+            .background { GlassBackground(prefs: prefs, stage: stage, backdrop: AnyView(Rectangle().fill(.ultraThinMaterial).opacity(prefs.widgetOpacity < 100 ? 1 : 0))) }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .containerShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
             .allowsHitTesting(false)
     }
@@ -103,7 +109,7 @@ struct WidgetGallery: View {
     var body: some View {
         ZStack {
             BrandBackground()
-            ScrollView { WidgetShowcase(prefs: model.prefs, state: model.worship, mushaf: model.mushaf, date: model.now).padding(.vertical, 40) }
+            ScrollView { WidgetShowcase(prefs: model.prefs, state: model.worship, mushaf: model.mushaf, date: model.now, wallpaper: ProcessInfo.processInfo.arguments.contains("-NajwaBright") ? 1 : 2).padding(.vertical, 40) }.ignoresSafeArea()
         }
     }
 }

@@ -31,7 +31,7 @@ shot() { # name, appearance, language, args...
 }
 case "$SET" in
 home)
-  shot home-ar-dark dark ar; shot home-dhuhr light ar -NajwaMoment DHUHR; shot widgets-light light ar -NajwaWidgets; shot home-en light en; shot home-ar-latin dark ar -NajwaDigits LATIN
+  shot home-ar-dark dark ar; shot home-dhuhr light ar -NajwaMoment DHUHR; shot widgets-light light ar -NajwaWidgets -NajwaBright; shot widgets-glass dark ar -NajwaWidgets -NajwaOpacity 35 -NajwaMoment ISHA; shot widgets-clear dark ar -NajwaWidgets -NajwaOpacity 0; shot home-en light en; shot home-ar-latin dark ar -NajwaDigits LATIN
   shot home-fajr dark ar -NajwaMoment FAJR; shot home-maghrib dark ar -NajwaMoment MAGHRIB; shot home-isha dark ar -NajwaMoment ISHA
   shot widgets-dark dark ar -NajwaWidgets; shot widgets-isha dark ar -NajwaWidgets -NajwaMoment ISHA; shot island-phases dark ar -NajwaIsland; shot home-ur dark ur; shot home-tr light tr ;;
 worship)

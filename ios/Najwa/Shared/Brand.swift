@@ -163,8 +163,8 @@ struct PrayerCell: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             if cell.active {
-                RoundedRectangle(cornerRadius: size * 1.1, style: .continuous).fill(accent.opacity(0.15))
-                    .overlay { RoundedRectangle(cornerRadius: size * 1.1, style: .continuous).strokeBorder(accent.opacity(0.45), lineWidth: 1) }
+                RoundedRectangle(cornerRadius: size * 1.1, style: .continuous).fill(LinearGradient(colors: [accent.opacity(0.30), accent.opacity(0.12)], startPoint: .top, endPoint: .bottom))
+                    .overlay { RoundedRectangle(cornerRadius: size * 1.1, style: .continuous).strokeBorder(LinearGradient(colors: [accent.opacity(0.85), accent.opacity(0.35)], startPoint: .top, endPoint: .bottom), lineWidth: 1) }
             }
         }
         .contentShape(Rectangle())

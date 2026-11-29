@@ -4,40 +4,38 @@ import WidgetKit
 import SwiftUI
 import NajwaCore
 
-/// One entry per stage boundary (10 min before adhan, adhan, iqama, end of prayer, midnight).
+/// One entry per stage boundary (10 min before adhan, adhan, iqama, end of prayer, midnight) and every half hour.
 /// Countdown text and the progress bar are rendered live by the system between entries.
-struct PrayerProvider: TimelineProvider {
+struct PrayerProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: Preferences()) }
-    func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> Void) {
-        completion(PrayerEntry.make(at: Date(), prefs: SettingsStore.load()))
-    }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<PrayerEntry>) -> Void) {
-        let prefs = SettingsStore.load(), now = Date()
-        let points = [now] + stageBoundaries(from: now, prefs: prefs).prefix(60)
-        completion(Timeline(entries: points.map { PrayerEntry.make(at: $0, prefs: prefs) }, policy: .after(now.addingTimeInterval(12 * 3600))))
+    func snapshot(for configuration: NajwaWidgetIntent, in context: Context) async -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: SettingsStore.load(), spot: Spot(configuration)) }
+    func timeline(for configuration: NajwaWidgetIntent, in context: Context) async -> Timeline<PrayerEntry> {
+        let prefs = SettingsStore.load(), now = Date(), spot = Spot(configuration)
+        let points = [now] + stageBoundaries(from: now, prefs: prefs).prefix(50)
+        return Timeline(entries: points.map { PrayerEntry.make(at: $0, prefs: prefs, spot: spot) }, policy: .after(now.addingTimeInterval(12 * 3600)))
     }
 }
 
-struct DayProvider: TimelineProvider {
+struct DayProvider: AppIntentTimelineProvider {
     // The widget needs only the letters per page, read from the app that contains it.
     private var mushaf: Mushaf? {
         Mushaf(lettersIn: Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("quran"))
     }
     func placeholder(in context: Context) -> DayEntry { DayEntry.make(at: Date(), prefs: Preferences(), state: WorshipState(), mushaf: nil) }
-    func getSnapshot(in context: Context, completion: @escaping (DayEntry) -> Void) {
-        completion(DayEntry.make(at: Date(), prefs: SettingsStore.load(), state: WorshipFile.load(), mushaf: mushaf))
+    func snapshot(for configuration: NajwaWidgetIntent, in context: Context) async -> DayEntry {
+        DayEntry.make(at: Date(), prefs: SettingsStore.load(), state: WorshipFile.load(), mushaf: mushaf, spot: Spot(configuration))
     }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<DayEntry>) -> Void) {
-        let prefs = SettingsStore.load(), state = WorshipFile.load(), now = Date(), m = mushaf
-        let points = [now] + stageBoundaries(from: now, prefs: prefs).prefix(40)
-        completion(Timeline(entries: points.map { DayEntry.make(at: $0, prefs: prefs, state: state, mushaf: m) }, policy: .after(now.addingTimeInterval(12 * 3600))))
+    func timeline(for configuration: NajwaWidgetIntent, in context: Context) async -> Timeline<DayEntry> {
+        let prefs = SettingsStore.load(), state = WorshipFile.load(), now = Date(), m = mushaf, spot = Spot(configuration)
+        let points = [now] + stageBoundaries(from: now, prefs: prefs).prefix(32)
+        return Timeline(entries: points.map { DayEntry.make(at: $0, prefs: prefs, state: state, mushaf: m, spot: spot) }, policy: .after(now.addingTimeInterval(12 * 3600)))
     }
 }
 
 struct NajwaWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NajwaPrayerWidget", provider: PrayerProvider()) { entry in
-            NajwaWidgetView(entry: entry).containerBackground(for: .widget) { OrbitBackground(theme: entry.prefs.widgetTheme, stage: entry.stage) }
+        AppIntentConfiguration(kind: "NajwaPrayerWidget", intent: NajwaWidgetIntent.self, provider: PrayerProvider()) { entry in
+            NajwaWidgetView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.stage, spot: entry.spot) }
         }
         .configurationDisplayName("widget.name")
         .description("widget.description")
@@ -47,8 +45,8 @@ struct NajwaWidget: Widget {
 
 struct ListWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NajwaListWidget", provider: PrayerProvider()) { entry in
-            ListWidgetView(entry: entry).containerBackground(for: .widget) { OrbitBackground(theme: entry.prefs.widgetTheme, stage: entry.stage) }
+        AppIntentConfiguration(kind: "NajwaListWidget", intent: NajwaWidgetIntent.self, provider: PrayerProvider()) { entry in
+            ListWidgetView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.stage, spot: entry.spot) }
         }
         .configurationDisplayName("widget_list_label")
         .description("widget_list_description")
@@ -58,8 +56,8 @@ struct ListWidget: Widget {
 
 struct ClearWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NajwaClearWidget", provider: PrayerProvider()) { entry in
-            ClearWidgetView(entry: entry).containerBackground(for: .widget) { Color.clear }
+        AppIntentConfiguration(kind: "NajwaClearWidget", intent: NajwaWidgetIntent.self, provider: PrayerProvider()) { entry in
+            ClearWidgetView(entry: entry).containerBackground(for: .widget) { ClearBackground(entry: entry) }
         }
         .configurationDisplayName("widget_minimal_label")
         .description("widget_minimal_description")
@@ -69,8 +67,8 @@ struct ClearWidget: Widget {
 
 struct DayWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NajwaDayWidget", provider: DayProvider()) { entry in
-            DayWidgetView(entry: entry).containerBackground(for: .widget) { OrbitBackground(theme: entry.prefs.widgetTheme, stage: entry.prayer.stage) }
+        AppIntentConfiguration(kind: "NajwaDayWidget", intent: NajwaWidgetIntent.self, provider: DayProvider()) { entry in
+            DayWidgetView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.prayer.stage, spot: entry.prayer.spot) }
         }
         .configurationDisplayName("widget_day_label")
         .description("widget_day_description")
@@ -80,19 +78,19 @@ struct DayWidget: Widget {
 
 struct HasanatWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NajwaHasanatWidget", provider: DayProvider()) { entry in
-            HasanatWidgetView(entry: entry).containerBackground(for: .widget) { OrbitBackground(theme: entry.prefs.widgetTheme, stage: entry.prayer.stage) }
+        AppIntentConfiguration(kind: "NajwaHasanatWidget", intent: NajwaWidgetIntent.self, provider: DayProvider()) { entry in
+            HasanatWidgetView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.prayer.stage, spot: entry.prayer.spot) }
         }
         .configurationDisplayName("day_hasanat_title")
         .description("widget_hasanat_help")
-        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
 
 struct QuranWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NajwaQuranWidget", provider: DayProvider()) { entry in
-            QuranWidgetView(entry: entry).containerBackground(for: .widget) { OrbitBackground(theme: entry.prefs.widgetTheme, stage: entry.prayer.stage) }
+        AppIntentConfiguration(kind: "NajwaQuranWidget", intent: NajwaWidgetIntent.self, provider: DayProvider()) { entry in
+            QuranWidgetView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.prayer.stage, spot: entry.prayer.spot) }
         }
         .configurationDisplayName("widget_quran_label")
         .description("widget_desc_quran")
@@ -102,8 +100,8 @@ struct QuranWidget: Widget {
 
 struct LogWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NajwaLogWidget", provider: DayProvider()) { entry in
-            LogWidgetView(entry: entry).containerBackground(for: .widget) { OrbitBackground(theme: entry.prefs.widgetTheme, stage: entry.prayer.stage) }
+        AppIntentConfiguration(kind: "NajwaLogWidget", intent: NajwaWidgetIntent.self, provider: DayProvider()) { entry in
+            LogWidgetView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.prayer.stage, spot: entry.prayer.spot) }
         }
         .configurationDisplayName("widget_log_label")
         .description("widget_desc_log")
@@ -113,8 +111,8 @@ struct LogWidget: Widget {
 
 struct TasbeehWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NajwaTasbeehWidget", provider: DayProvider()) { entry in
-            TasbeehWidgetView(entry: entry).containerBackground(for: .widget) { OrbitBackground(theme: entry.prefs.widgetTheme, stage: entry.prayer.stage) }
+        AppIntentConfiguration(kind: "NajwaTasbeehWidget", intent: NajwaWidgetIntent.self, provider: DayProvider()) { entry in
+            TasbeehWidgetView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.prayer.stage, spot: entry.prayer.spot) }
         }
         .configurationDisplayName("widget_tasbeeh_label")
         .description("widget_desc_tasbeeh")
