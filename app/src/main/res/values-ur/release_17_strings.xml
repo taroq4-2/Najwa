@@ -16,7 +16,7 @@
     <string name="quran_letters_today">آج کے حروف: %1$s</string>
     <string name="quran_undo">آخری اندراج واپس لیں</string>
     <string name="day_title">میرا دن</string>
-    <string name="worship_preview_badge">پیش منظر · غیر منظور</string>
+    <string name="worship_preview_badge">آزمائشی · سب منظور نہیں</string>
     <string name="day_goal_title">آج کا ہدف</string>
     <string name="day_goal_reached">آپ نے اپنا ذاتی ہدف پا لیا، اللہ قبول فرمائے</string>
     <string name="day_goal_left">%2$s میں سے %1$s باقی</string>
@@ -56,7 +56,6 @@
     <string name="goal_kind_hasanat">متوقع نیکیاں</string>
     <string name="goal_kind_pages">قرآن کے صفحات</string>
     <string name="goal_kind_adhkar">مکمل اذکار</string>
-    <string name="goal_hasanat_pending">نیکیوں کے اعداد تب تک نہیں دکھائے جاتے جب تک کوئی مستند عالم دلائل اور طریقہ منظور نہ کرے۔ تب تک صفحات یا اذکار کا ہدف چنیں۔</string>
     <string name="goal_off">کوئی ہدف نہیں</string>
     <string name="goal_custom">اپنا ہدف</string>
     <string name="goal_note">پیش رفت کی پٹی 100٪ پر رکتی ہے اور اصل تعداد دکھائی دیتی رہتی ہے۔</string>
@@ -66,9 +65,9 @@
     <string name="widget_day_forgiveness">مغفرت کی امید یا تلاوت</string>
     <string name="widget_day_adhkar">صبح و شام کے اذکار</string>
     <string name="companion_review_title">دلائل اور نظرثانی</string>
-    <string name="companion_review_help">ہر فضیلت کسی حدیث یا آیت سے حوالے کے ساتھ منسلک ہے، اور مستند عالم نے یہ اصول جوں کے توں منظور کیے۔ جو دکھایا جاتا ہے وہ نصوص پر مبنی امید ہے، اللہ کے ہاں اجر کا حساب نہیں۔</string>
-    <string name="companion_preview">غیر منظور قواعد کا پیش منظر</string>
-    <string name="companion_preview_help">صرف جانچ اور نظرثانی کے لیے: اعداد «غیر منظور» نشان کے ساتھ</string>
+    <string name="companion_review_help">ہر فضیلت حدیث یا آیت اور اس کے حوالے سے جڑی ہے۔ ایپ کے مالک کے مطابق ایک اہلِ علم نے شمار کے قواعد منظور کیے۔ جو دکھایا جاتا ہے وہ نصوص پر مبنی امید ہے، اللہ کے ہاں آپ کے اجر کا حساب نہیں۔</string>
+    <string name="companion_preview">زیرِ جائزہ نئے قواعد شمار کریں</string>
+    <string name="companion_preview_help">صرف آزمائش اور جائزے کے لیے: اعداد پر «غیر منظور» کا نشان ہوگا</string>
     <string name="companion_delete">عبادت کے ساتھی کے اندراج حذف کریں</string>
     <string name="companion_delete_help">صرف ساتھی کے اذکار، تسبیح اور تلاوت کے اندراج حذف ہوں گے۔ نمازوں کا ریکارڈ اور ترتیبات رہیں گی۔</string>
     <string name="companion_delete_confirm">حذف کریں</string>
@@ -111,7 +110,7 @@
     <string name="mushaf_meccan">مکی</string>
     <string name="mushaf_medinan">مدنی</string>
     <string name="mushaf_page_short">ص %1$d</string>
-    <string name="new17_0">شاہ فہد کمپلیکس کا مصحف ملتے صفحات کے ساتھ، متن کو نئے سرے سے ترتیب دینے والا زوم، اور تجوید کے رنگ</string>
+    <string name="new17_0">شاہ فہد کمپلیکس کا مصحف، مصحفِ مدینہ کی صفحہ بندی کے ساتھ، متن بڑا کر کے دوبارہ ترتیب دینے والا زوم اور تجوید کے رنگ</string>
     <string name="new17_1">کارڈز پر اذکار اور بڑا شمار جو خود اگلے ذکر پر جاتا ہے</string>
     <string name="new17_2">اپنے رنگوں میں پڑھائی، آپ کے مقام سے قبلہ، اور جمعہ کو سورۃ الکہف کا کارڈ</string>
     <string name="new17_3">نیا «میرا دن» ویجٹ 0 سے 100% شفافیت کے ساتھ، اور چار ٹیبز سے واضح نیویگیشن</string>
@@ -309,7 +308,7 @@
     <string name="about_what_title">نجویٰ کے بارے میں</string>
     <string name="about_what_body">نجویٰ مسلمان کا روزانہ کا ساتھی ہے جو ایک ایپ میں جمع کرتا ہے: اذان و اقامت کے ساتھ نماز کے اوقات، نماز کے وقت فون کی خاموشی اور پھر رنگر کی بحالی، شاہ فہد کمپلیکس کے خط میں مدینہ مصحف، صبح و شام کے اذکار، تسبیح، نماز اور قضا کا ریکارڈ، ختم کا منصوبہ، اور ہوم اسکرین پر «میرا دن» ویجٹ۔</string>
     <string name="about_features_title">نجویٰ کی خوبیاں</string>
-    <string name="about_features_body">• انٹرنیٹ کے بغیر چلتا ہے: اوقات آپ کے فون پر حساب ہوتے ہیں، نہ اکاؤنٹ نہ اشتہار۔\n• شاہ فہد کمپلیکس کے نسخے (روایتِ حفص) کے مطابق مصحف، اسی خط اور متن میں؛ بڑا کرنے پر متن بڑا ہو کر نئے سرے سے ترتیب پاتا ہے۔\n• متوقع نیکیوں اور ہدف میں باقی کا شمار، ایسے اصولوں سے جو مستند عالم نے جوں کے توں منظور کیے؛ یہ امید ہے، حساب نہیں۔\n• سات زبانیں: عربی، انگریزی، انڈونیشیائی، اردو، بنگالی، ہندی اور ترکی۔</string>
+    <string name="about_features_body">• انٹرنیٹ کے بغیر چلتا ہے: اوقات آپ کے فون پر حساب ہوتے ہیں، نہ اکاؤنٹ نہ اشتہار۔\n• شاہ فہد کمپلیکس کے خط اور متن (روایتِ حفص) میں مصحف، مصحفِ مدینہ کی صفحہ بندی کے ساتھ؛ بڑا کرنے پر متن بڑا ہو کر نئے سرے سے ترتیب پاتا ہے۔\n• متوقع نیکیوں اور ہدف میں باقی کا شمار، آپ کے درج کردہ قرآن، اذکار اور نمازوں سے، ایسے اصولوں پر جو ایپ کے مالک کے مطابق عالم نے منظور کیے؛ یہ امید ہے، حساب نہیں۔\n• سات زبانیں: عربی، انگریزی، انڈونیشیائی، اردو، بنگالی، ہندی اور ترکی۔</string>
     <string name="about_sources_title">ماخذ اور حقوق</string>
     <string name="about_sources_body">• مصحف کا متن اور خط: شاہ فہد قرآن پرنٹنگ کمپلیکس، مدینہ منورہ؛ تمام حقوق کمپلیکس کے لیے محفوظ، نجویٰ میں اس کی اجازت سے استعمال۔\n• اذکار: شیخ سعید بن علی بن وہف القحطانی رحمہ اللہ کی کتاب «حصن المسلم»، حدیث کے ماخذ کے ساتھ۔\n• سورتوں اور پاروں کا ڈیٹا: تنزیل پروجیکٹ۔ شہروں کی فہرست: GeoNames، لائسنس CC BY 4.0۔\n• انٹرفیس فونٹ: Noto Sans Arabic، SIL OFL۔ AndroidX اور Kotlin اجزا، Apache-2.0۔ لائسنس کے مکمل متن ایپ میں شامل ہیں۔</string>
     <string name="about_note_title">توجہ</string>
@@ -365,5 +364,15 @@
     <string name="tajweed_madd">سرخ: مدِ لازم، واجب اور جائز</string>
     <string name="tajweed_qalqalah">نیلا: قلقلہ</string>
     <string name="tajweed_note">پڑھنے میں خودکار مدد ہے؛ ماہر استاد سے سیکھنے کا متبادل نہیں۔</string>
-    <string name="new171_0">متوقع نیکیوں اور ہدف میں باقی کا شمار اب فعال ہے، مستند عالم کے منظور کردہ اصولوں کے ساتھ</string>
+    <string name="new171_0">متوقع نیکیوں کا شمار قرآن، اذکار اور نمازوں کو ایک عدد میں جمع کرتا ہے اور ماخذ دکھاتا ہے</string>
+    <string name="day_sources">قرآن %1$s · اذکار %2$s · نمازیں %3$s</string>
+    <string name="virtue_prayer_fatihah">فرض نمازوں کی رکعتوں میں سورۂ فاتحہ: ہر حرف پر ایک نیکی، اور ہر نیکی دس گنا</string>
+    <string name="virtue_dhikr_sleep_hundred">سوتے وقت تسبیح، تحمید اور تکبیر سو بار: زبان پر سو اور میزان میں ہزار</string>
+    <string name="virtue_dhikr_tahlil_morning">صبح کی تہلیل: ایک غلام آزاد کرنے کے برابر، دس نیکیاں، دس گناہ معاف اور شام تک حفاظت</string>
+    <string name="access_find_najwa">فہرست میں «نجویٰ» منتخب کر کے اجازت دیں</string>
+    <string name="new172_0">پہلی ترتیب آسان: فون کی ترتیبات میں نجویٰ کا صفحہ کھلتا ہے، خود واپس آتا ہے اور فوراً «اجازت ہے» دکھاتا ہے</string>
+    <string name="new172_1">«میرا دن» وجیٹ اپنی پوری جگہ بھرتا ہے اور متن سائز کے ساتھ بڑھتا ہے</string>
+    <string name="day_src_quran">قرآن</string>
+    <string name="day_src_adhkar">اذکار</string>
+    <string name="day_src_prayers">نمازیں</string>
 </resources>

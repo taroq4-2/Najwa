@@ -134,6 +134,11 @@ object WorshipRecorder {
         fun done(i: Int)=remaining.getOrElse(i) {1}==0
         val out=mutableListOf<WorshipStore.Entry>()
         items.forEachIndexed {i,d-> if(done(i))actionOf(d)?.let {out+=WorshipStore.Entry("a:$category:$session:$i",it,d.count.toLong(),window)}}
+        // Verses recited as adhkar are Quran reading: their letters count like those of the mushaf.
+        items.forEachIndexed {i,d->
+            val letters=if(done(i)) Adhkar.quranLetters(d) else 0
+            if(letters>0)out+=WorshipStore.Entry("a:$category:$session:$i:q",WorshipActions.QURAN_LETTER,letters.toLong()*d.count,TimeWindow.ANY_TIME)
+        }
         // The three protective surahs count together, once all three are complete.
         val trio=items.indices.filter {items[it].text in Adhkar.MUAWWIDHAT_TEXTS}
         if(trio.size==3 && trio.all(::done))out+=WorshipStore.Entry("a:$category:$session:trio",WorshipActions.MUAWWIDHAT,trio.minOf {items[it].count}.toLong(),window)
@@ -141,6 +146,11 @@ object WorshipRecorder {
         if(category=="after") {
             val hundred=items.indices.filter {Adhkar.isAfterPrayerHundred(items[it])}
             if(hundred.size==4 && hundred.all(::done))out+=WorshipStore.Entry("a:$category:$session:hundred",WorshipActions.AFTER_PRAYER_HUNDRED,1,window)
+        }
+        // Going to bed: 33 tasbih, 33 tahmid and 34 takbir.
+        if(category=="sleep") {
+            val hundred=items.indices.filter {Adhkar.isSleepHundred(items[it])}
+            if(hundred.size==3 && hundred.all(::done))out+=WorshipStore.Entry("a:$category:$session:hundred",WorshipActions.SLEEP_HUNDRED,1,window)
         }
         return out
     }

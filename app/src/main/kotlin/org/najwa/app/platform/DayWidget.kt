@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.najwa.app.MainActivity
@@ -66,7 +67,13 @@ class DayWidget: AppWidgetProvider() {
                 if(ids.isEmpty())return
                 val p=PreferencesStore(context).read()
                 val now=Instant.now()
-                // Each placed card gets the rows its height allows (portrait phones report the height as the max).
+                // The launcher picks the density that fits the card's real height (Android 12+).
+                if(android.os.Build.VERSION.SDK_INT>=31) {
+                    manager.updateAppWidget(ids,RemoteViews(DENSITIES.associate {h->
+                        android.util.SizeF(150f,h.toFloat()) to render(context,p,now,h)}))
+                    return
+                }
+                // Before that, each placed card gets the rows its reported height allows (portrait reports it as the max).
                 ids.forEach {id->
                     val height=manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,0)
                     manager.updateAppWidget(id,render(context,p,now,if(height>0) height else 400))
@@ -93,12 +100,36 @@ class DayWidget: AppWidgetProvider() {
             val colors=widgetColors(context,p)
             val v=PrayerWidget.views(context,p,now,colors=colors,into=R.layout.day_widget)
             runCatching {fill(context,v,p,now,colors)}
+            density(context,v,height)
             if(height<COMPACT)v.setViewVisibility(R.id.day_chips,View.GONE)
             if(height<SMALL)v.setViewVisibility(R.id.day_stats,View.GONE)
             return v
         }
         private const val COMPACT=340
-        private const val SMALL=250
+        private const val SMALL=255
+        private const val ROOMY=372
+        private const val LARGE=440
+        /** Heights at which the card changes (Android 12+ chooses among them by itself). */
+        private val DENSITIES=listOf(100,SMALL,COMPACT,ROOMY,LARGE)
+
+        /**
+         * Text keeps one calm size. Taller cards use the extra height for the hasanat breakdown and for even room
+         * inside the sections (layout weights); only the largest card lifts its text by a step.
+         */
+        private fun density(context: Context,v: RemoteViews,height: Int) {
+            val large=height>=LARGE
+            // Very large system fonts keep their size here, without growing a second time.
+            val scale=context.resources.configuration.fontScale.let {if(it>1.15f)1.15f/it else 1f}
+            fun text(id: Int,normal: Float,step: Float=1f)=v.setTextViewTextSize(id,TypedValue.COMPLEX_UNIT_SP,(normal+if(large)step else 0f)*scale)
+            text(R.id.widget_phase,12f);text(R.id.widget_prayer,25f,2f);text(R.id.widget_time,12f)
+            text(R.id.widget_countdown_label,11f);text(R.id.widget_countdown,26f,2f)
+            text(R.id.day_a_title,11f);text(R.id.day_a_value,18f,2f);text(R.id.day_a_note,11f)
+            listOf(R.id.day_s_q_title,R.id.day_s_d_title,R.id.day_s_p_title).forEach {text(it,10f)}
+            listOf(R.id.day_s_q,R.id.day_s_d,R.id.day_s_p).forEach {text(it,13f)}
+            listOf(R.id.day_p_title,R.id.day_b_title,R.id.day_c_title).forEach {text(it,10f)}
+            listOf(R.id.day_p_value,R.id.day_b_value,R.id.day_c_value).forEach {text(it,14f)}
+            if(height<ROOMY)v.setViewVisibility(R.id.day_a_sources,View.GONE)
+        }
 
         private fun fill(context: Context,v: RemoteViews,p: Preferences,now: Instant,colors: WidgetColors) {
             val strings=context.prayerLanguage()
@@ -108,9 +139,9 @@ class DayWidget: AppWidgetProvider() {
             val log=if(p.prayerLog) runtime?.log() ?: PrayerLog() else null
             v.setTextColor(R.id.day_dot,colors.secondary)
             val tile=if(colors.light)R.drawable.day_tile_light else R.drawable.day_tile
-            listOf(R.id.day_a,R.id.day_p,R.id.day_b,R.id.day_c).forEach {v.setInt(it,"setBackgroundResource",tile)}
-            listOf(R.id.day_a_title,R.id.day_a_note,R.id.day_p_title,R.id.day_b_title,R.id.day_c_title).forEach {v.setTextColor(it,colors.secondary)}
-            listOf(R.id.day_p_value,R.id.day_b_value,R.id.day_c_value).forEach {v.setTextColor(it,colors.text)}
+            listOf(R.id.widget_day,R.id.day_a,R.id.day_p,R.id.day_b,R.id.day_c).forEach {v.setInt(it,"setBackgroundResource",tile)}
+            listOf(R.id.day_a_title,R.id.day_a_note,R.id.day_s_q_title,R.id.day_s_d_title,R.id.day_s_p_title,R.id.day_p_title,R.id.day_b_title,R.id.day_c_title).forEach {v.setTextColor(it,colors.secondary)}
+            listOf(R.id.day_p_value,R.id.day_b_value,R.id.day_c_value,R.id.day_s_q,R.id.day_s_d,R.id.day_s_p).forEach {v.setTextColor(it,colors.text)}
             v.setTextColor(R.id.day_a_value,colors.iqama)
             v.setTextColor(R.id.day_a_badge,colors.iqama)
 
@@ -174,7 +205,16 @@ class DayWidget: AppWidgetProvider() {
             if(showA) {
                 v.setViewVisibility(R.id.day_a_badge,if(s.preview)View.VISIBLE else View.GONE)
                 v.setTextViewText(R.id.day_a_badge,strings.getString(R.string.worship_preview_badge))
+                v.setViewVisibility(R.id.day_a_sources,View.GONE)
                 if(hasanat!=null) {
+                    // Where today's number comes from: reading, adhkar, prayers.
+                    v.setViewVisibility(R.id.day_a_sources,View.VISIBLE)
+                    v.setTextViewText(R.id.day_s_q,num.format(s.sources.quran))
+                    v.setTextViewText(R.id.day_s_d,num.format(s.sources.adhkar))
+                    v.setTextViewText(R.id.day_s_p,num.format(s.sources.prayers))
+                    v.setTextViewText(R.id.day_s_q_title,strings.getString(R.string.day_src_quran))
+                    v.setTextViewText(R.id.day_s_d_title,strings.getString(R.string.day_src_adhkar))
+                    v.setTextViewText(R.id.day_s_p_title,strings.getString(R.string.day_src_prayers))
                     val target=if(goal!=null && s.goalKind==GoalKind.HASANAT) goal.target else maxOf(s.hasanatTarget ?: hasanat,hasanat)
                     val left=(target-hasanat).coerceAtLeast(0)
                     v.setTextViewText(R.id.day_a_title,strings.getString(R.string.day_hasanat_title))
@@ -222,7 +262,7 @@ class DayWidget: AppWidgetProvider() {
 
             // Actions linked to forgiveness, when such rules are active; otherwise today's Quran portion.
             v.setViewVisibility(R.id.day_b,if(settings.widgetExpiation)View.VISIBLE else View.GONE)
-            val expiationActive=WorshipCatalog.rules.any {it.has(VirtueKind.EXPIATION) && (s.preview || it.status==EvidenceStatus.APPROVED)}
+            val expiationActive=WorshipCatalog.rules.any {it.has(VirtueKind.EXPIATION) && it.status==EvidenceStatus.APPROVED}
             if(expiationActive) {
                 v.setTextViewText(R.id.day_b_title,strings.getString(R.string.day_forgiveness_title))
                 v.setTextViewText(R.id.day_b_value,num.format(s.virtues.expiationActions))

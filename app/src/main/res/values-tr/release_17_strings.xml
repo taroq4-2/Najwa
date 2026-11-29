@@ -16,7 +16,7 @@
     <string name="quran_letters_today">Bugünkü harfler: %1$s</string>
     <string name="quran_undo">Son kaydı geri al</string>
     <string name="day_title">Günüm</string>
-    <string name="worship_preview_badge">Önizleme · onaylanmadı</string>
+    <string name="worship_preview_badge">Deneme · tümü onaylı değil</string>
     <string name="day_goal_title">Bugünün hedefi</string>
     <string name="day_goal_reached">Kişisel hedefine ulaştın. Allah kabul etsin</string>
     <string name="day_goal_left">%2$s hedefin %1$s kaldı</string>
@@ -56,7 +56,6 @@
     <string name="goal_kind_hasanat">Umulan sevaplar</string>
     <string name="goal_kind_pages">Kur\'an sayfaları</string>
     <string name="goal_kind_adhkar">Tamamlanan zikirler</string>
-    <string name="goal_hasanat_pending">Yetkin bir âlim delillerini ve yöntemini onaylayana kadar sevap sayıları gösterilmez. O zamana kadar sayfa veya zikir hedefi seç.</string>
     <string name="goal_off">Hedef yok</string>
     <string name="goal_custom">Özel hedef</string>
     <string name="goal_note">Çubuk dolunca durur, gerçek toplam görünür kalır.</string>
@@ -66,9 +65,9 @@
     <string name="widget_day_forgiveness">Bağışlanma umudu veya Kur\'an okuma</string>
     <string name="widget_day_adhkar">Sabah ve akşam zikirleri</string>
     <string name="companion_review_title">Deliller ve inceleme</string>
-    <string name="companion_review_help">Her fazilet kaynağıyla bir hadise veya ayete bağlıdır ve yetkin bir âlim bu kuralları olduğu gibi onayladı. Gösterilen, delillere dayanan bir umuttur; Allah katındaki sevabının ölçüsü değildir.</string>
-    <string name="companion_preview">Onaylanmamış kuralları önizle</string>
-    <string name="companion_preview_help">Yalnızca deneme ve inceleme için: sayılar onaylanmadı işaretiyle görünür</string>
+    <string name="companion_review_help">Her fazilet bir hadis veya ayete ve kaynağına bağlıdır. Uygulamanın sahibi, yetkin bir âlimin sayaç kurallarını onayladığını bildirmiştir. Gösterilen, metinlere dayanan bir umuttur; Allah katındaki sevabınızın hesabı değildir.</string>
+    <string name="companion_preview">İncelemedeki yeni kuralları say</string>
+    <string name="companion_preview_help">Yalnızca deneme ve inceleme için: sayılar onaysız olarak işaretlenir</string>
     <string name="companion_delete">İbadet arkadaşı kayıtlarını sil</string>
     <string name="companion_delete_help">Yalnızca arkadaşın zikir, tesbih ve okuma kayıtları silinir. Namaz kaydın ve ayarların kalır.</string>
     <string name="companion_delete_confirm">Sil</string>
@@ -111,7 +110,7 @@
     <string name="mushaf_meccan">Mekkî</string>
     <string name="mushaf_medinan">Medenî</string>
     <string name="mushaf_page_short">s. %1$d</string>
-    <string name="new17_0">Kral Fahd Kompleksi mushafı: eşleşen sayfalar, metni yeniden dizen yakınlaştırma ve tecvid renkleri</string>
+    <string name="new17_0">Medine mushafının sayfa düzeniyle Kral Fehd Külliyesi mushafı, metni büyütüp yeniden dizen yakınlaştırma ve tecvid renkleri</string>
     <string name="new17_1">Kartlarda zikirler ve kendiliğinden sonrakine geçen büyük sayaç</string>
     <string name="new17_2">Kendi renklerinle okuma, bulunduğun yerden kıble ve cuma günü Kehf kartı</string>
     <string name="new17_3">0-100% şeffaflıkla yeni Günüm widget\'ı ve dört sekmeyle daha net gezinme</string>
@@ -309,7 +308,7 @@ Bu telefondaki verilerin yerini alacak.</string>
     <string name="about_what_title">Najwa hakkında</string>
     <string name="about_what_body">Najwa, bir Müslümanın günlük yol arkadaşıdır ve tek uygulamada şunları bir araya getirir: ezan ve kametle namaz vakitleri, namaz vaktinde telefonu susturup zil sesini eski haline döndürme, Kral Fahd Kompleksi hattıyla Medine mushafı, sabah-akşam zikirleri, tesbih, namaz ve kaza kaydı, hatim planı ve ana ekranda \"Günüm\" widget\'ı.</string>
     <string name="about_features_title">Najwa\'yı farklı kılanlar</string>
-    <string name="about_features_body">• İnternetsiz çalışır: vakitler telefonunda hesaplanır; hesap ve reklam yoktur.\n• Kral Fahd Kompleksi baskısına (Hafs rivayeti) uygun mushaf, kendi hattı ve metniyle; yakınlaştırınca metin büyür ve yeniden dizilir.\n• Umulan sevapların ve hedefe kalanın sayacı; kuralları yetkin bir âlim olduğu gibi onayladı. Bu bir umuttur, hesap değil.\n• Yedi dil: Arapça, İngilizce, Endonezce, Urduca, Bengalce, Hintçe ve Türkçe.</string>
+    <string name="about_features_body">• İnternetsiz çalışır: vakitler telefonunda hesaplanır; hesap ve reklam yoktur.\n• Kral Fahd Kompleksi hattı ve metniyle (Hafs rivayeti), Medine mushafının sayfa düzeninde mushaf; yakınlaştırınca metin büyür ve yeniden dizilir.\n• Umulan sevapların ve hedefe kalanın sayacı; kaydettiğin Kur\'an, zikir ve namazlardan; uygulama sahibinin bildirdiğine göre kuralları bir âlim onayladı. Bu bir umuttur, hesap değil.\n• Yedi dil: Arapça, İngilizce, Endonezce, Urduca, Bengalce, Hintçe ve Türkçe.</string>
     <string name="about_sources_title">Kaynaklar ve haklar</string>
     <string name="about_sources_body">• Mushaf metni ve hattı: Kral Fahd Mushaf Basım Kompleksi, Medine. Tüm hakları Komplekse aittir; Najwa\'da izniyle kullanılır.\n• Zikirler: Şeyh Said b. Ali b. Vehf el-Kahtânî\'nin (Allah rahmet etsin) \"Hısnu\'l-Müslim\" kitabı, hadis kaynaklarıyla.\n• Sure ve cüz verileri: Tanzil projesi. Şehir rehberi: GeoNames, CC BY 4.0 lisanslı.\n• Arayüz yazı tipi: Noto Sans Arabic, SIL OFL. AndroidX ve Kotlin bileşenleri, Apache-2.0. Lisansların tam metinleri uygulamada yer alır.</string>
     <string name="about_note_title">Not</string>
@@ -365,5 +364,15 @@ Bu telefondaki verilerin yerini alacak.</string>
     <string name="tajweed_madd">Kırmızı: lazım, vacip ve caiz med</string>
     <string name="tajweed_qalqalah">Mavi: kalkale</string>
     <string name="tajweed_note">Okumaya otomatik bir yardım; usta bir hocadan öğrenmenin yerini tutmaz.</string>
-    <string name="new171_0">Umulan sevap sayacı ve hedefe kalan artık açık; kuralları yetkin bir âlim olduğu gibi onayladı</string>
+    <string name="new171_0">Umulan sevap sayacı Kur\'an, zikir ve namazları tek sayıda toplar ve kaynağını gösterir</string>
+    <string name="day_sources">Kur\'an %1$s · Zikirler %2$s · Namazlar %3$s</string>
+    <string name="virtue_prayer_fatihah">Farz namazların rekâtlarında Fatiha: her harfe bir sevap, her sevap on katıyla</string>
+    <string name="virtue_dhikr_sleep_hundred">Yatarken yüz tesbih, tahmid ve tekbir: dilde yüz, mizanda bin</string>
+    <string name="virtue_dhikr_tahlil_morning">Sabah tehlili: bir köle azat etmek gibi, on sevap, on günahın silinmesi ve akşama kadar korunma</string>
+    <string name="access_find_najwa">Listeden \"Najwa\"yı seçip izin verin</string>
+    <string name="new172_0">Daha kolay ilk kurulum: telefon ayarlarında Najwa\'nın sayfasını açar, kendiliğinden döner ve hemen \"Verildi\" gösterir</string>
+    <string name="new172_1">\"Günüm\" widget\'ı alanını tamamen doldurur ve yazısı boyutla büyür</string>
+    <string name="day_src_quran">Kur\'an</string>
+    <string name="day_src_adhkar">Zikirler</string>
+    <string name="day_src_prayers">Namazlar</string>
 </resources>

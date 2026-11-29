@@ -1,7 +1,5 @@
 package org.najwa.app.ui
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
@@ -14,7 +12,8 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.res.stringResource
 import org.najwa.app.R
 import org.najwa.app.NajwaRuntime
-import org.najwa.app.platform.openSystemSettings
+import org.najwa.app.platform.AccessPages
+import org.najwa.app.platform.PhoneAccess
 import org.najwa.core.City
 
 @Composable fun SectionTitle(text: String) { Text(text,color=LocalPalette.current.secondary,fontSize=15.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=18.dp,bottom=10.dp)) }
@@ -23,11 +22,10 @@ import org.najwa.core.City
     wantsSilence: Boolean=false,onWantsSilence: (Boolean)->Unit={}) {
     val context=LocalContext.current
     var error by remember {mutableStateOf<String?>(null)}
-    var revision by remember {mutableIntStateOf(0)}
     var askedOnFirstRun by androidx.compose.runtime.saveable.rememberSaveable {mutableStateOf(false)}
     val request=androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) {org.najwa.app.prayerExecutor.execute { runtime.reconcile() };revision++}
+    ) {org.najwa.app.prayerExecutor.execute { runtime.reconcile() }}
     fun notifications() {
         val permission=android.Manifest.permission.POST_NOTIFICATIONS
         val rationale=(context as? android.app.Activity)?.shouldShowRequestPermissionRationale(permission)==true
@@ -35,15 +33,14 @@ import org.najwa.core.City
             askedOnFirstRun=true
             request.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         } else if(!runtime.notifications.granted)
-            openSystemSettings(context,Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,context.packageName))
+            AccessPages.open(context,PhoneAccess.NOTIFICATIONS,runtime)
     }
-    val notificationGranted=remember(revision,runtime.notifications.granted) {runtime.notifications.granted}
-    PermissionsContent(runtime.audio.policyAccess,runtime.alarms.exactAccess,runtime.audio.fixed,error,
+    val access=rememberAccess(runtime)
+    val notificationGranted=access.notifications
+    PermissionsContent(access.ringer,access.exact,runtime.audio.fixed,error,
         onOpen={index->
-            val intent=if(index==0)Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                else if(Build.VERSION.SDK_INT>=31)Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:${context.packageName}"))
-                else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:${context.packageName}"))
-            if(!openSystemSettings(context,intent))error=context.getString(R.string.en_setup_system_error)
+            error=if(AccessPages.open(context,if(index==0)PhoneAccess.RINGER else PhoneAccess.EXACT_ALARMS,runtime))null
+                else context.getString(R.string.en_setup_system_error)
         },onDone,onSkip,onBack,firstRun,notificationGranted,::notifications,city,cityConfirmed,onChooseCity,onConfirmCity,wantsSilence,onWantsSilence)
 }
 @Composable fun PermissionsContent(policy: Boolean,exact: Boolean,fixed: Boolean,error: String?,onOpen: (Int)->Unit,onDone: ()->Unit,onSkip: ()->Unit,onBack: ()->Unit,firstRun: Boolean=false,notificationsGranted: Boolean=true,onNotifications: ()->Unit={},

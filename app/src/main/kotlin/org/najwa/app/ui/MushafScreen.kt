@@ -372,19 +372,12 @@ private fun num(english: Boolean,n: Long): String =
         Spacer(Modifier.height(6.dp))
         val line=when {
             read>=goal -> stringResource(R.string.mushaf_wird_done)
-            s?.virtues?.hasanat!=null && s.hasanatTarget!=null ->
-                stringResource(R.string.mushaf_hasanat,Counts.format(context,s.virtues.hasanat ?: 0))+" · "+stringResource(R.string.mushaf_hasanat_target,Counts.format(context,s.hasanatTarget))
+            s?.virtues?.hasanat!=null && s.wirdHasanat!=null ->
+                stringResource(R.string.mushaf_hasanat,Counts.format(context,s.sources.quran))+" · "+stringResource(R.string.mushaf_hasanat_target,Counts.format(context,s.wirdHasanat))
             s?.letters!=null && s.wirdLetters!=null -> stringResource(R.string.mushaf_letters_target,Counts.format(context,s.letters),Counts.format(context,s.wirdLetters))
             else -> stringResource(R.string.mushaf_wird_left,Counts.format(context,(goal-read).toLong()))
         }
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            Text(line,color=r.muted,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f,false))
-            if(s?.preview==true && s.virtues.hasanat!=null && read<goal) {
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.worship_preview_badge),color=r.marker,fontSize=10.sp,
-                    modifier=Modifier.border(.6.dp,r.marker,RoundedCornerShape(50)).padding(horizontal=6.dp,vertical=1.dp))
-            }
-        }
+        Text(line,color=r.muted,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
 

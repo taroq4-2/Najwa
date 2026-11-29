@@ -9,6 +9,7 @@ import org.najwa.core.GoalKind
 import org.najwa.core.GoalProgress
 import org.najwa.core.PrayerLog
 import org.najwa.core.PrayerStatus
+import org.najwa.core.QuranLetters
 import org.najwa.core.RoutineState
 import org.najwa.core.RulePolicy
 import org.najwa.core.TimeWindow
@@ -60,6 +61,9 @@ object QuranPageLetters {
     }
 }
 
+/** The day's hoped-for hasanat by where they come from; the three add up to the day's number. */
+data class HasanatSources(val quran: Long=0,val adhkar: Long=0,val prayers: Long=0)
+
 /** Everything the home card and the day widget show, rebuilt from the records each time. */
 data class DaySummary(
     val date: LocalDate,
@@ -72,18 +76,22 @@ data class DaySummary(
     val evening: RoutineState,
     val adhkarItems: Int,
     val virtues: DayVirtues,
+    /** Part of today's number comes from rules that are not approved yet (trial builds only). */
     val preview: Boolean,
     val goalKind: GoalKind,
     val goal: GoalProgress?,
     /** Letters of today's whole portion: what was read plus the pages still due after your khatma position. */
     val wirdLetters: Long?=null,
-    /** Hoped-for hasanat if today's portion is completed (null whenever [DayVirtues.hasanat] is null). */
+    /** Hoped-for hasanat if the portion, the day's adhkar and the prayers are completed (null whenever [DayVirtues.hasanat] is null). */
     val hasanatTarget: Long?=null,
     /** The day engine's answer to "what now?", shared by the home card, the widget and the reminders. */
     val next: NextStep=NextStep(StepKind.DONE,0),
     /** Morning adhkar from Fajr until Asr, evening adhkar after. */
     val adhkarNow: StepKind=StepKind.MORNING_ADHKAR,
     val sleep: RoutineState=RoutineState(0,0),
+    val sources: HasanatSources=HasanatSources(),
+    /** Hoped-for hasanat if today's whole Quran portion is read (the reader's own bar; reading only). */
+    val wirdHasanat: Long?=null,
 ) {
     val wirdLeft get()=(pageGoal-pages).coerceAtLeast(0)
 }
@@ -107,11 +115,15 @@ object WorshipSummary {
     private val routineSizes=mapOf("morning" to Adhkar.morning.size,"evening" to Adhkar.evening.size,"after" to Adhkar.afterPrayer.size,
         "sleep" to Adhkar.sleep.size,"waking" to Adhkar.waking.size,"mosque" to Adhkar.mosque.size)
 
+    private fun fatihahRecord(prayer: Prayer,date: LocalDate)=WorshipRecord("f:$prayer",WorshipActions.PRAYER_FATIHAH,
+        QuranLetters.FATIHAH.toLong()*QuranLetters.rakahs(prayer,date),TimeWindow.ANY_TIME,date)
+
     /** Prayers come straight from the prayer log; marking, correcting or clearing a prayer there is reflected here. */
     fun prayerRecords(log: PrayerLog,date: LocalDate): List<WorshipRecord> = dailyPrayers.flatMap {prayer->
         val status=log.status(date,prayer)
         buildList {
             if(status?.prayed==true)add(WorshipRecord("p:$prayer",WorshipActions.PRAYER,1,TimeWindow.ANY_TIME,date))
+            if(status?.prayed==true)add(fatihahRecord(prayer,date))
             if(status==PrayerStatus.JAMAAH)add(WorshipRecord("j:$prayer",WorshipActions.PRAYER_JAMAAH,1,TimeWindow.ANY_TIME,date))
         }
     }
@@ -148,12 +160,24 @@ object WorshipSummary {
         val due=(quran.goal-pages).coerceAtLeast(0)
         val dueLetters=if(due==0) 0L else QuranPageLetters.letters(context,quran.page+1,due)
         val wirdLetters=if(letters==null || dueLetters==null) null else letters+dueLetters
-        val hasanatTarget=when {
-            virtues.hasanat==null -> null
-            dueLetters==null || dueLetters==0L -> virtues.hasanat
-            else -> WorshipEngine.evaluate(records+WorshipRecord("wird.target",WorshipActions.QURAN_LETTER,dueLetters,TimeWindow.ANY_TIME,date),
-                WorshipCatalog.rules,policy).hasanat
-        }
+        fun hasanatOf(list: Collection<WorshipRecord>)=WorshipEngine.evaluate(list,WorshipCatalog.rules,policy).hasanat ?: 0L
+        val readings=records.filter {it.id.startsWith("q:")}
+        val adhkarRecords=records.filter {it.id.startsWith("a:") || it.id.startsWith("t:")}
+        val sources=HasanatSources(hasanatOf(readings),hasanatOf(adhkarRecords),
+            hasanatOf(records.filter {it.id.startsWith("p:") || it.id.startsWith("j:") || it.id.startsWith("f:")}))
+        val dueRecord=listOfNotNull(dueLetters?.takeIf {it>0}?.let {WorshipRecord("q:due",WorshipActions.QURAN_LETTER,it,TimeWindow.ANY_TIME,date)})
+        val wirdHasanat=if(virtues.hasanat==null || wirdLetters==null) null else hasanatOf(readings+dueRecord)
+        // The day completed: the portion, the morning, evening and sleep adhkar, and the five prayers (ids already
+        // recorded count once). A prayer marked missed is left out.
+        val fullDay=listOf("morning" to Adhkar.morning,"evening" to Adhkar.evening,"sleep" to Adhkar.sleep).flatMap {(key,items)->
+            WorshipRecorder.adhkarEntries(key,items,items.map {0},0).map {it.record(date)}
+        }.filter {full->
+            // Anything already counted today, in whichever session, is not added a second time.
+            adhkarRecords.none {it.id.substringAfter(':').substringBefore(':')==full.id.substringAfter(':').substringBefore(':') &&
+                it.id.split(':').drop(3)==full.id.split(':').drop(3)}
+        }+(if(!runtime.preferences.prayerLog) emptyList() else dailyPrayers.filter {log.status(prayerDate,it)!=PrayerStatus.MISSED}.map {fatihahRecord(it,date)})
+        val hasanatTarget=virtues.hasanat?.let {hasanatOf(records+dueRecord+fullDay)}
+        val unapproved=virtues.hasanat!=null && virtues.qualified.any {it.rule.numeric && it.rule.status!=org.najwa.core.EvidenceStatus.APPROVED}
         // What now: from today's prayer times (the city's) and what is still open.
         val morning=routine("morning");val evening=routine("evening");val sleep=routine("sleep")
         val now=java.time.Instant.now()
@@ -182,6 +206,6 @@ object WorshipSummary {
             else DayEngine.adhkarOfTheMoment(now,fajr,asr)
         return DaySummary(date,dailyPrayers.count {log.prayed(prayerDate,it)},dailyPrayers.count {log.status(prayerDate,it)==PrayerStatus.JAMAAH},
             pages,quran.goal,letters,morning,evening,adhkarItems,virtues,
-            settings.previewActive,settings.goalKind,DailyGoal.progress(settings.goal,value),wirdLetters,hasanatTarget,next,adhkarNow,sleep)
+            unapproved,settings.goalKind,DailyGoal.progress(settings.goal,value),wirdLetters,hasanatTarget,next,adhkarNow,sleep,sources,wirdHasanat)
     }
 }

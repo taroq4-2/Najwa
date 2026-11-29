@@ -15,14 +15,32 @@ class WorshipTest {
     private fun approved(id: String) = rules.map {it.copy(status = if(it.id == id) EvidenceStatus.APPROVED else EvidenceStatus.UNREVIEWED)}
 
     @Test fun approvedCatalogCountsInRelease() {
-        // All 17 rules were approved as written (docs/worship/EVIDENCE.md).
-        assertEquals(17, rules.size)
+        // The 17 rules and the 3 added in 1.7.2 were reported approved (docs/worship/EVIDENCE.md).
+        assertEquals(20, rules.size)
         assertTrue(rules.all {it.status == EvidenceStatus.APPROVED})
         val r = WorshipEngine.evaluate(listOf(rec(WorshipActions.TAHLIL, 100), rec(WorshipActions.QURAN_LETTER, 500, TimeWindow.ANY_TIME)), rules, RulePolicy.RELEASE)
         // 500 letters × 10, plus the hundred hasanat of the full tahlil said a hundred times.
         assertEquals(5100L, r.hasanat)
         assertTrue(r.expiationActions >= 1)
         assertEquals(rules.size, rules.map {it.id}.toSet().size)
+    }
+
+    @Test fun prayersAndAdhkarRulesOf172CountInRelease() {
+        val records = listOf(rec(WorshipActions.PRAYER_FATIHAH, 278, TimeWindow.ANY_TIME), rec(WorshipActions.SLEEP_HUNDRED, 1, TimeWindow.BEFORE_SLEEP),
+            rec(WorshipActions.TAHLIL, 10, TimeWindow.MORNING))
+        // 278 letters × 10, the thousand of the bedtime hundred, and ten for the morning tahlil (once, not per repetition).
+        assertEquals(2780L + 1000L + 10L, WorshipEngine.evaluate(records, rules, RulePolicy.RELEASE).hasanat)
+        // Back under review, they would not count.
+        val unreviewed = rules.map {it.copy(status = EvidenceStatus.UNREVIEWED)}
+        assertNull(WorshipEngine.evaluate(records, unreviewed, RulePolicy.RELEASE).hasanat)
+    }
+
+    @Test fun rakahsOfTheDay() {
+        val obligatory = listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA)
+        assertEquals(17, obligatory.sumOf {QuranLetters.rakahs(it, LocalDate.of(2026, 11, 25))})
+        // Friday: Jumu'ah is two.
+        assertEquals(15, obligatory.sumOf {QuranLetters.rakahs(it, LocalDate.of(2026, 11, 27))})
+        assertEquals(0, QuranLetters.rakahs(Prayer.SUNRISE, day))
     }
 
     @Test fun unreviewedRulesNeverCountInRelease() {

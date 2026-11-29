@@ -111,8 +111,20 @@ object Adhkar {
     /** For the worship companion: identifies the texts that its evidence rules refer to. */
     val KURSI_TEXT get()=KURSI
     val MUAWWIDHAT_TEXTS get()=setOf(IKHLAS,FALAQ,NAS)
+    /** Quran passages among the adhkar, with their letters in the bundled mushaf (0 for any other dhikr). */
+    fun quranLetters(d: Dhikr)=when(d.text) {
+        KURSI -> org.najwa.core.QuranLetters.KURSI
+        BAQARAH_END -> org.najwa.core.QuranLetters.BAQARAH_END
+        IKHLAS -> org.najwa.core.QuranLetters.IKHLAS
+        FALAQ -> org.najwa.core.QuranLetters.FALAQ
+        NAS -> org.najwa.core.QuranLetters.NAS
+        else -> 0
+    }
     /** The four after-prayer items that make the hundred: 33 tasbih, 33 tahmid, 33 takbir and the closing tahlil. */
     fun isAfterPrayerHundred(d: Dhikr)=(d.count==33 && d.text in setOf("سُبْحَانَ اللَّهِ","الْحَمْدُ لِلَّهِ","اللَّهُ أَكْبَرُ")) || d.source.startsWith("تمام المائة")
+
+    /** The bedtime hundred: 33 tasbih, 33 tahmid and 34 takbir. */
+    fun isSleepHundred(d: Dhikr)=(d.count==33 && d.text in setOf("سُبْحَانَ اللَّهِ","الْحَمْدُ لِلَّهِ")) || (d.count==34 && d.text=="اللَّهُ أَكْبَرُ")
 
     /** Phrases offered by the tasbeeh counter. */
     val tasbeeh=listOf("سُبْحَانَ اللَّهِ","الْحَمْدُ لِلَّهِ","اللَّهُ أَكْبَرُ","لَا إِلَهَ إِلَّا اللَّهُ","أَسْتَغْفِرُ اللَّهَ","سُبْحَانَ اللَّهِ وَبِحَمْدِهِ","اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ")

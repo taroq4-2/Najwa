@@ -16,7 +16,7 @@
     <string name="quran_letters_today">আজকের অক্ষর: %1$s</string>
     <string name="quran_undo">শেষ এন্ট্রি ফিরিয়ে নিন</string>
     <string name="day_title">আমার দিন</string>
-    <string name="worship_preview_badge">প্রিভিউ · অনুমোদিত নয়</string>
+    <string name="worship_preview_badge">পরীক্ষামূলক · সব অনুমোদিত নয়</string>
     <string name="day_goal_title">আজকের লক্ষ্য</string>
     <string name="day_goal_reached">আপনার ব্যক্তিগত লক্ষ্য পূর্ণ, আল্লাহ কবুল করুন</string>
     <string name="day_goal_left">%2$s এর মধ্যে বাকি %1$s</string>
@@ -56,7 +56,6 @@
     <string name="goal_kind_hasanat">আশাকৃত নেকি</string>
     <string name="goal_kind_pages">কুরআনের পৃষ্ঠা</string>
     <string name="goal_kind_adhkar">সম্পূর্ণ যিকর</string>
-    <string name="goal_hasanat_pending">যোগ্য আলেম দলিল ও পদ্ধতি অনুমোদন না করা পর্যন্ত নেকির সংখ্যা দেখানো হয় না। ততদিন পৃষ্ঠা বা যিকরের লক্ষ্য বেছে নিন।</string>
     <string name="goal_off">লক্ষ্য নেই</string>
     <string name="goal_custom">নিজস্ব লক্ষ্য</string>
     <string name="goal_note">অগ্রগতির দণ্ড পূর্ণ হলে থামে, আসল সংখ্যা দেখা যায়।</string>
@@ -66,9 +65,9 @@
     <string name="widget_day_forgiveness">ক্ষমার আশা বা কুরআন পাঠ</string>
     <string name="widget_day_adhkar">সকাল ও সন্ধ্যার যিকর</string>
     <string name="companion_review_title">দলিল ও পর্যালোচনা</string>
-    <string name="companion_review_help">প্রতিটি ফজিলত সূত্রসহ হাদিস বা আয়াতের সাথে যুক্ত, এবং যোগ্য আলেম এই নিয়মগুলো হুবহু অনুমোদন করেছেন। যা দেখানো হয় তা দলিলভিত্তিক আশা, আল্লাহর কাছে সওয়াবের হিসাব নয়।</string>
-    <string name="companion_preview">অননুমোদিত নিয়মের প্রিভিউ</string>
-    <string name="companion_preview_help">শুধু পরীক্ষা ও পর্যালোচনার জন্য: সংখ্যা «অনুমোদিত নয়» চিহ্নসহ</string>
+    <string name="companion_review_help">প্রতিটি ফজিলত হাদিস বা আয়াত ও তার সূত্রের সঙ্গে যুক্ত। অ্যাপের মালিক জানিয়েছেন যে একজন যোগ্য আলেম গণনার নিয়মগুলো অনুমোদন করেছেন। যা দেখানো হয় তা দলিলভিত্তিক আশা, আল্লাহর কাছে আপনার সওয়াবের হিসাব নয়।</string>
+    <string name="companion_preview">পর্যালোচনাধীন নতুন নিয়ম গণনা করুন</string>
+    <string name="companion_preview_help">শুধু পরীক্ষা ও পর্যালোচনার জন্য: সংখ্যাগুলো অননুমোদিত হিসেবে চিহ্নিত</string>
     <string name="companion_delete">ইবাদতের সঙ্গীর রেকর্ড মুছুন</string>
     <string name="companion_delete_help">শুধু সঙ্গীর যিকর, তাসবিহ ও পাঠের রেকর্ড মুছবে। নামাজের রেকর্ড ও সেটিংস থাকবে।</string>
     <string name="companion_delete_confirm">মুছুন</string>
@@ -111,7 +110,7 @@
     <string name="mushaf_meccan">মাক্কী</string>
     <string name="mushaf_medinan">মাদানী</string>
     <string name="mushaf_page_short">পৃ %1$d</string>
-    <string name="new17_0">বাদশাহ ফাহাদ কমপ্লেক্সের মুসহাফ মিলে যাওয়া পৃষ্ঠাসহ, লেখা নতুন করে সাজানো জুম, ও তাজবিদের রং</string>
+    <string name="new17_0">কিং ফাহদ কমপ্লেক্সের মুসহাফ, মদিনা মুসহাফের পৃষ্ঠা বিভাজনসহ, লেখা বড় করে সাজানো জুম এবং তাজবিদের রং</string>
     <string name="new17_1">কার্ডে যিকর ও বড় গণক যা নিজেই পরের যিকরে যায়</string>
     <string name="new17_2">নিজের রঙে পড়া, আপনার অবস্থান থেকে কিবলা, ও জুমায় সূরা কাহফ কার্ড</string>
     <string name="new17_3">নতুন «আমার দিন» উইজেট ০-১০০% স্বচ্ছতাসহ, ও চার ট্যাবে সহজ চলাচল</string>
@@ -309,7 +308,7 @@
     <string name="about_what_title">নাজওয়া সম্পর্কে</string>
     <string name="about_what_body">নাজওয়া মুসলিমের দৈনন্দিন সঙ্গী, যা এক অ্যাপে একত্র করে: আজান ও ইকামতসহ নামাজের সময়, নামাজের সময় ফোন নীরব করা ও পরে রিংগার আগের মতো ফেরানো, বাদশাহ ফাহাদ কমপ্লেক্সের লিপিতে মদিনার মুসহাফ, সকাল-সন্ধ্যার যিকর, তাসবিহ, নামাজ ও কাজার রেকর্ড, খতমের পরিকল্পনা এবং হোম স্ক্রিনে «আমার দিন» উইজেট।</string>
     <string name="about_features_title">নাজওয়ার বৈশিষ্ট্য</string>
-    <string name="about_features_body">• ইন্টারনেট ছাড়াই চলে: সময় আপনার ফোনেই হিসাব হয়, কোনো অ্যাকাউন্ট বা বিজ্ঞাপন নেই।\n• বাদশাহ ফাহাদ কমপ্লেক্সের সংস্করণ (হাফস) অনুযায়ী মুসহাফ, তার লিপি ও পাঠসহ; বড় করলে লেখা বড় হয়ে নতুন করে সাজে।\n• প্রত্যাশিত নেকি ও লক্ষ্যের বাকি গণনা, যোগ্য আলেমের হুবহু অনুমোদিত নিয়মে; এটি আশা, হিসাব নয়।\n• সাতটি ভাষা: আরবি, ইংরেজি, ইন্দোনেশীয়, উর্দু, বাংলা, হিন্দি ও তুর্কি।</string>
+    <string name="about_features_body">• ইন্টারনেট ছাড়াই চলে: সময় আপনার ফোনেই হিসাব হয়, কোনো অ্যাকাউন্ট বা বিজ্ঞাপন নেই।\n• বাদশাহ ফাহাদ কমপ্লেক্সের লিপি ও পাঠে (হাফস) মুসহাফ, মদিনা মুসহাফের পৃষ্ঠা বিভাজনসহ; বড় করলে লেখা বড় হয়ে নতুন করে সাজে।\n• প্রত্যাশিত নেকি ও লক্ষ্যের বাকি গণনা, আপনার নথিভুক্ত কুরআন, জিকির ও নামাজ থেকে, অ্যাপের মালিকের ভাষ্যে আলেম অনুমোদিত নিয়মে; এটি আশা, হিসাব নয়।\n• সাতটি ভাষা: আরবি, ইংরেজি, ইন্দোনেশীয়, উর্দু, বাংলা, হিন্দি ও তুর্কি।</string>
     <string name="about_sources_title">উৎস ও স্বত্ব</string>
     <string name="about_sources_body">• মুসহাফের পাঠ ও লিপি: বাদশাহ ফাহাদ কুরআন মুদ্রণ কমপ্লেক্স, মদিনা; সব স্বত্ব কমপ্লেক্সের, নাজওয়ায় তাদের অনুমতিতে ব্যবহৃত।\n• যিকর: শায়খ সাঈদ ইবনে আলী ইবনে ওয়াহফ আল-কাহতানি (রহ.)-এর «হিসনুল মুসলিম», হাদিসের উৎসসহ।\n• সূরা ও পারার তথ্য: তানজিল প্রকল্প। শহরের তালিকা: GeoNames, লাইসেন্স CC BY 4.0।\n• ইন্টারফেস ফন্ট: Noto Sans Arabic, SIL OFL। AndroidX ও Kotlin উপাদান, Apache-2.0। লাইসেন্সের পূর্ণ পাঠ অ্যাপে আছে।</string>
     <string name="about_note_title">লক্ষ্য করুন</string>
@@ -365,5 +364,15 @@
     <string name="tajweed_madd">লাল: মাদ্দে লাজিম, ওয়াজিব ও জায়েজ</string>
     <string name="tajweed_qalqalah">নীল: কলকলা</string>
     <string name="tajweed_note">পড়ার স্বয়ংক্রিয় সহায়ক; দক্ষ শিক্ষকের কাছে শেখার বিকল্প নয়।</string>
-    <string name="new171_0">প্রত্যাশিত নেকি ও লক্ষ্যের বাকি গণনা এখন চালু, যোগ্য আলেমের অনুমোদিত নিয়মে</string>
+    <string name="new171_0">প্রত্যাশিত নেকির গণনা কুরআন, জিকির ও নামাজকে এক সংখ্যায় যোগ করে এবং উৎস দেখায়</string>
+    <string name="day_sources">কুরআন %1$s · জিকির %2$s · নামাজ %3$s</string>
+    <string name="virtue_prayer_fatihah">ফরজ নামাজের রাকাতে ফাতিহা: প্রতি হরফে একটি নেকি, আর প্রতিটি নেকি দশ গুণ</string>
+    <string name="virtue_dhikr_sleep_hundred">ঘুমের সময় তাসবিহ, তাহমিদ ও তাকবির একশ বার: জিহ্বায় একশ, মিজানে এক হাজার</string>
+    <string name="virtue_dhikr_tahlil_morning">সকালের তাহলিল: একজন দাস মুক্ত করার সমান, দশ নেকি, দশ গুনাহ মাফ এবং সন্ধ্যা পর্যন্ত সুরক্ষা</string>
+    <string name="access_find_najwa">তালিকায় \"নাজওয়া\" বেছে অনুমতি দিন</string>
+    <string name="new172_0">সহজ প্রথম সেটআপ: ফোনের সেটিংসে নাজওয়ার পাতা খোলে, নিজে ফিরে আসে এবং সঙ্গে সঙ্গে \"অনুমোদিত\" দেখায়</string>
+    <string name="new172_1">\"আমার দিন\" উইজেট পুরো জায়গা ভরে এবং আকারের সঙ্গে লেখা বড় হয়</string>
+    <string name="day_src_quran">কুরআন</string>
+    <string name="day_src_adhkar">জিকির</string>
+    <string name="day_src_prayers">নামাজ</string>
 </resources>

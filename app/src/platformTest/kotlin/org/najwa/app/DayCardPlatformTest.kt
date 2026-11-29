@@ -63,6 +63,16 @@ class DayCardPlatformTest {
         assertEquals("رجاء المغفرة",v.findViewById<TextView>(R.id.day_b_title).text.toString())
     }
 
+    @Test fun tallCardsShowWhereTheHasanatComeFrom() {
+        WorshipSettingsStore.write(app,WorshipSettings(enabled=true,preview=false))
+        assertEquals(View.VISIBLE,day(Preferences(),Instant.now(),400).findViewById<View>(R.id.day_a_sources).visibility)
+        assertEquals(View.GONE,day(Preferences(),Instant.now(),345).findViewById<View>(R.id.day_a_sources).visibility)
+        assertTrue(day(Preferences(),Instant.now(),400).findViewById<TextView>(R.id.day_s_q_title).text.isNotBlank())
+        // Text keeps one size on ordinary cards.
+        fun size(h: Int)=day(Preferences(),Instant.now(),h).findViewById<TextView>(R.id.widget_prayer).textSize
+        assertEquals(size(345),size(400),0f)
+    }
+
     @Test fun launchTokenSeparatesNajwaFromOtherApps() {
         val token=LaunchToken.get(app)
         assertEquals(token,LaunchToken.get(app))

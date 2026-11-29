@@ -139,9 +139,9 @@ private fun num(v: Long)=numbers.format(v)
                     (context.applicationContext as org.najwa.app.NajwaApplication).runtime.setPrayed(s.date,prayer,true)}
                     marked++}
             }
-            // Reward and goal share one block so the same number never appears twice; a bare zero is not shown.
+            // Reward and goal share one block so the same number never appears twice.
             val goal=s.goal
-            if(goal!=null || (s.virtues.hasanat ?: 0)>0) Surface(onClick={details=true},shape=RoundedCornerShape(18.dp),color=gold.tint) {
+            if(goal!=null || s.virtues.hasanat!=null) Surface(onClick={details=true},shape=RoundedCornerShape(18.dp),color=gold.tint) {
                 Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     if(goal!=null) {
                         Text(stringResource(R.string.day_goal_title),color=gold.ink,fontSize=12.sp,fontWeight=FontWeight.Bold)
@@ -166,6 +166,8 @@ private fun num(v: Long)=numbers.format(v)
                             Text(stringResource(R.string.day_goal_remaining,Counts.format(context,target-earned),Counts.format(context,target)),color=c.secondary,fontSize=12.sp)
                         }
                     }
+                    if((s.virtues.hasanat ?: 0)>0)Text(stringResource(R.string.day_sources,Counts.format(context,s.sources.quran),
+                        Counts.format(context,s.sources.adhkar),Counts.format(context,s.sources.prayers)),color=c.text,fontSize=12.sp)
                     if(s.virtues.hasanat!=null)Text(stringResource(R.string.day_reward_note),color=c.secondary,fontSize=11.sp)
                 }
             }
@@ -293,6 +295,9 @@ private fun num(v: Long)=numbers.format(v)
 internal val virtueText=mapOf(
     "quran.letters" to R.string.virtue_quran_letters,
     "prayer.five" to R.string.virtue_prayer_five,
+    "prayer.fatihah" to R.string.virtue_prayer_fatihah,
+    "dhikr.sleep.hundred" to R.string.virtue_dhikr_sleep_hundred,
+    "dhikr.tahlil.morning" to R.string.virtue_dhikr_tahlil_morning,
     "prayer.jamaah" to R.string.virtue_prayer_jamaah,
     "dhikr.tasbih_bihamdihi.100" to R.string.virtue_dhikr_tasbih_bihamdihi_100,
     "dhikr.tahlil.100" to R.string.virtue_dhikr_tahlil_100,
@@ -385,8 +390,6 @@ internal val virtueText=mapOf(
             GoalKind.HASANAT->R.string.goal_kind_hasanat;GoalKind.QURAN_PAGES->R.string.goal_kind_pages;GoalKind.ADHKAR_ITEMS->R.string.goal_kind_adhkar})},3) {
             save(w.copy(goalKind=it,goal=0))
         }
-        if(w.goalKind==GoalKind.HASANAT && !w.previewActive)
-            Text(stringResource(R.string.goal_hasanat_pending),color=accent("amber").ink,fontSize=12.sp)
         val presets=when(w.goalKind) {GoalKind.HASANAT->DailyGoal.PRESETS;GoalKind.QURAN_PAGES->listOf(2L,5L,10L,20L);GoalKind.ADHKAR_ITEMS->listOf(10L,20L,30L,50L)}
         OptionGrid(listOf(0L)+presets,if(w.goal in presets || w.goal==0L) w.goal else -1L,{if(it==0L)context.getString(R.string.goal_off) else num(it)},5) {save(w.copy(goal=it))}
         TextButton(onClick={custom=true}) {Text(stringResource(R.string.goal_custom))}
@@ -399,7 +402,8 @@ internal val virtueText=mapOf(
     }
     SettingsCard(stringResource(R.string.companion_review_title),stringResource(R.string.reward_disclaimer)) {
         Text(stringResource(R.string.companion_review_help),color=c.secondary,fontSize=12.sp)
-        if(WorshipSettingsStore.previewAvailable)
+        // Only while some rule still waits for review.
+        if(WorshipSettingsStore.previewAvailable && org.najwa.core.WorshipCatalog.rules.any {it.status!=EvidenceStatus.APPROVED})
             PreferenceSwitch(stringResource(R.string.companion_preview),stringResource(R.string.companion_preview_help),w.preview) {save(w.copy(preview=it))}
         TextButton(onClick={confirmDelete=true}) {Text(stringResource(R.string.companion_delete),color=accent("coral").ink)}
     }

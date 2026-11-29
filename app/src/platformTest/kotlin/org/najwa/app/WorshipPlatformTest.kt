@@ -115,7 +115,64 @@ class WorshipPlatformTest {
     @Test fun prayersAreReadFromTheLogNotCopied() {
         val log=PrayerLog().withStatus(today,Prayer.FAJR,PrayerStatus.JAMAAH).withStatus(today,Prayer.DHUHR,PrayerStatus.MISSED)
         val r=WorshipSummary.prayerRecords(log,today)
-        assertEquals(setOf("p:FAJR","j:FAJR"),r.map {it.id}.toSet())
+        assertEquals(setOf("p:FAJR","j:FAJR","f:FAJR"),r.map {it.id}.toSet())
+        // Two rak'ahs of al-Fatihah, 139 letters each.
+        assertEquals(278L,r.single {it.id=="f:FAJR"}.count)
+    }
+
+    @Test fun lettersOfRecitedPassagesMatchTheBundledMushaf() {
+        val verses=Mushaf.load(app).verses
+        fun letters(sura: Int,ayas: IntRange)=verses.filter {it.sura==sura && it.aya in ayas}.sumOf {QuranLetters.count(it.text)}
+        assertEquals(QuranLetters.FATIHAH,letters(1,1..7))
+        assertEquals(QuranLetters.KURSI,letters(2,255..255))
+        assertEquals(QuranLetters.BAQARAH_END,letters(2,285..286))
+        assertEquals(QuranLetters.IKHLAS,letters(112,1..4))
+        assertEquals(QuranLetters.FALAQ,letters(113,1..5))
+        assertEquals(QuranLetters.NAS,letters(114,1..6))
+        // Every routine's Quran passages are recognised.
+        assertEquals(4,Adhkar.morning.count {Adhkar.quranLetters(it)>0})
+        assertEquals(4,Adhkar.evening.count {Adhkar.quranLetters(it)>0})
+        assertEquals(4,Adhkar.afterPrayer.count {Adhkar.quranLetters(it)>0})
+        assertEquals(5,Adhkar.sleep.count {Adhkar.quranLetters(it)>0})
+    }
+
+    @Test fun adhkarReadingAndPrayersFeedTheCounter() {
+        app.getSharedPreferences("quran",0).edit().clear().commit()
+        QuranStore.addPages(app,1,today)
+        WorshipRecorder.onAdhkar(app,"morning",Adhkar.morning,Adhkar.morning.map {0},today)
+        WorshipRecorder.onAdhkar(app,"sleep",Adhkar.sleep,Adhkar.sleep.map {0},today)
+        val morning=(185+3*(47+71+80))*10L
+        val sleep=(185+314+3*(47+71+80))*10L
+        // The letters of the passages, the bedtime hundred and the morning tahlil.
+        val release=WorshipSummary.build(app,WorshipSettings(preview=false),today)
+        assertEquals(1390L,release.sources.quran)
+        assertEquals(morning+sleep+1000+10,release.sources.adhkar)
+        assertEquals(release.virtues.hasanat,release.sources.run {quran+adhkar+prayers})
+        // Nothing waits for review: the trial build shows the same number, unmarked.
+        val review=WorshipSummary.build(app,WorshipSettings(preview=true),today)
+        assertEquals(release.virtues.hasanat,review.virtues.hasanat)
+        assertFalse(release.preview || review.preview)
+        // Finishing more of the day never moves the target further away.
+        assertTrue(release.hasanatTarget!!>=release.virtues.hasanat!!)
+        WorshipRecorder.onAdhkar(app,"evening",Adhkar.evening,Adhkar.evening.map {0},today)
+        val later=WorshipSummary.build(app,WorshipSettings(preview=false),today)
+        assertEquals(release.hasanatTarget,later.hasanatTarget)
+        assertTrue(later.virtues.hasanat!!>release.virtues.hasanat!!)
+    }
+
+    @Test fun recordedPrayersCountTheFatihah() {
+        val log=PrayerLog().withStatus(today,Prayer.FAJR,PrayerStatus.ON_TIME)
+        val r=WorshipSummary.prayerRecords(log,today)
+        assertEquals(2780L,WorshipEngine.evaluate(r,WorshipCatalog.rules,RulePolicy.RELEASE).hasanat)
+    }
+
+    @Test fun permissionPagesLeadToNajwaItself() {
+        val ringer=AccessPages.intents(app,PhoneAccess.RINGER)
+        assertEquals(AccessPages.RINGER_DETAIL,ringer.first().action)
+        assertEquals("package:"+app.packageName,ringer.first().dataString)
+        assertEquals(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS,ringer.last().action)
+        assertEquals(app.packageName,ringer.last().getStringExtra(":settings:fragment_args_key"))
+        assertEquals("package:"+app.packageName,AccessPages.intents(app,PhoneAccess.EXACT_ALARMS).single().dataString)
     }
 
     @Test fun turningTheCompanionOffStopsRecording() {

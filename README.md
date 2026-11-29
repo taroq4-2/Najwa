@@ -15,21 +15,27 @@ Accurate prayer times with adhan and iqama, a King Fahd Complex mushaf whose tex
 
 [الموقع العربي](https://taroq4-2.github.io/Najwa/) · [English website](https://taroq4-2.github.io/Najwa/en.html) · [الإصدارات · Releases](https://github.com/taroq4-2/Najwa/releases)
 
-![Version](https://img.shields.io/badge/version-1.7.1-0F5A43) ![Android](https://img.shields.io/badge/Android-8.0%2B-3EB28C) ![Offline](https://img.shields.io/badge/internet%20permission-none-997239) ![Languages](https://img.shields.io/badge/languages-7-193C30) [![Android verification](https://github.com/taroq4-2/Najwa/actions/workflows/android.yml/badge.svg)](https://github.com/taroq4-2/Najwa/actions/workflows/android.yml) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-087A53)](LICENSE)
+![Version](https://img.shields.io/badge/version-1.7.2-0F5A43) ![Android](https://img.shields.io/badge/Android-8.0%2B-3EB28C) ![Offline](https://img.shields.io/badge/internet%20permission-none-997239) ![Languages](https://img.shields.io/badge/languages-7-193C30) [![Android verification](https://github.com/taroq4-2/Najwa/actions/workflows/android.yml/badge.svg)](https://github.com/taroq4-2/Najwa/actions/workflows/android.yml) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-087A53)](LICENSE)
 
 ![نجوى — صلاتك وذكرك وقرآنك في يوم واحد · Najwa](docs/assets/najwa-share.jpg)
 
 </div>
 
-## ما الجديد في 1.7.1 · What's new
+## ما الجديد في 1.7.2 · What's new
 
 <div dir="rtl">
 
-- **عدّاد الحسنات مفعّل:** اعتمد مختص شرعي القواعد السبع عشرة كما هي، فصار الإصدار الرسمي يعرض الحسنات المرجوّة اليوم والمتبقي للهدف وأعمال رجاء المغفرة والفضائل بأدلتها، في «يومي» والويدجت والمصحف. [ملاحظات 1.7.1](docs/releases/1.7.1.md).
+- **عدّاد الحسنات من قرآنك وأذكارك وصلواتك:** رقم واحد مع نصيب كلٍّ منها والمتبقي للهدف، في «يومي» والويدجت. تُحسب آيات الأذكار بحروفها، والفاتحة في ركعات الصلوات المسجّلة، ومائة ما قبل النوم، وتهليل الصباح.
+- **إعداد أسهل:** كل إذن يفتح صفحة نجوى مباشرة في إعدادات الهاتف، ثم يعود التطبيق وحده ويظهر «✓ ممنوح» فورًا.
+- **ويدجت «يومي» أجمل:** خط هادئ، وأقسام متوازنة تملأ البطاقة بلا فراغات، وتفصيل لحسنات اليوم.
+- **إصلاح:** أُزيلت رسالة قديمة كانت تقول إن أرقام الحسنات لا تُعرض عند اختيار هدف الحسنات. [ملاحظات 1.7.2](docs/releases/1.7.2.md) · [1.7.1](docs/releases/1.7.1.md).
 
 </div>
 
-- **The hasanat counter is on:** a qualified scholar approved all 17 rules as written, so the official build shows today's hoped-for hasanat, what is left to your goal, actions hoped to expiate sins and the virtues with their evidence, on "My day", the widget and the mushaf. [1.7.1 notes](docs/releases/1.7.1.md).
+- **A hasanat counter from your Quran, adhkar and prayers:** one number with the share of each and what is left to your goal, on "My day" and the widget. Quran passages in the adhkar count by their letters, with al‑Fatihah in the rak'ahs of recorded prayers, the bedtime hundred and the morning tahlil.
+- **Easier setup:** each permission opens Najwa's own page in the phone's settings, then the app comes back by itself and shows "✓ Granted" at once.
+- **A calmer "My day" widget:** light text, balanced sections that fill the card with no empty bands, and a breakdown of today's hasanat.
+- **Fixed:** an old message still said hasanat figures were not shown when choosing a hasanat goal. [1.7.2 notes](docs/releases/1.7.2.md) · [1.7.1](docs/releases/1.7.1.md).
 
 ### وفي 1.7.0 · Also in 1.7.0
 
@@ -37,7 +43,7 @@ Accurate prayer times with adhan and iqama, a King Fahd Complex mushaf whose tex
 
 يجمع هذا الإصدار كل ما بعد 1.3.0 (الإصدارات 1.4 إلى 1.7).
 
-- **مصحف مجمع الملك فهد:** نص المصحف وخطه من مجمع الملك فهد لطباعة المصحف الشريف (رواية حفص)، في صفحات مطابقة لمصحف المدينة النبوية بخمسة عشر سطرًا متساوية. التكبير بإصبعين أو بلمستين يكبّر **النص نفسه** ويعيد ترتيبه، وليس صورة. يحفظ موضعك تلقائيًا، ويتابع ختمتك ووِردك اليومي، مع علامات وتظليل وبحث.
+- **مصحف مجمع الملك فهد:** نص المصحف وخطه من مجمع الملك فهد لطباعة المصحف الشريف (رواية حفص)، في صفحات تبدأ وتنتهي كما في مصحف المدينة النبوية، بخمسة عشر سطرًا متساوية يوزّعها التطبيق. التكبير بإصبعين أو بلمستين يكبّر **النص نفسه** ويعيد ترتيبه، وليس صورة. يحفظ موضعك تلقائيًا، ويتابع ختمتك ووِردك اليومي، مع علامات وتظليل وبحث.
 - **أذكار بطريقة جديدة:** بطاقة لكل ذكر تقلّبها كالصفحات، بخط نسخ واضح (والآيات بخط المجمع)، وعدّاد دائري كبير؛ تلمس البطاقة أو العدّاد فيُحسب، وينتقل وحده إلى الذكر التالي. وتبقى طريقة القائمة لمن يفضّلها.
 - **ويدجت «يومي»:** بطاقة واحدة فيها الصلاة القادمة وعدّادها، ومواقيت اليوم مع علامة تحت كل صلاة سجّلتها، ثم صلواتك وأذكار الوقت ووِردك، مع **شفافية للخلفية من 0 إلى 100%**.
 - **تنقّل جديد:** شريط سفلي عائم بأربعة تبويبات: الرئيسية، والمصحف، والأذكار، والإعدادات. وانتقل «الصمت» إلى الإعدادات.
@@ -51,7 +57,7 @@ Accurate prayer times with adhan and iqama, a King Fahd Complex mushaf whose tex
 
 This release brings together everything since 1.3.0 (versions 1.4 to 1.7).
 
-- **King Fahd Complex mushaf:** the Quran text and script of the King Fahd Glorious Quran Printing Complex (Hafs), on pages that match the Madinah mushaf with fifteen even lines. Pinch or double‑tap enlarges **the text itself**, which reflows — not a picture. Your place is saved automatically, with your khatma, daily portion, bookmarks, highlights and search.
+- **King Fahd Complex mushaf:** the Quran text and script of the King Fahd Glorious Quran Printing Complex (Hafs), on pages that start and end as in the Madinah mushaf, in fifteen even lines laid out by the app. Pinch or double‑tap enlarges **the text itself**, which reflows — not a picture. Your place is saved automatically, with your khatma, daily portion, bookmarks, highlights and search.
 - **Adhkar, reimagined:** one card per dhikr, turned like pages, in a clear naskh (Quranic passages in the Complex's font), with a large ring counter. Tap the card or the counter to count; it moves on to the next dhikr by itself. The list view stays for those who prefer it.
 - **“My day” widget:** one card with the next prayer and its countdown, today's times with a mark under each prayer you recorded, then your prayers, the adhkar of the moment and your portion — with **background transparency from 0 to 100%**.
 - **New navigation:** a floating bottom bar with four tabs — Home, Mushaf, Adhkar, Settings. Silence now lives in Settings.
@@ -61,8 +67,8 @@ This release brings together everything since 1.3.0 (versions 1.4 to 1.7).
 - **Clearer settings:** *Silence during prayer* and *Widgets* sections, an honest status when alerts are off, and digits that follow your choice everywhere.
 - **Also since 1.3.0:** a prayer log with congregation and sunnah prayers and a weekly map, the *Today's prayers* widget, a living tasbeeh with the after‑prayer sequence, sleep, waking and mosque adhkar, a khatma plan and the dua of the day. [Full notes](docs/releases/1.7.0.md).
 
-> **عن «الحسنات المرجوّة» · About “hoped‑for hasanat”** — <span dir="rtl">قواعد العدّاد السبع عشرة **اعتمدها مختص شرعي كما هي** (27 نوفمبر 2026، والاسم محفوظ لدى المطوّر؛ [سجل الاعتماد](docs/worship/EVIDENCE.md)). تُحسب الحسنات على هاتفك من الأعمال التي تسجّلها فقط: كل حرف من المصحف بعشر، والأذكار التي ورد فيها عدد، دون مضاعِف عام. وما يُعرض رجاءٌ مستند إلى النصوص، لا حسابٌ لأجرك عند الله.</span>  
-> The counter's 17 rules were **approved as written by a qualified scholar** (27 November 2026; the name is kept by the developer; [approval log](docs/worship/EVIDENCE.md)). Hasanat are worked out on your phone only from what you record — ten per letter read from the mushaf, and adhkar whose number is narrated — with no general multiplier. Figures are a hope based on the texts, not a measure of anyone's reward with Allah.
+> **عن «الحسنات المرجوّة» · About “hoped‑for hasanat”** — <span dir="rtl">تُحسب على هاتفك من الأعمال التي تسجّلها فقط، دون مضاعِف عام: كل حرف من القرآن بعشر، وما ورد فيه عدد من الأذكار. أفاد مالك التطبيق باعتماد مختص شرعي لقواعدها العشرين (أُبلغ بذلك في 27 و29 نوفمبر 2026، والاسم محفوظ لدى المطوّر؛ [سجل القواعد](docs/worship/EVIDENCE.md)). وما يُعرض رجاءٌ مستند إلى النصوص، لا حسابٌ لأجرك عند الله.</span>
+> Worked out on your phone only from what you record, with no general multiplier: ten for each letter of the Quran, and adhkar whose number is narrated. The app's owner reports that a qualified scholar approved the 20 rules (reported on 27 and 29 November 2026; the name is kept by the developer; [rule log](docs/worship/EVIDENCE.md)). Figures are a hope based on the texts, not a measure of anyone's reward with Allah.
 
 ## معاينة التطبيق · App preview
 
@@ -74,11 +80,11 @@ This release brings together everything since 1.3.0 (versions 1.4 to 1.7).
 
 <div dir="rtl">
 
-صفحات مطابقة لمصحف المدينة النبوية، وعلامات الآيات من خط المجمع نفسه. كبّر بإصبعين أو بلمستين فيكبر النص ويتدفّق، وارجع إلى الصفحة المطبوعة بلمستين.
+صفحات بتقسيم مصحف المدينة النبوية، وعلامات الآيات من خط المجمع نفسه. كبّر بإصبعين أو بلمستين فيكبر النص ويتدفّق، وارجع إلى عرض الصفحة بلمستين.
 
 </div>
 
-Pages that match the Madinah mushaf, with verse ornaments from the Complex's own font. Pinch or double‑tap and the text grows and flows; double‑tap again for the printed page.
+Pages divided as in the Madinah mushaf, with verse ornaments from the Complex's own font. Pinch or double‑tap and the text grows and flows; double‑tap again for the page view.
 
 ![مصحف نجوى · Najwa mushaf](docs/assets/najwa-mushaf-studio.png)
 
@@ -106,6 +112,12 @@ Approximate rule colouring from the Complex's own marks, with a legend, and pape
 
 ![القبلة من موقعك وبطاقة الكهف وويدجت يومي · Qibla, Al-Kahf card and My day widget](docs/assets/najwa-tools-studio.png)
 
+### البداية والأذونات · Setup and permissions
+
+| <div dir="rtl">إعداد واضح</div> | Clear setup |
+| :---: | :---: |
+| ![إعداد نجوى](docs/assets/najwa-setup-studio.png) | ![Najwa setup](docs/assets/najwa-setup-studio-en.png) |
+
 ### مراحل الصلاة في الويدجت · Widget stages
 
 | <div dir="rtl">مراحل الصلاة في الويدجت</div> | The four widget stages |
@@ -123,9 +135,9 @@ Approximate rule colouring from the Complex's own marks, with a legend, and pape
 | <div dir="rtl">حساب المواقيت على جهازك دون إنترنت، مع 12 طريقة حساب وزوايا مخصصة، وتعديل بالدقائق لكل صلاة، والعصر الحنفي وخطوط العرض العالية</div> | Offline calculation with 12 methods plus custom angles, per‑prayer minute adjustments, Hanafi Asr and high‑latitude rules |
 | <div dir="rtl">أكثر من 459 ألف مكان في 246 دولة وإقليم، أو موقع مخصص بالإحداثيات</div> | 459,000+ places in 246 countries and territories, or custom coordinates |
 | <div dir="rtl">أذانان مدمجان أو ملفك الخاص، وأذان مستقل للفجر، وتذكير الإقامة وقبل الأذان والجمعة، وعدّاد الإقامة الحي على شاشة القفل</div> | Two built‑in adhans or your own file, a separate Fajr adhan, iqama, pre‑adhan and Friday reminders, and a live iqama countdown on the lock screen |
-| <div dir="rtl">مصحف مجمع الملك فهد (حفص) بصفحات مطابقة، وتكبير يعيد ترتيب النص، وحفظ تلقائي للموضع، وختمة ووِرد يومي، وعلامات وتظليل وبحث</div> | King Fahd Complex mushaf (Hafs) with matching pages, reflowing zoom, automatic bookmark, khatma and daily portion, bookmarks, highlights and search |
+| <div dir="rtl">مصحف مجمع الملك فهد (حفص) بتقسيم صفحات مصحف المدينة، وتكبير يعيد ترتيب النص، وحفظ تلقائي للموضع، وختمة ووِرد يومي، وعلامات وتظليل وبحث</div> | King Fahd Complex mushaf (Hafs) with the Madinah mushaf's page division, reflowing zoom, automatic bookmark, khatma and daily portion, bookmarks, highlights and search |
 | <div dir="rtl">أذكار الصباح والمساء وبعد الصلاة والنوم والاستيقاظ والمسجد من «حصن المسلم»، ببطاقات وعدّاد أو بقائمة</div> | Morning, evening, after‑prayer, sleep, waking and mosque adhkar from *Hisn al‑Muslim*, as cards with a counter or as a list |
-| <div dir="rtl">عدّاد الحسنات المرجوّة والمتبقي للهدف بقواعد اعتمدها مختص شرعي، في «يومي» والويدجت والمصحف</div> | A hoped‑for hasanat counter and what is left to your goal, with scholar‑approved rules, on “My day”, the widget and the mushaf |
+| <div dir="rtl">عدّاد الحسنات المرجوّة من القرآن والأذكار والصلوات مع المتبقي للهدف، في «يومي» والويدجت والمصحف</div> | A hoped‑for hasanat counter from Quran, adhkar and prayers, with what is left to your goal, on “My day”, the widget and the mushaf |
 | <div dir="rtl">سجل صلوات خاص بك مع الجماعة والسنن والقضاء وخريطة الأسابيع، ومسبحة بتسبيح ما بعد الصلاة</div> | A private prayer log with congregation, sunnah, qada and a weekly map, and a tasbeeh with the after‑prayer sequence |
 | <div dir="rtl">ويدجت «يومي» وسبعة مقاسات لويدجت الصلاة، وويدجت للمصحف وللسجل وللمسبحة، بشفافية تختارها</div> | The “My day” widget, a prayer widget in seven sizes, and mushaf, log and tasbeeh widgets, with the transparency you choose |
 | <div dir="rtl">صمت تلقائي أثناء الصلاة يعيد الرنين بعدها، و«صمت نجوى» من الإعدادات السريعة</div> | Auto‑silence during prayer that restores your ringer, plus “Silence now” in Quick Settings |
@@ -197,19 +209,19 @@ The APK is signed with the same official key, so it updates the previous version
 
 ## الإصدار والتحقق · Release verification
 
-**1.7.1 · Build 119** — SHA-256 · `Najwa.apk`:
+**1.7.2 · Build 120** — SHA-256 · `Najwa.apk`:
 
 ```text
-dbe72dec13297bb9efa319806bb5b475d0dbce6c7469e1e35c0766451f39ed94
+SHA_PENDING_172
 ```
 
 <div dir="rtl">
 
-نجح 329 اختبارًا (148 لحساب المواقيت والجدولة والمنطق والحسنات، و181 على منصة Android للمصحف والأذكار والويدجت والسجل)، وفحص الخصوصية، وlint الإصدار. وجُرّبت الشاشات والويدجت على محاكي Android، والصفحات 1 و12 و604 مقابل مصحف المدينة المطبوع. [تفاصيل الإصدار](https://github.com/taroq4-2/Najwa/releases/tag/v1.7.1).
+نجح 337 اختبارًا (150 لحساب المواقيت والجدولة والمنطق والحسنات، و187 على منصة Android للمصحف والأذكار والويدجت والسجل)، وفحص الخصوصية، وlint الإصدار. وجُرّبت الشاشات والويدجت على محاكي Android. [تفاصيل الإصدار](https://github.com/taroq4-2/Najwa/releases/tag/v1.7.2).
 
 </div>
 
-All 329 tests passed (148 core tests for calculation, scheduling, logic and hasanat; 181 Android platform tests for the mushaf, adhkar, widgets and log), along with the privacy audit and release lint. Screens and widgets were exercised on an Android emulator, and pages 1, 12 and 604 were compared with the printed Madinah mushaf. [Release notes](https://github.com/taroq4-2/Najwa/releases/tag/v1.7.1).
+All 337 tests passed (150 core tests for calculation, scheduling, logic and hasanat; 187 Android platform tests for the mushaf, adhkar, widgets and log), along with the privacy audit and release lint. Screens and widgets were exercised on an Android emulator. [Release notes](https://github.com/taroq4-2/Najwa/releases/tag/v1.7.2).
 
 ## البناء والمساهمة · Build and contribute
 

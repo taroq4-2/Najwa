@@ -74,6 +74,8 @@ object WorshipActions {
     const val BISMILLAH_SHIELD = "dhikr.bismillah_la_yadurr"
     const val SAYYID_ISTIGHFAR = "dhikr.sayyid_istighfar"
     const val KALIMAT = "dhikr.kalimat_tammat"
+    const val PRAYER_FATIHAH = "prayer.fatihah"             // letters of al-Fatihah recited in an obligatory prayer
+    const val SLEEP_HUNDRED = "routine.sleep_tasbih"        // 33 + 33 + 34 on going to bed
     const val AFTER_PRAYER_HUNDRED = "routine.after_prayer_tasbih" // 33 + 33 + 33 completed by the tahlil
 }
 

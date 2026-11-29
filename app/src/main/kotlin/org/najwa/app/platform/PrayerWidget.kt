@@ -71,7 +71,7 @@ class PrayerWidget: AppWidgetProvider() {
                 val praying=data?.phase==CountdownPhase.PRAYER
                 if(layout==R.layout.prayer_widget_compact)
                     setViewVisibility(R.id.widget_compact_footer,if(height>=220)View.VISIBLE else View.GONE)
-                if(Build.VERSION.SDK_INT>=31 && layout!=R.layout.prayer_widget_mini && layout!=R.layout.prayer_widget_slim && layout!=R.layout.prayer_widget_tiny) {
+                if(Build.VERSION.SDK_INT>=31 && layout!=R.layout.prayer_widget_mini && layout!=R.layout.prayer_widget_slim && layout!=R.layout.prayer_widget_tiny && layout!=R.layout.day_widget) {
                     setInt(R.id.widget_countdown,"setGravity",Gravity.CENTER_VERTICAL or if(rtl)Gravity.LEFT else Gravity.RIGHT)
                 }
                 val brand=strings.getString(R.string.system_brand)

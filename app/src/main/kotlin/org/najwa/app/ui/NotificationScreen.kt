@@ -3,7 +3,6 @@ package org.najwa.app.ui
 import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -16,6 +15,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.*
 import org.najwa.app.NajwaRuntime
 import org.najwa.app.platform.PrayerNotifications
+import org.najwa.app.platform.AccessPages
+import org.najwa.app.platform.PhoneAccess
 import org.najwa.app.platform.openSystemSettings
 import org.najwa.core.*
 import kotlinx.coroutines.delay
@@ -32,12 +33,13 @@ import java.time.Instant
     val context=LocalContext.current
     val c=LocalPalette.current
     var error by remember {mutableStateOf<String?>(null)}
+    fun openAccess(access: PhoneAccess) {if(!AccessPages.open(context,access,runtime))error="تعذّر فتح الإعدادات. افتح إعدادات نجوى من إعدادات الهاتف."}
     fun open(intent: Intent) {if(!openSystemSettings(context,intent))error="تعذّر فتح الإعدادات. افتح إعدادات نجوى من إعدادات الهاتف."}
     BackLink("الرجوع إلى الإعدادات",onBack)
     PageHeading("تنبيهات الصلاة","الأذان والإقامة وتذكير يوم الجمعة")
-    val (notificationsAllowed,exactAlarmsAllowed)=remember(resumed) {
-        runtime.notifications.granted to runtime.alarms.exactAccess
-    }
+    val access=rememberAccess(runtime)
+    val notificationsAllowed=access.notifications
+    val exactAlarmsAllowed=access.exact
     var scheduled by remember(resumed,p) {mutableStateOf(runtime.nextNotification)}
     LaunchedEffect(runtime,resumed,p) {
         while(true) {
@@ -47,8 +49,8 @@ import java.time.Instant
     }
     NotificationReadiness(
         notificationsAllowed,exactAlarmsAllowed,
-        onNotifications={open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,context.packageName))},
-        onAlarms={open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:${context.packageName}")))}
+        onNotifications={openAccess(PhoneAccess.NOTIFICATIONS)},
+        onAlarms={openAccess(PhoneAccess.EXACT_ALARMS)}
     )
     BackgroundReadiness(resumed)
     val next=scheduled?.takeIf {it.at>Instant.now() && notificationsAllowed}

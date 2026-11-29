@@ -6,13 +6,14 @@ import org.najwa.core.VirtueKind.PROTECTION
 import org.najwa.core.VirtueKind.VIRTUE
 
 /**
- * Evidence catalog. All 17 rules were approved as written by a qualified scholar on 2026-11-27 (approval reported by the
- * app's owner; the reviewer's name is kept by the developer), so release builds count them. A later change to a rule
+ * Evidence catalog. On 2026-11-27 the app's owner reported that a qualified scholar approved the 17 rules of [first]
+ * as written, and on 2026-11-29 the 3 rules of [second] (the reviewer's name is kept by the developer), so release
+ * builds count them all. A later change to a rule
  * bumps [VirtueRule.version] and goes back to review; see docs/worship/EVIDENCE.md for the log.
  * Wording shown to people lives in string resources keyed by rule id.
  */
 object WorshipCatalog {
-    val rules = listOf(
+    private val first = listOf(
         // «من قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها». Counted per confirmed letter (see QuranLetters).
         VirtueRule("quran.letters", 1, WorshipActions.QURAN_LETTER, 1, TimeWindow.ANY_TIME,
             listOf(Outcome(HASANAT, 10)), listOf(Evidence("الترمذي", "2910")), perUnit = true),
@@ -64,7 +65,23 @@ object WorshipCatalog {
             listOf(Outcome(VIRTUE)), listOf(Evidence("البخاري", "6306"))),
         VirtueRule("dhikr.sayyid_istighfar.evening", 1, WorshipActions.SAYYID_ISTIGHFAR, 1, TimeWindow.EVENING,
             listOf(Outcome(VIRTUE)), listOf(Evidence("البخاري", "6306"))),
-    ).map {it.copy(status = EvidenceStatus.APPROVED)}  // Approved as written, 2026-11-27 (docs/worship/EVIDENCE.md).
+    ).map {it.copy(status = EvidenceStatus.APPROVED)}  // Reported approved as written, 2026-11-27 (docs/worship/EVIDENCE.md).
+
+    /** Added in 1.7.2 so that prayers and more adhkar feed the counter; reported approved separately. */
+    private val second = listOf(
+        // Al-Fatihah in every rak'ah of a recorded obligatory prayer: each letter is tenfold, and no prayer is without it.
+        VirtueRule("prayer.fatihah", 1, WorshipActions.PRAYER_FATIHAH, 1, TimeWindow.ANY_TIME,
+            listOf(Outcome(HASANAT, 10)), listOf(Evidence("الترمذي", "2910"), Evidence("البخاري", "756")), perUnit = true),
+        // A hundred on going to bed (33, 33, 34): a hundred on the tongue and a thousand in the scale.
+        VirtueRule("dhikr.sleep.hundred", 1, WorshipActions.SLEEP_HUNDRED, 1, TimeWindow.BEFORE_SLEEP,
+            listOf(Outcome(HASANAT, 1000)), listOf(Evidence("أبو داود", "5065"), Evidence("الترمذي", "3410"))),
+        // The full tahlil in the morning: ten hasanat written, ten sins removed, ten degrees, a protection until evening.
+        VirtueRule("dhikr.tahlil.morning", 1, WorshipActions.TAHLIL, 1, TimeWindow.MORNING,
+            listOf(Outcome(HASANAT, 10), Outcome(EXPIATION, 10), Outcome(PROTECTION), Outcome(VIRTUE)),
+            listOf(Evidence("أبو داود", "5077"))),
+    ).map {it.copy(status = EvidenceStatus.APPROVED)}  // Reported approved, 2026-11-29.
+
+    val rules = first + second
 
     fun rule(id: String) = rules.firstOrNull {it.id == id}
 }
@@ -76,9 +93,26 @@ object WorshipCatalog {
  * the dagger alif and other small superscript letters, tatweel, Quranic pause and annotation marks,
  * verse-end ornaments and numbers, spaces. Disjoined letters (الم) count as written (three letters).
  * Whether a surah's opening basmalah is part of a page total is decided by the page table, not here.
+ * The constants are the letters of the passages recited in adhkar and prayer, counted the same way from the bundled
+ * mushaf text (a test checks them), without the basmalah headings.
  */
 object QuranLetters {
     const val METHOD_VERSION = 1
+    const val FATIHAH = 139
+    const val KURSI = 185
+    const val BAQARAH_END = 314
+    const val IKHLAS = 47
+    const val FALAQ = 71
+    const val NAS = 80
+
+    /** Rak'ahs of an obligatory prayer; Friday's noon prayer counts as the two of Jumu'ah. */
+    fun rakahs(prayer: Prayer, date: java.time.LocalDate) = when(prayer) {
+        Prayer.FAJR -> 2
+        Prayer.DHUHR -> if(date.dayOfWeek == java.time.DayOfWeek.FRIDAY) 2 else 4
+        Prayer.MAGHRIB -> 3
+        Prayer.ASR, Prayer.ISHA -> 4
+        else -> 0
+    }
 
     fun isLetter(c: Char) = c in 'ء'..'غ' || c in 'ف'..'ي' || c == 'ٱ' || c == 'ٔ'
 

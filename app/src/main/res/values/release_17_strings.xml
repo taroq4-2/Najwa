@@ -16,7 +16,7 @@
     <string name="quran_letters_today">حروف اليوم: %1$s</string>
     <string name="quran_undo">تراجع عن آخر تسجيل</string>
     <string name="day_title">يومي</string>
-    <string name="worship_preview_badge">معاينة · غير معتمد</string>
+    <string name="worship_preview_badge">تجريبي · غير معتمد كله</string>
     <string name="day_goal_title">هدف اليوم</string>
     <string name="day_goal_reached">بلغت هدفك الشخصي، تقبّل الله منك</string>
     <string name="day_goal_left">بقي %1$s من %2$s</string>
@@ -56,7 +56,6 @@
     <string name="goal_kind_hasanat">حسنات مرجوة</string>
     <string name="goal_kind_pages">صفحات القرآن</string>
     <string name="goal_kind_adhkar">أذكار مكتملة</string>
-    <string name="goal_hasanat_pending">أرقام الحسنات لا تُعرض حتى يعتمد مختص شرعي أدلتها وطريقة حسابها. اختر هدفًا بالصفحات أو الأذكار حتى ذلك الحين.</string>
     <string name="goal_off">بلا هدف</string>
     <string name="goal_custom">هدف مخصص</string>
     <string name="goal_note">شريط التقدم يقف عند ١٠٠٪ ويبقى العدد الحقيقي ظاهرًا.</string>
@@ -66,8 +65,8 @@
     <string name="widget_day_forgiveness">رجاء المغفرة أو وِرد القرآن</string>
     <string name="widget_day_adhkar">أذكار الصباح والمساء</string>
     <string name="companion_review_title">الأدلة والمراجعة</string>
-    <string name="companion_review_help">كل فضل مرتبط بحديث أو آية مع مرجعه، وقد اعتمد مختص شرعي هذه القواعد كما هي. ما يُعرض رجاءٌ مستند إلى النصوص، لا حسابٌ لأجرك عند الله.</string>
-    <string name="companion_preview">معاينة القواعد غير المعتمدة</string>
+    <string name="companion_review_help">كل فضل مرتبط بحديث أو آية مع مرجعه. أفاد مالك التطبيق باعتماد مختص شرعي لقواعد العدّاد. ما يُعرض رجاءٌ مستند إلى النصوص، لا حسابٌ لأجرك عند الله.</string>
+    <string name="companion_preview">احتساب القواعد الجديدة قيد المراجعة</string>
     <string name="companion_preview_help">للتجربة والمراجعة فقط: تظهر الأرقام مع علامة «غير معتمد»</string>
     <string name="companion_delete">حذف سجلات رفيق العبادة</string>
     <string name="companion_delete_help">يحذف سجلات الأذكار والتسبيح والقراءة الخاصة بالرفيق فقط. سجل الصلوات والإعدادات تبقى.</string>
@@ -111,7 +110,7 @@
     <string name="mushaf_meccan">مكية</string>
     <string name="mushaf_medinan">مدنية</string>
     <string name="mushaf_page_short">ص %1$d</string>
-    <string name="new17_0">مصحف مجمع الملك فهد بصفحات مطابقة، وتكبير يكبّر النص ويعيد ترتيبه، وتلوين التجويد</string>
+    <string name="new17_0">مصحف مجمع الملك فهد بتقسيم صفحات مصحف المدينة، وتكبير يكبّر النص ويعيد ترتيبه، وتلوين التجويد</string>
     <string name="new17_1">أذكار ببطاقات وعدّاد كبير ينتقل وحده إلى الذكر التالي</string>
     <string name="new17_2">مظهر قراءة بألوانك، وقبلة محسوبة من موقعك، وبطاقة سورة الكهف يوم الجمعة</string>
     <string name="new17_3">ويدجت «يومي» جديد بشفافية من 0 إلى 100%، وتنقّل أوضح بأربعة تبويبات</string>
@@ -309,7 +308,7 @@
     <string name="about_what_title">عن نجوى</string>
     <string name="about_what_body">نجوى رفيق يومي للمسلم يجمع في تطبيق واحد: مواقيت الصلاة مع الأذان والإقامة، وصمت الهاتف وقت الصلاة ثم إعادة الرنين كما كان، ومصحف المدينة النبوية بخط مجمع الملك فهد، وأذكار اليوم والليلة، والمسبحة، وسجل الصلوات والقضاء، وخطة الختمة، وويدجت «يومي» على الشاشة الرئيسية.</string>
     <string name="about_features_title">ما يميّز نجوى</string>
-    <string name="about_features_body">• يعمل دون إنترنت: تُحسب المواقيت على هاتفك، ولا حسابات ولا إعلانات.\n• مصحف مطابق لطبعة مجمع الملك فهد برواية حفص، بخطه ونصه، ويكبر نصه ويُعاد ترتيبه عند التكبير.\n• عدّاد الحسنات المرجوّة والمتبقي للهدف، بقواعد اعتمدها مختص شرعي كما هي، وما يُعرض رجاءٌ لا حساب.\n• سبع لغات: العربية والإنجليزية والإندونيسية والأردية والبنغالية والهندية والتركية.</string>
+    <string name="about_features_body">• يعمل دون إنترنت: تُحسب المواقيت على هاتفك، ولا حسابات ولا إعلانات.\n• مصحف بخط مجمع الملك فهد ونصه (رواية حفص) وبتقسيم صفحات مصحف المدينة، ويكبر نصه ويُعاد ترتيبه عند التكبير.\n• عدّاد الحسنات المرجوّة والمتبقي للهدف، من القرآن والأذكار والصلوات التي تسجّلها، بقواعد أفاد مالك التطبيق باعتماد مختص شرعي لها، وما يُعرض رجاءٌ لا حساب.\n• سبع لغات: العربية والإنجليزية والإندونيسية والأردية والبنغالية والهندية والتركية.</string>
     <string name="about_sources_title">المصادر والحقوق</string>
     <string name="about_sources_body">• نص المصحف وخطه: مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة، جميع الحقوق محفوظة له، ويُستخدمان في نجوى بإذنه.\n• الأذكار: كتاب «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني رحمه الله، مع مصادرها من كتب الحديث.\n• بيانات السور والأجزاء: مشروع تنزيل. دليل المدن: GeoNames بترخيص CC BY 4.0.\n• خط الواجهة: Noto Sans Arabic بترخيص SIL OFL. مكوّنات AndroidX وKotlin بترخيص Apache-2.0. النصوص الكاملة للتراخيص داخل التطبيق.</string>
     <string name="about_note_title">تنبيه</string>
@@ -365,5 +364,15 @@
     <string name="tajweed_madd">أحمر: المدّ اللازم والواجب والجائز</string>
     <string name="tajweed_qalqalah">أزرق: القلقلة</string>
     <string name="tajweed_note">تلوين آلي مساعد للقراءة، ولا يغني عن التلقي من معلّم متقن.</string>
-    <string name="new171_0">عدّاد الحسنات المرجوّة والمتبقي للهدف مفعّل الآن، بقواعد اعتمدها مختص شرعي كما هي</string>
+    <string name="new171_0">عدّاد الحسنات المرجوّة يجمع القرآن والأذكار والصلوات في رقم واحد مع تفصيل مصدره</string>
+    <string name="day_sources">القرآن %1$s · الأذكار %2$s · الصلوات %3$s</string>
+    <string name="virtue_prayer_fatihah">الفاتحة في ركعات الصلوات المفروضة: لكل حرف حسنة، والحسنة بعشر أمثالها</string>
+    <string name="virtue_dhikr_sleep_hundred">التسبيح والتحميد والتكبير مائة عند النوم: مائة باللسان وألف في الميزان</string>
+    <string name="virtue_dhikr_tahlil_morning">التهليل في الصباح: عدل رقبة، وعشر حسنات، وحطّ عشر سيئات، وحرز حتى المساء</string>
+    <string name="access_find_najwa">اختر «نجوى» من القائمة وفعّل السماح</string>
+    <string name="new172_0">إعداد أول أسهل: يفتح صفحة نجوى مباشرة في إعدادات الهاتف ويعود إليها ويظهر «ممنوح» فور السماح</string>
+    <string name="new172_1">ويدجت «يومي» يملأ مساحته كاملة ويكبر نصه مع حجمه</string>
+    <string name="day_src_quran">القرآن</string>
+    <string name="day_src_adhkar">الأذكار</string>
+    <string name="day_src_prayers">الصلوات</string>
 </resources>

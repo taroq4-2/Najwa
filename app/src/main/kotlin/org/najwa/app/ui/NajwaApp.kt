@@ -212,7 +212,7 @@ import java.time.Instant
                             SettingsScreen(prefs,onSave=::save,onCity={cityDialog=true},onNotifications={navigate(Screen.NOTIFICATIONS)},onWidget={navigate(Screen.WIDGET)},onInformation={navigate(Screen.INFORMATION)},onCalculation={navigate(Screen.CALCULATION)},onAppearance={navigate(Screen.APPEARANCE)},onSilence={navigate(Screen.SILENCE)},
                                 status=status,onSilenceSetup={navigate(Screen.PERMISSIONS)},onBackup={navigate(Screen.BACKUP)},onNavigate={navigate(it)},
                                 health=remember(resumed,prefs,session) {org.najwa.app.platform.healthIssues(context,runtime)},
-                                onFix={issue->openSystemIntent(context,fixIntent(context,issue,runtime.notifications.adhanChannel)) ?: navigate(Screen.SOUND)})
+                                onFix={issue->accessFor(issue)?.let {org.najwa.app.platform.AccessPages.open(context,it,runtime)} ?: openSystemIntent(context,fixIntent(context,issue,runtime.notifications.adhanChannel)) ?: navigate(Screen.SOUND)})
                         }
                         Screen.CALCULATION -> CalculationScreen(prefs,::save,{cityDialog=true},::back) {secondCityDialog=true}
                         Screen.APPEARANCE -> AppearanceScreen(prefs,::save,::back) {navigate(Screen.WIDGET)}
@@ -307,15 +307,20 @@ const val ACTION_MOSQUE="org.najwa.action.MOSQUE"
 internal fun openSystemIntent(context: android.content.Context,intent: android.content.Intent?): Unit? =
     intent?.let {if(org.najwa.app.platform.openSystemSettings(context,it)) Unit else null}
 
+/** The phone permission behind a health issue, if it is one. */
+internal fun accessFor(issue: org.najwa.app.platform.HealthIssue)=when(issue) {
+    org.najwa.app.platform.HealthIssue.EXACT_ALARMS -> org.najwa.app.platform.PhoneAccess.EXACT_ALARMS
+    org.najwa.app.platform.HealthIssue.RINGER_ACCESS -> org.najwa.app.platform.PhoneAccess.RINGER
+    else -> null
+}
+
 /** The settings page that fixes a health issue (null: handled inside Najwa). */
 internal fun fixIntent(context: android.content.Context,issue: org.najwa.app.platform.HealthIssue,adhanChannel: String): android.content.Intent? {
     val pkg=context.packageName
     return when(issue) {
         org.najwa.app.platform.HealthIssue.NOTIFICATIONS,org.najwa.app.platform.HealthIssue.CHANNELS ->
             android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,pkg)
-        org.najwa.app.platform.HealthIssue.EXACT_ALARMS -> if(android.os.Build.VERSION.SDK_INT>=31)
-            android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:$pkg")) else null
-        org.najwa.app.platform.HealthIssue.RINGER_ACCESS -> android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+        org.najwa.app.platform.HealthIssue.EXACT_ALARMS,org.najwa.app.platform.HealthIssue.RINGER_ACCESS -> null  // accessFor
         org.najwa.app.platform.HealthIssue.BATTERY -> android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
         org.najwa.app.platform.HealthIssue.SOUND -> null
     }

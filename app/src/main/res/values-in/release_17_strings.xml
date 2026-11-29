@@ -16,7 +16,7 @@
     <string name="quran_letters_today">Huruf hari ini: %1$s</string>
     <string name="quran_undo">Urungkan catatan terakhir</string>
     <string name="day_title">Hariku</string>
-    <string name="worship_preview_badge">Pratinjau · belum disetujui</string>
+    <string name="worship_preview_badge">Uji coba · belum semua disetujui</string>
     <string name="day_goal_title">Target hari ini</string>
     <string name="day_goal_reached">Target pribadimu tercapai. Semoga Allah menerimanya</string>
     <string name="day_goal_left">Sisa %1$s dari %2$s</string>
@@ -56,7 +56,6 @@
     <string name="goal_kind_hasanat">Kebaikan yang diharapkan</string>
     <string name="goal_kind_pages">Halaman Qur\'an</string>
     <string name="goal_kind_adhkar">Zikir selesai</string>
-    <string name="goal_hasanat_pending">Angka kebaikan tidak ditampilkan sampai ulama yang berkompeten menyetujui dalil dan caranya. Pilih target halaman atau zikir dulu.</string>
     <string name="goal_off">Tanpa target</string>
     <string name="goal_custom">Target khusus</string>
     <string name="goal_note">Bilah berhenti saat penuh dan jumlah sebenarnya tetap terlihat.</string>
@@ -66,9 +65,9 @@
     <string name="widget_day_forgiveness">Harapan ampunan atau bacaan Qur\'an</string>
     <string name="widget_day_adhkar">Zikir pagi dan petang</string>
     <string name="companion_review_title">Dalil dan tinjauan</string>
-    <string name="companion_review_help">Setiap keutamaan terkait hadis atau ayat beserta rujukannya, dan ulama berkompeten telah menyetujui aturan ini apa adanya. Yang ditampilkan adalah harapan dari dalil, bukan ukuran pahalamu di sisi Allah.</string>
-    <string name="companion_preview">Pratinjau aturan belum disetujui</string>
-    <string name="companion_preview_help">Hanya untuk uji dan tinjauan: angka tampil dengan tanda belum disetujui</string>
+    <string name="companion_review_help">Setiap keutamaan terhubung dengan hadis atau ayat beserta rujukannya. Pemilik aplikasi melaporkan bahwa seorang ahli syariat menyetujui aturan penghitung. Yang ditampilkan adalah harapan berdasarkan dalil, bukan hitungan pahala Anda di sisi Allah.</string>
+    <string name="companion_preview">Hitung aturan baru yang sedang ditinjau</string>
+    <string name="companion_preview_help">Hanya untuk uji coba dan peninjauan: angka ditandai belum disetujui</string>
     <string name="companion_delete">Hapus catatan pendamping ibadah</string>
     <string name="companion_delete_help">Hanya menghapus catatan zikir, tasbih dan bacaan milik pendamping. Catatan salat dan pengaturan tetap.</string>
     <string name="companion_delete_confirm">Hapus</string>
@@ -111,7 +110,7 @@
     <string name="mushaf_meccan">Makkiyah</string>
     <string name="mushaf_medinan">Madaniyah</string>
     <string name="mushaf_page_short">hlm %1$d</string>
-    <string name="new17_0">Mushaf Kompleks Raja Fahd dengan halaman sesuai, perbesaran yang menata ulang teks, dan warna tajwid</string>
+    <string name="new17_0">Mushaf Kompleks Raja Fahd dengan pembagian halaman mushaf Madinah, zum yang memperbesar dan menata ulang teks, serta warna tajwid</string>
     <string name="new17_1">Zikir dalam kartu dengan penghitung besar yang berpindah sendiri</string>
     <string name="new17_2">Tampilan baca dengan warnamu, kiblat dari posisimu, dan kartu Al-Kahfi di hari Jumat</string>
     <string name="new17_3">Widget Hariku baru dengan transparansi 0-100%, dan navigasi empat tab yang lebih jelas</string>
@@ -309,7 +308,7 @@ Akan menggantikan data di ponsel ini.</string>
     <string name="about_what_title">Tentang Najwa</string>
     <string name="about_what_body">Najwa adalah pendamping harian Muslim yang menyatukan dalam satu aplikasi: waktu shalat dengan azan dan iqamah, menyenyapkan ponsel saat shalat lalu mengembalikan dering seperti semula, mushaf Madinah dengan khat Kompleks Raja Fahd, zikir pagi dan petang, tasbih, catatan shalat dan qadha, rencana khatam, serta widget \"Hariku\" di layar utama.</string>
     <string name="about_features_title">Keistimewaan Najwa</string>
-    <string name="about_features_body">• Bekerja tanpa internet: waktu dihitung di ponselmu, tanpa akun dan tanpa iklan.\n• Mushaf sesuai edisi Kompleks Raja Fahd (riwayat Hafs), dengan khat dan teksnya; perbesaran memperbesar teks yang tersusun ulang.\n• Penghitung kebaikan yang diharapkan dan sisa menuju target, dengan aturan yang disetujui ulama berkompeten apa adanya; harapan, bukan perhitungan.\n• Tujuh bahasa: Arab, Inggris, Indonesia, Urdu, Bengali, Hindi dan Turki.</string>
+    <string name="about_features_body">• Bekerja tanpa internet: waktu dihitung di ponselmu, tanpa akun dan tanpa iklan.\n• Mushaf dengan khat dan teks Kompleks Raja Fahd (riwayat Hafs) serta pembagian halaman mushaf Madinah; perbesaran memperbesar teks yang tersusun ulang.\n• Penghitung kebaikan yang diharapkan dan sisa menuju target, dari Al-Qur\'an, zikir, dan salat yang kamu catat, dengan aturan yang menurut pemilik aplikasi telah disetujui ulama; harapan, bukan perhitungan.\n• Tujuh bahasa: Arab, Inggris, Indonesia, Urdu, Bengali, Hindi dan Turki.</string>
     <string name="about_sources_title">Sumber dan hak</string>
     <string name="about_sources_body">• Teks dan khat mushaf: Kompleks Raja Fahd untuk Percetakan Mushaf, Madinah. Semua hak milik Kompleks; digunakan di Najwa dengan izinnya.\n• Zikir: kitab \"Hisnul Muslim\" karya Syekh Sa\'id bin Ali bin Wahf al-Qahthani rahimahullah, beserta sumber hadisnya.\n• Data surah dan juz: proyek Tanzil. Direktori kota: GeoNames, lisensi CC BY 4.0.\n• Font antarmuka: Noto Sans Arabic, SIL OFL. Komponen AndroidX dan Kotlin, Apache-2.0. Teks lengkap lisensi ada di dalam aplikasi.</string>
     <string name="about_note_title">Catatan</string>
@@ -365,5 +364,15 @@ Akan menggantikan data di ponsel ini.</string>
     <string name="tajweed_madd">Merah: mad lazim, wajib dan jaiz</string>
     <string name="tajweed_qalqalah">Biru: qalqalah</string>
     <string name="tajweed_note">Bantuan baca otomatis; tidak menggantikan belajar dari guru yang mumpuni.</string>
-    <string name="new171_0">Penghitung kebaikan yang diharapkan dan sisa menuju target kini aktif, dengan aturan yang disetujui ulama berkompeten</string>
+    <string name="new171_0">Penghitung kebaikan yang diharapkan menjumlahkan Al-Qur\'an, zikir, dan salat serta menampilkan sumbernya</string>
+    <string name="day_sources">Al-Qur\'an %1$s · Zikir %2$s · Salat %3$s</string>
+    <string name="virtue_prayer_fatihah">Al-Fatihah pada rakaat salat wajib: satu kebaikan untuk setiap huruf, dan setiap kebaikan dilipatkan sepuluh</string>
+    <string name="virtue_dhikr_sleep_hundred">Tasbih, tahmid, dan takbir seratus kali saat hendak tidur: seratus di lisan, seribu di timbangan</string>
+    <string name="virtue_dhikr_tahlil_morning">Tahlil di pagi hari: seperti memerdekakan seorang budak, sepuluh kebaikan, sepuluh dosa dihapus, dan perlindungan sampai sore</string>
+    <string name="access_find_najwa">Pilih \"Najwa\" di daftar lalu izinkan</string>
+    <string name="new172_0">Penyiapan awal lebih mudah: membuka halaman Najwa di setelan ponsel, kembali sendiri, dan langsung menampilkan \"Diizinkan\"</string>
+    <string name="new172_1">Widget \"Hariku\" mengisi seluruh ruangnya dan teksnya membesar sesuai ukuran</string>
+    <string name="day_src_quran">Al-Qur\'an</string>
+    <string name="day_src_adhkar">Zikir</string>
+    <string name="day_src_prayers">Salat</string>
 </resources>

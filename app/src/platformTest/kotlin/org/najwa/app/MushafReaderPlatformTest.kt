@@ -108,10 +108,11 @@ class MushafReaderPlatformTest {
         QuranStore.setGoal(app,4)
         QuranStore.readPage(app,1,today)
         val s=WorshipSummary.build(app,WorshipSettingsStore.read(app),today)
-        if(!s.preview)return  // Release-like builds never count unreviewed rules.
         val letters=QuranPageLetters.letters(app,1,4)!!
         assertEquals(letters,s.wirdLetters)
-        assertEquals(s.virtues.hasanat!!-(s.letters!!*10)+letters*10,s.hasanatTarget)
+        // The reader's own bar counts reading only; the day's target also holds its adhkar and prayers.
+        assertEquals(letters*10,s.wirdHasanat)
+        assertTrue(s.hasanatTarget!!>s.wirdHasanat!!)
         assertTrue(s.hasanatTarget!!>=s.virtues.hasanat!!)
     }
 

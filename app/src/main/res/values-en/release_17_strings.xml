@@ -16,7 +16,7 @@
     <string name="quran_letters_today">Letters today: %1$s</string>
     <string name="quran_undo">Undo the last entry</string>
     <string name="day_title">My day</string>
-    <string name="worship_preview_badge">Preview · not approved</string>
+    <string name="worship_preview_badge">Trial · not all approved</string>
     <string name="day_goal_title">Today\'s goal</string>
     <string name="day_goal_reached">You reached your personal goal. May Allah accept it from you</string>
     <string name="day_goal_left">%1$s to go of %2$s</string>
@@ -56,7 +56,6 @@
     <string name="goal_kind_hasanat">Hoped-for hasanat</string>
     <string name="goal_kind_pages">Quran pages</string>
     <string name="goal_kind_adhkar">Completed adhkar</string>
-    <string name="goal_hasanat_pending">Hasanat numbers are not shown until a qualified scholar approves their evidence and method. Choose a pages or adhkar goal until then.</string>
     <string name="goal_off">No goal</string>
     <string name="goal_custom">Custom goal</string>
     <string name="goal_note">The bar stops when full and the real total stays visible.</string>
@@ -66,8 +65,8 @@
     <string name="widget_day_forgiveness">Hope of forgiveness or Quran reading</string>
     <string name="widget_day_adhkar">Morning and evening adhkar</string>
     <string name="companion_review_title">Evidence and review</string>
-    <string name="companion_review_help">Every virtue is linked to a hadith or verse with its reference, and a qualified scholar approved these rules as written. What is shown is a hope based on the texts, not a measure of your reward with Allah.</string>
-    <string name="companion_preview">Preview unapproved rules</string>
+    <string name="companion_review_help">Every virtue is linked to a hadith or verse with its reference. The app\'s owner reports that a qualified scholar approved the counter\'s rules. What is shown is a hope based on the texts, not a measure of your reward with Allah.</string>
+    <string name="companion_preview">Count new rules under review</string>
     <string name="companion_preview_help">For testing and review only: numbers appear marked as not approved</string>
     <string name="companion_delete">Delete worship companion records</string>
     <string name="companion_delete_help">Deletes only the companion\'s adhkar, tasbeeh and reading records. Your prayer log and settings stay.</string>
@@ -111,7 +110,7 @@
     <string name="mushaf_meccan">Meccan</string>
     <string name="mushaf_medinan">Medinan</string>
     <string name="mushaf_page_short">p. %1$d</string>
-    <string name="new17_0">The King Fahd Complex mushaf with matching pages, zoom that reflows the text, and tajweed colours</string>
+    <string name="new17_0">The King Fahd Complex mushaf with the Madinah mushaf\'s page division, zoom that enlarges and rearranges the text, and tajweed colours</string>
     <string name="new17_1">Adhkar on cards with a large counter that moves on to the next dhikr by itself</string>
     <string name="new17_2">Reading in your own colours, a Qibla worked out from where you are, and a Surah Al-Kahf card on Fridays</string>
     <string name="new17_3">A new My day widget with 0-100% transparency, and clearer navigation with four tabs</string>
@@ -309,7 +308,7 @@ It will replace what is on this phone now.</string>
     <string name="about_what_title">About Najwa</string>
     <string name="about_what_body">Najwa is a daily companion for Muslims that brings together in one app: prayer times with adhan and iqama, silencing the phone during prayer and restoring the ringer as it was, the Madinah mushaf in the King Fahd Complex script, the day and night adhkar, a tasbeeh counter, a prayer and qada log, a khatma plan, and the \"My day\" home screen widget.</string>
     <string name="about_features_title">What sets Najwa apart</string>
-    <string name="about_features_body">• Works without internet: times are calculated on your phone, with no accounts and no ads.\n• A mushaf matching the King Fahd Complex edition (Hafs), in its script and text; zooming enlarges the text, which reflows.\n• A counter of hoped-for hasanat and what is left to your goal, with rules approved as written by a qualified scholar; a hope, not a reckoning.\n• Seven languages: Arabic, English, Indonesian, Urdu, Bengali, Hindi and Turkish.</string>
+    <string name="about_features_body">• Works without internet: times are calculated on your phone, with no accounts and no ads.\n• A mushaf in the King Fahd Complex\'s script and text (Hafs), with the Madinah mushaf\'s page division; zooming enlarges the text, which reflows.\n• A counter of hoped-for hasanat and what is left to your goal, from the Quran, adhkar and prayers you record, with rules the app\'s owner reports a qualified scholar approved; a hope, not a reckoning.\n• Seven languages: Arabic, English, Indonesian, Urdu, Bengali, Hindi and Turkish.</string>
     <string name="about_sources_title">Sources and credits</string>
     <string name="about_sources_body">• Quran text and script: King Fahd Glorious Quran Printing Complex, Madinah. All rights reserved by the Complex; used in Najwa with its permission.\n• Adhkar: \"Hisn al-Muslim\" by Shaykh Sa\'id ibn Ali ibn Wahf al-Qahtani (may Allah have mercy on him), with their hadith sources.\n• Surah and juz data: the Tanzil project. City directory: GeoNames, licensed CC BY 4.0.\n• Interface font: Noto Sans Arabic, SIL OFL. AndroidX and Kotlin components, Apache-2.0. The full licence texts are included in the app.</string>
     <string name="about_note_title">Please note</string>
@@ -365,5 +364,15 @@ It will replace what is on this phone now.</string>
     <string name="tajweed_madd">Red: the necessary and obligatory madd</string>
     <string name="tajweed_qalqalah">Blue: qalqalah</string>
     <string name="tajweed_note">An automatic aid for reading; it does not replace learning from a qualified teacher.</string>
-    <string name="new171_0">The hoped-for hasanat counter and what is left to your goal are now on, with rules approved as written by a qualified scholar</string>
+    <string name="new171_0">The hoped-for hasanat counter adds Quran, adhkar and prayers into one number and shows where it comes from</string>
+    <string name="day_sources">Quran %1$s · Adhkar %2$s · Prayers %3$s</string>
+    <string name="virtue_prayer_fatihah">Al-Fatihah in the rak\'ahs of the obligatory prayers: a good deed for each letter, and each good deed is tenfold</string>
+    <string name="virtue_dhikr_sleep_hundred">Tasbih, tahmid and takbir a hundred times at bedtime: a hundred on the tongue, a thousand in the Scale</string>
+    <string name="virtue_dhikr_tahlil_morning">The tahlil in the morning: like freeing a soul, ten good deeds, ten sins removed, and a protection until evening</string>
+    <string name="access_find_najwa">Choose \"Najwa\" in the list and allow it</string>
+    <string name="new172_0">Easier first setup: opens Najwa\'s own page in the phone\'s settings, comes back by itself and shows \"Granted\" at once</string>
+    <string name="new172_1">The \"My day\" widget fills its whole space and its text grows with its size</string>
+    <string name="day_src_quran">Quran</string>
+    <string name="day_src_adhkar">Adhkar</string>
+    <string name="day_src_prayers">Prayers</string>
 </resources>
