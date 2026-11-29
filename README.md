@@ -212,7 +212,7 @@ The APK is signed with the same official key, so it updates the previous version
 **1.7.2 · Build 120** — SHA-256 · `Najwa.apk`:
 
 ```text
-SHA_PENDING_172
+e18edd3bccbb0e9ad183fc90f329af3b241b38159592ffd1413fbb2c4bd76fce
 ```
 
 <div dir="rtl">

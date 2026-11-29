@@ -1,8 +1,8 @@
 {
-  "version": "1.7.1",
-  "versionCode": 119,
+  "version": "1.7.2",
+  "versionCode": 120,
   "package": "org.najwa.app",
   "download": "https://github.com/taroq4-2/Najwa/releases/latest/download/Najwa.apk",
-  "sha256": "dbe72dec13297bb9efa319806bb5b475d0dbce6c7469e1e35c0766451f39ed94",
-  "bytes": 20338506
+  "sha256": "e18edd3bccbb0e9ad183fc90f329af3b241b38159592ffd1413fbb2c4bd76fce",
+  "bytes": 20350794
 }
