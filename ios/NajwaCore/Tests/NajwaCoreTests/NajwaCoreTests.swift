@@ -4,14 +4,14 @@ import XCTest
 final class GoldenTests: XCTestCase {
     struct Row: Decodable {
         let city: String, lat: Double, lon: Double, zone: String, method: String, hanafi: Bool, high: String
-        let fajr: Double, isha: Double, date: String, times: [Int], ok: Bool
+        let fajr: Double, isha: Double, elevation: Int, hijri: Int, offFajr: Int, offIsha: Int, date: String, times: [Int], ok: Bool
     }
 
     /// Every case exported from the Kotlin core must match to the second.
     func testMatchesAndroidCoreExactly() throws {
         let url = try XCTUnwrap(Bundle.module.url(forResource: "golden", withExtension: "json"))
         let rows = try JSONDecoder().decode([Row].self, from: Data(contentsOf: url))
-        XCTAssertGreaterThan(rows.count, 700)
+        XCTAssertGreaterThan(rows.count, 1500)
         let calculator = PrayerCalculator()
         var mismatches: [String] = []
         for row in rows {
@@ -21,6 +21,8 @@ final class GoldenTests: XCTestCase {
             p.hanafi = row.hanafi
             p.highLatitude = try XCTUnwrap(HighLatitude(rawValue: row.high))
             p.customFajr = row.fajr; p.customIsha = row.isha
+            p.elevation = row.elevation; p.hijriOffset = row.hijri
+            p.offsets = [.fajr: row.offFajr, .isha: row.offIsha]
             let day = calculator.calculate(try XCTUnwrap(CivilDate(iso: row.date)), p)
             let times = day.events.map { Int($0.time.timeIntervalSince1970) }
             if day.complete != row.ok || times != row.times {
@@ -84,40 +86,200 @@ final class CountdownTests: XCTestCase {
     }
 }
 
-final class LiveIqamaTests: XCTestCase {
+final class TimerTests: XCTestCase {
     private func dhuhr(_ p: Preferences) -> Date {
-        PrayerCalculator().calculate(CivilDate(year: 2026, month: 11, day: 18), p).events.first { $0.prayer == .dhuhr }!.time
+        PrayerCalculator().calculate(CivilDate(year: 2026, month: 11, day: 18), p).time(.dhuhr)!
     }
 
-    func testWindowStartsLeadMinutesBeforeIqamaButNotBeforeAdhan() {
+    func testTimersAppearFiveMinutesBeforeAdhanAndIqama() {
+        let p = Preferences()                                    // five minutes each by default; Dhuhr iqama after 15 min
+        let adhan = dhuhr(p)
+        let w = timerWindows(from: adhan.addingTimeInterval(-3600), prefs: p)
+        let a = w.first { $0.kind == .adhan && $0.prayer == .dhuhr }!
+        let i = w.first { $0.kind == .iqama && $0.prayer == .dhuhr }!
+        XCTAssertEqual(a.showFrom, adhan.addingTimeInterval(-300))
+        XCTAssertEqual(a.target, adhan)
+        XCTAssertEqual(i.showFrom, adhan.addingTimeInterval(600))
+        XCTAssertEqual(i.target, adhan.addingTimeInterval(900))
+        XCTAssertEqual(Set(w.map(\.id)).count, w.count)
+    }
+
+    func testIqamaTimerNeverStartsBeforeAdhan() {
         var p = Preferences()
-        p.liveIqamaLead = 10                              // Dhuhr iqama after 15 min
+        p.timerIqamaLead = 20; p.iqamaMinutes[.dhuhr] = 5
         let adhan = dhuhr(p)
-        let w = iqamaWindows(from: adhan.addingTimeInterval(-3600), prefs: p).first { $0.prayer == .dhuhr }!
-        XCTAssertEqual(w.iqama, adhan.addingTimeInterval(15 * 60))
-        XCTAssertEqual(w.showFrom, adhan.addingTimeInterval(5 * 60))
-        XCTAssertEqual(w.end, adhan.addingTimeInterval(30 * 60))
-        p.liveIqamaLead = 0                               // from adhan
-        XCTAssertEqual(iqamaWindows(from: adhan.addingTimeInterval(-3600), prefs: p).first { $0.prayer == .dhuhr }!.showFrom, adhan)
-        p.liveIqamaLead = 15; p.iqamaMinutes[.dhuhr] = 5  // lead longer than iqama → clamp to adhan
-        XCTAssertEqual(iqamaWindows(from: adhan.addingTimeInterval(-3600), prefs: p).first { $0.prayer == .dhuhr }!.showFrom, adhan)
+        XCTAssertEqual(timerWindows(from: adhan.addingTimeInterval(-3600), prefs: p).first { $0.kind == .iqama && $0.prayer == .dhuhr }!.showFrom, adhan)
+        p.timerIqamaLead = 0                                     // from adhan
+        XCTAssertEqual(timerWindows(from: adhan.addingTimeInterval(-3600), prefs: p).first { $0.kind == .iqama && $0.prayer == .dhuhr }!.showFrom, adhan)
     }
 
-    func testCurrentWindowIncludedUntilIqamaThenDropped() {
-        let p = Preferences()
-        let adhan = dhuhr(p)
-        XCTAssertEqual(iqamaWindows(from: adhan.addingTimeInterval(10 * 60), prefs: p).first?.prayer, .dhuhr)
-        XCTAssertNotEqual(iqamaWindows(from: adhan.addingTimeInterval(16 * 60), prefs: p).first?.prayer, .dhuhr)
-        var off = p; off.liveIqama = false
-        XCTAssertTrue(iqamaWindows(from: adhan, prefs: off).isEmpty)
+    func testTimersFollowTheChosenPrayersAndSwitches() {
+        var p = Preferences()
+        p.timerPrayers = [.fajr]
+        let from = dhuhr(p).addingTimeInterval(-3600)
+        XCTAssertEqual(Set(timerWindows(from: from, prefs: p).map(\.prayer)), [.fajr])
+        p.timerAdhan = false; p.timerIqama = false
+        XCTAssertTrue(timerWindows(from: from, prefs: p).isEmpty)
     }
+}
 
-    func testOldSettingsDecodeWithNewDefaults() throws {
-        let old = #"{"city":{"name":"Cairo","latitude":30.0444,"longitude":31.2357,"zone":"Africa/Cairo"},"hour24":true}"#
-        let p = try JSONDecoder().decode(Preferences.self, from: Data(old.utf8))
+final class SettingsTests: XCTestCase {
+    func testOldSettingsKeepTheirValuesAndOneBadValueLosesOnlyItself() throws {
+        let old = #"{"city":{"name":"Cairo","latitude":30.0444,"longitude":31.2357,"zone":"Africa/Cairo"},"hour24":true,"timerAdhanLead":"oops"}"#
+        let p = try XCTUnwrap(Preferences.decode(Data(old.utf8)))
         XCTAssertEqual(p.city.name, "Cairo")
         XCTAssertTrue(p.hour24)
-        XCTAssertTrue(p.liveIqama)
-        XCTAssertEqual(p.liveIqamaLead, 10)
+        XCTAssertEqual(p.timerAdhanLead, 5)
+        var q = Preferences()
+        q.iqamaMinutes[.fajr] = 25; q.timerPrayers = [.isha]
+        XCTAssertEqual(Preferences.decode(try JSONEncoder().encode(q)), q)
+    }
+}
+
+final class WorshipTests: XCTestCase {
+    private let day = CivilDate(year: 2026, month: 11, day: 25)
+    private var quran: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../app/src/main/assets/quran").standardizedFileURL
+    }
+
+    func testCatalogHasTheTwentyRulesOfAndroid() {
+        XCTAssertEqual(WorshipCatalog.rules.count, 20)
+        XCTAssertEqual(Set(WorshipCatalog.rules.map(\.id)).count, 20)
+    }
+
+    func testHasanatFromAdhkarReadingAndPrayersMatchAndroid() throws {
+        let mushaf = try XCTUnwrap(Mushaf(folder: quran))
+        var s = WorshipState()
+        s.readPage(1, day)
+        s.setRemaining(.morning, Adhkar.morning.map { _ in 0 }, day)
+        s.setRemaining(.sleep, Adhkar.sleep.map { _ in 0 }, day)
+        s.setPrayer(day, .fajr, .jamaah)
+        let p = Preferences()
+        let noon = PrayerCalculator().calculate(day, p).time(.dhuhr)!
+        let summary = DaySummary.build(s, p, now: noon, mushaf: mushaf)
+        XCTAssertEqual(summary.day, day)
+        XCTAssertEqual(summary.sources.quran, 1390)
+        let morning = (185 + 3 * (47 + 71 + 80)) * 10, sleep = (185 + 314 + 3 * (47 + 71 + 80)) * 10
+        XCTAssertEqual(summary.sources.adhkar, morning + sleep + 1000 + 10)
+        XCTAssertEqual(summary.sources.prayers, 2780)
+        XCTAssertEqual(summary.hasanat, summary.sources.quran + summary.sources.adhkar + summary.sources.prayers)
+        XCTAssertGreaterThan(summary.target, summary.hasanat)
+        // Finishing more of the day never moves the target further away.
+        let before = summary.target
+        s.setRemaining(.evening, Adhkar.evening.map { _ in 0 }, day)
+        XCTAssertEqual(DaySummary.build(s, p, now: noon, mushaf: mushaf).target, before)
+        XCTAssertEqual(summary.next, NextStep(.prayer, 0, .dhuhr))
+    }
+
+    func testAlternativeOutcomesAndDailyLimits() {
+        let hundred = WorshipRecord("a", Act.tasbih, 100, .day)
+        XCTAssertEqual(WorshipEngine.evaluate([hundred]).hasanat, 0, "a thousand hasanat OR a thousand sins removed: never summed")
+        let tahlil = [WorshipRecord("1", Act.tahlil, 100, .day), WorshipRecord("2", Act.tahlil, 100, .day)]
+        XCTAssertEqual(WorshipEngine.evaluate(tahlil).hasanat, 100, "once a day")
+        XCTAssertTrue(WorshipEngine.evaluate([WorshipRecord("1", Act.tahlil, 99, .day)]).qualified.filter { $0.rule.required == 100 }.isEmpty)
+    }
+
+    func testRecitedPassagesMatchTheBundledMushaf() throws {
+        let m = try XCTUnwrap(Mushaf(folder: quran))
+        func letters(_ s: Int, _ r: ClosedRange<Int>) -> Int { m.verses.filter { $0.sura == s && r.contains($0.aya) }.reduce(0) { $0 + QuranLetters.count($1.text) } }
+        XCTAssertEqual(letters(1, 1...7), QuranLetters.fatihah)
+        XCTAssertEqual(letters(2, 255...255), QuranLetters.kursi)
+        XCTAssertEqual(letters(2, 285...286), QuranLetters.baqarahEnd)
+        XCTAssertEqual(letters(112, 1...4), QuranLetters.ikhlas)
+        XCTAssertEqual(letters(113, 1...5), QuranLetters.falaq)
+        XCTAssertEqual(letters(114, 1...6), QuranLetters.nas)
+        XCTAssertEqual(m.pageLetters.count, 604)
+        XCTAssertEqual(m.surahs[17].page, 293)
+        XCTAssertEqual(m.page(604).map(\.sura), [112, 112, 112, 112, 113, 113, 113, 113, 113, 114, 114, 114, 114, 114, 114])
+        XCTAssertFalse(m.search("الرحمن").isEmpty)
+    }
+
+    func testKhatmaUndoAndPlan() {
+        var s = WorshipState()
+        s.readPage(1, day); s.readPage(2, day)
+        XCTAssertEqual(s.quran.page, 2)
+        s.undoRead(day)
+        XCTAssertEqual(s.quran.page, 1)
+        XCTAssertEqual(s.pagesToday(day), 1)
+        s.setPlan(days: 30, from: day)
+        XCTAssertEqual(s.goal(day), 21)
+        XCTAssertTrue(s.readPage(604, day))
+        XCTAssertEqual(s.quran.khatmas, 1)
+    }
+
+    func testAdhkarUndoRemovesTheRecordAndRestartIsANewOne() {
+        var s = WorshipState()
+        var r = Adhkar.morning.map(\.count)
+        r[0] = 0
+        s.setRemaining(.morning, r, day)
+        XCTAssertEqual(s.records[day.description]?.count, 2)          // Ayat al-Kursi and its letters
+        s.setRemaining(.morning, Adhkar.morning.map(\.count), day)
+        XCTAssertNil(s.records[day.description])
+        s.setRemaining(.morning, Adhkar.morning.map { _ in 0 }, day)
+        let once = s.records[day.description]!.count
+        s.restart(.morning, day)
+        s.setRemaining(.morning, Adhkar.morning.map { _ in 0 }, day)
+        XCTAssertEqual(s.records[day.description]!.count, once * 2)
+        XCTAssertEqual(s.adhkarStreak(.morning, day), 1)
+    }
+
+    func testTasbeehSequence() {
+        var s = WorshipState()
+        s.tasbeeh.sequence = true
+        var last = WorshipState.Tap.counted
+        for _ in 0..<100 { last = s.tapTasbeeh(day) }
+        XCTAssertEqual(last, .sequence)
+        XCTAssertEqual(s.tasbeeh.total, 100)
+    }
+
+    func testStateSurvivesTheFile() throws {
+        WorshipFile.overrideURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { WorshipFile.overrideURL = nil }
+        WorshipFile.mutate { $0.setPrayer(self.day, .asr, .jamaah); $0.quran.highlights[5] = 2 }
+        let s = WorshipFile.load()
+        XCTAssertEqual(s.log.status(day, .asr), .jamaah)
+        XCTAssertEqual(s.quran.highlights[5], 2)
+    }
+}
+
+final class TajweedTests: XCTestCase {
+    func testLamAlifIsNeverSplitAndSpansStayInsideTheText() throws {
+        let m = try XCTUnwrap(Mushaf(folder: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../app/src/main/assets/quran").standardizedFileURL))
+        for v in m.verses {
+            let u = Array(v.text.utf16)
+            var end = 0
+            for s in Tajweed.spans(v.text, verseEnd: true) {
+                XCTAssertGreaterThanOrEqual(s.start, end)
+                XCTAssertLessThanOrEqual(s.end, u.count)
+                end = s.end
+            }
+        }
+    }
+    func testKnownRules() {
+        XCTAssertTrue(Tajweed.spans("ٱللَّهِ").contains { $0.rule == .silent })
+        XCTAssertTrue(Tajweed.spans("إِنَّ").contains { $0.rule == .nasal })
+        XCTAssertTrue(Tajweed.spans("أَحَدٌ", verseEnd: true).contains { $0.rule == .qalqalah })
+    }
+}
+
+final class ReminderTests: XCTestCase {
+    func testPrayerAlertsAreKeptWhenIosLimitIsReached() {
+        var p = Preferences()
+        p.adhanNotifications = true; p.iqamaNotifications = true; p.preAdhanReminder = true
+        p.duhaReminder = true; p.qiyamReminder = true; p.adhkarReminders = true; p.wirdReminder = true; p.sleepReminder = true; p.sunriseReminder = true
+        let now = PrayerCalculator().calculate(CivilDate(year: 2026, month: 11, day: 18), p).time(.fajr)!.addingTimeInterval(-60)
+        let alerts = upcomingAlerts(from: now, prefs: p)
+        XCTAssertLessThanOrEqual(alerts.count, maxPendingNotifications)
+        let adhans = alerts.filter { $0.kind == .adhan }
+        XCTAssertGreaterThanOrEqual(adhans.count, 10, "at least two full days of adhan alerts")
+        XCTAssertEqual(alerts.map(\.at), alerts.map(\.at).sorted())
+    }
+    func testMosqueCodeRoundTrip() throws {
+        var p = Preferences()
+        p.iqamaMinutes[.fajr] = 25
+        let link = try XCTUnwrap(Mosque.link("مسجد النور", p))
+        let m = try XCTUnwrap(Mosque.decode(link.absoluteString))
+        XCTAssertEqual(m.name, "مسجد النور")
+        XCTAssertEqual(m.iqama[.fajr], 25)
     }
 }

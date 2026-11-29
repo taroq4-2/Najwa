@@ -9,7 +9,7 @@ public enum SettingsStore {
     public static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
 
     public static func load() -> Preferences {
-        guard let data = defaults.data(forKey: key), let prefs = try? JSONDecoder().decode(Preferences.self, from: data), prefs.city.isValid
+        guard let data = defaults.data(forKey: key), let prefs = Preferences.decode(data), prefs.city.isValid
         else { return Preferences() }
         return prefs
     }

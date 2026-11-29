@@ -50,19 +50,35 @@ public struct PrayerCalculator: Sendable {
     }
 
     private struct SolarDay { let noon: Double; let rise: Double?; let set: Double? }
-    private func solar(_ date: CivilDate, _ city: City) -> SolarDay {
-        SolarDay(noon: transit(date, city), rise: crossing(date, city, morning: true) { _ in -0.833 }, set: crossing(date, city, morning: false) { _ in -0.833 })
+    private func solar(_ date: CivilDate, _ city: City, _ horizon: Double) -> SolarDay {
+        SolarDay(noon: transit(date, city), rise: crossing(date, city, morning: true) { _ in horizon }, set: crossing(date, city, morning: false) { _ in horizon })
+    }
+    /// Standard refraction plus the dip of the horizon seen from `elevation` metres.
+    private func horizon(_ elevation: Int) -> Double { -0.833 - 0.0347 * sqrt(Double(max(elevation, 0))) }
+
+    /// Moonsighting Committee seasonal twilight, minutes before sunrise / after sunset.
+    private func seasonal(_ latitude: Double, _ date: CivilDate, morning: Bool) -> Double {
+        let l = abs(latitude) / 55.0
+        let v = morning ? [75 + 28.65 * l, 75 + 19.44 * l, 75 + 32.74 * l, 75 + 48.10 * l]
+                        : [75 + 25.60 * l, 75 + 2.050 * l, 75 - 9.21 * l, 75 + 6.14 * l]
+        let (a, b, c, d) = (v[0], v[1], v[2], v[3])
+        let first = CivilDate(year: date.year, month: 1, day: 1)
+        let days = CivilDate(year: date.year + 1, month: 1, day: 1).epochDay - first.epochDay
+        let dayOfYear = date.epochDay - first.epochDay + 1
+        var dyy = latitude >= 0 ? dayOfYear - 1 + 10 : dayOfYear - 1 - (days == 366 ? 173 : 172)
+        if dyy >= days { dyy -= days }
+        if dyy < 0 { dyy += days }
+        let x = Double(dyy)
+        if dyy < 91 { return a + (b - a) / 91.0 * x }
+        if dyy < 137 { return b + (c - b) / 46.0 * (x - 91) }
+        if dyy < 183 { return c + (d - c) / 46.0 * (x - 137) }
+        if dyy < 229 { return d + (c - d) / 46.0 * (x - 183) }
+        if dyy < 275 { return c + (b - c) / 46.0 * (x - 229) }
+        return b + (a - b) / 91.0 * (x - 275)
     }
 
     private func portion(_ rule: HighLatitude, _ angle: Double) -> Double {
         switch rule { case .middle: 0.5; case .seventh: 1.0 / 7; case .angle: angle / 60 }
-    }
-
-    /// Hijri month in the Umm al-Qura calendar (Java's default HijrahChronology).
-    static func hijriMonth(_ date: CivilDate) -> Int? {
-        var calendar = Calendar(identifier: .islamicUmmAlQura)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar.dateComponents([.month], from: date.utcStart.addingTimeInterval(12 * 3600)).month
     }
 
     public func calculate(_ date: CivilDate, _ prefs: Preferences) -> PrayerDay {
@@ -78,32 +94,44 @@ public struct PrayerCalculator: Sendable {
         }
         let base = solarDate.utcStart
         func instant(_ minutes: Double) -> Date { base.addingTimeInterval(TimeInterval(javaRound(minutes * 60 / 60) * 60)) }
-        let s = solar(solarDate, city)
+        let horizon = horizon(prefs.elevation)
+        let s = solar(solarDate, city, horizon)
         if CivilDate(instant(s.noon), in: zone) != date {
             return PrayerDay(date: date, events: [], warning: "unavailable_in_zone")
         }
         guard let rise = s.rise, let set = s.set else { return PrayerDay(date: date, events: [], warning: "no_sunrise_or_sunset") }
-        guard let prevSet = solar(solarDate.adding(days: -1), city).set, let nextRise = solar(solarDate.adding(days: 1), city).rise else {
+        guard let prevSet = solar(solarDate.adding(days: -1), city, horizon).set, let nextRise = solar(solarDate.adding(days: 1), city, horizon).rise else {
             return PrayerDay(date: date, events: [], warning: "night_length_unknown")
         }
         let fajrAngle = prefs.method == .custom ? prefs.customFajr : prefs.method.fajrAngle
         let ishaAngle = prefs.method == .custom ? prefs.customIsha : prefs.method.ishaAngle
-        let fajrLimit = rise - (rise + 1440 - prevSet) * portion(prefs.highLatitude, fajrAngle)
+        let useSeasonal = prefs.method.seasonal && abs(city.latitude) < 55
+        let fajrLimit = useSeasonal ? rise - seasonal(city.latitude, solarDate, morning: true)
+            : rise - (rise + 1440 - prevSet) * portion(prefs.highLatitude, fajrAngle)
         let fajr = max(crossing(solarDate, city, morning: true) { _ in -fajrAngle } ?? fajrLimit, fajrLimit)
         let isha: Double
         if prefs.method == .ummAlQura {
-            guard let month = Self.hijriMonth(date) else { return PrayerDay(date: date, events: [], warning: "hijri_out_of_range") }
+            guard let month = Hijri.month(date, offset: prefs.hijriOffset) else { return PrayerDay(date: date, events: [], warning: "hijri_out_of_range") }
             isha = set + (month == 9 ? 120.0 : 90.0)
+        } else if prefs.method.ishaInterval > 0 {
+            isha = set + Double(prefs.method.ishaInterval)
         } else {
-            let limit = set + (nextRise + 1440 - set) * portion(prefs.highLatitude, ishaAngle)
+            let limit = useSeasonal ? set + seasonal(city.latitude, solarDate, morning: false)
+                : set + (nextRise + 1440 - set) * portion(prefs.highLatitude, ishaAngle)
             isha = min(crossing(solarDate, city, morning: false) { _ in -ishaAngle } ?? limit, limit)
         }
         let latitude = rad(city.latitude)
         guard let asr = crossing(solarDate, city, morning: false, { decl in
             self.deg(atan(1.0 / ((prefs.hanafi ? 2 : 1) + tan(abs(latitude - decl)))))
         }) else { return PrayerDay(date: date, events: [], warning: "asr_unavailable") }
-        let events = [(Prayer.fajr, fajr), (.sunrise, rise), (.dhuhr, s.noon), (.asr, asr), (.maghrib, set), (.isha, isha)]
-            .map { PrayerEvent(prayer: $0.0, time: instant($0.1)) }
+        // Authority corrections (e.g. Diyanet) and the person's own minute offsets.
+        func adjusted(_ prayer: Prayer, _ minutes: Double) -> Double {
+            minutes + Double(prefs.method.adjustments[prayer] ?? 0) + Double(prefs.offset(prayer))
+        }
+        let angle = prefs.method.maghribAngle
+        let maghrib = angle > 0 ? max(crossing(solarDate, city, morning: false) { _ in -angle } ?? set, set) : set
+        let raw: [(Prayer, Double)] = [(.fajr, fajr), (.sunrise, rise), (.dhuhr, s.noon), (.asr, asr), (.maghrib, maghrib), (.isha, isha)]
+        let events = raw.map { PrayerEvent(prayer: $0.0, time: instant(adjusted($0.0, $0.1))) }
         for i in 1..<events.count where events[i - 1].time >= events[i].time {
             return PrayerDay(date: date, events: [], warning: "overlapping_times")
         }

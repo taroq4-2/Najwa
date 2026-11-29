@@ -8,7 +8,29 @@ public enum NajwaFormat {
         let arabic = locale.language.languageCode?.identifier == "ar"
         f.locale = arabic ? Locale(identifier: "ar@numbers=latn") : locale
         f.dateFormat = prefs.hour24 ? "HH:mm" : "h:mm a"
-        return f.string(from: date)
+        return render(f.string(from: date), prefs.digits)
+    }
+
+    /// Rewrites digits in the chosen style; `.auto` leaves the text as the language wrote it.
+    public static func render(_ text: String, _ digits: Digits) -> String {
+        switch digits {
+        case .auto: return text
+        case .arabic: return Mushaf.arabicText(text)
+        case .latin: return String(String.UnicodeScalarView(text.unicodeScalars.map { s in
+            if (0x0660...0x0669).contains(s.value) { return UnicodeScalar(s.value - 0x0660 + 48)! }
+            if (0x06F0...0x06F9).contains(s.value) { return UnicodeScalar(s.value - 0x06F0 + 48)! }
+            return s
+        }))
+        }
+    }
+
+    /// A count in the worship pages: grouped, in the chosen digits (Arabic-Indic by default in Arabic).
+    public static func number(_ value: Int, _ prefs: Preferences, locale: Locale = .current) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        let arabic = prefs.digits == .arabic || (prefs.digits == .auto && locale.language.languageCode?.identifier == "ar")
+        f.locale = Locale(identifier: arabic ? "ar_SA@numbers=arab" : "en_US")
+        return f.string(from: NSNumber(value: value)) ?? String(value)
     }
 
     public static func weekdayDate(_ date: Date, zone: TimeZone, locale: Locale = .current) -> String {
@@ -20,7 +42,7 @@ public enum NajwaFormat {
     }
 
     /// Umm al-Qura Hijri date, e.g. "٧ جمادى الآخرة ١٤٤٨ هـ".
-    public static func hijri(_ date: Date, zone: TimeZone, locale: Locale = .current) -> String {
+    public static func hijri(_ date: Date, zone: TimeZone, offset: Int = 0, locale: Locale = .current) -> String {
         var calendar = Calendar(identifier: .islamicUmmAlQura)
         calendar.timeZone = zone
         let f = DateFormatter()
@@ -28,7 +50,7 @@ public enum NajwaFormat {
         f.timeZone = zone
         f.locale = locale
         f.setLocalizedDateFormatFromTemplate("dMMMMyG")
-        return f.string(from: date)
+        return f.string(from: date.addingTimeInterval(TimeInterval(offset) * 86_400))
     }
 
     /// Arabic and Persian digits → ASCII, Arabic decimal separators → ".".

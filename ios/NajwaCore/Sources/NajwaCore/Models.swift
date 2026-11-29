@@ -1,24 +1,82 @@
 import Foundation
 
 /// The six daily events; sunrise is shown but is not a prayer.
-public enum Prayer: String, CaseIterable, Codable, Sendable {
+public enum Prayer: String, CaseIterable, Codable, Sendable, Hashable {
     case fajr = "FAJR", sunrise = "SUNRISE", dhuhr = "DHUHR", asr = "ASR", maghrib = "MAGHRIB", isha = "ISHA"
     public var isPrayer: Bool { self != .sunrise }
     public static let daily: [Prayer] = [.fajr, .dhuhr, .asr, .maghrib, .isha]
 }
 
+/// Calculation authorities, identical to Android's (angles, fixed Isha intervals, minute corrections).
 public enum Method: String, CaseIterable, Codable, Sendable {
-    case ummAlQura = "UMM_AL_QURA", mwl = "MWL", egyptian = "EGYPTIAN", isna = "ISNA", karachi = "KARACHI", custom = "CUSTOM"
+    case ummAlQura = "UMM_AL_QURA", mwl = "MWL", egyptian = "EGYPTIAN", isna = "ISNA", karachi = "KARACHI", dubai = "DUBAI",
+         kuwait = "KUWAIT", qatar = "QATAR", singapore = "SINGAPORE", turkey = "TURKEY", france = "FRANCE",
+         moonsighting = "MOONSIGHTING", tehran = "TEHRAN", jafari = "JAFARI", custom = "CUSTOM"
+
     public var fajrAngle: Double {
-        switch self { case .ummAlQura: 18.5; case .mwl: 18; case .egyptian: 19.5; case .isna: 15; case .karachi: 18; case .custom: 18 }
+        switch self {
+        case .ummAlQura: 18.5; case .mwl: 18; case .egyptian: 19.5; case .isna: 15; case .karachi: 18; case .dubai: 18.2
+        case .kuwait: 18; case .qatar: 18; case .singapore: 20; case .turkey: 18; case .france: 12; case .moonsighting: 18
+        case .tehran: 17.7; case .jafari: 16; case .custom: 18
+        }
     }
     public var ishaAngle: Double {
-        switch self { case .ummAlQura: 0; case .mwl: 17; case .egyptian: 17.5; case .isna: 15; case .karachi: 18; case .custom: 17 }
+        switch self {
+        case .ummAlQura: 0; case .mwl: 17; case .egyptian: 17.5; case .isna: 15; case .karachi: 18; case .dubai: 18.2
+        case .kuwait: 17.5; case .qatar: 0; case .singapore: 18; case .turkey: 17; case .france: 12; case .moonsighting: 18
+        case .tehran: 14; case .jafari: 14; case .custom: 17
+        }
+    }
+    /// Fixed minutes after maghrib instead of an angle.
+    public var ishaInterval: Int { self == .ummAlQura || self == .qatar ? 90 : 0 }
+    /// Maghrib when the sun is this far below the horizon (Shia methods) instead of sunset.
+    public var maghribAngle: Double { self == .tehran ? 4.5 : self == .jafari ? 4 : 0 }
+    /// The Moonsighting Committee's seasonal twilight limits.
+    public var seasonal: Bool { self == .moonsighting }
+    /// The authority's published minute corrections.
+    public var adjustments: [Prayer: Int] {
+        switch self {
+        case .dubai: [.sunrise: -3, .dhuhr: 3, .asr: 3, .maghrib: 3]
+        case .singapore: [.dhuhr: 1]
+        case .turkey: [.sunrise: -7, .dhuhr: 5, .asr: 4, .maghrib: 7]
+        case .moonsighting: [.dhuhr: 5, .maghrib: 3]
+        default: [:]
+        }
+    }
+    /// The usual authority for a country, where one is clear.
+    public static func suggested(_ country: String?) -> Method? {
+        switch country?.uppercased() ?? "" {
+        case "SA", "YE", "BH": .ummAlQura
+        case "AE": .dubai
+        case "KW": .kuwait
+        case "QA": .qatar
+        case "EG", "SD", "LY", "SY", "LB", "JO", "PS", "IQ": .egyptian
+        case "TR": .turkey
+        case "MY", "SG", "ID", "BN": .singapore
+        case "PK", "IN", "BD", "AF": .karachi
+        case "US", "CA": .isna
+        case "GB", "IE": .moonsighting
+        case "FR": .france
+        case "IR": .tehran
+        case "DZ", "MA", "TN", "OM", "MR", "DE", "NL", "BE", "AT", "CH", "SE", "NO", "DK", "IT", "ES", "RU", "AU", "NZ": .mwl
+        default: nil
+        }
     }
 }
 
 public enum HighLatitude: String, CaseIterable, Codable, Sendable { case middle = "MIDDLE", seventh = "SEVENTH", angle = "ANGLE" }
 public enum ThemeChoice: String, CaseIterable, Codable, Sendable { case system = "SYSTEM", dark = "DARK", light = "LIGHT" }
+public enum WidgetTheme: String, CaseIterable, Codable, Sendable { case auto = "AUTO", dark = "DARK", light = "LIGHT" }
+/// Digits for counts and times: by the app language, Arabic-Indic or Western.
+public enum Digits: String, CaseIterable, Codable, Sendable { case auto = "AUTO", arabic = "ARABIC", latin = "LATIN" }
+/// The sound of the adhan alert.
+public enum AdhanSound: String, CaseIterable, Codable, Sendable { case adhan1 = "ADHAN_1", adhan2 = "ADHAN_2", system = "SYSTEM" }
+/// How the timer appears: a quiet Live Activity, or the system's own alarm timer that rings even in silent mode.
+public enum TimerStyle: String, CaseIterable, Codable, Sendable { case live = "LIVE", alarm = "ALARM" }
+/// The look of the Dynamic Island and lock-screen timer.
+public enum TimerLook: String, CaseIterable, Codable, Sendable { case ring = "RING", bar = "BAR", minimal = "MINIMAL" }
+/// Reading appearance of the mushaf.
+public enum ReadingMode: String, CaseIterable, Codable, Sendable { case system = "SYSTEM", paper = "PAPER", night = "NIGHT", custom = "CUSTOM" }
 
 public struct City: Codable, Equatable, Hashable, Sendable {
     public var name: String
@@ -41,17 +99,32 @@ public struct City: Codable, Equatable, Hashable, Sendable {
 public let defaultIqamaMinutes: [Prayer: Int] = [.fajr: 20, .dhuhr: 15, .asr: 15, .maghrib: 5, .isha: 15]
 public let defaultSilenceMinutes: [Prayer: Int] = [.fajr: 35, .dhuhr: 30, .asr: 30, .maghrib: 20, .isha: 30]
 public let defaultFridayLeadMinutes = 30
+/// Gap kept between iqama and the end of the prayer window.
+public let silenceAfterIqamaMinutes = 5
 
-/// Same settings model as Android, minus the ringer controls iOS does not allow.
+/// The same settings as Android, with Apple's own surfaces (Dynamic Island timer, Focus) in place of ringer control.
 public struct Preferences: Codable, Equatable, Sendable {
+    // Place and calculation
     public var city: City = .jeddah
+    public var secondCity: City?
     public var method: Method = .ummAlQura
     public var hanafi = false
     public var highLatitude: HighLatitude = .middle
     public var customFajr = 18.0
     public var customIsha = 17.0
+    /// Manual minute corrections per time (including sunrise).
+    public var offsets: [Prayer: Int] = [:]
+    /// Days added to the Umm al-Qura Hijri date.
+    public var hijriOffset = 0
+    /// Height above sea level in metres.
+    public var elevation = 0
+    public var showExtraTimes = false
+    // Appearance
     public var theme: ThemeChoice = .system
     public var hour24 = false
+    public var digits: Digits = .auto
+    public var dailyDua = true
+    // Alerts
     public var adhanNotifications = false
     public var iqamaNotifications = false
     public var fridayReminder = false
@@ -59,43 +132,98 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var adhanPrayers: Set<Prayer> = Set(Prayer.daily)
     public var iqamaPrayers: Set<Prayer> = Set(Prayer.daily)
     public var iqamaMinutes: [Prayer: Int] = defaultIqamaMinutes
-    /// Length of the "prayer has begun" window, counted from adhan (mirrors Android's silence window).
+    /// Length of the prayer window, counted from adhan (Android's silence window).
     public var prayerMinutes: [Prayer: Int] = defaultSilenceMinutes
+    public var adhanSound: AdhanSound = .adhan1
+    public var fajrSound: AdhanSound = .adhan1
     public var showIqamaCountdown = true
-    /// Iqama countdown in the Dynamic Island / lock screen (Live Activity).
-    public var liveIqama = true
-    /// Minutes before iqama to show the Live Activity; 0 = from adhan.
-    public var liveIqamaLead = 10
-    /// Adds a "silence for prayer" button to adhan notifications (runs the user's Shortcut).
+    public var jumuah = true
+    public var fridaySilenceMinutes = 60
+    public var preAdhanReminder = false
+    public var preAdhanMinutes = 10
+    // Gentle reminders
+    public var ramadanMode = true
+    public var suhoorReminder = false
+    public var suhoorMinutes = 45
+    public var taraweehReminder = false
+    public var taraweehMinutes = 20
+    public var sunriseReminder = false
+    public var sunriseLeadMinutes = 15
+    public var duhaReminder = false
+    public var qiyamReminder = false
+    public var adhkarReminders = false
+    public var kahfReminder = false
+    public var fastingReminders = false
+    public var sleepReminder = false
+    public var sleepReminderMinutes = 90
+    public var wirdReminder = false
+    public var wirdReminderAfter: Prayer = .isha
+    public var afterPrayerCard = false
+    // Timer (Dynamic Island, lock screen, StandBy, Apple Watch Smart Stack, CarPlay)
+    public var timerAdhan = true
+    public var timerAdhanLead = 5
+    public var timerIqama = true
+    public var timerIqamaLead = 5
+    /// After iqama, keep "the prayer has begun" until the prayer window ends.
+    public var timerPrayer = true
+    public var timerPrayers: Set<Prayer> = Set(Prayer.daily)
+    public var timerStyle: TimerStyle = .live
+    public var timerLook: TimerLook = .ring
+    public var timerAlert = true
+    // Silence during prayer (Focus and Shortcuts)
     public var silenceButton = false
     public var silenceShortcutName = "صمت نجوى"
+    // Widgets
     public var widgetTheme: WidgetTheme = .auto
+    // Worship companion
+    public var prayerLog = true
+    public var companion = true
+    public var hasanatGoal = 0
+    // Mushaf and adhkar
+    public var readingMode: ReadingMode = .system
+    public var readingBackground: UInt32 = 0xF7F0DC
+    public var readingText: UInt32 = 0x1B1B1B
+    public var tajweed = false
+    public var mushafFlow = false
+    public var mushafScale = 1.0
+    public var autoRecord = true
+    public var adhkarList = false
+    public var adhkarScale = 1.0
+    public var haptics = true
     public init() {}
 
     public func iqama(_ prayer: Prayer) -> Int { iqamaMinutes[prayer] ?? defaultIqamaMinutes[prayer] ?? 15 }
     public func prayerWindow(_ prayer: Prayer) -> Int { prayerMinutes[prayer] ?? defaultSilenceMinutes[prayer] ?? 30 }
+    public func offset(_ prayer: Prayer) -> Int { offsets[prayer] ?? 0 }
+    public func isFriday(_ event: PrayerEvent) -> Bool { CivilDate(event.time, in: city.timeZone).isoWeekday == 5 }
+    public func isJumuah(_ event: PrayerEvent) -> Bool { jumuah && event.prayer == .dhuhr && isFriday(event) }
+    /// The prayer window of [event], never shorter than its iqama plus a small gap.
+    public func window(_ event: PrayerEvent) -> Int {
+        max(isJumuah(event) ? fridaySilenceMinutes : prayerWindow(event.prayer), min(iqama(event.prayer) + silenceAfterIqamaMinutes, 120))
+    }
+    public func sound(_ prayer: Prayer) -> AdhanSound { prayer == .fajr ? fajrSound : adhanSound }
 
-    /// Tolerant decoding: settings saved by an older version keep their values and
-    /// new fields take defaults, instead of the whole object failing to decode.
-    public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        let d = Preferences()
-        func v<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T { (try? c.decodeIfPresent(T.self, forKey: key)) ?? fallback }
-        city = v(.city, d.city); method = v(.method, d.method); hanafi = v(.hanafi, d.hanafi)
-        highLatitude = v(.highLatitude, d.highLatitude); customFajr = v(.customFajr, d.customFajr); customIsha = v(.customIsha, d.customIsha)
-        theme = v(.theme, d.theme); hour24 = v(.hour24, d.hour24)
-        adhanNotifications = v(.adhanNotifications, d.adhanNotifications); iqamaNotifications = v(.iqamaNotifications, d.iqamaNotifications)
-        fridayReminder = v(.fridayReminder, d.fridayReminder); fridayLeadMinutes = v(.fridayLeadMinutes, d.fridayLeadMinutes)
-        adhanPrayers = v(.adhanPrayers, d.adhanPrayers); iqamaPrayers = v(.iqamaPrayers, d.iqamaPrayers)
-        iqamaMinutes = v(.iqamaMinutes, d.iqamaMinutes); prayerMinutes = v(.prayerMinutes, d.prayerMinutes)
-        showIqamaCountdown = v(.showIqamaCountdown, d.showIqamaCountdown)
-        liveIqama = v(.liveIqama, d.liveIqama); liveIqamaLead = v(.liveIqamaLead, d.liveIqamaLead)
-        silenceButton = v(.silenceButton, d.silenceButton); silenceShortcutName = v(.silenceShortcutName, d.silenceShortcutName)
-        widgetTheme = v(.widgetTheme, d.widgetTheme)
+    /// Settings saved by an older version keep their values and new fields take defaults.
+    public static func decode(_ data: Data) -> Preferences? {
+        guard var stored = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        guard let base = try? JSONEncoder().encode(Preferences()),
+              let defaults = (try? JSONSerialization.jsonObject(with: base)) as? [String: Any] else { return nil }
+        stored = defaults.merging(stored) { _, kept in kept }
+        func attempt(_ dict: [String: Any]) -> Preferences? {
+            guard let d = try? JSONSerialization.data(withJSONObject: dict) else { return nil }
+            return try? JSONDecoder().decode(Preferences.self, from: d)
+        }
+        if let whole = attempt(stored) { return whole }
+        // One unreadable value must not lose the rest: drop it and keep its default.
+        var kept = defaults
+        for (key, value) in stored {
+            var trial = kept
+            trial[key] = value
+            if attempt(trial) != nil { kept = trial }
+        }
+        return attempt(kept)
     }
 }
-
-public enum WidgetTheme: String, CaseIterable, Codable, Sendable { case auto = "AUTO", dark = "DARK", light = "LIGHT" }
 
 public struct PrayerEvent: Equatable, Sendable {
     public let prayer: Prayer
@@ -109,4 +237,23 @@ public struct PrayerDay: Equatable, Sendable {
     public let warning: String?
     public var complete: Bool { events.count == 6 }
     public var prayers: [PrayerEvent] { events.filter { $0.prayer.isPrayer } }
+    public func time(_ prayer: Prayer) -> Date? { events.first { $0.prayer == prayer }?.time }
+}
+
+/// The Kaaba, for the qibla bearing.
+public enum Qibla {
+    public static let latitude = 21.422487, longitude = 39.826206
+    /// Initial great-circle bearing to the Kaaba, degrees clockwise from true north.
+    public static func bearing(latitude lat: Double, longitude lon: Double) -> Double {
+        let r = Double.pi / 180
+        let dLon = (longitude - lon) * r
+        let y = sin(dLon) * cos(latitude * r)
+        let x = cos(lat * r) * sin(latitude * r) - sin(lat * r) * cos(latitude * r) * cos(dLon)
+        return (atan2(y, x) / r + 360).truncatingRemainder(dividingBy: 360)
+    }
+    public static func distanceKm(latitude lat: Double, longitude lon: Double) -> Double {
+        let r = Double.pi / 180
+        let a = pow(sin((latitude - lat) * r / 2), 2) + cos(lat * r) * cos(latitude * r) * pow(sin((longitude - lon) * r / 2), 2)
+        return 6371 * 2 * atan2(sqrt(a), sqrt(1 - a))
+    }
 }

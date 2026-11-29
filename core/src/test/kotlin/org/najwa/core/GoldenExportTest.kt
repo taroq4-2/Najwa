@@ -22,7 +22,8 @@ class GoldenExportTest {
         val dates = listOf("2026-01-15", "2026-03-01", "2026-03-29", "2026-06-21", "2026-09-20", "2026-12-21").map(LocalDate::parse)
         val variants = Method.entries.map { Preferences(method = it) } +
             listOf(Preferences(hanafi = true), Preferences(method = Method.CUSTOM, customFajr = 16.5, customIsha = 14.0)) +
-            HighLatitude.entries.map { Preferences(method = Method.MWL, highLatitude = it) }
+            HighLatitude.entries.map { Preferences(method = Method.MWL, highLatitude = it) } +
+            listOf(Preferences(elevation = 900), Preferences(hijriOffset = 1, offsets = mapOf(Prayer.FAJR to -3, Prayer.ISHA to 7)))
         val calculator = PrayerCalculator()
         val rows = mutableListOf<String>()
         for (city in cities) for (variant in variants) for (date in dates) {
@@ -30,7 +31,8 @@ class GoldenExportTest {
             val day = calculator.calculate(date, p)
             val times = day.events.joinToString(",") { it.time.epochSecond.toString() }
             rows += """{"city":"${city.name}","lat":${city.latitude},"lon":${city.longitude},"zone":"${city.zone}",""" +
-                """"method":"${p.method.name}","hanafi":${p.hanafi},"high":"${p.highLatitude.name}","fajr":${p.customFajr},"isha":${p.customIsha},""" +
+                """"method":"${p.method.name}","hanafi":${p.hanafi},"high":"${p.highLatitude.name}","fajr":${p.customFajr},"isha":${p.customIsha},"elevation":${p.elevation},"hijri":${p.hijriOffset},""" +
+                """"offFajr":${p.offset(Prayer.FAJR)},"offIsha":${p.offset(Prayer.ISHA)},""" +
                 """"date":"$date","times":[$times],"ok":${day.complete}}"""
         }
         File(target).apply { parentFile.mkdirs() }.writeText("[\n" + rows.joinToString(",\n") + "\n]\n")

@@ -43,7 +43,7 @@ public func prayerCountdown(_ events: [PrayerEvent], now: Date, prefs: Preferenc
         if now < iqama {
             return Countdown(prayer: previous.prayer, target: iqama, phase: .iqama, start: previous.time, upcomingIqama: nil)
         }
-        let end = previous.time.addingTimeInterval(TimeInterval(prefs.prayerWindow(previous.prayer) * 60))
+        let end = previous.time.addingTimeInterval(TimeInterval(prefs.window(previous) * 60))
         if includePrayer && now < end {
             return Countdown(prayer: previous.prayer, target: end, phase: .prayer, start: iqama, upcomingIqama: nil)
         }
@@ -66,37 +66,51 @@ public func stageBoundaries(from now: Date, prefs: Preferences, horizon: TimeInt
         let adhan = event.time
         points += [adhan.addingTimeInterval(-Countdown.soonInterval), adhan,
                    adhan.addingTimeInterval(TimeInterval(prefs.iqama(event.prayer) * 60)),
-                   adhan.addingTimeInterval(TimeInterval(prefs.prayerWindow(event.prayer) * 60))]
+                   adhan.addingTimeInterval(TimeInterval(prefs.window(event) * 60))]
     }
     let today = CivilDate(now, in: prefs.city.timeZone)
     points.append(today.adding(days: 1).utcStart.addingTimeInterval(-TimeInterval(prefs.city.timeZone.secondsFromGMT(for: now))))
     return Array(Set(points.filter { $0 > now && $0 <= end })).sorted()
 }
 
-/// The span in which the iqama countdown Live Activity is shown for one prayer.
-public struct IqamaWindow: Equatable, Sendable {
+/// What a timer counts down to.
+public enum TimerKind: String, Codable, Sendable, Hashable { case adhan, iqama }
+
+/// One Dynamic Island / lock-screen timer. An adhan timer flows into its iqama wait and the prayer itself.
+public struct TimerWindow: Equatable, Sendable, Identifiable {
+    public let kind: TimerKind
     public let prayer: Prayer
     public let adhan: Date
     public let iqama: Date
     /// End of the prayer window ("the prayer has begun" until here).
     public let end: Date
-    /// When the countdown should appear: `lead` minutes before iqama, never before adhan.
+    /// When the timer appears.
     public let showFrom: Date
-    public var id: String { "\(prayer.rawValue):\(Int(adhan.timeIntervalSince1970))" }
+    public var target: Date { kind == .adhan ? adhan : iqama }
+    public var id: String { "\(kind.rawValue):\(prayer.rawValue):\(Int(adhan.timeIntervalSince1970))" }
 }
 
-/// Upcoming (or current) iqama windows, soonest first. Empty when the feature is off.
-public func iqamaWindows(from now: Date, prefs: Preferences, horizon: TimeInterval = 36 * 3600,
-                         calculator: PrayerCalculator = PrayerCalculator()) -> [IqamaWindow] {
-    guard prefs.liveIqama else { return [] }
-    var windows: [IqamaWindow] = []
-    for event in calculator.around(now, prefs).flatMap(\.events) where event.prayer.isPrayer {
+/// Upcoming (or running) timers, soonest first: `timerAdhanLead` minutes before adhan and `timerIqamaLead` before iqama.
+/// An iqama timer never starts before its adhan; a lead of 0 means from the adhan itself.
+public func timerWindows(from now: Date, prefs: Preferences, horizon: TimeInterval = 36 * 3600,
+                         calculator: PrayerCalculator = PrayerCalculator()) -> [TimerWindow] {
+    var windows: [TimerWindow] = []
+    for event in calculator.around(now, prefs).flatMap(\.events) where event.prayer.isPrayer && prefs.timerPrayers.contains(event.prayer) {
         let iqama = event.time.addingTimeInterval(TimeInterval(prefs.iqama(event.prayer) * 60))
-        let end = max(iqama, event.time.addingTimeInterval(TimeInterval(prefs.prayerWindow(event.prayer) * 60)))
-        let lead = TimeInterval(max(prefs.liveIqamaLead, 0) * 60)
-        let showFrom = prefs.liveIqamaLead <= 0 ? event.time : max(event.time, iqama.addingTimeInterval(-lead))
-        guard iqama > now, showFrom <= now.addingTimeInterval(horizon) else { continue }
-        windows.append(IqamaWindow(prayer: event.prayer, adhan: event.time, iqama: iqama, end: end, showFrom: showFrom))
+        let end = max(iqama, event.time.addingTimeInterval(TimeInterval(prefs.window(event) * 60)))
+        if prefs.timerAdhan {
+            let from = event.time.addingTimeInterval(-TimeInterval(max(prefs.timerAdhanLead, 1) * 60))
+            if event.time > now && from <= now.addingTimeInterval(horizon) {
+                windows.append(TimerWindow(kind: .adhan, prayer: event.prayer, adhan: event.time, iqama: iqama, end: end, showFrom: from))
+            }
+        }
+        if prefs.timerIqama {
+            let lead = TimeInterval(prefs.timerIqamaLead * 60)
+            let from = prefs.timerIqamaLead <= 0 ? event.time : max(event.time, iqama.addingTimeInterval(-lead))
+            if iqama > now && from <= now.addingTimeInterval(horizon) {
+                windows.append(TimerWindow(kind: .iqama, prayer: event.prayer, adhan: event.time, iqama: iqama, end: end, showFrom: from))
+            }
+        }
     }
     return windows.sorted { $0.showFrom < $1.showFrom }
 }
