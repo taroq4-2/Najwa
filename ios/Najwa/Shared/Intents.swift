@@ -136,7 +136,7 @@ enum PrayerTimers {
         let keys = Dictionary(uniqueKeysWithValues: wanted.map { ($0.id, $0) })
         for activity in Activity<PrayerTimerAttributes>.activities {
             let state = activity.content.state
-            let a = activity.attributes
+            let a: PrayerTimerAttributes = activity.attributes
             let last = a.kind == .adhan && !a.continuous ? state.adhan.addingTimeInterval(60) : state.end
             let running = activity.activityState == .active || activity.activityState == .stale
             // A running continuous timer stays through its iqama; anything changed or finished goes.
@@ -150,7 +150,7 @@ enum PrayerTimers {
             if w.kind == .iqama && adhans.contains(w.adhan) { continue }
             let continuous = prefs.timerContinuous && prefs.timerIqama && w.kind == .adhan
             let attributes = PrayerTimerAttributes(prayer: w.prayer.rawValue, city: prefs.city.name, key: w.id, kind: w.kind, continuous: continuous, look: prefs.timerLook)
-            let content = ActivityContent(state: .init(adhan: w.adhan, iqama: w.iqama, end: prefs.timerPrayer ? w.end : w.iqama, from: w.showFrom),
+            let content = ActivityContent(state: PrayerTimerAttributes.ContentState(adhan: w.adhan, iqama: w.iqama, end: prefs.timerPrayer ? w.end : w.iqama, from: w.showFrom),
                                           staleDate: w.target, relevanceScore: 100)
             do {
                 if w.showFrom <= now {
