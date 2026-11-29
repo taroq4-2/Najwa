@@ -112,13 +112,16 @@ struct MarkArcade: View {
         HStack(alignment: .bottom, spacing: 5) {
             ForEach(Prayer.daily, id: \.self) { p in
                 let active = p == entry.prayer.countdown?.prayer
-                let t = times.time(p)
+                let target = entry.prayer.countdown.flatMap { $0.phase == .adhan ? $0.target : nil }
+                // The coming Fajr after midnight belongs to the next day: nothing to record yet.
+                let coming = active && (target ?? .distantPast) > (times.time(p) ?? .distantFuture)
+                let t = coming ? target : times.time(p)
                 Button(intent: MarkPrayerIntent(p, toggle: true)) {
                     ArchTile(prayer: p, name: p.name, time: t.map { NajwaFormat.time($0, entry.prefs) } ?? "", active: active, passed: !active && (t ?? .distantFuture) <= entry.date,
-                             status: entry.state.log.status(entry.summary.day, p), compact: true)
+                             status: coming ? nil : entry.state.log.status(entry.summary.day, p), compact: true)
                         .frame(maxWidth: .infinity).frame(height: active ? height : height - 10)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.plain).disabled(coming)
             }
         }
     }

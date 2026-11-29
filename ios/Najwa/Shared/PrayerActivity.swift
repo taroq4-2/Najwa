@@ -129,13 +129,16 @@ struct TimerSkyline: View {
     var light: Color?
     var body: some View {
         let color = light ?? model.accent
-        if TimerModel.live { TimeFill(range: model.range, shape: Skyline(), color: color, base: base) }
-        else {
-            GeometryReader { g in
-                Skyline().fill(base)
-                Skyline().fill(color).mask(alignment: .leading) { Rectangle().frame(width: g.size.width * model.share) }
+        Group {
+            if TimerModel.live { TimeFill(range: model.range, shape: Skyline(), color: color, base: base) }
+            else {
+                GeometryReader { g in
+                    Skyline().fill(base)
+                    Skyline().fill(color).mask(alignment: .leading) { Rectangle().frame(width: g.size.width * model.share) }
+                }
             }
         }
+        .clipped()
     }
 }
 

@@ -22,8 +22,8 @@ final class IslandTests: XCTestCase {
         sleep(2)
         shot("island-first")
         let allow = springboard.buttons["Allow"]
-        if allow.waitForExistence(timeout: 4) { allow.tap() }
-        sleep(2)
+        if allow.waitForExistence(timeout: 8) { allow.tap() }
+        sleep(6)
         shot("island-lockscreen")
         XCUIDevice.shared.press(.home)
         sleep(4)

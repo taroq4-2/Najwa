@@ -192,6 +192,7 @@ struct HomeView: View {
 struct PrayerScene: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var width
     let countdown: Countdown
     let sky: Sky
     let civil: CivilDate
@@ -226,7 +227,8 @@ struct PrayerScene: View {
             .padding(.bottom, 204)
             .accessibilityElement(children: .combine)
         }
-        .frame(height: 652)
+        // Room for the date: under the tab bar on iPad, and for the taller Nastaliq of Urdu.
+        .frame(height: 652 + (width == .regular ? 46 : 0) + (Locale.current.language.languageCode?.identifier == "ur" ? 28 : 0))
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 38, bottomTrailingRadius: 38, style: .continuous))
         .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 3.6).repeatForever(autoreverses: true)) { breathe = true } } }
     }
@@ -249,22 +251,24 @@ struct Arcade: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: 7) {
             ForEach(day.prayers, id: \.prayer) { event in
-                let status = model.worship.log.status(day.date, event.prayer)
+                let mark = model.worship.log.status(day.date, event.prayer)
                 let active = event.prayer == countdown.prayer
+                // After midnight the marks are still yesterday's, but the arch that leads is the coming Fajr.
+                let coming = active && countdown.phase == .adhan && countdown.target > event.time
                 Menu {
-                    if model.prefs.prayerLog {
+                    if model.prefs.prayerLog, !coming {
                         Section(event.prayer.name) {
                             ForEach(PrayerStatus.allCases, id: \.self) { s in
                                 Button { model.setPrayer(event.prayer, s); Haptic.done(model.prefs.haptics && s.prayed) } label: {
                                     Label(T("log_status_" + s.rawValue.lowercased()), systemImage: s.symbol)
                                 }
                             }
-                            if status != nil { Button(role: .destructive) { model.setPrayer(event.prayer, nil) } label: { Label(T("log_clear"), systemImage: "eraser") } }
+                            if mark != nil { Button(role: .destructive) { model.setPrayer(event.prayer, nil) } label: { Label(T("log_clear"), systemImage: "eraser") } }
                         }
                     }
                 } label: {
-                    ArchTile(prayer: event.prayer, name: model.prefs.isJumuah(event) ? T("prayer_jumuah") : event.prayer.name, time: model.time(event.time),
-                             active: active, passed: event.time <= model.now && !active, status: status)
+                    ArchTile(prayer: event.prayer, name: model.prefs.isJumuah(event) ? T("prayer_jumuah") : event.prayer.name, time: model.time(coming ? countdown.target : event.time),
+                             active: active, passed: event.time <= model.now && !active, status: coming ? nil : mark)
                         .frame(maxWidth: .infinity).frame(height: active ? 152 : 132)
                 }
                 .buttonStyle(.plain)
