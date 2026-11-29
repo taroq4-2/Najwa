@@ -342,7 +342,11 @@ enum AndroidBackup {
         let q = set("quran")
         w.quran.page = q["page"] as? Int ?? 0; w.quran.goal = q["goal"] as? Int ?? 4; w.quran.khatmas = q["khatmas"] as? Int ?? 0; w.quran.viewed = q["viewed"] as? Int ?? 0
         w.quran.days = days(q["days"]); w.quran.planEnd = text(q["planEnd"]); w.quran.khatmaStart = text(q["khatmaStart"])
-        w.quran.khatmaLog = (q["khatmaLog"] as? String ?? "").split(separator: ";").compactMap { let f = $0.split(separator: "|"); return f.count == 2 ? Int(f[1]).map { .init(date: String(f[0]), days: $0) } : nil }
+        w.quran.khatmaLog = (q["khatmaLog"] as? String ?? "").split(separator: ";").compactMap { part -> QuranState.Khatma? in
+            let f = part.split(separator: "|")
+            guard f.count == 2, let n = Int(f[1]) else { return nil }
+            return QuranState.Khatma(date: String(f[0]), days: n)
+        }
         if let auto = q["autoRecord"] as? Bool { p.autoRecord = auto }
         let a = set("adhkar")
         for c in AdhkarCategory.allCases {

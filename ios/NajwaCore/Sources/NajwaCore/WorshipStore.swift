@@ -10,6 +10,8 @@ public struct AdhkarProgress: Codable, Equatable, Sendable {
     public var date = ""
     public var remaining: [Int] = []
     public var session = 0
+    public init() {}
+    public init(date: String, remaining: [Int] = [], session: Int = 0) { self.date = date; self.remaining = remaining; self.session = session }
 }
 
 public struct TasbeehState: Codable, Equatable, Sendable {
@@ -38,7 +40,7 @@ public struct QuranState: Codable, Equatable, Sendable {
     public var verses: Set<Int> = []
     public var khatmaStart: String?
     public var khatmaLog: [Khatma] = []
-    public struct Khatma: Codable, Equatable, Hashable, Sendable { public var date: String, days: Int }
+    public struct Khatma: Codable, Equatable, Hashable, Sendable { public var date: String, days: Int; public init(date: String, days: Int) { self.date = date; self.days = days } }
     public struct UndoPoint: Codable, Equatable, Sendable { public var id: String, page: Int, khatmas: Int, count: Int }
     public struct Bookmark: Codable, Equatable, Hashable, Sendable, Identifiable {
         public var page: Int, date: Date
