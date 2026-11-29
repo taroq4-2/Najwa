@@ -19,6 +19,7 @@ enum DemoData {
         p.tajweed = args.contains("-NajwaTajweed")
         p.mushafFlow = args.contains("-NajwaFlow")
         if let m = value("-NajwaReading").flatMap(ReadingMode.init(rawValue:)) { p.readingMode = m }
+        if let d = value("-NajwaDigits").flatMap(Digits.init(rawValue:)) { p.digits = d }
         if let l = value("-NajwaLook").flatMap(TimerLook.init(rawValue:)) { p.timerLook = l }
         model.prefs = p
         model.setupDone = !args.contains("-NajwaSetup")
@@ -64,10 +65,11 @@ struct WidgetShowcase: View {
     var body: some View {
         let entry = DayEntry.make(at: date, prefs: prefs, state: state, mushaf: mushaf)
         VStack(spacing: 18) {
-            frame(338, 354) { DayWidgetView(entry: entry, family: .systemLarge) }
-            frame(338, 158) { DayWidgetView(entry: entry, family: .systemMedium) }
+            frame(338, 354, scene: entry.prayer, .systemLarge) { DayWidgetView(entry: entry, family: .systemLarge) }
+            frame(338, 158, scene: entry.prayer, .systemMedium) { DayWidgetView(entry: entry, family: .systemMedium) }
+            frame(338, 354, scene: entry.prayer, .systemLarge) { NajwaWidgetView(entry: entry.prayer, family: .systemLarge) }
             HStack(spacing: 22) {
-                frame(158, 158) { NajwaWidgetView(entry: entry.prayer, family: .systemSmall) }
+                frame(158, 158, scene: entry.prayer, .systemSmall) { NajwaWidgetView(entry: entry.prayer, family: .systemSmall) }
                 frame(158, 158) { HasanatWidgetView(entry: entry, family: .systemSmall) }
             }
             HStack(spacing: 22) {
@@ -78,9 +80,9 @@ struct WidgetShowcase: View {
         }
         .frame(maxWidth: .infinity)
     }
-    private func frame<V: View>(_ w: CGFloat, _ h: CGFloat, @ViewBuilder _ content: () -> V) -> some View {
+    private func frame<V: View>(_ w: CGFloat, _ h: CGFloat, scene: PrayerEntry? = nil, _ family: WidgetFamily = .systemLarge, @ViewBuilder _ content: () -> V) -> some View {
         content().padding(16).frame(width: w, height: h)
-            .background { WidgetBackground(theme: prefs.widgetTheme) }
+            .background { if let scene { SceneBackground(entry: scene, family: family) } else { WidgetBackground(theme: prefs.widgetTheme) } }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
     }
@@ -102,20 +104,20 @@ struct IslandGallery: View {
     var body: some View {
         let now = Date()
         func m(_ kind: TimerKind, _ adhan: Double, _ iqama: Double, stale: Bool, _ prayer: String) -> TimerModel {
-            TimerModel(attributes: .init(prayer: prayer, city: model.prefs.city.name, key: "g", kind: kind, continuous: true, look: model.prefs.timerLook),
+            TimerModel(attributes: .init(prayer: prayer, city: model.prefs.city.name, key: "g", kind: kind, continuous: true, look: model.prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits)),
                        state: .init(adhan: now.addingTimeInterval(adhan), iqama: now.addingTimeInterval(iqama), end: now.addingTimeInterval(iqama + 900), from: now.addingTimeInterval(min(adhan, iqama) - 300)), stale: stale)
         }
         return ZStack {
             SkyBackground(sky: .isha)
-            VStack(spacing: 22) {
+            ScrollView { VStack(spacing: 18) {
                 ForEach(Array([m(.adhan, 287, 1187, stale: false, "ASR"), m(.adhan, -20, 880, stale: true, "ASR"), m(.iqama, -600, 291, stale: false, "MAGHRIB"), m(.iqama, -1300, -60, stale: true, "ISHA")].enumerated()), id: \.offset) { item in
                     VStack(spacing: 10) {
                         TimerExpandedView(model: item.element).padding(.horizontal, 22).padding(.vertical, 18).background(.black, in: RoundedRectangle(cornerRadius: 42, style: .continuous))
-                        TimerLockScreenView(model: item.element).background(Madar.heroGradient.opacity(0.9), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        TimerLockScreenView(model: item.element).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     }
                 }
             }
-            .padding(14).environment(\.colorScheme, .dark)
+            .padding(14).environment(\.colorScheme, .dark) }
         }
     }
 }

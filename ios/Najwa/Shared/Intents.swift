@@ -128,6 +128,7 @@ struct PrepareTimersIntent: LiveActivityIntent {
 enum PrayerTimers {
     /// iOS allows only a few scheduled activities per app; one per prayer covers a whole day.
     static let ahead = 5
+    @MainActor static var lastError = ""
 
     @MainActor static func sync(_ prefs: Preferences, now: Date = Date()) async {
         let wanted = Array(liveTimers(from: now, prefs: prefs).prefix(ahead))
@@ -138,7 +139,7 @@ enum PrayerTimers {
             let last = a.kind == .adhan && !a.continuous ? state.adhan.addingTimeInterval(60) : state.end
             let running = activity.activityState == .active || activity.activityState == .stale
             // A running continuous timer stays through its iqama; anything changed or finished goes.
-            let keep = keys[a.key].map { a.look == prefs.timerLook && a.city == prefs.city.name && $0.adhan == state.adhan && $0.iqama == state.iqama } ?? (running && a.continuous && state.iqama > now && prefs.timerAdhan)
+            let keep = keys[a.key].map { a.look == prefs.timerLook && a.arabicDigits == NajwaFormat.arabicDigits(prefs.digits) && a.city == prefs.city.name && $0.adhan == state.adhan && $0.iqama == state.iqama } ?? (running && a.continuous && state.iqama > now && prefs.timerAdhan)
             if last <= now || !keep { await activity.end(nil, dismissalPolicy: .immediate) }
         }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
@@ -147,7 +148,7 @@ enum PrayerTimers {
         for w in wanted where !have.contains(w.id) {
             if w.kind == .iqama && adhans.contains(w.adhan) { continue }
             let continuous = prefs.timerContinuous && prefs.timerIqama && w.kind == .adhan
-            let attributes = PrayerTimerAttributes(prayer: w.prayer.rawValue, city: prefs.city.name, key: w.id, kind: w.kind, continuous: continuous, look: prefs.timerLook, silence: prefs.silenceButton)
+            let attributes = PrayerTimerAttributes(prayer: w.prayer.rawValue, city: prefs.city.name, key: w.id, kind: w.kind, continuous: continuous, look: prefs.timerLook, silence: prefs.silenceButton, arabicDigits: NajwaFormat.arabicDigits(prefs.digits))
             let content = ActivityContent(state: PrayerTimerAttributes.ContentState(adhan: w.adhan, iqama: w.iqama, end: prefs.timerPrayer ? w.end : w.iqama, from: w.showFrom),
                                           staleDate: w.target, relevanceScore: 100)
             do {
@@ -170,13 +171,13 @@ enum PrayerTimers {
     /// A one-minute sample timer, so the Dynamic Island can be tried from the settings.
     @MainActor static func demo(_ prefs: Preferences, minutes: Double = 1) async -> Bool {
         let now = Date(), target = now.addingTimeInterval(minutes * 60)
-        let a = PrayerTimerAttributes(prayer: Prayer.asr.rawValue, city: prefs.city.name, key: "demo:\(now.timeIntervalSince1970)", kind: .adhan, continuous: true, look: prefs.timerLook)
+        let a = PrayerTimerAttributes(prayer: Prayer.asr.rawValue, city: prefs.city.name, key: "demo:\(now.timeIntervalSince1970)", kind: .adhan, continuous: true, look: prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(prefs.digits))
         let s = PrayerTimerAttributes.ContentState(adhan: target, iqama: target.addingTimeInterval(60), end: target.addingTimeInterval(120), from: now)
         do {
             _ = try Activity.request(attributes: a, content: ActivityContent(state: s, staleDate: target, relevanceScore: 100), pushType: nil)
             return true
         } catch {
-            NSLog("NAJWA timer error: %@ enabled=%d", String(describing: error), ActivityAuthorizationInfo().areActivitiesEnabled ? 1 : 0)
+            lastError = String(describing: error)
             return false
         }
     }

@@ -99,22 +99,22 @@
 "Biçim"
 ],
 "timer_look_ring": [
-"حلقة",
-"Ring",
-"Cincin",
-"حلقہ",
-"বৃত্ত",
-"छल्ला",
-"Halka"
+"أفق المسجد",
+"Skyline",
+"Siluet masjid",
+"مسجد کا منظر",
+"মসজিদের দিগন্ত",
+"मस्जिद का क्षितिज",
+"Cami silueti"
 ],
 "timer_look_bar": [
-"شريط",
-"Bar",
-"Bilah",
-"پٹی",
-"দণ্ড",
-"पट्टी",
-"Çubuk"
+"مع الاسم",
+"With name",
+"Dengan nama",
+"نام کے ساتھ",
+"নামসহ",
+"नाम के साथ",
+"Adla"
 ],
 "timer_look_minimal": [
 "بسيط",
@@ -906,5 +906,41 @@
 "নীরব",
 "ख़ामोश",
 "Sessiz"
+],
+"label_adhan_ios": [
+"الأذان",
+"Adhan",
+"Azan",
+"اذان",
+"আজান",
+"अज़ान",
+"Ezan"
+],
+"unit_hour": [
+"ساعة",
+"hours",
+"jam",
+"گھنٹے",
+"ঘণ্টা",
+"घंटे",
+"saat"
+],
+"unit_minute": [
+"دقيقة",
+"minutes",
+"menit",
+"منٹ",
+"মিনিট",
+"मिनट",
+"dakika"
+],
+"unit_second": [
+"ثانية",
+"seconds",
+"detik",
+"سیکنڈ",
+"সেকেন্ড",
+"सेकंड",
+"saniye"
 ]
 }

@@ -400,6 +400,7 @@
 "label.adhan" = "اذان";
 "label.iqama" = "اقامت";
 "label.until %@" = "%@ تک";
+"label_adhan_ios" = "اذان";
 "large_display" = "بڑے اوقات";
 "large_display_help" = "دور سے پڑھنے میں آسان";
 "large_display_title" = "بڑا ڈسپلے";
@@ -1053,9 +1054,9 @@
 "timer_help" = "Shows in the Dynamic Island, on the lock screen, in StandBy, on Apple Watch and in CarPlay.";
 "timer_lead" = "پہلے ظاہر ہو";
 "timer_look" = "انداز";
-"timer_look_bar" = "پٹی";
+"timer_look_bar" = "نام کے ساتھ";
 "timer_look_minimal" = "سادہ";
-"timer_look_ring" = "حلقہ";
+"timer_look_ring" = "مسجد کا منظر";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "پڑھ لی";
 "timer_prayer_phase" = "«نماز قائم ہو گئی» دکھائیں";
@@ -1092,6 +1093,9 @@
 "trial_start" = "آزمائش مقرر کریں";
 "trial_title" = "اذان اور خاموش موڈ کی آزمائش";
 "undo" = "واپس";
+"unit_hour" = "گھنٹے";
+"unit_minute" = "منٹ";
+"unit_second" = "سیکنڈ";
 "virtue_dhikr_bismillah_evening" = "شام تین بار «بسم اللہ الذی لا یضر»: کوئی چیز نقصان نہیں دیتی";
 "virtue_dhikr_bismillah_morning" = "صبح تین بار «بسم اللہ الذی لا یضر»: کوئی چیز نقصان نہیں دیتی";
 "virtue_dhikr_kalimat_evening" = "شام «اعوذ بکلمات اللہ التامات»: کوئی چیز نقصان نہیں دیتی";

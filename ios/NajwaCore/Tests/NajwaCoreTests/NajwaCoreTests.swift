@@ -150,6 +150,24 @@ final class SettingsTests: XCTestCase {
     }
 }
 
+final class DigitTests: XCTestCase {
+    func testDigitsFollowTheSettingEverywhere() {
+        let ar = Locale(identifier: "ar_SA"), en = Locale(identifier: "en_US")
+        XCTAssertEqual(NajwaFormat.render("12:34", .auto, locale: ar), "١٢:٣٤")
+        XCTAssertEqual(NajwaFormat.render("١٢:٣٤", .latin, locale: ar), "12:34")
+        XCTAssertEqual(NajwaFormat.render("12:34", .arabic, locale: en), "١٢:٣٤")
+        XCTAssertEqual(NajwaFormat.render("12:34", .auto, locale: en), "12:34")
+        var p = Preferences()
+        let noon = PrayerCalculator().calculate(CivilDate(year: 2026, month: 11, day: 29), p).time(.dhuhr)!
+        XCTAssertEqual(NajwaFormat.time(noon, p, locale: ar), "١٢:١٢ م")
+        p.digits = .latin
+        XCTAssertEqual(NajwaFormat.time(noon, p, locale: ar), "12:12 م")
+        XCTAssertEqual(NajwaFormat.number(31_560, p, locale: ar), "31,560")
+        p.digits = .arabic
+        XCTAssertEqual(NajwaFormat.number(31_560, p, locale: en), "٣١٬٥٦٠")
+    }
+}
+
 final class WorshipTests: XCTestCase {
     private let day = CivilDate(year: 2026, month: 11, day: 25)
     private var quran: URL {

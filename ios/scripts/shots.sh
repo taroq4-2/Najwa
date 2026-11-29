@@ -1,6 +1,7 @@
 #!/bin/bash
 # Screenshots of the demo app on the iPhone and iPad simulators.
 cd "$(dirname "$0")/.." || exit 1
+QUICK="${QUICK:-1}"
 mkdir -p shots
 APP=build/Build/Products/Debug-iphonesimulator/Najwa.app
 device() { xcrun simctl list devices available -j | python3 -c "
@@ -31,6 +32,8 @@ shot() { # name, appearance, language, args...
 shot home-ar-dark dark ar
 shot home-ar-light light ar
 shot home-en light en
+shot home-ar-latin dark ar -NajwaDigits LATIN
+if [ "$QUICK" = 0 ]; then
 shot log dark ar -NajwaRoute log
 shot tasbeeh dark ar -NajwaRoute tasbeeh
 shot qibla light ar -NajwaRoute qibla
@@ -47,6 +50,7 @@ shot adhkar-dark dark ar -NajwaAdhkar after
 shot adhkar-en light en -NajwaAdhkar morning
 shot settings-ar light ar -NajwaTab settings
 shot settings-en dark en -NajwaTab settings
+fi
 for s in timer alerts silence widgets links companion reminders reading calculation about; do shot set-$s light ar -NajwaScreen $s; done
 shot set-timer-dark dark ar -NajwaScreen timer -NajwaLook BAR
 shot setup light ar -NajwaSetup
@@ -64,7 +68,7 @@ for look in RING MINIMAL; do
   xcrun simctl launch "$P" com.apple.mobilesafari >/dev/null; sleep 5
   xcrun simctl io "$P" screenshot shots/island-$look.png >/dev/null 2>&1
 done
-xcrun simctl spawn "$P" log show --last 3m --predicate 'eventMessage CONTAINS "NAJWA"' --style compact 2>/dev/null | tail -5
+cat "$(xcrun simctl get_app_container "$P" org.najwa.app data)/Documents/timer.txt"
 cp "$HOME"/Library/Logs/DiagnosticReports/Najwa* shots/ 2>/dev/null
 xcrun simctl shutdown "$P"
 D=$(device "iPad Pro 11|iPad Air 11|iPad")

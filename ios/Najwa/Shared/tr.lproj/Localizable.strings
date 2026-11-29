@@ -400,6 +400,7 @@
 "label.adhan" = "Ezan";
 "label.iqama" = "Kamet";
 "label.until %@" = "%@'e kadar";
+"label_adhan_ios" = "Ezan";
 "large_display" = "Daha büyük vakitler";
 "large_display_help" = "Uzaktan okumak daha kolay";
 "large_display_title" = "Büyük görünüm";
@@ -1053,9 +1054,9 @@
 "timer_help" = "Shows in the Dynamic Island, on the lock screen, in StandBy, on Apple Watch and in CarPlay.";
 "timer_lead" = "Şu kadar önce";
 "timer_look" = "Biçim";
-"timer_look_bar" = "Çubuk";
+"timer_look_bar" = "Adla";
 "timer_look_minimal" = "Sade";
-"timer_look_ring" = "Halka";
+"timer_look_ring" = "Cami silueti";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "Kıldım";
 "timer_prayer_phase" = "“Namaz başladı” göster";
@@ -1092,6 +1093,9 @@
 "trial_start" = "Testi planla";
 "trial_title" = "Ezan ve sessiz mod testi";
 "undo" = "Geri al";
+"unit_hour" = "saat";
+"unit_minute" = "dakika";
+"unit_second" = "saniye";
 "virtue_dhikr_bismillah_evening" = "Akşam üç kez Bismillahillezî lâ yedurru: hiçbir şey ona zarar vermez";
 "virtue_dhikr_bismillah_morning" = "Sabah üç kez Bismillahillezî lâ yedurru: hiçbir şey ona zarar vermez";
 "virtue_dhikr_kalimat_evening" = "Akşam Eûzü bi kelimâtillâhi't-tâmmât: hiçbir şey ona zarar vermez";

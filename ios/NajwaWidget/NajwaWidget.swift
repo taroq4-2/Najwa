@@ -37,7 +37,7 @@ struct DayProvider: TimelineProvider {
 struct NajwaWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NajwaPrayerWidget", provider: PrayerProvider()) { entry in
-            NajwaWidgetView(entry: entry).containerBackground(for: .widget) { WidgetBackground(theme: entry.prefs.widgetTheme) }
+            NajwaWidgetView(entry: entry).containerBackground(for: .widget) { SceneBackground(entry: entry) }
         }
         .configurationDisplayName("widget.name")
         .description("widget.description")
@@ -48,7 +48,7 @@ struct NajwaWidget: Widget {
 struct DayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NajwaDayWidget", provider: DayProvider()) { entry in
-            DayWidgetView(entry: entry).containerBackground(for: .widget) { WidgetBackground(theme: entry.prefs.widgetTheme) }
+            DayWidgetView(entry: entry).containerBackground(for: .widget) { SceneBackground(entry: entry.prayer) }
         }
         .configurationDisplayName("widget_day_label")
         .description("widget_day_description")
@@ -106,30 +106,29 @@ struct PrayerTimerActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PrayerTimerAttributes.self) { context in
             TimerActivityContent(model: TimerModel(attributes: context.attributes, state: context.state, stale: context.isStale))
-                .activityBackgroundTint(Madar.deep.opacity(0.75))
-                .activitySystemActionForegroundColor(Madar.mint)
+                .activityBackgroundTint(.clear)
+                .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let model = TimerModel(attributes: context.attributes, state: context.state, stale: context.isStale)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 10) {
-                        TimerRing(model: model, symbolSize: 13).frame(width: 40, height: 40)
+                    HStack(spacing: 11) {
+                        TimerMihrab(model: model, symbol: 14).frame(width: 35, height: 45)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(model.label).font(.caption2.weight(.semibold)).foregroundStyle(model.accent).lineLimit(1)
-                            Text(model.attributes.prayerName).font(.headline).foregroundStyle(.white)
+                            Text(model.attributes.prayerName).font(.title3.weight(.heavy)).foregroundStyle(.white).lineLimit(1)
                         }
                     }
-                    .padding(.leading, 2)
+                    .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    TimerText(model: model, size: 30).frame(maxWidth: 110, alignment: .trailing).padding(.trailing, 2)
+                    TimerText(model: model, size: 36).frame(maxWidth: 120, alignment: .trailing).padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 8) {
-                        TimerBar(model: model)
+                    VStack(spacing: 6) {
+                        TimerSkyline(model: model).frame(height: 40)
                         HStack {
-                            Label { Text(model.attributes.city) } icon: { Image(systemName: "mappin") }
-                                .font(.caption2).foregroundStyle(Madar.sage)
+                            Label { Text(model.attributes.city) } icon: { Image(systemName: "mappin") }.font(.caption2).foregroundStyle(.white.opacity(0.7))
                             Spacer()
                             if model.attributes.silence, model.phase != .toAdhan, let url = URL(string: "najwa://silence/" + model.attributes.prayer) {
                                 Link(destination: url) { Label { Text(t: "timer_silence") } icon: { Image(systemName: "moon.fill") } }.font(.caption.weight(.semibold)).foregroundStyle(Madar.sky)
@@ -142,12 +141,15 @@ struct PrayerTimerActivity: Widget {
                     }
                 }
             } compactLeading: {
-                if model.attributes.look == .minimal { NajwaMark().fill(model.accent).frame(width: 14, height: 16) }
-                else { TimerRing(model: model, symbolSize: 9).frame(width: 22, height: 22) }
+                HStack(spacing: 5) {
+                    TimerMihrab(model: model).frame(width: 15, height: 20)
+                    if model.attributes.look == .bar { Text(model.attributes.prayerName).font(.caption2.weight(.bold)).foregroundStyle(.white).lineLimit(1) }
+                }
+                .padding(.leading, 2)
             } compactTrailing: {
                 TimerText(model: model, size: 15).frame(maxWidth: 48)
             } minimal: {
-                TimerRing(model: model, symbolSize: 9).frame(width: 22, height: 22)
+                TimerMihrab(model: model).frame(width: 15, height: 20)
             }
             .widgetURL(URL(string: "najwa://home"))
             .keylineTint(model.accent)

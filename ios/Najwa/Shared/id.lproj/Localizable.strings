@@ -400,6 +400,7 @@
 "label.adhan" = "Azan";
 "label.iqama" = "Iqamah";
 "label.until %@" = "hingga %@";
+"label_adhan_ios" = "Azan";
 "large_display" = "Waktu salat lebih besar";
 "large_display_help" = "Lebih mudah dibaca dari jauh";
 "large_display_title" = "Tampilan besar";
@@ -1053,9 +1054,9 @@
 "timer_help" = "Shows in the Dynamic Island, on the lock screen, in StandBy, on Apple Watch and in CarPlay.";
 "timer_lead" = "Muncul sebelum";
 "timer_look" = "Gaya";
-"timer_look_bar" = "Bilah";
+"timer_look_bar" = "Dengan nama";
 "timer_look_minimal" = "Minimal";
-"timer_look_ring" = "Cincin";
+"timer_look_ring" = "Siluet masjid";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "Sudah salat";
 "timer_prayer_phase" = "Tampilkan “salat telah dimulai”";
@@ -1092,6 +1093,9 @@
 "trial_start" = "Jadwalkan uji coba";
 "trial_title" = "Uji azan dan mode senyap";
 "undo" = "Urungkan";
+"unit_hour" = "jam";
+"unit_minute" = "menit";
+"unit_second" = "detik";
 "virtue_dhikr_bismillah_evening" = "Bismillahilladzi la yadhurru tiga kali di sore hari: tak ada yang membahayakannya";
 "virtue_dhikr_bismillah_morning" = "Bismillahilladzi la yadhurru tiga kali di pagi hari: tak ada yang membahayakannya";
 "virtue_dhikr_kalimat_evening" = "A'udzu bikalimatillahit tammat di sore hari: tak ada yang membahayakannya";

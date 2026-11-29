@@ -157,18 +157,19 @@ struct IslandPreview: View {
     let look: TimerLook
     var body: some View {
         let now = model.now
-        let m = TimerModel(attributes: .init(prayer: "ASR", city: model.prefs.city.name, key: "preview", kind: .adhan, continuous: true, look: look),
+        let m = TimerModel(attributes: .init(prayer: "ASR", city: model.prefs.city.name, key: "preview", kind: .adhan, continuous: true, look: look, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits)),
                            state: .init(adhan: now.addingTimeInterval(287), iqama: now.addingTimeInterval(1187), end: now.addingTimeInterval(2000), from: now.addingTimeInterval(-13)), stale: false)
         VStack(spacing: 14) {
             HStack(spacing: 0) {
-                if look == .minimal { NajwaMark().fill(m.accent).frame(width: 14, height: 16) } else { TimerRing(model: m, symbolSize: 9).frame(width: 22, height: 22) }
+                TimerMihrab(model: m).frame(width: 15, height: 20)
+                if look == .bar { Text(m.attributes.prayerName).font(.caption2.weight(.bold)).foregroundStyle(.white).padding(.leading, 5) }
                 Spacer().frame(width: 106)
-                Text(verbatim: "4:47").font(.system(size: 15, weight: .semibold, design: .rounded).monospacedDigit()).foregroundStyle(m.accent)
+                Text(NajwaFormat.render("4:47", model.prefs.digits)).font(.system(size: 15, weight: .semibold, design: .rounded).monospacedDigit()).foregroundStyle(m.accent)
             }
             .padding(.horizontal, 12).frame(height: 37)
             .background(.black, in: Capsule())
-            TimerLockScreenView(model: m)
-                .background(Madar.heroGradient, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            TimerExpandedView(model: m).padding(.horizontal, 22).padding(.vertical, 16).background(.black, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
+            TimerLockScreenView(model: m).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
         .frame(maxWidth: .infinity)
         .environment(\.colorScheme, .dark)
@@ -194,7 +195,7 @@ struct PrayerChips: View {
 // MARK: Times
 
 /// A signed number that reads the same in every writing direction.
-func signed(_ n: Int) -> String { n == 0 ? "0" : "\u{2066}" + String(format: "%+d", n) + "\u{2069}" }
+func signed(_ n: Int) -> String { n == 0 ? NajwaFormat.render("0", DigitStyle.current) : "\u{2066}" + NajwaFormat.render(String(format: "%+d", n), DigitStyle.current) + "\u{2069}" }
 
 struct CalculationView: View {
     @EnvironmentObject private var model: AppModel

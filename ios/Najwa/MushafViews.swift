@@ -76,7 +76,7 @@ struct MushafHub: View {
                     ZStack {
                         Ring(value: Double(q.page) / 604, color: Madar.green, width: 9)
                         VStack(spacing: 0) {
-                            Text(model.number(q.page * 100 / 604) + "%").font(.headline)
+                            Text(model.number(q.page * 100 / 604) + NajwaFormat.render("%", model.prefs.digits)).font(.headline)
                             Text(t: "quran_of_khatma").font(.system(size: 9)).foregroundStyle(.secondary)
                         }
                     }.frame(width: 84, height: 84)
@@ -123,7 +123,7 @@ struct MushafHub: View {
         let f = DateFormatter()
         f.timeZone = TimeZone(identifier: "UTC")
         f.setLocalizedDateFormatFromTemplate("dMMMM")
-        return f.string(from: d.utcStart.addingTimeInterval(43_200))
+        return NajwaFormat.render(f.string(from: d.utcStart.addingTimeInterval(43_200)), model.prefs.digits)
     }
 
     private func surahs(_ m: Mushaf) -> some View {

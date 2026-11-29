@@ -163,7 +163,7 @@ struct AdhkarView: View {
             .defaultScrollAnchor(.center, for: .alignment)
             Divider().opacity(0.5)
             HStack {
-                Text(d.source).font(.caption).foregroundStyle(.secondary)
+                Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 ShareLink(item: d.text + "\n\n" + d.source) { Image(systemName: "square.and.arrow.up") }.font(.subheadline).foregroundStyle(.secondary)
             }.padding(.top, 12)
@@ -216,7 +216,7 @@ struct AdhkarView: View {
                             Text(d.text).font(.custom("GeezaPro", size: 21 * model.prefs.adhkarScale)).lineSpacing(9)
                                 .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, alignment: .leading)
                             HStack {
-                                Text(d.source).font(.caption).foregroundStyle(.secondary)
+                                Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption).foregroundStyle(.secondary)
                                 Spacer()
                                 Group { if left == 0 { Image(systemName: "checkmark.circle.fill") } else { Text(model.number(left)).contentTransition(.numericText()) } }
                                     .font(.headline).foregroundStyle(Madar.green)

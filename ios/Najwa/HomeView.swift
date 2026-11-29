@@ -48,27 +48,33 @@ struct HomeView: View {
             let civil = CivilDate(model.now, in: model.prefs.city.timeZone)
             let today = days.first { $0.date == civil }
             let countdown = prayerCountdown(days.flatMap(\.events), now: model.now, prefs: model.prefs, includePrayer: true)
+            let sky = Sky.at(model.now, day: today)
             ScrollView {
                 VStack(spacing: 18) {
-                    dateLine(civil)
                     if let countdown, let today, today.complete {
-                        hero(countdown, today)
-                        PrayerStrip(day: model.calculator.calculate(model.day, model.prefs), countdown: countdown)
-                    } else {
-                        GlassCard { Label { Text("home.unavailable") } icon: { Image(systemName: "sun.haze") } }
+                        PrayerScene(countdown: countdown, sky: sky, civil: civil)
+                        Arcade(day: model.calculator.calculate(model.day, model.prefs), countdown: countdown)
+                            .padding(.horizontal, 14).padding(.top, -78)
+                            .frame(maxWidth: 720)
                     }
-                    if civil.isoWeekday == 5 { kahf }
-                    if Hijri.isRamadan(civil, model.prefs), model.prefs.ramadanMode, let maghrib = today?.time(.maghrib), maghrib > model.now { iftar(maghrib) }
-                    if model.prefs.companion { MyDayCard() }
-                    tools
-                    if model.prefs.showExtraTimes, let today, let extra = extraTimes(today, days.first { $0.date == civil.adding(days: 1) }) { extras(extra) }
-                    if model.prefs.dailyDua { dua(civil) }
+                    VStack(spacing: 18) {
+                        if countdown == nil || today?.complete != true {
+                            GlassCard { Label { Text("home.unavailable") } icon: { Image(systemName: "sun.haze") } }.padding(.top, 60)
+                        }
+                        if civil.isoWeekday == 5 { kahf }
+                        if Hijri.isRamadan(civil, model.prefs), model.prefs.ramadanMode, let maghrib = today?.time(.maghrib), maghrib > model.now { iftar(maghrib) }
+                        if model.prefs.companion { MyDayCard() }
+                        tools
+                        if model.prefs.showExtraTimes, let today, let extra = extraTimes(today, days.first { $0.date == civil.adding(days: 1) }) { extras(extra) }
+                        if model.prefs.dailyDua { dua(civil) }
+                    }
+                    .padding(.horizontal, 18).padding(.bottom, 30)
+                    .frame(maxWidth: 720)
                 }
-                .padding(.horizontal, 18).padding(.bottom, 30)
-                .frame(maxWidth: 720).frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity)
             }
-            .background { SkyBackground(sky: Sky.at(model.now, day: today)) }
-            .navigationTitle(T("app.name"))
+            .ignoresSafeArea(edges: .top)
+            .background { SkyBackground(sky: sky) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { showCity = true } label: {
@@ -80,6 +86,7 @@ struct HomeView: View {
                     NavigationLink(value: HomeRoute.log) { Image(systemName: "checklist") }.accessibilityLabel(T("log_title"))
                 }
             }
+            .toolbarTitleDisplayMode(.inline)
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .log: LogView()
@@ -91,49 +98,6 @@ struct HomeView: View {
             }
             .sheet(isPresented: $showCity) { CityPickerView() }
         }
-    }
-
-    private func dateLine(_ civil: CivilDate) -> some View {
-        HStack {
-            Text(NajwaFormat.hijri(model.now, zone: model.prefs.city.timeZone, offset: model.prefs.hijriOffset)).font(.footnote.weight(.semibold)).foregroundStyle(Madar.green)
-            Spacer()
-            Text(NajwaFormat.weekdayDate(model.now, zone: model.prefs.city.timeZone)).font(.footnote).foregroundStyle(.secondary)
-        }
-    }
-
-    private func hero(_ c: Countdown, _ today: PrayerDay) -> some View {
-        let stage = c.stage(at: model.now)
-        let accent = Madar.deepAccent(stage)
-        let done = Set(Prayer.daily.filter { model.worship.log.prayed(model.day, $0) })
-        return VStack(spacing: 0) {
-            OrbitView(day: today, now: model.now, accent: accent, active: c.prayer, done: done)
-                .frame(height: 128)
-                .overlay(alignment: .bottom) {
-                    VStack(spacing: 2) {
-                        Text(stage.heading).font(.footnote.weight(.semibold)).foregroundStyle(stage == .adhan ? AnyShapeStyle(.secondary) : AnyShapeStyle(accent))
-                        Text(c.prayer == .dhuhr && model.prefs.isJumuah(PrayerEvent(prayer: .dhuhr, time: today.time(.dhuhr) ?? model.now)) ? T("prayer_jumuah") : c.prayer.name)
-                            .font(.system(size: 36, weight: .bold))
-                    }
-                    .offset(y: 6)
-                }
-            Text(timerInterval: model.now...max(c.target, model.now), countsDown: true)
-                .font(.system(size: 62, weight: .semibold, design: .rounded).monospacedDigit())
-                .foregroundStyle(accent).contentTransition(.numericText(countsDown: true))
-                .environment(\.layoutDirection, .leftToRight)
-                .multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                .padding(.top, 10)
-            HStack(spacing: 6) {
-                Text(c.detail(model.prefs))
-                if model.prefs.timerAdhan || model.prefs.timerIqama {
-                    Image(systemName: "timer").font(.caption2).foregroundStyle(accent)
-                }
-            }
-            .font(.subheadline).foregroundStyle(.secondary)
-            ProgressView(value: c.progress(at: model.now)).tint(accent).padding(.top, 14)
-        }
-        .padding(20)
-        .glassEffect(.regular, in: .rect(cornerRadius: 32, style: .continuous))
-        .accessibilityElement(children: .combine)
     }
 
     private var kahf: some View {
@@ -159,7 +123,7 @@ struct HomeView: View {
                 IconBadge(symbol: "moon.stars", color: Madar.coral)
                 Text(t: "ramadan_kareem").font(.headline)
                 Spacer()
-                Text(timerInterval: model.now...maghrib, countsDown: true).font(.headline.monospacedDigit()).environment(\.layoutDirection, .leftToRight).frame(maxWidth: 90)
+                Text(timerInterval: model.now...maghrib, countsDown: true).font(.headline.monospacedDigit()).timerDigits().frame(maxWidth: 90)
             }
         }
     }
@@ -208,24 +172,81 @@ struct HomeView: View {
                 Text(t: "dua_title").font(.caption.weight(.semibold)).foregroundStyle(Madar.green)
                 Text(d.text).font(.custom("GeezaPro", size: 22)).multilineTextAlignment(.center).lineSpacing(8)
                     .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity)
-                Text(d.source).font(.caption2).foregroundStyle(.secondary)
+                Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption2).foregroundStyle(.secondary)
             }
         }
         .contextMenu { ShareLink(item: d.text + "\n" + d.source) }
     }
 }
 
-/// The five prayers of the worship day: times, marks and a menu to record each.
-struct PrayerStrip: View {
+/// The scene at the top of home: the sky of this moment, the moon or sun that completes itself as the prayer nears,
+/// the countdown, and a mosque skyline that fills with light.
+struct PrayerScene: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let countdown: Countdown
+    let sky: Sky
+    let civil: CivilDate
+    @State private var breathe = false
+
+    var body: some View {
+        let c = countdown, stage = c.stage(at: model.now), progress = c.progress(at: model.now)
+        let light = Madar.accent(stage)
+        let jumuah = c.prayer == .dhuhr && model.prefs.isJumuah(PrayerEvent(prayer: .dhuhr, time: c.phase == .adhan ? c.target : model.now))
+        ZStack(alignment: .bottom) {
+            SkyCanvas(sky: sky)
+            SkylineView(sky: sky, fraction: progress, light: light).frame(height: 210)
+            LinearGradient(colors: [.clear, sky.ground.opacity(0.9)], startPoint: .top, endPoint: .bottom).frame(height: 120)
+            VStack(spacing: 0) {
+                CelestialBody(sky: sky, progress: progress, size: 74)
+                    .scaleEffect(breathe ? 1.03 : 0.98)
+                    .padding(.bottom, 26)
+                Text(stage.heading).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                Text(jumuah ? T("prayer_jumuah") : c.prayer.name).font(.system(size: 44, weight: .heavy)).foregroundStyle(.white)
+                SceneClock(remaining: c.target.timeIntervalSince(model.now), light: light, digits: model.prefs.digits).padding(.top, 2)
+                GlassEffectContainer(spacing: 8) {
+                    HStack(spacing: 8) {
+                        if c.phase == .adhan {
+                            chip("bell.fill", T("label_adhan_ios"), model.time(c.target))
+                            if let i = c.upcomingIqama { chip("person.3.fill", T("label.iqama"), model.time(i)) }
+                        } else { chip(c.phase == .iqama ? "person.3.fill" : "moon.stars.fill", "", c.detail(model.prefs)) }
+                    }
+                }
+                .padding(.top, 6)
+            }
+            .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
+            .padding(.bottom, 196)
+            .accessibilityElement(children: .combine)
+        }
+        .frame(height: 596)
+        .overlay(alignment: .top) {
+            Text(NajwaFormat.hijri(model.now, zone: model.prefs.city.timeZone, offset: model.prefs.hijriOffset, digits: model.prefs.digits) + "  ·  " + NajwaFormat.weekdayDate(model.now, zone: model.prefs.city.timeZone, digits: model.prefs.digits))
+                .font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 112).padding(.horizontal, 20)
+        }
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 38, bottomTrailingRadius: 38, style: .continuous))
+        .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 3.6).repeatForever(autoreverses: true)) { breathe = true } } }
+    }
+    private func chip(_ symbol: String, _ label: String, _ value: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol).font(.caption2)
+            if !label.isEmpty { Text(label).font(.caption) }
+            Text(value).font(.subheadline.weight(.semibold))
+        }
+        .foregroundStyle(.white).padding(.horizontal, 13).padding(.vertical, 8)
+        .glassEffect(.clear, in: .capsule)
+    }
+}
+
+/// The five prayers as an arcade of mihrabs, each with the sky of its own time; tap one to record it.
+struct Arcade: View {
     @EnvironmentObject private var model: AppModel
     let day: PrayerDay
     let countdown: Countdown
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(alignment: .bottom, spacing: 7) {
             ForEach(day.prayers, id: \.prayer) { event in
                 let status = model.worship.log.status(day.date, event.prayer)
                 let active = event.prayer == countdown.prayer
-                let accent = Madar.deepAccent(countdown.stage(at: model.now))
                 Menu {
                     if model.prefs.prayerLog {
                         Section(event.prayer.name) {
@@ -238,20 +259,14 @@ struct PrayerStrip: View {
                         }
                     }
                 } label: {
-                    VStack(spacing: 5) {
-                        Text(event.prayer.title).font(.caption2.weight(active ? .bold : .regular)).foregroundStyle(active ? accent : .secondary)
-                        Text(model.time(event.time)).font(.system(size: 13, weight: .semibold)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.65)
-                        Image(systemName: status?.symbol ?? "circle").font(.system(size: 14)).foregroundStyle(status?.color ?? Color.secondary.opacity(0.4))
-                            .contentTransition(.symbolEffect(.replace))
-                    }
-                    .frame(maxWidth: .infinity).padding(.vertical, 10)
-                    .background(active ? accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    ArchTile(prayer: event.prayer, name: model.prefs.isJumuah(event) ? T("prayer_jumuah") : event.prayer.name, time: model.time(event.time),
+                             active: active, passed: event.time <= model.now && !active, status: status)
+                        .frame(maxWidth: .infinity).frame(height: active ? 152 : 132)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(7)
-        .glassEffect(.regular, in: .rect(cornerRadius: 25, style: .continuous))
+        .animation(.snappy, value: countdown.prayer)
     }
 }
 

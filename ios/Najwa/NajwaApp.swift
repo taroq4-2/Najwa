@@ -10,7 +10,7 @@ enum HomeRoute: Hashable { case log, tasbeeh, qibla, timetable, hasanat }
 
 @MainActor
 final class AppModel: ObservableObject {
-    @Published var prefs: Preferences { didSet { if prefs != oldValue { persist() } } }
+    @Published var prefs: Preferences { didSet { DigitStyle.refresh(prefs); if prefs != oldValue { persist() } } }
     @Published var setupDone: Bool { didSet { SettingsStore.setupDone = setupDone } }
     @Published private(set) var worship: WorshipState
     @Published var tab: AppTab = .home
@@ -196,7 +196,8 @@ struct NajwaApp: App {
                     guard ProcessInfo.processInfo.arguments.contains("-NajwaTimer") else { return }
                     try? await Task.sleep(for: .seconds(2))
                     let ok = await PrayerTimers.demo(model.prefs, minutes: 5)
-                    NSLog("NAJWA timer started: %@", ok ? "yes" : "no")
+                    let note = "timer started: \(ok) enabled: \(ActivityAuthorizationInfo().areActivitiesEnabled) error: \(PrayerTimers.lastError)"
+                    try? note.write(to: URL.documentsDirectory.appending(path: "timer.txt"), atomically: true, encoding: .utf8)
                 }
         }
         .onChange(of: phase) { _, p in
@@ -258,7 +259,7 @@ struct NextPrayerBar: View {
                     Spacer()
                     Text(timerInterval: model.now...max(c.target, model.now), countsDown: true)
                         .font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Madar.deepAccent(stage))
-                        .environment(\.layoutDirection, .leftToRight)
+                        .timerDigits()
                         .frame(maxWidth: 76, alignment: .trailing).multilineTextAlignment(.trailing)
                 }
                 .padding(.horizontal, 16).contentShape(Rectangle())

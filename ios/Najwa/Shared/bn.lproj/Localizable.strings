@@ -400,6 +400,7 @@
 "label.adhan" = "আজান";
 "label.iqama" = "ইকামত";
 "label.until %@" = "%@ পর্যন্ত";
+"label_adhan_ios" = "আজান";
 "large_display" = "বড় নামাজের সময়";
 "large_display_help" = "দূর থেকে পড়া সহজ";
 "large_display_title" = "বড় প্রদর্শন";
@@ -1053,9 +1054,9 @@
 "timer_help" = "Shows in the Dynamic Island, on the lock screen, in StandBy, on Apple Watch and in CarPlay.";
 "timer_lead" = "আগে দেখাবে";
 "timer_look" = "ধরন";
-"timer_look_bar" = "দণ্ড";
+"timer_look_bar" = "নামসহ";
 "timer_look_minimal" = "সরল";
-"timer_look_ring" = "বৃত্ত";
+"timer_look_ring" = "মসজিদের দিগন্ত";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "পড়েছি";
 "timer_prayer_phase" = "“নামাজ শুরু হয়েছে” দেখান";
@@ -1092,6 +1093,9 @@
 "trial_start" = "পরীক্ষা নির্ধারণ করুন";
 "trial_title" = "আজান ও নীরব মোড পরীক্ষা";
 "undo" = "ফিরিয়ে নিন";
+"unit_hour" = "ঘণ্টা";
+"unit_minute" = "মিনিট";
+"unit_second" = "সেকেন্ড";
 "virtue_dhikr_bismillah_evening" = "সন্ধ্যায় তিনবার «বিসমিল্লাহিল্লাযী লা ইয়াদুররু»: কিছুই ক্ষতি করে না";
 "virtue_dhikr_bismillah_morning" = "সকালে তিনবার «বিসমিল্লাহিল্লাযী লা ইয়াদুররু»: কিছুই ক্ষতি করে না";
 "virtue_dhikr_kalimat_evening" = "সন্ধ্যায় «আউযু বিকালিমাতিল্লাহিত তাম্মাত»: কিছুই ক্ষতি করে না";

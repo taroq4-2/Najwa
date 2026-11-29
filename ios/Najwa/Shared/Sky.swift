@@ -4,7 +4,19 @@ import NajwaCore
 /// A localized string by key, with printf arguments (`%1$@`, `%1$ld`). Keys shared with Android keep its names.
 func T(_ key: String, _ args: CVarArg...) -> String {
     let format = NSLocalizedString(key, comment: "")
-    return args.isEmpty ? format : String(format: format, locale: nil, arguments: args)
+    return NajwaFormat.render(args.isEmpty ? format : String(format: format, locale: nil, arguments: args), DigitStyle.current)
+}
+
+/// The chosen digits, kept at hand for every text (the app refreshes it when the setting changes).
+enum DigitStyle {
+    nonisolated(unsafe) static var current: Digits = SettingsStore.load().digits
+    static func refresh(_ p: Preferences) { current = p.digits }
+    static var locale: Locale { NajwaFormat.digitLocale(current) }
+}
+
+extension View {
+    /// Running timers in the chosen digits, always written from left to right.
+    func timerDigits() -> some View { environment(\.locale, DigitStyle.locale).environment(\.layoutDirection, .leftToRight) }
 }
 
 extension Text {
@@ -91,65 +103,6 @@ struct NajwaMark: Shape {
         path.addCurve(to: p(32, 4), control1: p(18, 10), control2: p(24, 4))
         path.closeSubpath()
         return path
-    }
-}
-
-/// The day's orbit: an arc from Fajr to Isha with the five prayers on it and a glowing bead at this moment.
-struct OrbitView: View {
-    @Environment(\.layoutDirection) private var direction
-    let day: PrayerDay
-    let now: Date
-    let accent: Color
-    let active: Prayer?
-    var done: Set<Prayer> = []
-    var line: Color = .primary
-
-    var body: some View {
-        Canvas { ctx, size in
-            let rtl = direction == .rightToLeft
-            let inset: CGFloat = 14
-            let w = size.width - inset * 2, h = size.height - inset
-            func point(_ f: Double) -> CGPoint {
-                let x = Double.pi * (1 - f)
-                let px = inset + w * CGFloat((cos(x) + 1) / 2)
-                return CGPoint(x: rtl ? size.width - px : px, y: size.height - 4 - (h - 8) * CGFloat(sin(x)))
-            }
-            func arc(_ from: Double, _ to: Double) -> Path {
-                var p = Path()
-                let steps = max(Int((to - from) * 90), 1)
-                for i in 0...steps {
-                    let q = point(from + (to - from) * Double(i) / Double(steps))
-                    if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
-                }
-                return p
-            }
-            guard let start = day.time(.fajr), let end = day.time(.isha), end > start else { return }
-            func fraction(_ date: Date) -> Double { min(max(date.timeIntervalSince(start) / end.timeIntervalSince(start), 0), 1) }
-            ctx.stroke(arc(0, 1), with: .color(line.opacity(0.16)), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [1, 7]))
-            let here = fraction(now)
-            if here > 0 { ctx.stroke(arc(0, here), with: .color(accent.opacity(0.9)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round)) }
-            for prayer in Prayer.daily {
-                guard let t = day.time(prayer) else { continue }
-                let q = point(fraction(t)), isActive = prayer == active
-                let r: CGFloat = isActive ? 7 : 5
-                let dot = Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: r * 2, height: r * 2))
-                if done.contains(prayer) || t <= now { ctx.fill(dot, with: .color(accent)) }
-                else { ctx.fill(dot, with: .color(line.opacity(0.25))) }
-                if isActive {
-                    let o = Path(ellipseIn: CGRect(x: q.x - 12, y: q.y - 12, width: 24, height: 24))
-                    ctx.stroke(o, with: .color(accent.opacity(0.6)), lineWidth: 1.5)
-                }
-            }
-            if now >= start && now <= end {
-                let q = point(here)
-                for (r, o) in [(16.0, 0.12), (10.0, 0.25)] {
-                    ctx.fill(Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: r * 2, height: r * 2)), with: .color(accent.opacity(o)))
-                }
-                ctx.fill(Path(ellipseIn: CGRect(x: q.x - 6, y: q.y - 6, width: 12, height: 12)), with: .color(.white))
-                ctx.fill(Path(ellipseIn: CGRect(x: q.x - 4, y: q.y - 4, width: 8, height: 8)), with: .color(accent))
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 

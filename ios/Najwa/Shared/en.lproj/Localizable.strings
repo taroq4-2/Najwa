@@ -400,6 +400,7 @@
 "label.adhan" = "Adhan";
 "label.iqama" = "Iqama";
 "label.until %@" = "until %@";
+"label_adhan_ios" = "Adhan";
 "large_display" = "Larger prayer times";
 "large_display_help" = "Easier to read from a distance";
 "large_display_title" = "Large display";
@@ -1053,9 +1054,9 @@
 "timer_help" = "Shows in the Dynamic Island, on the lock screen, in StandBy, on Apple Watch and in CarPlay.";
 "timer_lead" = "Appears before by";
 "timer_look" = "Style";
-"timer_look_bar" = "Bar";
+"timer_look_bar" = "With name";
 "timer_look_minimal" = "Minimal";
-"timer_look_ring" = "Ring";
+"timer_look_ring" = "Skyline";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "Prayed";
 "timer_prayer_phase" = "Show “the prayer has begun”";
@@ -1092,6 +1093,9 @@
 "trial_start" = "Schedule a test";
 "trial_title" = "Adhan and silence test";
 "undo" = "Undo";
+"unit_hour" = "hours";
+"unit_minute" = "minutes";
+"unit_second" = "seconds";
 "virtue_dhikr_bismillah_evening" = "Bismillah alladhi la yadurru three times in the evening: nothing harms him";
 "virtue_dhikr_bismillah_morning" = "Bismillah alladhi la yadurru three times in the morning: nothing harms him";
 "virtue_dhikr_kalimat_evening" = "A'udhu bi kalimatillahit-tammat in the evening: nothing would harm him";

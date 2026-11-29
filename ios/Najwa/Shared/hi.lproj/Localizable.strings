@@ -400,6 +400,7 @@
 "label.adhan" = "अज़ान";
 "label.iqama" = "इक़ामत";
 "label.until %@" = "%@ तक";
+"label_adhan_ios" = "अज़ान";
 "large_display" = "बड़े नमाज़ समय";
 "large_display_help" = "दूर से पढ़ना आसान";
 "large_display_title" = "बड़ा डिस्प्ले";
@@ -1053,9 +1054,9 @@
 "timer_help" = "Shows in the Dynamic Island, on the lock screen, in StandBy, on Apple Watch and in CarPlay.";
 "timer_lead" = "पहले दिखे";
 "timer_look" = "अंदाज़";
-"timer_look_bar" = "पट्टी";
+"timer_look_bar" = "नाम के साथ";
 "timer_look_minimal" = "सादा";
-"timer_look_ring" = "छल्ला";
+"timer_look_ring" = "मस्जिद का क्षितिज";
 "timer_off_system" = "Live Activities are off for Najwa. Turn them on in iPhone Settings → Najwa.";
 "timer_prayed" = "पढ़ ली";
 "timer_prayer_phase" = "“नमाज़ क़ायम हो गई” दिखाएँ";
@@ -1092,6 +1093,9 @@
 "trial_start" = "जाँच तय करें";
 "trial_title" = "अज़ान और साइलेंट मोड की जाँच";
 "undo" = "वापस";
+"unit_hour" = "घंटे";
+"unit_minute" = "मिनट";
+"unit_second" = "सेकंड";
 "virtue_dhikr_bismillah_evening" = "शाम तीन बार «बिस्मिल्लाहिल्लज़ी ला यज़ुर्रु»: कोई चीज़ नुक़सान नहीं देती";
 "virtue_dhikr_bismillah_morning" = "सुबह तीन बार «बिस्मिल्लाहिल्लज़ी ला यज़ुर्रु»: कोई चीज़ नुक़सान नहीं देती";
 "virtue_dhikr_kalimat_evening" = "शाम «अऊज़ु बिकलिमातिल्लाहित ताम्मात»: कोई चीज़ नुक़सान नहीं देती";

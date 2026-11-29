@@ -11,6 +11,7 @@ struct PrayerEntry: TimelineEntry {
     var accent: Color { Madar.accent(stage) }
 
     static func make(at date: Date, prefs: Preferences) -> PrayerEntry {
+        DigitStyle.refresh(prefs)
         let countdown = widgetCountdown(date, prefs)
         let day = CivilDate((countdown?.phase == .adhan ? countdown?.target : nil) ?? date, in: prefs.city.timeZone)
         return PrayerEntry(date: date, prefs: prefs, countdown: countdown, today: PrayerCalculator().calculate(day, prefs).prayers)
@@ -39,7 +40,7 @@ struct LiveCountdown: View {
             Text(timerInterval: entry.date...c.target, countsDown: true)
                 .font(.system(size: size, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(palette.accent(entry.stage))
-                .environment(\.layoutDirection, .leftToRight)
+                .timerDigits()
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .widgetAccentable()
         }
@@ -140,46 +141,116 @@ struct NajwaWidgetView: View {
                 }
             }
         case .systemSmall:
-            VStack(alignment: .leading, spacing: 6) {
-                Hero(entry: entry, nameSize: 22)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(entry.stage.heading).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 25, weight: .heavy)).foregroundStyle(.white)
+                    }
+                    Spacer(minLength: 0)
+                    CelestialBody(sky: entry.sky, progress: entry.countdown?.progress(at: entry.date) ?? 0, size: 26).padding(.top, 4)
+                }
+                SceneCountdown(entry: entry, size: 31)
+                if let c = entry.countdown { Text(c.detail(entry.prefs)).font(.caption2).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.6) }
                 Spacer(minLength: 0)
-                Text(entry.stage.countdownLabel).font(.caption2).foregroundStyle(palette.secondary)
-                LiveCountdown(entry: entry, size: 24)
-                FillingBar(entry: entry)
             }
+            .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
         case .systemLarge:
-            VStack(alignment: .leading, spacing: 10) {
-                header
-                Text(NajwaFormat.hijri(entry.date, zone: entry.prefs.city.timeZone, offset: entry.prefs.hijriOffset)).font(.caption).foregroundStyle(palette.secondary)
-                Hero(entry: entry, nameSize: 30)
-                HStack { Text(entry.stage.countdownLabel).font(.caption).foregroundStyle(palette.secondary); Spacer(); LiveCountdown(entry: entry, size: 30) }
-                FillingBar(entry: entry)
-                Spacer(minLength: 0)
-                DayStrip(entry: entry, vertical: true)
+            VStack(alignment: .leading, spacing: 0) {
+                SceneHeader(entry: entry)
+                Spacer(minLength: 6)
+                VStack(spacing: 0) {
+                    CelestialBody(sky: entry.sky, progress: entry.countdown?.progress(at: entry.date) ?? 0, size: 52).padding(.bottom, 16)
+                    Text(entry.stage.heading).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                    Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 34, weight: .heavy)).foregroundStyle(.white)
+                    SceneCountdown(entry: entry, size: 46)
+                }
+                .frame(maxWidth: .infinity).shadow(color: .black.opacity(0.3), radius: 4, y: 1)
+                Spacer(minLength: 8)
+                SceneArcade(entry: entry, height: 92)
             }
         default:
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .bottom) {
-                    Hero(entry: entry, nameSize: 24)
-                    Spacer(minLength: 4)
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(entry.stage.countdownLabel).font(.caption2).foregroundStyle(entry.stage == .adhan ? palette.secondary : palette.accent(entry.stage))
-                        LiveCountdown(entry: entry, size: 24)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(entry.stage.heading).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                        Text(entry.countdown?.prayer.title ?? "widget.unavailable").font(.system(size: 24, weight: .heavy)).foregroundStyle(.white)
                     }
+                    Spacer()
+                    SceneCountdown(entry: entry, size: 33)
                 }
-                FillingBar(entry: entry)
-                DayStrip(entry: entry)
+                .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
+                Spacer(minLength: 4)
+                SceneArcade(entry: entry, height: 78)
             }
-        }
-    }
-    private var header: some View {
-        HStack {
-            NajwaMark().fill(palette.mark).frame(width: 13, height: 15)
-            Text("app.name").font(.subheadline.weight(.bold)).foregroundStyle(palette.text)
-            Spacer()
-            Text(entry.prefs.city.name).font(.caption).foregroundStyle(palette.secondary)
-                .padding(.horizontal, 8).padding(.vertical, 3).background(palette.chip, in: Capsule())
         }
     }
 }
 
+extension PrayerEntry {
+    /// The sky of this moment; after adhan it stays with the prayer.
+    var sky: Sky {
+        guard let c = countdown else { return .isha }
+        if c.phase != .adhan { return Sky.of(c.prayer) }
+        let civil = CivilDate(date, in: prefs.city.timeZone)
+        return Sky.at(date, day: PrayerCalculator().calculate(civil, prefs))
+    }
+}
+
+/// The countdown in a scene.
+struct SceneCountdown: View {
+    let entry: PrayerEntry
+    let size: CGFloat
+    var body: some View {
+        if let c = entry.countdown {
+            Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true)
+                .font(.system(size: size, weight: .light, design: .rounded).monospacedDigit())
+                .foregroundStyle(LinearGradient(colors: [.white, Madar.accent(entry.stage)], startPoint: .top, endPoint: .bottom))
+                .timerDigits()
+                .lineLimit(1).minimumScaleFactor(0.5).widgetAccentable()
+        }
+    }
+}
+
+struct SceneHeader: View {
+    let entry: PrayerEntry
+    var body: some View {
+        HStack(spacing: 6) {
+            NajwaMark().fill(.white).frame(width: 13, height: 15)
+            Text(NajwaFormat.hijri(entry.date, zone: entry.prefs.city.timeZone, offset: entry.prefs.hijriOffset, digits: entry.prefs.digits)).font(.caption2).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
+            Spacer()
+            Label { Text(entry.prefs.city.name) } icon: { Image(systemName: "mappin") }.font(.caption2).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+        }
+        .shadow(color: .black.opacity(0.3), radius: 2)
+    }
+}
+
+/// The five prayers as small mihrabs.
+struct SceneArcade: View {
+    let entry: PrayerEntry
+    var height: CGFloat = 80
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 5) {
+            ForEach(entry.today, id: \.prayer) { e in
+                let active = e.prayer == entry.countdown?.prayer
+                ArchTile(prayer: e.prayer, name: e.prayer.name, time: NajwaFormat.time(e.time, entry.prefs), active: active, passed: !active && e.time <= entry.date, status: nil, compact: true)
+                    .frame(maxWidth: .infinity).frame(height: active ? height : height - 10)
+            }
+        }
+    }
+}
+
+/// The widget's background: the sky with the skyline filling with light, or a quiet theme when one is chosen.
+struct SceneBackground: View {
+    @Environment(\.widgetFamily) private var environmentFamily
+    let entry: PrayerEntry
+    var family: WidgetFamily?
+    var body: some View {
+        let f = family ?? environmentFamily
+        ZStack(alignment: .bottom) {
+            SkyCanvas(sky: entry.sky)
+            SkylineView(sky: entry.sky, fraction: entry.countdown?.progress(at: entry.date) ?? 0, light: Madar.accent(entry.stage)).frame(height: f == .systemSmall ? 62 : f == .systemMedium ? 80 : 130)
+            if f != .systemSmall { LinearGradient(colors: [.clear, entry.sky.ground.opacity(0.75)], startPoint: .top, endPoint: .bottom).frame(height: 90) }
+        }
+    }
+}

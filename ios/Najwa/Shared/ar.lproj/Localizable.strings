@@ -400,6 +400,7 @@
 "label.adhan" = "الأذان";
 "label.iqama" = "الإقامة";
 "label.until %@" = "حتى %@";
+"label_adhan_ios" = "الأذان";
 "large_display" = "مواقيت بخط أكبر";
 "large_display_help" = "أسهل للقراءة من بعيد";
 "large_display_title" = "العرض المكبّر";
@@ -1053,9 +1054,9 @@
 "timer_help" = "يظهر في الجزيرة التفاعلية وشاشة القفل ووضع الاستعداد، وعلى Apple Watch وCarPlay.";
 "timer_lead" = "يظهر قبل الموعد بـ";
 "timer_look" = "الشكل";
-"timer_look_bar" = "شريط";
+"timer_look_bar" = "مع الاسم";
 "timer_look_minimal" = "بسيط";
-"timer_look_ring" = "حلقة";
+"timer_look_ring" = "أفق المسجد";
 "timer_off_system" = "الأنشطة المباشرة متوقفة لنجوى. فعّلها من إعدادات iPhone ← نجوى.";
 "timer_prayed" = "صلّيت";
 "timer_prayer_phase" = "إظهار «قد قامت الصلاة»";
@@ -1092,6 +1093,9 @@
 "trial_start" = "جدولة اختبار الآن";
 "trial_title" = "اختبار الأذان والصمت";
 "undo" = "تراجع";
+"unit_hour" = "ساعة";
+"unit_minute" = "دقيقة";
+"unit_second" = "ثانية";
 "virtue_dhikr_bismillah_evening" = "«بسم الله الذي لا يضر مع اسمه شيء» ثلاثًا مساءً: لم يضره شيء";
 "virtue_dhikr_bismillah_morning" = "«بسم الله الذي لا يضر مع اسمه شيء» ثلاثًا صباحًا: لم يضره شيء";
 "virtue_dhikr_kalimat_evening" = "«أعوذ بكلمات الله التامات من شر ما خلق» مساءً: لم يضره شيء";

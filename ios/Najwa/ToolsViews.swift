@@ -33,7 +33,7 @@ struct LogView: View {
                 Button { offset = min(offset + 1, 60) } label: { Image(systemName: "chevron.backward") }.buttonStyle(.glass)
                 Spacer()
                 VStack(spacing: 1) {
-                    Text(offset == 0 ? T("log_today") : NajwaFormat.weekdayDate(day.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!)).font(.headline)
+                    Text(offset == 0 ? T("log_today") : NajwaFormat.weekdayDate(day.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!, digits: model.prefs.digits)).font(.headline)
                     Text(T("day_of_five", model.number(log.prayedCount(day)), model.number(5))).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -241,7 +241,7 @@ struct QiblaView: View {
             }
             .frame(width: 310, height: 310).padding(.vertical, 10)
             .animation(.interactiveSpring(response: 0.35), value: heading)
-            .environment(\.layoutDirection, .leftToRight)
+            .timerDigits()
             if location.heading == nil {
                 Text(location.hasCompass ? T("qibla_calibrate") : T("qibla_no_compass", Int(bearing.rounded()))).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
             } else {
@@ -331,7 +331,7 @@ struct TimetableView: View {
         let f = DateFormatter()
         f.timeZone = TimeZone(identifier: "UTC")
         f.setLocalizedDateFormatFromTemplate("MMMMy")
-        return f.string(from: d.utcStart) + " · " + model.prefs.city.name
+        return NajwaFormat.render(f.string(from: d.utcStart), model.prefs.digits) + " · " + model.prefs.city.name
     }
     private func text(_ days: [PrayerDay], _ first: CivilDate) -> String {
         ([monthTitle(first)] + days.map { d in "\(d.date)  " + d.events.map { short($0.time) }.joined(separator: "  ") }).joined(separator: "\n")
@@ -370,7 +370,7 @@ struct HasanatView: View {
                         Image(systemName: q.rule.has(.protection) ? "shield.fill" : q.rule.has(.expiation) ? "sparkles" : "star.fill").foregroundStyle(Madar.green)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(T("virtue_" + q.rule.id.replacingOccurrences(of: ".", with: "_"))).font(.subheadline.weight(.semibold))
-                            Text(q.rule.evidence.map { "\($0.collection) \($0.reference)" }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                            Text(NajwaFormat.render(q.rule.evidence.map { "\($0.collection) \($0.reference)" }.joined(separator: " · "), model.prefs.digits)).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
                         if q.times > 1 && !q.rule.perUnit { Text("×" + model.number(q.times)).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }

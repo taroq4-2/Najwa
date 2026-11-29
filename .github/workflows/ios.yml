@@ -37,20 +37,16 @@ jobs:
         run: |
           cd ios
           xcodebuild build -project Najwa.xcodeproj -scheme Najwa -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > build.log 2>&1 || true
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual AD_HOC_CODE_SIGNING_ALLOWED=YES ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > build.log 2>&1 || true
           grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log | sort -u | head -60
           grep -q "BUILD SUCCEEDED" build.log
       - name: Screenshots
         run: bash ios/scripts/shots.sh
-      - name: Unsigned archive and IPA for the device
+      - name: Archive and IPA for the device
         run: |
+          bash ios/scripts/archive.sh 1
           cd ios
-          xcodebuild archive -project Najwa.xcodeproj -scheme Najwa -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath Najwa.xcarchive -derivedDataPath device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > device.log 2>&1 || true
-          grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" device.log | sort -u | head -30
-          APP=Najwa.xcarchive/Products/Applications/Najwa.app
-          test -d "$APP/PlugIns/NajwaWidget.appex"
-          mkdir -p ipa/Payload && cp -R "$APP" ipa/Payload/ && (cd ipa && zip -qry ../Najwa-iOS-unsigned.ipa Payload)
+          mkdir -p ipa/Payload && cp -R Najwa.xcarchive/Products/Applications/Najwa.app ipa/Payload/ && (cd ipa && zip -qry ../Najwa-iOS-unsigned.ipa Payload)
           zip -qry Najwa.xcarchive.zip Najwa.xcarchive
           ls -l *.ipa *.zip && shasum -a 256 Najwa-iOS-unsigned.ipa
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
