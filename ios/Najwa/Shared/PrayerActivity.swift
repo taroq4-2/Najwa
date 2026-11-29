@@ -30,9 +30,11 @@ struct PrayerTimerAttributes: ActivityAttributes {
     /// Friday's noon prayer is Jumu'ah.
     var jumuah = false
     var accent: Accent = .jade
+    /// Says only that a timer runs: the person hides details on the lock screen.
+    var hidden = false
     /// Appears with a sound.
     var alert = true
-    func name(_ state: ContentState) -> String { jumuah ? T("prayer_jumuah") : prayerName }
+    func name(_ state: ContentState) -> String { hidden ? T("system_brand") : jumuah ? T("prayer_jumuah") : prayerName }
     var isDemo: Bool { key.hasPrefix("demo:") }
 }
 
@@ -130,7 +132,7 @@ struct TimerFooter: View {
     let model: TimerModel
     var body: some View {
         HStack(spacing: 8) {
-            Text(model.times + " · " + model.attributes.city).font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(model.attributes.hidden ? T("system_private_alert") : model.times + " · " + model.attributes.city).font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             if !model.attributes.isDemo {
                 if model.attributes.silence, model.phase != .toAdhan, let url = URL(string: "najwa://silence/" + model.attributes.prayer) {
@@ -166,7 +168,7 @@ struct TimerLockScreenView: View {
             TimerFooter(model: model)
         }
         .padding(.horizontal, 18).padding(.vertical, 15)
-        .background { if model.attributes.look == .minimal { Madar.night } else { HeroSurface(stage: model.stage, light: false) } }
+        .background { if model.attributes.look == .minimal { Madar.night } else { HeroSurface(stage: model.stage, light: false, accent: model.attributes.accent) } }
     }
 }
 

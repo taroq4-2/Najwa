@@ -88,7 +88,6 @@ struct HomeView: View {
                 case .timer: TimerSettingsView()
                 }
             }
-            .navigationDestination(for: SettingsPage.self) { SettingsPageView(page: $0) }
             .sheet(isPresented: $showCity) { CityPickerView() }
             .sheet(isPresented: $showDays) { UpcomingDaysView() }
         }
@@ -206,7 +205,7 @@ struct HomeView: View {
                     Spacer()
                     ShareLink(item: d.text + "\n" + d.source) { Image(systemName: "square.and.arrow.up") }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("share_link_ios"))
                 }
-                Text(d.text).font(DhikrFont.font(model.prefs.arabicFont, 22 * model.prefs.adhkarScale)).multilineTextAlignment(.center).lineSpacing(8)
+                Text(d.text).font(DhikrFont.font(model.prefs.arabicFont, 22 * model.prefs.adhkarScale)).multilineTextAlignment(.center).lineSpacing(8 * model.prefs.adhkarSpacing)
                     .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity)
                 Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption2).foregroundStyle(.secondary)
             }

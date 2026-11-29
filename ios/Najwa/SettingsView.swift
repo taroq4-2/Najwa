@@ -133,8 +133,8 @@ struct SettingsView: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: width == .regular ? 3 : 2), spacing: 12) {
             ForEach(pages) { p in
                 if p == .language {
-                    Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: { tile(p) }.buttonStyle(.plain)
-                } else { NavigationLink(value: p) { tile(p) }.buttonStyle(.plain) }
+                    Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: { tile(p) }.buttonStyle(.plain).accessibilityIdentifier("page." + p.rawValue)
+                } else { NavigationLink(value: p) { tile(p) }.buttonStyle(.plain).accessibilityIdentifier("page." + p.rawValue) }
             }
         }
     }
@@ -159,7 +159,7 @@ struct SettingsView: View {
         case .reading: return T(m.mushafFlow ? "mushaf_reflow" : "mushaf_view_page") + (m.tajweed ? " · " + T("tajweed_title") : "")
         case .adhkar: return T(m.adhkarList ? "adhkar_view_list" : "adhkar_view_cards")
         case .widgets: return T("widget_transparency_display", 100 - m.widgetOpacity)
-        case .homeLayout: return model.number(m.homeBlocks.filter { !m.homeHidden.contains($0) }.count) + " / " + model.number(HomeBlock.allCases.count)
+        case .homeLayout: return model.number(HomeBlock.allCases.filter { b in switch b { case .day: m.companion && m.companionSummary; case .extras: m.showExtraTimes; case .dua: m.dailyDua; default: !m.homeHidden.contains(b) } }.count) + " / " + model.number(HomeBlock.allCases.count)
         case .reminders: return T(m.adhkarReminders || m.kahfReminder || m.wirdReminder || m.weeklySummary ? "settings_on" : "settings_off")
         case .timer: return m.timerAdhan || m.timerIqama ? T("timer_summary", model.number(m.timerAdhan ? m.timerAdhanLead : m.timerIqamaLead)) : T("settings_off")
         case .silence: return T(m.silenceButton ? "settings_on" : "settings_off")
@@ -171,6 +171,14 @@ struct SettingsView: View {
         default: return nil
         }
     }
+}
+
+/// A link to a settings page from any stack.
+struct PageLink<Label: View>: View {
+    let page: SettingsPage
+    let label: Label
+    init(_ page: SettingsPage, @ViewBuilder label: () -> Label) { self.page = page; self.label = label() }
+    var body: some View { NavigationLink { SettingsPageView(page: page) } label: { label } }
 }
 
 /// The page behind a settings tile, from wherever it is opened.
@@ -407,7 +415,7 @@ struct AlertsView: View {
             Section {
                 Toggle("alerts.iqama", isOn: $model.prefs.iqamaNotifications)
                 if model.prefs.iqamaNotifications { PrayerChips(selection: $model.prefs.iqamaPrayers) }
-                NavigationLink(value: SettingsPage.iqama) { Text(t: "iqama_page_ios") }
+                PageLink(.iqama) { Text(t: "iqama_page_ios") }
             } header: { Text(t: "system_iqama") }
             Section {
                 Toggle("alerts.friday", isOn: $model.prefs.fridayReminder)
@@ -446,7 +454,7 @@ struct IqamaView: View {
                         }
                     }
                 }
-                NavigationLink(value: SettingsPage.mosques) { LabeledContent(T("mosque_title"), value: model.prefs.mosque?.name ?? "") }
+                PageLink(.mosques) { LabeledContent(T("mosque_title"), value: model.prefs.mosque?.name ?? "") }
                 Button(T("defaults_ios")) { model.prefs.iqamaMinutes = defaultIqamaMinutes; model.prefs.activeMosque = nil }
             } header: { Text("alerts.iqama_times") } footer: { Text("alerts.iqama_footer") }
             Section {
@@ -516,12 +524,13 @@ struct SoundsView: View {
                 if let problem { Text(problem).font(.footnote).foregroundStyle(.orange) }
             } header: { Text(t: "sound_custom_ios") } footer: { Text(t: "sound_custom_help_ios") }
             Section { row(T("iqama_sound_ios"), $model.prefs.iqamaSound) } header: { Text(t: "system_iqama") }
-            Section { NavigationLink(value: SettingsPage.timer) { Label(T("alarm_title"), systemImage: "alarm") } } footer: { Text(t: "alarm_help") }
+            Section { PageLink(.timer) { Label(T("alarm_title"), systemImage: "alarm") } } footer: { Text(t: "alarm_help") }
         }
         .navigationTitle(T("sounds_page_ios"))
         .onDisappear { preview.stop() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { r in
             guard case .success(let url) = r else { return }
+            preview.stop()
             busy = true
             Task {
                 let result = await Task.detached { Result { try AdhanFiles.importFile(url) } }.value
@@ -550,13 +559,7 @@ struct SoundsView: View {
     private func remove() {
         preview.stop()
         AdhanFiles.removeCustom()
-        var p = model.prefs
-        p.customSoundName = ""
-        if p.adhanSound == .custom { p.adhanSound = .adhan2 }
-        if p.fajrSound == .custom { p.fajrSound = .adhan2 }
-        if p.iqamaSound == .custom { p.iqamaSound = .none }
-        p.soundFor = p.soundFor.filter { $0.value != .custom }
-        model.prefs = p
+        model.prefs = AdhanFiles.heal(model.prefs)
     }
 }
 
@@ -587,7 +590,7 @@ struct AdhkarSettingsView: View {
                     HStack { Image(systemName: "arrow.down.and.line.horizontal.and.arrow.up"); Slider(value: $model.prefs.adhkarSpacing, in: 0.3...2.4, step: 0.1); Image(systemName: "arrow.up.and.line.horizontal.and.arrow.down") }
                 }
                 Toggle(isOn: $model.prefs.adhkarColors) { VStack(alignment: .leading, spacing: 2) { Text(t: "adhkar_colors_ios"); Text(t: "adhkar_colors_help_ios").font(.caption).foregroundStyle(.secondary) } }
-                if model.prefs.adhkarColors { NavigationLink(value: SettingsPage.reading) { Text(t: "reading_colors_title") } }
+                if model.prefs.adhkarColors { PageLink(.reading) { Text(t: "reading_colors_title") } }
             } header: { Text(t: "font_header_ios") }
             Section {
                 Picker(T("mushaf_view"), selection: $model.prefs.adhkarList) {
@@ -598,6 +601,7 @@ struct AdhkarSettingsView: View {
                 Toggle(T("adhkar_source_ios"), isOn: $model.prefs.adhkarSource)
                 Toggle(isOn: $model.prefs.companionFocus) { VStack(alignment: .leading, spacing: 2) { Text(t: "companion_focus"); Text(t: "companion_focus_help").font(.caption).foregroundStyle(.secondary) } }
                 Toggle(T("haptics_ios"), isOn: $model.prefs.haptics)
+                Toggle(T("tasbeeh_title") + " · " + T("tasbeeh_haptics"), isOn: $model.prefs.tasbeehHaptics)
                 Toggle(T("tasbeeh_keep_awake"), isOn: $model.prefs.adhkarAwake)
             } header: { Text(t: "adhkar_behaviour_ios") }
             Section {
@@ -609,7 +613,7 @@ struct AdhkarSettingsView: View {
                     }
                 }
             } header: { Text(t: "adhkar_title") } footer: { Text(t: "restart_confirm_text") }
-            Section { NavigationLink(value: SettingsPage.reminders) { Text(t: "adhkar_reminders") } }
+            Section { PageLink(.reminders) { Text(t: "adhkar_reminders") } }
         }
         .navigationTitle(T("adhkar_settings_ios"))
     }
@@ -629,7 +633,7 @@ struct HomeLayoutView: View {
                 }
                 .onMove { from, to in var o = model.prefs.homeBlocks; o.move(fromOffsets: from, toOffset: to); model.prefs.homeOrder = o }
             } footer: { Text(t: "home_layout_help_ios") }
-            Section { Button(T("home_layout_reset_ios")) { var p = model.prefs; p.homeOrder = HomeBlock.allCases; p.homeHidden = []; p.companionSummary = true; p.dailyDua = true; model.prefs = p } }
+            Section { Button(T("home_layout_reset_ios")) { var p = model.prefs; p.homeOrder = HomeBlock.allCases; p.homeHidden = []; p.companion = true; p.companionSummary = true; p.dailyDua = true; model.prefs = p } }
         }
         .environment(\.editMode, .constant(.active))
         .navigationTitle(T("home_layout_ios"))
@@ -637,10 +641,9 @@ struct HomeLayoutView: View {
     /// Parts with a setting of their own follow it.
     private func shown(_ b: HomeBlock) -> Binding<Bool> {
         switch b {
-        case .day: $model.prefs.companionSummary
+        case .day: Binding(get: { model.prefs.companion && model.prefs.companionSummary }, set: { on in if on { model.prefs.companion = true }; model.prefs.companionSummary = on })
         case .extras: $model.prefs.showExtraTimes
         case .dua: $model.prefs.dailyDua
-        case .ramadan: $model.prefs.ramadanMode
         default: Binding(get: { !model.prefs.homeHidden.contains(b) }, set: { on in if on { model.prefs.homeHidden.remove(b) } else { model.prefs.homeHidden.insert(b) } })
         }
     }
@@ -668,7 +671,7 @@ struct SilenceView: View {
                 ForEach((today?.prayers ?? []).filter { model.prefs.silencePrayers.contains($0.prayer) }, id: \.prayer) { e in
                     LabeledContent(model.prefs.prayerName(e), value: model.time(e.time) + " – " + model.time(e.time.addingTimeInterval(Double(model.prefs.window(e)) * 60)))
                 }
-                NavigationLink(value: SettingsPage.iqama) { Text("alerts.prayer_window") }
+                PageLink(.iqama) { Text("alerts.prayer_window") }
             } header: { Text(t: "silence_prayers_ios") } footer: { Text(t: "silence_prayers_help_ios") }
             Section {
                 HStack(spacing: 8) { ForEach([15, 30, 60], id: \.self) { m in Button(T("minutes_ios", model.number(m))) { PrayerSilence.run(model.prefs, minutes: m) }.buttonStyle(.bordered).frame(maxWidth: .infinity) } }
@@ -839,7 +842,7 @@ struct AppearanceView: View {
                     Text(t: "digits_auto").tag(Digits.auto); Text(verbatim: "١٢٣").tag(Digits.arabic); Text(verbatim: "123").tag(Digits.latin)
                 }
             }
-            Section { NavigationLink(value: SettingsPage.homeLayout) { Text(t: "home_layout_ios") }; NavigationLink(value: SettingsPage.widgets) { Text(t: "widgets_title_ios") }; NavigationLink(value: SettingsPage.timer) { Text(t: "timer_title") } }
+            Section { PageLink(.homeLayout) { Text(t: "home_layout_ios") }; PageLink(.widgets) { Text(t: "widgets_title_ios") }; PageLink(.timer) { Text(t: "timer_title") } }
         }
         .navigationTitle("settings.appearance")
     }
@@ -866,12 +869,12 @@ struct WidgetsView: View {
                     .accessibilityIdentifier("widget.transparency").accessibilityValue(T("widget_transparency_value", 100 - Int(opacity)))
                 }
             } header: { Text("appearance.widget") } footer: { Text(t: "widget_transparency_help_ios") }
-            Section {
+            if UIDevice.current.userInterfaceIdiom == .phone { Section {
                 Toggle(T("widget_glass_title"), isOn: $model.prefs.widgetGlass).disabled(!known)
                 PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) { Label(T(known ? "widget_glass_change" : "widget_glass_choose"), systemImage: "photo.on.rectangle") }
                 if known { Button(T("widget_glass_remove"), role: .destructive) { Wallpaper.remove(); known = false; model.prefs.widgetGlass = false } }
                 if failed { Text(t: "backup_save_failed").font(.footnote).foregroundStyle(.orange) }
-            } header: { Text(t: "widget_glass_header") } footer: { Text(t: "widget_glass_help") }
+            } header: { Text(t: "widget_glass_header") } footer: { Text(t: "widget_glass_help") } }
             Section {
                 Picker(T("widget_preview_ios"), selection: $wallpaper) { ForEach(0..<3, id: \.self) { Text(t: "widget_preview_\($0)").tag($0) } }.pickerStyle(.segmented)
                 WidgetShowcase(prefs: shown, state: model.worship, mushaf: model.mushaf, date: model.demo ? model.now : Date(), wallpaper: wallpaper)
@@ -890,7 +893,7 @@ struct WidgetsView: View {
             guard let item else { return }
             Task {
                 let data = try? await item.loadTransferable(type: Data.self)
-                let ok = await Task.detached { data.flatMap(UIImage.init(data:)).map(Wallpaper.save) ?? false }.value
+                let ok = await Task.detached { data.map(Wallpaper.save) ?? false }.value
                 failed = !ok
                 if ok { known = true; model.prefs.widgetGlass = true; WidgetCenter.shared.reloadAllTimelines() }
                 picked = nil

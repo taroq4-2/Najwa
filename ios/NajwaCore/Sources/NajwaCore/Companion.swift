@@ -197,7 +197,7 @@ public struct Mosque: Equatable, Sendable {
         let minutes = parts[2].split(separator: ",").compactMap { Int($0) }
         guard !name.isEmpty, minutes.count == 5, minutes.allSatisfy({ (1...120).contains($0) }) else { return nil }
         let friday = parts.count > 3 ? Int(parts[3]).flatMap { (5...120).contains($0) ? $0 : nil } : nil
-        return Mosque(name: String(name.prefix(60)), iqama: Dictionary(uniqueKeysWithValues: zip(Prayer.daily, minutes)), jumuah: friday)
+        return Mosque(name: String(String(String.UnicodeScalarView(name.unicodeScalars.prefix(120))).prefix(60)), iqama: Dictionary(uniqueKeysWithValues: zip(Prayer.daily, minutes)), jumuah: friday)
     }
     public static func link(_ name: String, _ p: Preferences) -> URL? { link(name, Prayer.daily.map { p.iqama($0) }, nil) }
     public static func link(_ m: MosqueProfile) -> URL? { link(m.name, Prayer.daily.map { m.minutes($0) }, m.jumuah) }

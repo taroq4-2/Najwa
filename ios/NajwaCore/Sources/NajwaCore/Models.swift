@@ -253,6 +253,7 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var adhkarList = false
     public var adhkarScale = 1.0
     public var haptics = true
+    public var tasbeehHaptics = true
     public init() {}
 
     public func iqama(_ prayer: Prayer) -> Int { iqamaMinutes[prayer] ?? defaultIqamaMinutes[prayer] ?? 15 }
@@ -273,6 +274,32 @@ public struct Preferences: Codable, Equatable, Sendable {
     }
     public var mosque: MosqueProfile? { mosques.first { $0.id == activeMosque } }
 
+    /// Values outside what the app itself offers are brought back inside: a file from elsewhere can never harm the calculations.
+    public func sanitized() -> Preferences {
+        var p = self
+        func c(_ v: Int, _ r: ClosedRange<Int>) -> Int { Swift.min(Swift.max(v, r.lowerBound), r.upperBound) }
+        func d(_ v: Double, _ r: ClosedRange<Double>, _ fallback: Double) -> Double { v.isFinite ? Swift.min(Swift.max(v, r.lowerBound), r.upperBound) : fallback }
+        if !p.city.isValid { p.city = .jeddah }
+        if let s = p.secondCity, !s.isValid { p.secondCity = nil }
+        if let s = p.homeCity, !s.isValid { p.homeCity = nil }
+        p.customFajr = d(p.customFajr, 1...30, 18); p.customIsha = d(p.customIsha, 1...30, 17)
+        p.offsets = p.offsets.mapValues { c($0, -60...60) }
+        p.hijriOffset = c(p.hijriOffset, -2...2); p.elevation = c(p.elevation, 0...6000)
+        p.fridayLeadMinutes = c(p.fridayLeadMinutes, 1...120); p.fridaySilenceMinutes = c(p.fridaySilenceMinutes, 5...120)
+        p.iqamaMinutes = p.iqamaMinutes.mapValues { c($0, 1...120) }; p.prayerMinutes = p.prayerMinutes.mapValues { c($0, 5...120) }
+        p.preAdhanMinutes = c(p.preAdhanMinutes, 1...60); p.suhoorMinutes = c(p.suhoorMinutes, 10...180); p.taraweehMinutes = c(p.taraweehMinutes, 0...120)
+        p.sunriseLeadMinutes = c(p.sunriseLeadMinutes, 5...60); p.sleepReminderMinutes = c(p.sleepReminderMinutes, 15...300)
+        p.timerAdhanLead = c(p.timerAdhanLead, 1...30); p.timerIqamaLead = c(p.timerIqamaLead, 0...60)
+        p.mosques = Array(p.mosques.filter(\.isValid).prefix(50))
+        if !p.mosques.contains(where: { $0.id == p.activeMosque }) { p.activeMosque = nil }
+        p.goalValue = c(p.goalValue, 0...1_000_000_000); p.hasanatGoal = c(p.hasanatGoal, 0...1_000_000_000)
+        p.widgetOpacity = c(p.widgetOpacity, 0...100); p.readDwell = c(p.readDwell, 3...300)
+        p.mushafScale = d(p.mushafScale, 0.8...2.8, 1); p.mushafSpacing = d(p.mushafSpacing, 0.4...2.4, 1)
+        p.adhkarScale = d(p.adhkarScale, 0.7...2.2, 1); p.adhkarSpacing = d(p.adhkarSpacing, 0.3...2.4, 1)
+        p.readingBackground &= 0xFFFFFF; p.readingText &= 0xFFFFFF
+        p.silenceShortcutName = String(p.silenceShortcutName.prefix(80)); p.customSoundName = String(p.customSoundName.prefix(60))
+        return p
+    }
     /// Settings saved by an older version keep their values and new fields take defaults.
     public static func decode(_ data: Data) -> Preferences? { Tolerant.decode(data, Preferences()) }
 }

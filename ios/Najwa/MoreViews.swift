@@ -162,7 +162,7 @@ struct MosqueIncomingView: View {
                 Section {
                     ForEach(Prayer.daily, id: \.self) { p in LabeledContent(p.name, value: T("minutes_ios", model.number(mosque.minutes(p)))) }
                     if let j = mosque.jumuah { LabeledContent(T("prayer_jumuah"), value: T("minutes_ios", model.number(j))) }
-                } header: { Text(t: "mosque_incoming_help") }
+                } header: { Text(t: "mosque_incoming_help") } footer: { if model.prefs.mosques.contains(where: { $0.id == mosque.id }) { Text(t: "mosque_replaces_ios") } }
                 Section {
                     Button(T("mosque_save_use")) { model.prefs.use(mosque); dismiss() }
                     Button(T("mosque_save_only")) {
@@ -257,18 +257,19 @@ enum Backup {
         let plain = try JSONEncoder().encode(Archive(version: 2, prefs: p, worship: w))
         guard let password, !password.isEmpty else { return plain }
         var salt = Data(count: 16)
-        _ = salt.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 16, $0.baseAddress!) }
-        let box = try AES.GCM.seal(plain, using: key(password, salt, rounds))
+        guard salt.withUnsafeMutableBytes({ SecRandomCopyBytes(kSecRandomDefault, 16, $0.baseAddress!) }) == errSecSuccess else { throw Failure.invalid }
+        let box = try AES.GCM.seal(plain, using: try key(password, salt, rounds))
         let body: [String: Any] = ["najwaEncrypted": 1, "kdf": "PBKDF2WithHmacSHA256", "rounds": rounds, "salt": salt.base64EncodedString(),
                                    "iv": Data(box.nonce).base64EncodedString(), "data": (box.ciphertext + box.tag).base64EncodedString()]
         return try JSONSerialization.data(withJSONObject: body)
     }
-    private static func key(_ password: String, _ salt: Data, _ rounds: Int) -> SymmetricKey {
+    private static func key(_ password: String, _ salt: Data, _ rounds: Int) throws -> SymmetricKey {
         var out = [UInt8](repeating: 0, count: 32)
         let pass = Array(password.utf8).map { Int8(bitPattern: $0) }
-        _ = salt.withUnsafeBytes { s in
+        let status = salt.withUnsafeBytes { s in
             CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), pass, pass.count, s.bindMemory(to: UInt8.self).baseAddress, salt.count, CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), UInt32(rounds), &out, 32)
         }
+        guard status == kCCSuccess else { throw Failure.invalid }
         return SymmetricKey(data: out)
     }
     static func open(_ data: Data, password: String?, current: Preferences, worship: WorshipState) throws -> Archive {
@@ -276,15 +277,21 @@ enum Backup {
         if o["najwaEncrypted"] as? Int == 1 {
             guard let password, !password.isEmpty else { throw Failure.needsPassword }
             guard let salt = (o["salt"] as? String).flatMap({ Data(base64Encoded: $0) }), let iv = (o["iv"] as? String).flatMap({ Data(base64Encoded: $0) }),
-                  let body = (o["data"] as? String).flatMap({ Data(base64Encoded: $0) }), body.count > 16, let n = o["rounds"] as? Int, (10_000...2_000_000).contains(n) else { throw Failure.invalid }
+                  let body = (o["data"] as? String).flatMap({ Data(base64Encoded: $0) }), body.count > 16, salt.count >= 8, iv.count == 12, let n = o["rounds"] as? Int, (10_000...2_000_000).contains(n) else { throw Failure.invalid }
             guard let nonce = try? AES.GCM.Nonce(data: iv), let box = try? AES.GCM.SealedBox(nonce: nonce, ciphertext: body.dropLast(16), tag: body.suffix(16)),
-                  let plain = try? AES.GCM.open(box, using: key(password, salt, n)) else { throw Failure.wrongPassword }
+                  let plain = try? AES.GCM.open(box, using: try key(password, salt, n)) else { throw Failure.wrongPassword }
             return try open(plain, password: nil, current: current, worship: worship)
         }
         if o["najwaBackup"] != nil { return try AndroidBackup.read(o, current: current, worship: worship) }
         guard let pd = o["prefs"], let wd = o["worship"], let p = Preferences.decode(try JSONSerialization.data(withJSONObject: pd)), p.city.isValid,
               let w = Tolerant.decode(try JSONSerialization.data(withJSONObject: wd), WorshipState()) else { throw Failure.invalid }
-        return Archive(version: 2, prefs: p, worship: clean(w))
+        return Archive(version: 2, prefs: settle(p, current), worship: clean(w))
+    }
+    /// Ranges kept, the sound really here, and the Shortcut the silence button runs never changed by a file.
+    static func settle(_ p: Preferences, _ current: Preferences) -> Preferences {
+        var p = AdhanFiles.heal(p.sanitized())
+        p.silenceShortcutName = current.silenceShortcutName
+        return p
     }
     /// Values outside what the app itself could record are brought back inside.
     static func clean(_ state: WorshipState) -> WorshipState {
@@ -298,7 +305,14 @@ enum Backup {
         w.quran.bookmarks = w.quran.bookmarks.filter { (1...604).contains($0.page) }
         w.tasbeeh.step = min(max(w.tasbeeh.step, 0), 2)
         w.tasbeeh.phrase = min(max(w.tasbeeh.phrase, 0), max(Adhkar.tasbeeh.count - 1, 0))
-        w.tasbeeh.count = max(w.tasbeeh.count, 0); w.tasbeeh.target = max(w.tasbeeh.target, 0)
+        func c(_ v: Int, _ top: Int) -> Int { min(max(v, 0), top) }
+        w.tasbeeh.count = c(w.tasbeeh.count, 1_000_000); w.tasbeeh.target = c(w.tasbeeh.target, 10_000); w.tasbeeh.rounds = c(w.tasbeeh.rounds, 1_000_000)
+        w.tasbeeh.days = w.tasbeeh.days.mapValues { c($0, 1_000_000) }
+        w.quran.days = w.quran.days.mapValues { c($0, 6040) }
+        w.quran.khatmaLog = Array(w.quran.khatmaLog.prefix(60))
+        w.sequence = c(w.sequence, 1_000_000_000)
+        w.qadaDays = w.qadaDays.mapValues { c($0, 100_000) }
+        w.records = w.records.mapValues { $0.filter { (1...10_000).contains($0.count) || $0.action != WorshipRecord.range && (1...1_000_000).contains($0.count) }.filter { $0.action != WorshipRecord.range || $0.count <= 604 && (1...604).contains($0.from) } }
         w.tasbeeh.total = min(max(w.tasbeeh.total, 0), 1_000_000_000)
         w.log.qada = min(max(w.log.qada, 0), 100_000)
         w.qadaPerDay = min(max(w.qadaPerDay, 0), 20)
@@ -380,7 +394,7 @@ enum AndroidBackup {
             }
             if !list.isEmpty { w.records[String(k.dropFirst(2))] = list }
         }
-        if !rec.isEmpty { w.sequence = max(w.sequence, (rec["seq"] as? Int ?? 0) + 1) }
+        if !rec.isEmpty { w.sequence = max(w.sequence, min(max(rec["seq"] as? Int ?? 0, 0), 1_000_000_000) + 1) }
         let plan = set("plan")
         if !plan.isEmpty { w.afterDone = Set(plan["afterDone"] as? [String] ?? []); w.qadaPerDay = plan["qadaPerDay"] as? Int ?? 0; w.qadaDays = days(plan["qadaDays"]) }
         let ws = set("worship_settings")
@@ -405,7 +419,25 @@ enum AndroidBackup {
             }
             p.activeMosque = text(o["activeMosque"])
         }
-        return Backup.Archive(version: 2, prefs: p, worship: Backup.clean(w))
+        // The same choices under Android's names.
+        if let on = o["showLockScreenDetails"] as? Bool { p.hideDetails = !on }
+        if let on = o["autoSilent"] as? Bool { p.silenceButton = on }
+        if let on = o["liveIqama"] as? Bool { p.timerIqama = on }
+        if let s = prayers("enabled") { p.silencePrayers = s }
+        p.soundFor = [:]
+        if let on = reading["tajweed"] as? Bool { p.tajweed = on }
+        if let v = reading["view"] as? String { p.mushafFlow = v == "LARGE" }
+        if let v = num(reading["largeSize"]) { p.mushafScale = v / 24 }
+        if reading["follow"] as? Bool == true { p.readingMode = .system } else if let m = (reading["mode"] as? String).flatMap(ReadingMode.init(rawValue:)) { p.readingMode = m }
+        if let v = (reading["custom_page"] as? NSNumber)?.int64Value { p.readingBackground = UInt32(truncatingIfNeeded: v) & 0xFFFFFF }
+        if let v = (reading["custom_ink"] as? NSNumber)?.int64Value { p.readingText = UInt32(truncatingIfNeeded: v) & 0xFFFFFF }
+        if let v = t["haptics"] as? Bool { p.tasbeehHaptics = v }
+        if let v = t["keepAwake"] as? Bool { p.adhkarAwake = v }
+        if let v = num(a["textScale"]) { p.adhkarScale = v }
+        if let v = ws["widgetReward"] as? Bool { p.widgetReward = v }
+        if let v = ws["widgetExpiation"] as? Bool { p.widgetExpiation = v }
+        if let v = ws["widgetAdhkar"] as? Bool { p.widgetAdhkar = v }
+        return Backup.Archive(version: 2, prefs: Backup.settle(p, current), worship: Backup.clean(w))
     }
     private static func num(_ v: Any?) -> Double? { (v as? NSNumber)?.doubleValue }
     private static func text(_ v: Any?) -> String? { (v as? String).flatMap { $0.isEmpty ? nil : $0 } }
@@ -461,7 +493,8 @@ struct BackupView: View {
             guard case .success(let url) = r else { return }
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            incoming = try? Data(contentsOf: url)
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            incoming = size <= 12 * 1024 * 1024 ? try? Data(contentsOf: url) : nil
             read(nil)
         }
         .alert(T("backup_password_needed"), isPresented: $askPassword) {

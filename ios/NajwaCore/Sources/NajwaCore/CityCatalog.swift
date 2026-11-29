@@ -78,7 +78,7 @@ public struct CityCatalog: Sendable {
         if let best = all.compactMap({ closest($0, latitude, longitude) }).min(by: { $0.0 < $1.0 }), best.0 <= 0.3 { return best.1 }
         // Open sea or desert: the point itself, in the phone's own time.
         guard TimeZone(identifier: zone) != nil else { return nil }
-        return City(name: "", latitude: latitude, longitude: longitude, zone: zone)
+        return City(name: "", latitude: (latitude * 100).rounded() / 100, longitude: (longitude * 100).rounded() / 100, zone: zone)
     }
     private func closest(_ country: CatalogCountry, _ latitude: Double, _ longitude: Double) -> (Double, City)? {
         let folder = country.arabicName != nil ? "cities" : "cities-world"

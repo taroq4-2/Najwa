@@ -397,7 +397,7 @@
 "health_sound_ios" = "Necva bildirim sesi kapalı.";
 "health_summary_ios" = "Necva planlı özette; uyarılar geç gelir.";
 "health_time_sensitive_ios" = "Zamana duyarlı uyarılar kapalı; Odak ezanı susturabilir.";
-"hide_details_help_ios" = "Kilit ekranında yalnızca uyarı olduğu görünür.";
+"hide_details_help_ios" = "Uyarı, zamanlayıcı ve alarm namaz ya da şehir adı göstermez.";
 "hide_details_ios" = "Ayrıntıları gizle";
 "high.ANGLE" = "Şafak açısı";
 "high.MIDDLE" = "Gece yarısı";
@@ -414,7 +414,7 @@
 "home_tools_ios" = "Hızlı araçlar";
 "info_alarm" = "Açarsanız sessiz modda bile ezan veya kamet alarmını çalmak için.";
 "info_guide_body" = "Ayarlar'da \"Namaz vakitleri\"nden şehrini ve yöntemini seç, vakitleri şehrinin takvimiyle karşılaştır. Kameti \"Cami ve kamet\"ten, sessizi \"Namazda sessiz\"den, widget'ları \"Widget'lar\"dan ayarla. Mushaf ve zikirler alt çubuktadır.";
-"info_location" = "Yalnızca istediğinizde şehrinizi ve kıbleyi bulmak için.";
+"info_location" = "İstediğinizde şehir, kıble sayfası açıkken gerçek kuzey için.";
 "intent_jamaah" = "Cemaatle";
 "intent_mark_help" = "Bugünün bir namazını kaydeder.";
 "intent_mark_title" = "Namaz kaydet";
@@ -596,6 +596,7 @@
 "mosque_minutes_help" = "Her namazda ezandan kamete dakika (1–120)";
 "mosque_name" = "Cami adı";
 "mosque_note" = "Bağlantı yalnızca saatleri taşır; hiçbir sunucuya bir şey gönderilmez.";
+"mosque_replaces_ios" = "Aynı adlı kayıtlı caminin yerini alır.";
 "mosque_save_only" = "Yalnızca kaydet";
 "mosque_save_use" = "Kaydet ve kullan";
 "mosque_share" = "Paylaş";
@@ -741,7 +742,7 @@
 "privacy_short_ios" = "Necva internete hiç bağlanmaz: hesap, reklam, izleme yok. Her şey cihazınızda.";
 "privacy_short_title" = "Kısaca";
 "privacy_stored_body" = "• Ayarlar: şehir veya koordinatlar, hesap yöntemi ve düzeltmeleri, camiler ve kamet dakikaları, uyarılar ve sessiz mod, görünüm, dil ve widget'lar.\n• Küçük bir teknik kayıt: sessizden sonra zil sesini geri getirmek ve uyarıların tekrarını önlemek için.\n• Kullanırsan ibadetin: işaretlediğin namazlar ve kaza, mushafta okudukların ve hatim konumun, yer imleri ve vurgular, zikir ve tesbih ilerlemesi, hedeflerin. Umulan sevaplar bunlardan telefonda hesaplanır.\n• Dosyalarından seçtiğin ezan sesi: uygulama içinde özel bir kopya; dosyalarına genel erişim istemeyiz.";
-"privacy_stored_ios" = "Ayarlar, namaz kaydı, hatim, zikir ve tesbih yalnızca Necva araçlarıyla paylaşılır. iCloud yedeği açıksa dahil olabilir.";
+"privacy_stored_ios" = "Ayarlar, namaz kaydı, hatim, zikir ve tesbih yalnızca Necva araçlarıyla. Seçerseniz: kendi ezanınız ve ekranın küçük bulanık kopyası (yedek dışında). Kalanı iCloud yedeğinde olabilir.";
 "privacy_stored_title" = "Yalnızca telefonunda tutulanlar";
 "privacy_subtitle" = "Tüm verilerin telefonunda kalır; Najwa'nın kullandığı her şey burada";
 "privacy_title_page" = "Gizlilik politikası";
@@ -764,8 +765,9 @@
 "qibla_interference" = "Manyetik parazit: metal, mıknatıs ve manyetik kılıflardan uzaklaş, sonra telefonu 8 çizerek hareket ettir.";
 "qibla_intro" = "Telefonu düz tutun ve ok üstte Kâbe'yi gösterene kadar dönün.";
 "qibla_locating" = "Konumun bulunuyor…";
-"qibla_location_note" = "Yaklaşık konumun yalnızca bu sayfa için bir kez kullanılır; kaydedilmez ve telefonundan çıkmaz.";
+"qibla_location_note" = "Konum yalnızca bu sayfa açıkken kullanılır; kaydedilmez, telefondan çıkmaz.";
 "qibla_magnetic_ios" = "İğne manyetik kuzeyi gösterir. Daha doğru yön için konumu kullanın.";
+"qibla_near_ios" = "Mekke'ye yakınsınız; daha doğru yön için konumu kullanın.";
 "qibla_near_makkah" = "Mekke'ye yakınsın: şehir merkezinden hesaplamak birkaç derece sapabilir, şu anki konumunu kullan.";
 "qibla_no_compass" = "Telefonunuzda pusula yok. Kıble kuzeyden %1$ld°; pusula veya güneşten yararlanın.";
 "qibla_summary" = "Kuzeyden %1$ld° · pusulayı aç";

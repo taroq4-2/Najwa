@@ -1,18 +1,17 @@
 import SwiftUI
 import NajwaCore
 
+struct ReaderTarget: Identifiable { let page: Int; var verse: Int?; let id = UUID() }
+
 /// The mushaf tab: where you stopped, the khatma, the day's portion and the index.
 struct MushafHub: View {
     @EnvironmentObject private var model: AppModel
-    @State private var reader: ReaderTarget?
     @State private var query = ""
     @State private var found: [Int] = []
     @State private var section = 0
     @State private var showPlan = false
     @State private var askPage = false
     @State private var pageText = ""
-
-    struct ReaderTarget: Identifiable { let page: Int; var verse: Int?; let id = UUID() }
 
     var body: some View {
         NavigationStack {
@@ -25,7 +24,6 @@ struct MushafHub: View {
             .onChange(of: query) { _, q in search(q) }
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showPlan = true } label: { Image(systemName: "target") }.accessibilityLabel(T("mushaf_plan_title")) } }
             .sheet(isPresented: $showPlan) { PlanSheet().presentationDetents([.medium, .large]) }
-            .fullScreenCover(item: $reader) { MushafReader(start: $0.page, verse: $0.verse) }
             .alert(T("quran_set_page_title"), isPresented: $askPage) {
                 TextField(T("quran_page_label"), text: $pageText).keyboardType(.numberPad)
                 Button(T("action_save")) { if let n = Int(NajwaFormat.normalizedNumber(pageText)), (0...604).contains(n) { let d = model.day; model.record { $0.movePage(n, d) } } }
@@ -34,14 +32,13 @@ struct MushafHub: View {
         }
         .onAppear(perform: openRequested)
         .onChange(of: model.openPage) { _, _ in openRequested() }
-        .onChange(of: model.closeReader) { _, _ in reader = nil }
         .onChange(of: model.mushaf == nil) { _, _ in openRequested() }
     }
 
     private func openRequested() {
         guard model.mushaf != nil, let p = model.openPage else { return }
         model.openPage = nil
-        reader = ReaderTarget(page: p)
+        model.reader = ReaderTarget(page: p)
     }
     private func search(_ q: String) {
         guard let m = model.mushaf else { return }
@@ -59,7 +56,7 @@ struct MushafHub: View {
                 if !query.isEmpty { results(m) } else {
                     hero(m)
                     if model.worship.quran.page > 0 && lastPage != khatmaPage {
-                        Button { reader = ReaderTarget(page: khatmaPage) } label: {
+                        Button { model.reader = ReaderTarget(page: khatmaPage) } label: {
                             HStack { Label(T("mushaf_resume", model.number(khatmaPage)), systemImage: "bookmark.fill").font(.subheadline.weight(.medium)); Spacer(); Text(t: "mushaf_khatma_mark").font(.caption).foregroundStyle(.secondary) }
                                 .padding(14).glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20, style: .continuous))
                         }.buttonStyle(.plain)
@@ -85,7 +82,7 @@ struct MushafHub: View {
 
     private func hero(_ m: Mushaf) -> some View {
         let q = model.worship.quran
-        return Button { reader = ReaderTarget(page: lastPage) } label: {
+        return Button { model.reader = ReaderTarget(page: lastPage) } label: {
             GlassCard(radius: 30, tint: Madar.green, interactive: true) {
                 HStack(spacing: 18) {
                     ZStack {
@@ -166,7 +163,7 @@ struct MushafHub: View {
     private func surahs(_ m: Mushaf) -> some View {
         LazyVStack(spacing: 0) {
             ForEach(m.surahs) { s in
-                Button { reader = ReaderTarget(page: s.page) } label: {
+                Button { model.reader = ReaderTarget(page: s.page) } label: {
                     HStack(spacing: 14) {
                         ZStack {
                             Image(systemName: "seal").font(.system(size: 34, weight: .ultraLight)).foregroundStyle(Madar.green)
@@ -191,7 +188,7 @@ struct MushafHub: View {
     private func juzs(_ m: Mushaf) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 10) {
             ForEach(1...30, id: \.self) { j in
-                Button { reader = ReaderTarget(page: m.page(ofJuz: j)) } label: {
+                Button { model.reader = ReaderTarget(page: m.page(ofJuz: j)) } label: {
                     Text(model.number(j)).font(.headline).frame(maxWidth: .infinity, minHeight: 54)
                         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 18, style: .continuous))
                 }.buttonStyle(.plain)
@@ -204,7 +201,7 @@ struct MushafHub: View {
             ContentUnavailableView(T("mushaf_marks_none"), systemImage: "bookmark")
         }
         ForEach(q.bookmarks.sorted { $0.date > $1.date }) { b in
-            Button { reader = ReaderTarget(page: b.page) } label: {
+            Button { model.reader = ReaderTarget(page: b.page) } label: {
                 GlassCard(radius: 20, padding: 14, interactive: true) {
                     HStack { Image(systemName: "bookmark.fill").foregroundStyle(Madar.coral); Text(m.surah(on: b.page).name).font(.custom(MushafFont.name, size: 20)); Spacer(); Text(model.number(b.page)).foregroundStyle(.secondary) }
                 }
@@ -226,7 +223,7 @@ struct MushafHub: View {
     @ViewBuilder private func results(_ m: Mushaf) -> some View {
         let names = m.surahs.filter { $0.name.contains(query) || $0.latin.localizedCaseInsensitiveContains(query) || Mushaf.searchKey($0.name).contains(Mushaf.searchKey(query)) && query.count > 1 }
         ForEach(names.prefix(6)) { s in
-            Button { reader = ReaderTarget(page: s.page) } label: {
+            Button { model.reader = ReaderTarget(page: s.page) } label: {
                 GlassCard(radius: 20, padding: 14, interactive: true) { HStack { Text(s.name).font(.custom(MushafFont.name, size: 21)); Spacer(); Text(model.number(s.page)).foregroundStyle(.secondary) } }
             }.buttonStyle(.plain)
         }
@@ -235,7 +232,7 @@ struct MushafHub: View {
     }
     private func verseRow(_ m: Mushaf, _ index: Int, color: Int?) -> some View {
         let v = m.verses[index]
-        return Button { reader = ReaderTarget(page: m.page(ofVerse: index), verse: index) } label: {
+        return Button { model.reader = ReaderTarget(page: m.page(ofVerse: index), verse: index) } label: {
             GlassCard(radius: 20, padding: 14, tint: color.flatMap { MushafPageView.marks.indices.contains($0) ? Color(hex: MushafPageView.marks[$0]) : nil }, interactive: true) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(v.text).font(.custom(MushafFont.name, size: 20)).lineLimit(2).environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, alignment: .leading)
@@ -298,7 +295,8 @@ struct MushafReader: View {
     @State private var flash: Int?
     @State private var toast: Int?
     /// The size while two fingers are on the page.
-    @State private var zoom: Double?
+    @GestureState private var pinch: CGFloat?
+    private var zoom: Double? { pinch.map { p in (min(max(model.prefs.mushafScale * Double(p), 0.7), 2.8) * 20).rounded() / 20 } }
     @Environment(\.scenePhase) private var phase
     let start: Int
     var target: Int?
@@ -325,6 +323,7 @@ struct MushafReader: View {
                 .scrollIndicators(.hidden)
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $page)
+                .scrollDisabled(pinch != nil)
                 .environment(\.layoutDirection, .rightToLeft)
                 .ignoresSafeArea(edges: .bottom)
             }
@@ -336,14 +335,15 @@ struct MushafReader: View {
         .animation(.snappy, value: chrome)
         // Two fingers: from the page to large text that flows, larger and smaller, and back to the page.
         .simultaneousGesture(MagnifyGesture(minimumScaleDelta: 0.04)
-            .onChanged { g in if model.prefs.mushafFlow { zoom = min(max(model.prefs.mushafScale * g.magnification, 0.7), 2.8) } }
+            .updating($pinch) { g, state, _ in if model.prefs.mushafFlow { state = g.magnification } }
             .onEnded { g in
                 if !model.prefs.mushafFlow { if g.magnification > 1.12 { withAnimation(.snappy) { model.prefs.mushafFlow = true }; Haptic.tap(model.prefs.haptics) } }
-                else if let z = zoom {
-                    if z <= 0.8 { withAnimation(.snappy) { model.prefs.mushafFlow = false; model.prefs.mushafScale = 1 }; Haptic.tap(model.prefs.haptics) } else { model.prefs.mushafScale = z }
+                else {
+                    let z = (min(max(model.prefs.mushafScale * Double(g.magnification), 0.7), 2.8) * 20).rounded() / 20
+                    if z < 0.8 { withAnimation(.snappy) { model.prefs.mushafFlow = false; model.prefs.mushafScale = 1 }; Haptic.tap(model.prefs.haptics) } else { model.prefs.mushafScale = z }
                 }
-                zoom = nil
             })
+        .onChange(of: model.prefs.mushafAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
         .onChange(of: page) { old, new in turned(from: old, to: new) }
         .onChange(of: model.prefs.mushafFlow) { _, flow in if flow { memorise = false } }
         .onAppear {
@@ -375,6 +375,12 @@ struct MushafReader: View {
         .sheet(item: $verse) { v in VerseSheet(index: v.id) }
     }
 
+    /// One sheet at a time.
+    private func openVerse(_ i: Int) {
+        guard showStyle else { verse = VerseTarget(id: i); return }
+        showStyle = false
+        Task { try? await Task.sleep(for: .milliseconds(500)); verse = VerseTarget(id: i) }
+    }
     private func resize(_ by: Double) {
         withAnimation(.snappy) { model.prefs.mushafScale = min(max(model.prefs.mushafScale + by, 0.8), 2.8) }
         Haptic.tap(model.prefs.haptics)
@@ -393,7 +399,7 @@ struct MushafReader: View {
 
     @ViewBuilder private func pageView(_ m: Mushaf, _ p: Int) -> some View {
         if model.prefs.mushafFlow {
-            FlowText(text: m.flow(page: p, size: 24 * (zoom ?? model.prefs.mushafScale), palette: palette, tajweed: model.prefs.tajweed, highlights: model.worship.quran.highlights, ribbons: model.worship.quran.verses, selected: verse?.id ?? flash, spacing: model.prefs.mushafSpacing), target: flash, onTap: { chrome.toggle() }, onVerse: { verse = VerseTarget(id: $0) })
+            FlowText(text: m.flow(page: p, size: 24 * (zoom ?? model.prefs.mushafScale), palette: palette, tajweed: model.prefs.tajweed, highlights: model.worship.quran.highlights, ribbons: model.worship.quran.verses, selected: verse?.id ?? flash, spacing: model.prefs.mushafSpacing), target: flash, onTap: { chrome.toggle() }, onVerse: { openVerse($0) })
                 .padding(.top, 54)
         } else {
             VStack(spacing: 6) {
@@ -404,7 +410,7 @@ struct MushafReader: View {
                 }
                 .foregroundStyle(Color(palette.muted)).padding(.horizontal, 6)
                 MushafPageCanvas(mushaf: m, page: p, palette: palette, tajweed: model.prefs.tajweed, highlights: model.worship.quran.highlights, ribbons: model.worship.quran.verses, selected: verse?.id ?? flash, memorise: memorise, byVerse: model.prefs.memoriseByVerse,
-                                 onVerse: { verse = VerseTarget(id: $0) }, onTap: { chrome.toggle() })
+                                 onVerse: { openVerse($0) }, onTap: { chrome.toggle() })
                 Text(model.number(p)).font(.caption).foregroundStyle(Color(palette.muted))
             }
             .padding(.horizontal, 16).padding(.top, 58).padding(.bottom, 92)

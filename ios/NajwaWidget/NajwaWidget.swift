@@ -7,12 +7,12 @@ import NajwaCore
 /// One entry per stage boundary (10 min before adhan, adhan, iqama, end of prayer, midnight) and every half hour.
 /// Countdown text and the progress bar are rendered live by the system between entries.
 struct PrayerProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: Preferences()) }
+    func placeholder(in context: Context) -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: SettingsStore.load()) }
     func snapshot(for configuration: NajwaWidgetIntent, in context: Context) async -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: SettingsStore.load(), spot: Spot(configuration)) }
     func timeline(for configuration: NajwaWidgetIntent, in context: Context) async -> Timeline<PrayerEntry> {
         let prefs = SettingsStore.load(), now = Date(), spot = Spot(configuration)
         let points = [now] + stageBoundaries(from: now, prefs: prefs).prefix(50)
-        return Timeline(entries: points.map { PrayerEntry.make(at: $0, prefs: prefs, spot: spot) }, policy: .after(now.addingTimeInterval(12 * 3600)))
+        return Timeline(entries: points.map { PrayerEntry.make(at: $0, prefs: prefs, spot: spot) }, policy: .after(min(points.last ?? now, now.addingTimeInterval(12 * 3600))))
     }
 }
 
@@ -21,14 +21,14 @@ struct DayProvider: AppIntentTimelineProvider {
     private var mushaf: Mushaf? {
         Mushaf(lettersIn: Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("quran"))
     }
-    func placeholder(in context: Context) -> DayEntry { DayEntry.make(at: Date(), prefs: Preferences(), state: WorshipState(), mushaf: nil) }
+    func placeholder(in context: Context) -> DayEntry { DayEntry.make(at: Date(), prefs: SettingsStore.load(), state: WorshipState(), mushaf: nil) }
     func snapshot(for configuration: NajwaWidgetIntent, in context: Context) async -> DayEntry {
         DayEntry.make(at: Date(), prefs: SettingsStore.load(), state: WorshipFile.load(), mushaf: mushaf, spot: Spot(configuration))
     }
     func timeline(for configuration: NajwaWidgetIntent, in context: Context) async -> Timeline<DayEntry> {
         let prefs = SettingsStore.load(), state = WorshipFile.load(), now = Date(), m = mushaf, spot = Spot(configuration)
-        let points = [now] + stageBoundaries(from: now, prefs: prefs).prefix(32)
-        return Timeline(entries: points.map { DayEntry.make(at: $0, prefs: prefs, state: state, mushaf: m, spot: spot) }, policy: .after(now.addingTimeInterval(12 * 3600)))
+        let points = [now] + stageBoundaries(from: now, prefs: prefs).prefix(44)
+        return Timeline(entries: points.map { DayEntry.make(at: $0, prefs: prefs, state: state, mushaf: m, spot: spot) }, policy: .after(min(points.last ?? now, now.addingTimeInterval(12 * 3600))))
     }
 }
 

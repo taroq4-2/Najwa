@@ -171,7 +171,6 @@ struct LogView: View {
 
 struct TasbeehView: View {
     @EnvironmentObject private var model: AppModel
-    @AppStorage("najwa.tasbeeh.awake") private var awake = false
     @State private var note: String?
     @State private var confirm = false
     var body: some View {
@@ -184,8 +183,8 @@ struct TasbeehView: View {
             Button {
                 let d = model.day
                 let result = model.record { $0.tapTasbeeh(d) }
-                if result == .counted { Haptic.tap(model.prefs.haptics); note = nil } else {
-                    Haptic.done(model.prefs.haptics)
+                if result == .counted { Haptic.tap(model.prefs.tasbeehHaptics); note = nil } else {
+                    Haptic.done(model.prefs.tasbeehHaptics)
                     note = result == .sequence ? T("tasbeeh_sequence_done") : t.sequence ? nil : T("tasbeeh_round_done", model.number(model.worship.tasbeeh.rounds))
                 }
             } label: {
@@ -236,11 +235,11 @@ struct TasbeehView: View {
             GlassCard {
                 VStack(alignment: .leading, spacing: 12) {
                     if !t.sequence { Stepper(value: Binding(get: { max(t.target, 1) }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0 } }), in: 1...10_000) { LabeledContent(T("tasbeeh_target_ios"), value: t.target == 0 ? "∞" : model.number(t.target)) } }
-                    Toggle(isOn: $awake) { VStack(alignment: .leading, spacing: 2) { Text(t: "tasbeeh_keep_awake"); Text(t: "tasbeeh_keep_awake_help").font(.caption).foregroundStyle(.secondary) } }
+                    Toggle(isOn: $model.prefs.adhkarAwake) { VStack(alignment: .leading, spacing: 2) { Text(t: "tasbeeh_keep_awake"); Text(t: "tasbeeh_keep_awake_help").font(.caption).foregroundStyle(.secondary) } }
                     Button(T("tasbeeh_reset_all"), role: .destructive) { confirm = true }
                 }
             }
-            .onChange(of: awake, initial: true) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
+            .onChange(of: model.prefs.adhkarAwake, initial: true) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
             .confirmationDialog(T("tasbeeh_reset_all"), isPresented: $confirm, titleVisibility: .visible) {
                 Button(T("tasbeeh_reset_all"), role: .destructive) { model.record { $0.tasbeeh.count = 0; $0.tasbeeh.step = 0; $0.tasbeeh.total = 0; $0.tasbeeh.rounds = 0; $0.tasbeeh.days = [:] } }
@@ -316,6 +315,7 @@ struct QiblaView: View {
             if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(.orange) }
             if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(.orange) }
             if location.heading != nil && location.magnetic { Text(t: "qibla_magnetic_ios").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+            if Qibla.distanceKm(latitude: lat, longitude: lon) < 250 && location.location == nil { Text(t: "qibla_near_ios").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
             Text(t: "qibla_location_note").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .onAppear { location.startCompass() }

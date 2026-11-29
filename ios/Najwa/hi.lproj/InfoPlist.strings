@@ -1,3 +1,3 @@
 "CFBundleDisplayName" = "Najwa";
-"NSLocationWhenInUseUsageDescription" = "केवल आपके कहने पर शहर और क़िबला जानने के लिए।";
+"NSLocationWhenInUseUsageDescription" = "माँगने पर शहर, और क़िबला पृष्ठ खुला होने पर सही उत्तर हेतु।";
 "NSAlarmKitUsageDescription" = "चालू करने पर साइलेंट मोड में भी अज़ान या इक़ामत का अलार्म बजाने के लिए।";

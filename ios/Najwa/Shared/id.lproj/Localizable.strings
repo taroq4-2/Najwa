@@ -397,7 +397,7 @@
 "health_sound_ios" = "Suara notifikasi Najwa mati.";
 "health_summary_ios" = "Najwa masuk ringkasan terjadwal, notifikasi bisa terlambat.";
 "health_time_sensitive_ios" = "Notifikasi mendesak mati; Fokus bisa membisukan azan.";
-"hide_details_help_ios" = "Layar kunci hanya menampilkan ada pengingat salat.";
+"hide_details_help_ios" = "Pengingat, pengatur waktu, dan alarm tanpa nama salat atau kota.";
 "hide_details_ios" = "Sembunyikan detail";
 "high.ANGLE" = "Sudut senja";
 "high.MIDDLE" = "Tengah malam";
@@ -414,7 +414,7 @@
 "home_tools_ios" = "Alat cepat";
 "info_alarm" = "Untuk membunyikan alarm azan atau iqamah tepat waktu, jika Anda mengaktifkannya.";
 "info_guide_body" = "Pilih kota dan metode di \"Waktu shalat\" pada Pengaturan, lalu cocokkan dengan kalender kotamu. Atur iqamah di \"Masjid dan iqamah\", senyap di \"Senyap saat shalat\", dan widget di \"Widget\". Mushaf dan zikir ada di bilah bawah.";
-"info_location" = "Untuk menemukan kota dan arah kiblat, hanya saat diminta.";
+"info_location" = "Untuk kota saat diminta, dan utara sejati saat halaman kiblat terbuka.";
 "intent_jamaah" = "Berjamaah";
 "intent_mark_help" = "Mencatat salah satu salat hari ini.";
 "intent_mark_title" = "Catat salat";
@@ -596,6 +596,7 @@
 "mosque_minutes_help" = "Menit dari azan ke iqamah tiap salat (1–120)";
 "mosque_name" = "Nama masjid";
 "mosque_note" = "Tautan hanya berisi waktu; tidak ada yang dikirim ke server.";
+"mosque_replaces_ios" = "Menggantikan masjid tersimpan dengan nama sama.";
 "mosque_save_only" = "Simpan saja";
 "mosque_save_use" = "Simpan dan pakai";
 "mosque_share" = "Bagikan";
@@ -741,7 +742,7 @@
 "privacy_short_ios" = "Najwa tidak terhubung ke internet: tanpa akun, iklan, pelacakan, atau analitik. Semua di perangkatmu.";
 "privacy_short_title" = "Singkatnya";
 "privacy_stored_body" = "• Pengaturan: kota atau koordinat, metode perhitungan dan penyesuaiannya, masjid dan menit iqamah, pemberitahuan dan senyap, tampilan, bahasa dan widget.\n• Catatan teknis kecil: untuk mengembalikan dering setelah senyap dan mencegah pemberitahuan berulang.\n• Ibadahmu, bila kamu menggunakannya: shalat yang kamu tandai dan qadha, bacaan mushaf beserta posisi khatam, penanda dan sorotan, kemajuan zikir dan tasbih, serta targetmu. Kebaikan yang diharapkan dihitung dari data ini di ponsel.\n• Suara azan yang kamu pilih dari berkasmu: salinan pribadi di dalam aplikasi; kami tidak meminta akses umum ke berkas ponsel.";
-"privacy_stored_ios" = "Pengaturan, catatan salat, khatam, zikir, dan tasbih, hanya dibagi dengan widget Najwa. Bisa masuk cadangan iCloud bila aktif.";
+"privacy_stored_ios" = "Pengaturan, catatan salat, khatam, zikir, dan tasbih, hanya dibagi dengan widget Najwa. Bila dipilih: suara azanmu dan salinan buram kecil gambar layar (di luar cadangan). Sisanya bisa masuk cadangan iCloud.";
 "privacy_stored_title" = "Yang disimpan hanya di ponselmu";
 "privacy_subtitle" = "Semua datamu tetap di ponselmu, dan inilah semua yang digunakan Najwa";
 "privacy_title_page" = "Kebijakan privasi";
@@ -764,8 +765,9 @@
 "qibla_interference" = "Gangguan magnetik: jauhi logam, magnet dan casing magnetik, lalu gerakkan ponsel membentuk angka 8.";
 "qibla_intro" = "Pegang ponsel datar dan putar hingga panah menunjuk Kakbah di atas.";
 "qibla_locating" = "Mencari lokasimu…";
-"qibla_location_note" = "Lokasi perkiraanmu dipakai sekali, hanya untuk halaman ini; tidak disimpan dan tidak keluar dari ponselmu.";
+"qibla_location_note" = "Lokasi hanya dipakai saat halaman ini terbuka; tidak disimpan dan tidak keluar dari ponsel.";
 "qibla_magnetic_ios" = "Jarum mengikuti utara magnetik. Ketuk “Gunakan lokasiku” agar lebih tepat.";
+"qibla_near_ios" = "Anda dekat Makkah; gunakan lokasi agar lebih tepat.";
 "qibla_near_makkah" = "Kamu dekat Makkah: menghitung dari pusat kota bisa meleset banyak derajat, jadi gunakan lokasimu saat ini.";
 "qibla_no_compass" = "Ponsel Anda tidak punya kompas. Kiblat %1$ld° dari utara; gunakan kompas atau posisi matahari.";
 "qibla_summary" = "%1$ld° dari utara · buka kompas";

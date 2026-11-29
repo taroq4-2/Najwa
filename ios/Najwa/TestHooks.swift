@@ -8,6 +8,14 @@ import NajwaCore
 // For the interface tests only: not compiled into the app people install.
 
 enum TestHooks {
+    private static func place(_ p: inout Preferences, localHour: Int) {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "GMT")!
+        var o = localHour - utc.component(.hour, from: Date())
+        if o > 12 { o -= 24 }; if o < -11 { o += 24 }
+        p.city = City(name: "Test City", latitude: 10, longitude: Double(o) * 15, zone: o == 0 ? "GMT" : "Etc/GMT" + (o > 0 ? "-\(o)" : "+\(-o)"))
+        p.method = .mwl; p.jumuah = false
+    }
     static func prepare(_ args: [String]) {
         if args.contains("-NajwaReset") {
             SettingsStore.defaults.removePersistentDomain(forName: SettingsStore.appGroup)
@@ -21,12 +29,14 @@ enum TestHooks {
             if args.contains("-NajwaReminders") {
                 p.adhkarReminders = true; p.wirdReminder = true; p.logCheckIn = true; p.weeklySummary = true; p.afterPrayerCard = true
             }
+            // A place where it is the afternoon whenever the test runs: the first prayers of the day have come in.
+            if args.contains("-NajwaAfternoon") { place(&p, localHour: 16) }
             if args.contains("-NajwaSoon") {
                 // A place whose noon prayer comes in a little over three minutes, its iqama two minutes later.
-                let now = Date(), gmt = TimeZone(identifier: "GMT")!
-                p.city = City(name: "Test City", latitude: 10, longitude: 0, zone: "GMT"); p.method = .mwl
-                if let noon = PrayerCalculator().calculate(CivilDate(now, in: gmt), p).time(.dhuhr) {
-                    p.city.longitude = min(max(noon.timeIntervalSince(now.addingTimeInterval(200)) / 240, -179.9), 179.9)
+                place(&p, localHour: 12)
+                let now = Date()
+                if let zone = TimeZone(identifier: p.city.zone), let noon = PrayerCalculator().calculate(CivilDate(now, in: zone), p).time(.dhuhr) {
+                    p.city.longitude += noon.timeIntervalSince(now.addingTimeInterval(200)) / 240
                 }
                 p.timerAdhanLead = 2; p.iqamaMinutes[.dhuhr] = 2; p.prayerMinutes[.dhuhr] = 8; p.jumuah = false
                 if args.contains("-NajwaAlarm") { p.alarmAdhan = true; p.alarmPrayers = [.dhuhr]; p.timerAdhan = false; p.timerIqama = false }
@@ -42,6 +52,7 @@ enum TestHooks {
             }
         }
         SettingsStore.setupDone = true
+        if args.contains("-NajwaAsk") { Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) } }
     }
 }
 

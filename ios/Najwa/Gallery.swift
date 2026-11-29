@@ -6,7 +6,7 @@ import NajwaCore
 enum DemoData {
     /// A fixed moment in Jeddah: 4:47 before Asr, so the timer, the orbit and the counters have something to show.
     static let moment: Date = {
-        let args = ProcessInfo.processInfo.arguments
+        let args = LaunchArguments.all
         let prayer = args.firstIndex(of: "-NajwaMoment").flatMap { args.indices.contains($0 + 1) ? Prayer(rawValue: args[$0 + 1]) : nil } ?? .asr
         let day = CivilDate(year: 2026, month: 12, day: 15)
         return (PrayerCalculator().calculate(day, Preferences()).time(prayer) ?? Date()).addingTimeInterval(prayer == .asr ? -287 : -2840)
@@ -109,7 +109,7 @@ struct WidgetGallery: View {
     var body: some View {
         ZStack {
             BrandBackground()
-            ScrollView { WidgetShowcase(prefs: model.prefs, state: model.worship, mushaf: model.mushaf, date: model.now, wallpaper: ProcessInfo.processInfo.arguments.contains("-NajwaBright") ? 1 : 2).padding(.vertical, 40) }.ignoresSafeArea()
+            ScrollView { WidgetShowcase(prefs: model.prefs, state: model.worship, mushaf: model.mushaf, date: model.now, wallpaper: LaunchArguments.all.contains("-NajwaBright") ? 1 : 2).padding(.vertical, 40) }.ignoresSafeArea()
         }
     }
 }

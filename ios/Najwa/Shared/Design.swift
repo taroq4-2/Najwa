@@ -10,7 +10,7 @@ enum Madar {
     static let night = Color(hex: 0x081C19)
     static let emerald = Color(hex: 0x184B3C)
     static let mint = Color(hex: 0xA5E8C4)
-    static let green = Color(hex: 0x3EB28C)
+    static var green: Color { Color(hex: AccentStyle.current.fill) }
     static let ivory = Color(hex: 0xF6F4EC)
     static let sage = Color(hex: 0xB8CBC0)
     static let gold = Color(hex: 0xF0C787)

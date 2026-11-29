@@ -26,10 +26,12 @@ enum Ui {
 
 /// The page behind everything: the identity's paper or ink with a breath of jade.
 struct BrandBackground: View {
+    /// Given, so the page is drawn again when the colour changes.
+    var accent = AccentStyle.current
     var body: some View {
         ZStack {
             Ui.bg
-            RadialGradient(colors: [Ui.fill.opacity(0.16), .clear], center: .init(x: 0.1, y: -0.05), startRadius: 0, endRadius: 460)
+            RadialGradient(colors: [Color(hex: accent.fill).opacity(0.16), .clear], center: .init(x: 0.1, y: -0.05), startRadius: 0, endRadius: 460)
             RadialGradient(colors: [Madar.gold.opacity(0.09), .clear], center: .init(x: 1.05, y: 0.75), startRadius: 0, endRadius: 420)
         }
         .ignoresSafeArea()
@@ -61,14 +63,15 @@ struct Orbits: View {
 struct HeroSurface: View {
     let stage: Stage
     let light: Bool
+    var accent = AccentStyle.current
     var body: some View {
         let start: UInt32 = switch stage {
-        case .adhan: light ? AccentStyle.current.dayStart : AccentStyle.current.nightStart
+        case .adhan: light ? accent.dayStart : accent.nightStart
         case .soon: light ? 0xFBE7DC : 0x43291E
         case .iqama: light ? 0xF8EBD3 : 0x3A2E22
         case .prayer: light ? 0xDDEEF5 : 0x163A48
         }
-        LinearGradient(colors: light ? [Color(hex: start), Color(hex: 0xEFF8F3), Color(hex: 0xFBFDFC)] : [Color(hex: start), Color(hex: AccentStyle.current.nightMid), Color(hex: AccentStyle.current.nightEnd)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        LinearGradient(colors: light ? [Color(hex: start), Color(hex: 0xEFF8F3), Color(hex: 0xFBFDFC)] : [Color(hex: start), Color(hex: accent.nightMid), Color(hex: accent.nightEnd)], startPoint: .topLeading, endPoint: .bottomTrailing)
             .overlay { Orbits(accent: WidgetPalette(light: light).accent(stage), fill: Color(hex: start)) }
     }
 }

@@ -39,20 +39,42 @@ class FeatureBase: XCTestCase {
         while Date() < end { if ok() { return }; usleep(500_000) }
         XCTAssertTrue(ok(), "\(what): \(probe())", file: file, line: line)
     }
-    /// Taps what carries this label, scrolling down to it when the page is long.
+    /// Taps what carries this label, a button before plain text, scrolling down and then up to find it.
     @discardableResult func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
-        let exact = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == 9 OR elementType == 40 OR elementType == 75 OR elementType == 48)", label))
-        let begins = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label))
-        for turn in 0..<9 {
-            for q in [exact, begins] {
-                let list = q.allElementsBoundByIndex.prefix(6)
-                if let e = list.first(where: { $0.exists && $0.isHittable && $0.frame.minY > 60 && $0.frame.maxY < app.frame.maxY - 70 }) ?? (turn > 5 ? list.first { $0.exists && $0.isHittable } : nil) { e.tap(); return true }
-            }
-            if turn == 0 { sleep(1) } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.34))); usleep(700_000) }
+        let buttons = "(elementType == 9 OR elementType == 14 OR elementType == 16)"
+        let queries = ["label == %@ AND " + buttons, "label BEGINSWITH %@ AND " + buttons, "label == %@ AND (elementType == 75 OR elementType == 48)", "label BEGINSWITH %@"]
+            .map { app.descendants(matching: .any).matching(NSPredicate(format: $0, label)) }
+        for turn in 0..<14 {
+            for q in queries { if let e = visible(q, edge: turn < 6) { e.tap(); return true } }
+            scroll(turn)
         }
         XCTFail("cannot tap “\(label)”", file: file, line: line)
         shot("missing-" + label.prefix(20).replacingOccurrences(of: " ", with: "-"))
         return false
+    }
+    /// Within the part of the screen no bar covers; controls in a bar or a full-screen page are also taken first.
+    private func visible(_ q: XCUIElementQuery, edge: Bool = false) -> XCUIElement? {
+        let list = q.allElementsBoundByIndex.prefix(6).filter { $0.exists && $0.isHittable }
+        return list.first { $0.frame.midY > 120 && $0.frame.midY < app.frame.maxY - 125 } ?? (edge ? list.first { $0.frame.midY < 110 || $0.frame.midY > app.frame.maxY - 60 } : list.first)
+    }
+    private func scroll(_ turn: Int) {
+        if turn == 0 { sleep(1); return }
+        let a = turn < 7 ? 0.70 : 0.38, b = turn < 7 ? 0.38 : 0.70
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: a)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: b))); usleep(700_000)
+    }
+    /// Turns the switch of this label over.
+    func flip(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        let q = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", label))
+        for turn in 0..<14 {
+            if let e = visible(q) {
+                let inner = e.switches.firstMatch
+                if inner.exists { inner.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
+                return
+            }
+            scroll(turn)
+        }
+        XCTFail("no switch “\(label)”", file: file, line: line)
+        shot("missing-switch-" + label.prefix(20).replacingOccurrences(of: " ", with: "-"))
     }
     /// The search field, brought into view.
     func searchField() -> XCUIElement {
@@ -60,8 +82,22 @@ class FeatureBase: XCTestCase {
         for _ in 0..<3 where !(f.exists && f.isHittable) { app.swipeDown(); sleep(1) }
         return f
     }
-    func tab(_ name: String) { app.tabBars.buttons[name].firstMatch.tap() }
-    func settings(_ page: String) { tab("Settings"); sleep(1); tap(page); sleep(1) }
+    /// The bar is small after scrolling down; scrolling up brings it back.
+    func tab(_ name: String) {
+        let b = app.tabBars.buttons[name].firstMatch
+        for _ in 0..<4 where !(b.exists && b.isHittable) { app.swipeDown(); sleep(1) }
+        b.tap()
+    }
+    /// A settings page by its own name in the code, not by a label other things share.
+    func settings(_ page: String, file: StaticString = #filePath, line: UInt = #line) {
+        tab("Settings"); sleep(1)
+        let q = app.descendants(matching: .any).matching(identifier: "page." + page)
+        for turn in 0..<14 {
+            if let e = visible(q) { e.tap(); sleep(1); return }
+            scroll(turn)
+        }
+        XCTFail("no page \(page)", file: file, line: line)
+    }
     func back() { app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1) }
     func allow() { let b = springboard.buttons["Allow"]; if b.waitForExistence(timeout: 6) { b.tap() } }
 
@@ -98,7 +134,7 @@ final class FeatureTests: FeatureBase {
     }
 
     func test02LoggingLinksEverything() {
-        start()
+        start(["-NajwaAfternoon"])
         tap("Prayed Fajr")
         expect("prayed", "1")
         until("hasanat follow") { number("hasanat") > 0 }
@@ -178,13 +214,13 @@ final class FeatureTests: FeatureBase {
 
     func test06SettingsChangeTheApp() {
         start()
-        settings("Appearance")
-        tap("Larger prayer times"); expect("large", "1"); back()
-        settings("Widgets")
+        settings("appearance")
+        flip("Larger prayer times"); expect("large", "1"); back()
+        settings("widgets")
         let slider = app.sliders["widget.transparency"].firstMatch
         if slider.waitForExistence(timeout: 4) { slider.adjust(toNormalizedSliderPosition: 0.6); sleep(1); until("transparency is kept") { (20...65).contains(number("opacity")) }; shot("transparency") } else { XCTFail("slider") }
         back()
-        settings("Ramadan and sunnah")
+        settings("reminders")
         shot("reminders"); back()
         // search
         let field = searchField()
@@ -197,7 +233,7 @@ final class FeatureTests: FeatureBase {
 
     func test07MosqueChangesIqamaEverywhere() {
         start()
-        settings("My mosque and iqama")
+        settings("mosques")
         tap("Add a mosque"); sleep(1)
         let name = app.textFields["Mosque name"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 4))
@@ -212,7 +248,7 @@ final class FeatureTests: FeatureBase {
 
     func test08SecondCity() {
         start()
-        settings("Prayer times and city")
+        settings("times")
         tap("Second city"); sleep(3)
         shot("city-picker")
         let field = app.searchFields.firstMatch
@@ -254,9 +290,21 @@ final class FeatureTests: FeatureBase {
 }
 
 final class FeatureTests2: FeatureBase {
+    private static var asked = false
+    /// Alerts are allowed once for this group, as a person would.
+    override func setUp() {
+        super.setUp()
+        guard !Self.asked else { return }
+        Self.asked = true
+        start(["-NajwaAsk"]); allow(); sleep(2)
+        app.terminate()
+        start()
+        until("the planner answers", 90) { number("pendAdhan") >= 1 }
+        app.terminate()
+    }
     func test11TimerRunsThroughItsStages() {
         start()
-        settings("Prayer timer")
+        settings("timer")
         tap("Try the timer now"); sleep(2)
         XCUIDevice.shared.press(.home); sleep(2)
         lockscreenAllow()
@@ -267,7 +315,7 @@ final class FeatureTests2: FeatureBase {
     }
     func test12TestAlertArrives() {
         start()
-        settings("Prayer alerts")
+        settings("alerts")
         tap("Test adhan"); sleep(1)
         XCUIDevice.shared.press(.home)
         let banner = springboard.otherElements.matching(NSPredicate(format: "label CONTAINS 'NAJWA' OR label CONTAINS 'Najwa' OR identifier == 'NotificationShortLookView'")).firstMatch
@@ -280,12 +328,12 @@ final class FeatureTests2: FeatureBase {
 
     func test13AlarmIsSetAndFollowsTheSwitch() {
         start()
-        settings("Prayer timer")
-        tap("At adhan")
+        settings("timer")
+        flip("At adhan")
         allow(); sleep(3)
         until("a week of Fajr alarms", 15) { number("alarms") >= 6 }
         shot("alarm")
-        tap("At adhan")
+        flip("At adhan")
         until("switching off cancels them", 15) { number("alarms") == 0 }
     }
 
@@ -298,7 +346,7 @@ final class FeatureTests2: FeatureBase {
     }
 
     func test15NothingIsLostWhenReopened() {
-        start()
+        start(["-NajwaAfternoon"])
         tap("Prayed Fajr"); expect("prayed", "1")
         app.terminate()
         start(fresh: false)
@@ -307,12 +355,12 @@ final class FeatureTests2: FeatureBase {
 
     func test16GoalAndBackup() {
         start()
-        settings("Worship companion")
+        settings("companion")
         tap("Daily goal"); sleep(1)
         tap("Quran pages")
         expect("goal", "QURAN_PAGES")
         back()
-        settings("Data and automation")
+        settings("data")
         tap("Save settings to a file"); sleep(3); shot("backup")
     }
 
@@ -354,11 +402,11 @@ final class FeatureTests2: FeatureBase {
 
     func test19ReadingColoursAndTajweed() {
         start()
-        settings("Reading and mushaf")
+        settings("reading")
         shot("reading")
         tap("Night"); expect("reading", "NIGHT")
         tap("My colours"); expect("reading", "CUSTOM")
-        tap("Tajweed colours"); sleep(1)
+        flip("Tajweed colours"); sleep(1)
         until("tajweed") { probe()["tajweed"] == "1" }
         shot("reading-custom")
         tap("Paper"); expect("reading", "PAPER")
@@ -366,15 +414,15 @@ final class FeatureTests2: FeatureBase {
 
     func test20AdhkarLookAndHomeOrder() {
         start()
-        settings("Adhkar and fonts")
+        settings("adhkar")
         shot("adhkar-settings")
         let s = app.sliders["adhkar.size"].firstMatch
         if s.waitForExistence(timeout: 4) { s.adjust(toNormalizedSliderPosition: 0.8); sleep(1); until("size") { (Double(probe()["fontScale"] ?? "0") ?? 0) > 1.5 } } else { XCTFail("size slider") }
         tap("Font"); sleep(1); tap("Damascus"); expect("font", "DAMASCUS")
         back()
-        settings("Home layout")
+        settings("homeLayout")
         shot("home-layout")
-        tap("Quick tools"); sleep(1)
+        flip("Quick tools"); sleep(1)
         until("a part is hidden") { number("hidden") >= 1 }
         tab("Home"); sleep(1); shot("home-without-tools")
         XCTAssertFalse(app.buttons["Monthly timetable"].exists)
@@ -382,27 +430,48 @@ final class FeatureTests2: FeatureBase {
 
     func test21ColourAndDigits() {
         start()
-        settings("Appearance")
+        settings("appearance")
         tap("Violet"); expect("accent", "VIOLET")
         tab("Home"); sleep(1); shot("violet")
-        settings("Appearance")
+        settings("appearance")
     }
 
     func test22IqamaPageAndSounds() {
         start()
-        settings("Iqama and prayer length"); shot("iqama-page")
+        settings("iqama"); shot("iqama-page")
         let plus = app.steppers.firstMatch.buttons["Increment"].firstMatch
         if plus.waitForExistence(timeout: 3) { plus.tap(); expect("iqamaFajr", "21") } else { XCTFail("stepper") }
         back()
-        settings("Adhan and sounds"); shot("sounds-page")
+        settings("sounds"); shot("sounds-page")
         tap("Iqama alert sound"); sleep(1); tap("Adhan 1"); expect("iqamaSound", "ADHAN_1")
+    }
+
+    /// From home to its silence page, and on to the prayer lengths behind it.
+    func test24SilenceLeadsToPrayerLengths() {
+        start(["-NajwaAfternoon"])
+        app.open(URL(string: "najwa://silence")!); sleep(3)
+        shot("silence")
+        tap("Prayer duration"); sleep(2)
+        shot("silence-lengths")
+        XCTAssertTrue(app.steppers.firstMatch.waitForExistence(timeout: 5), "the prayer lengths open")
+    }
+    /// What is hidden stays out of the alert.
+    func test25HiddenDetails() {
+        start()
+        settings("alerts")
+        flip("Hide details")
+        tap("Test adhan"); sleep(1)
+        XCUIDevice.shared.press(.home)
+        sleep(6); shot("hidden-alert")
+        app.activate()
+        until("delivered", 15) { number("delivered") >= 1 }
     }
 
     func test23AlarmRings() {
         start(["-NajwaSoon", "-NajwaAlarm"], ready: true)
-        settings("Prayer timer")
-        tap("At adhan"); allow(); sleep(2)      // off
-        tap("At adhan"); allow(); sleep(3)      // on, with the system's permission
+        settings("timer")
+        flip("At adhan"); allow(); sleep(2)      // off
+        flip("At adhan"); allow(); sleep(3)      // on, with the system's permission
         until("the noon alarm is set", 15) { number("alarms") >= 1 }
         let left = number("next")
         XCUIDevice.shared.press(.home)

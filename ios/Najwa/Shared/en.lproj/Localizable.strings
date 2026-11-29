@@ -397,7 +397,7 @@
 "health_sound_ios" = "Notification sounds are off for Najwa.";
 "health_summary_ios" = "Najwa is in the scheduled summary, so alerts arrive late.";
 "health_time_sensitive_ios" = "Time-sensitive alerts are off, so a Focus may silence the adhan.";
-"hide_details_help_ios" = "The lock screen says only that there is a prayer alert.";
+"hide_details_help_ios" = "Alerts, the timer and the alarm say only that there is a prayer alert, without its name or your city.";
 "hide_details_ios" = "Hide details";
 "high.ANGLE" = "Twilight angle";
 "high.MIDDLE" = "Middle of the night";
@@ -414,7 +414,7 @@
 "home_tools_ios" = "Quick tools";
 "info_alarm" = "To ring the adhan or iqama alarm on time even in silent mode, if you turn it on.";
 "info_guide_body" = "Choose your city and method under \"Prayer times\" in Settings, and compare the times with your city's calendar. Set iqama under \"Mosque and iqama\", silence under \"Silence during prayer\", and widgets under \"Widgets\". The mushaf and adhkar are in the bottom bar.";
-"info_location" = "To find your city and the Qibla direction, only when you ask.";
+"info_location" = "To find your city when you ask, and true north while the Qibla page is open.";
 "intent_jamaah" = "In congregation";
 "intent_mark_help" = "Records one of today's prayers in your log.";
 "intent_mark_title" = "Record a prayer";
@@ -596,6 +596,7 @@
 "mosque_minutes_help" = "Minutes from adhan to iqama for each prayer (1 to 120)";
 "mosque_name" = "Mosque name";
 "mosque_note" = "The link carries only the times; nothing is sent to any server.";
+"mosque_replaces_ios" = "Replaces the saved mosque of the same name.";
 "mosque_save_only" = "Save only";
 "mosque_save_use" = "Save and use";
 "mosque_share" = "Share";
@@ -741,7 +742,7 @@
 "privacy_short_ios" = "Najwa makes no network connection at all: no accounts, ads, tracking or analytics. Everything is worked out and kept on your device.";
 "privacy_short_title" = "In short";
 "privacy_stored_body" = "• Settings: your city or coordinates, calculation method and adjustments, mosques and iqama minutes, alerts and silence, appearance, language and widgets.\n• A small technical log: to restore the ringer after silence and avoid repeated alerts.\n• Your worship, if you use it: prayers you mark and qada, what you read in the mushaf with your khatma position, bookmarks and highlights, adhkar and tasbeeh progress, and your goals. Hoped-for hasanat are calculated from these on the phone.\n• An adhan sound you pick from your files: a private copy inside the app; we never ask for general access to your files.";
-"privacy_stored_ios" = "Your settings, prayer log, khatma, adhkar and tasbeeh, in the space Najwa shares only with its own widgets. They may be part of your device's iCloud backup if you have it on.";
+"privacy_stored_ios" = "Your settings, prayer log, khatma, adhkar and tasbeeh, in the space Najwa shares only with its own widgets. If you choose: your own adhan sound, and a small blurred copy of your screen picture (kept out of backups). The rest may be part of your device's iCloud backup if you have it on.";
 "privacy_stored_title" = "What is kept on your phone only";
 "privacy_subtitle" = "All your data stays on your phone, and this is everything Najwa uses";
 "privacy_title_page" = "Privacy policy";
@@ -764,8 +765,9 @@
 "qibla_interference" = "Magnetic interference: move away from metal, magnets and magnetic phone cases, then move the phone in a figure 8.";
 "qibla_intro" = "Hold the phone flat and turn until the arrow points to the Kaaba at the top.";
 "qibla_locating" = "Finding your location…";
-"qibla_location_note" = "Your approximate location is used once, for this page only; it is not saved and never leaves your phone.";
+"qibla_location_note" = "Your location is used only for this page while it is open; it is not saved and never leaves your phone.";
 "qibla_magnetic_ios" = "The needle follows magnetic north. Tap “Use my location” for a truer direction.";
+"qibla_near_ios" = "You are near Makkah, where small distances change the direction; use your location.";
 "qibla_near_makkah" = "You are close to Makkah: working the direction out from the city centre can be many degrees off, so use your current location.";
 "qibla_no_compass" = "Your phone has no compass. The qibla is %1$ld° from north; use a compass or the sun.";
 "qibla_summary" = "%1$ld° from north · open the compass";

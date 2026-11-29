@@ -57,6 +57,24 @@ final class BackupTests: XCTestCase {
         let a = try Backup.open(JSONSerialization.data(withJSONObject: o), password: nil, current: Preferences(), worship: w)
         XCTAssertEqual(a.worship, w)
     }
+    func testHarmfulNumbersAreBroughtBack() throws {
+        var o = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(AndroidSample.plain.utf8)) as? [String: Any])
+        o["iqamaMinutes"] = ["FAJR": Int.max, "DHUHR": -5]
+        o["offsets"] = ["FAJR": Int.max]
+        o["suhoorMinutes"] = Int.max; o["widgetOpacity"] = 900; o["elevation"] = Int.max
+        var data = try XCTUnwrap(o["data"] as? [String: Any]), sets = try XCTUnwrap(data["preferences"] as? [String: Any])
+        sets["worship"] = ["d_2026-11-29": ["t": "s", "v": "q:1,quran.range,9223372036854775807,ANY_TIME,121"], "seq": ["t": "l", "v": Int.max]]
+        sets["tasbeeh"] = ["total": ["t": "i", "v": Int.max], "count": ["t": "i", "v": Int.max], "step": ["t": "i", "v": -9], "phrase": ["t": "i", "v": 999]]
+        data["preferences"] = sets; o["data"] = data
+        let a = try Backup.open(JSONSerialization.data(withJSONObject: o), password: nil, current: Preferences(), worship: WorshipState())
+        XCTAssertLessThanOrEqual(a.prefs.iqama(.fajr), 120); XCTAssertGreaterThanOrEqual(a.prefs.iqama(.dhuhr), 1)
+        XCTAssertLessThanOrEqual(a.prefs.offset(.fajr), 60); XCTAssertLessThanOrEqual(a.prefs.suhoorMinutes, 180); XCTAssertEqual(a.prefs.widgetOpacity, 100); XCTAssertLessThanOrEqual(a.prefs.elevation, 6000)
+        // What follows would trap or hang if any of it had come through.
+        _ = upcomingAlerts(from: Date(), prefs: a.prefs); _ = stageBoundaries(from: Date(), prefs: a.prefs); _ = timerWindows(from: Date(), prefs: a.prefs)
+        var w = a.worship
+        _ = w.tapTasbeeh(CivilDate(year: 2026, month: 11, day: 29)); w.addPages(1, CivilDate(year: 2026, month: 11, day: 29))
+        _ = DaySummary.build(w, a.prefs, now: Date(), mushaf: Mushaf.shared())
+    }
     func testRubbishIsRefused() {
         for s in ["", "{}", "[]", "hello", "{\"najwaBackup\":1}"] {
             XCTAssertThrowsError(try Backup.open(Data(s.utf8), password: nil, current: Preferences(), worship: WorshipState()), s)
@@ -116,12 +134,15 @@ final class GlassTests: XCTestCase {
         let image = UIGraphicsImageRenderer(size: size, format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }()).image { c in
             for i in 0..<40 { (i % 2 == 0 ? UIColor.white : .black).setFill(); c.fill(CGRect(x: CGFloat(i) * 30, y: 0, width: 30, height: 2622)) }
         }
-        XCTAssertTrue(Wallpaper.save(image))
+        XCTAssertTrue(Wallpaper.save(try XCTUnwrap(image.jpegData(compressionQuality: 0.8))))
         let small = try XCTUnwrap(Wallpaper.load())
         XCTAssertLessThanOrEqual(small.size.width, 111)
         XCTAssertEqual(small.size.height / small.size.width, 2622.0 / 1206.0, accuracy: 0.05)
         Wallpaper.remove()
         XCTAssertNil(Wallpaper.load())
+        XCTAssertFalse(Wallpaper.save(Data("not a picture".utf8)))
+        let thin = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 4000)).image { $0.fill(CGRect(x: 0, y: 0, width: 10, height: 4000)) }
+        XCTAssertFalse(Wallpaper.save(try XCTUnwrap(thin.pngData())), "not the shape of a screen")
     }
     func testEveryPlaceStaysOnTheScreen() {
         let screen = CGSize(width: 402, height: 874)

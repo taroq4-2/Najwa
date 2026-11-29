@@ -1,4 +1,5 @@
 import AppIntents
+import ImageIO
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -43,18 +44,29 @@ enum Wallpaper {
     static func remove() { if let url { try? FileManager.default.removeItem(at: url) } }
 
     /// Blurred and reduced to a quarter of the screen's points: all a glass needs, and nothing of the picture's detail is kept.
-    static func save(_ image: UIImage) -> Bool {
-        guard let url, let ci = CIImage(image: image)?.oriented(forExifOrientation: 1) else { return false }
-        let width: CGFloat = 110, scale = width / ci.extent.width
+    static func save(_ data: Data) -> Bool {
+        // Read small from the start, the right way up, whatever the size of the picture.
+        guard data.count <= 60 * 1024 * 1024, let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 720] as CFDictionary) else { return false }
+        return keep(CIImage(cgImage: image))
+    }
+    private static func keep(_ ci: CIImage) -> Bool {
+        guard var url, ci.extent.width >= 20, (1.2...3).contains(ci.extent.height / ci.extent.width) else { return false }
+        let scale = 110 / ci.extent.width
         let small = ci.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
         let soft = small.clampedToExtent().applyingGaussianBlur(sigma: 2.2).cropped(to: small.extent)
-        guard let cg = CIContext().createCGImage(soft, from: small.extent.integral), let data = UIImage(cgImage: cg).pngData() else { return false }
-        return (try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
+        guard let cg = CIContext().createCGImage(soft, from: small.extent.integral), let png = UIImage(cgImage: cg).pngData(),
+              (try? png.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil else { return false }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+        SettingsStore.defaults.set(UUID().uuidString, forKey: "najwa.wallpaper.stamp")
+        return true
     }
     private static let cache = NSCache<NSString, UIImage>()
     static func load() -> UIImage? {
-        guard let url, let at = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { return nil }
-        let key = "\(at.timeIntervalSince1970)" as NSString
+        guard let url, exists else { return nil }
+        let key = (SettingsStore.defaults.string(forKey: "najwa.wallpaper.stamp") ?? "-") as NSString
         if let c = cache.object(forKey: key) { return c }
         guard let image = UIImage(contentsOfFile: url.path) else { return nil }
         cache.setObject(image, forKey: key)

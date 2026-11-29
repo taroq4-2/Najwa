@@ -305,7 +305,11 @@ public enum WorshipFile {
     }
     /// Restoring a backup replaces everything, even a file that could not be read.
     @discardableResult public static func replace(_ state: WorshipState) -> Bool {
-        locked { (try? JSONEncoder().encode(state)).map { write($0) } ?? false }
+        locked {
+            let ok = (try? JSONEncoder().encode(state)).map { write($0) } ?? false
+            if ok { try? FileManager.default.removeItem(at: side("bad.json")); try? FileManager.default.removeItem(at: previous) }
+            return ok
+        }
     }
     /// Deletes everything recorded, with the copies kept behind it.
     public static func erase() {

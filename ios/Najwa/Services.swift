@@ -47,8 +47,8 @@ enum NotificationScheduler {
     static func reschedule(_ p: Preferences, now: Date = Date()) async {
         let center = UNUserNotificationCenter.current()
         guard await allowed() else { center.removeAllPendingNotificationRequests(); return }
-        let state = WorshipFile.load(), today = WorshipDay.today(now, p), alarms = PrayerAlarms.adhans()
-        let list = upcomingAlerts(from: now, prefs: p).compactMap { a in content(a, p, state, today, alarms: alarms).map { (a, $0) } }
+        let state = WorshipFile.load(), today = WorshipDay.today(now, p), alarms = PrayerAlarms.adhans(), iqamaAlarms = PrayerAlarms.adhans("iqama")
+        let list = upcomingAlerts(from: now, prefs: p).compactMap { a in content(a, p, state, today, alarms: alarms, iqamaAlarms: iqamaAlarms).map { (a, $0) } }
         let wanted = Set(list.map(\.0.id))
         func add(_ part: ArraySlice<(ScheduledAlert, UNMutableNotificationContent)>) async {
             for (alert, content) in part {
@@ -87,7 +87,7 @@ enum NotificationScheduler {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "snooze:" + UUID().uuidString, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)))
     }
 
-    private static func content(_ a: ScheduledAlert, _ p: Preferences, _ state: WorshipState, _ today: CivilDate, alarms: Set<Int> = [], test: Bool = false) -> UNMutableNotificationContent? {
+    private static func content(_ a: ScheduledAlert, _ p: Preferences, _ state: WorshipState, _ today: CivilDate, alarms: Set<Int> = [], iqamaAlarms: Set<Int> = [], test: Bool = false) -> UNMutableNotificationContent? {
         let c = UNMutableNotificationContent()
         let q = a.event.prayer, day = WorshipDay.of(q, at: a.event.time, p)
         let prayer = p.prayerName(a.event), time = NajwaFormat.time(a.event.time, p), soonToday = day == today
@@ -111,6 +111,7 @@ enum NotificationScheduler {
             c.title = T("notify.iqama_title %@", prayer)
             c.body = T("notify.iqama_body %@", p.city.name)
             c.sound = AdhanFiles.notification(p.iqamaSound) ?? (test ? .default : nil)
+            if iqamaAlarms.contains(Int(a.event.time.timeIntervalSince1970)) { c.sound = nil }
             c.interruptionLevel = .active
             if p.prayerLog { c.categoryIdentifier = adhanQuietCategory }
         case .friday:
@@ -176,7 +177,7 @@ enum NotificationScheduler {
             c.categoryIdentifier = wirdCategory
             page("page/\(min(state.quran.page + 1, Mushaf.pages))")
         }
-        if p.hideDetails && a.kind != .renew { c.title = T("system_brand"); c.body = T("system_private_alert") }
+        if p.hideDetails && a.kind != .renew { c.title = T("system_brand"); c.body = T("system_private_alert"); c.categoryIdentifier = "" }
         return c
     }
 }
@@ -226,6 +227,17 @@ enum AdhanFiles {
         try? FileManager.default.removeItem(at: custom)
         try FileManager.default.moveItem(at: temporary, to: custom)
     }
+    /// A custom sound that did not come along (a backup opened on another phone) falls back to the app's own.
+    static func heal(_ p: Preferences) -> Preferences {
+        guard !hasCustom else { return p }
+        var p = p
+        p.customSoundName = ""
+        if p.adhanSound == .custom { p.adhanSound = .adhan2 }
+        if p.fajrSound == .custom { p.fajrSound = .adhan2 }
+        if p.iqamaSound == .custom { p.iqamaSound = .none }
+        p.soundFor = p.soundFor.filter { $0.value != .custom }
+        return p
+    }
     static func removeCustom() { try? FileManager.default.removeItem(at: custom) }
 }
 
@@ -242,10 +254,10 @@ enum PrayerAlarms {
     static var authorized: Bool { AlarmManager.shared.authorizationState == .authorized }
 
     /// The adhans a system alarm is set for, by their time.
-    static func adhans() -> Set<Int> {
+    static func adhans(_ kind: String = "adhan") -> Set<Int> {
         guard authorized, let held = try? AlarmManager.shared.alarms else { return [] }
         let ids = Set(held.map { $0.id.uuidString }), stored = SettingsStore.defaults.dictionary(forKey: key) as? [String: String] ?? [:]
-        return Set(stored.filter { $0.key.hasPrefix("adhan:") && ids.contains($0.value) }.compactMap { $0.key.split(separator: ":").dropFirst(2).first.flatMap { Int($0) } })
+        return Set(stored.filter { $0.key.hasPrefix(kind + ":") && ids.contains($0.value) }.compactMap { $0.key.split(separator: ":").dropFirst(2).first.flatMap { Int($0) } })
     }
     private static func ringing(_ id: UUID) -> Bool { (try? AlarmManager.shared.alarms)?.contains { $0.id == id && $0.state == .alerting } ?? false }
     static func request() async -> Bool { (try? await AlarmManager.shared.requestAuthorization()) == .authorized }
@@ -254,7 +266,7 @@ enum PrayerAlarms {
     static func sync(_ p: Preferences, now: Date = Date()) async {
         let stored = SettingsStore.defaults.dictionary(forKey: key) as? [String: String] ?? [:]
         var wanted: [String: TimerWindow] = [:]
-        if authorized { for w in alarmMoments(from: now, prefs: p) { wanted[w.alarmKey(p.sound(w.prayer))] = w } }
+        if authorized { for w in alarmMoments(from: now, prefs: p) { wanted[w.alarmKey(p.sound(w.prayer)) + (p.hideDetails ? ":h" : "") + (p.sound(w.prayer) == .custom ? ":" + p.customSoundName : "")] = w } }
         var kept: [String: String] = [:]
         // Only alarms the system still holds count (a restored phone or a withdrawn permission has none).
         let held = (try? AlarmManager.shared.alarms).map { Set($0.map(\.id)) }
@@ -265,7 +277,7 @@ enum PrayerAlarms {
         }
         for (id, w) in wanted where kept[id] == nil {
             let name = p.prayerName(PrayerEvent(prayer: w.prayer, time: w.adhan))
-            let title = LocalizedStringResource(stringLiteral: T(w.kind == .adhan ? "alarm_adhan" : "alarm_iqama", name))
+            let title = LocalizedStringResource(stringLiteral: p.hideDetails ? T("system_private_alert") : T(w.kind == .adhan ? "alarm_adhan" : "alarm_iqama", name))
             let alert = AlarmPresentation.Alert(title: title, secondaryButton: nil, secondaryButtonBehavior: nil)
             let attributes = AlarmAttributes(presentation: AlarmPresentation(alert: alert), metadata: NajwaAlarmData(prayer: w.prayer.rawValue, kind: w.kind), tintColor: Madar.green)
             let sound: AlertConfiguration.AlertSound = w.kind == .adhan ? AdhanFiles.name(p.sound(w.prayer)).map { .named($0) } ?? .default : .default
@@ -403,7 +415,11 @@ final class AdhanPreview: NSObject, ObservableObject, AVAudioPlayerDelegate {
         player?.play()
         playing = sound
     }
-    func stop() { player?.stop(); player = nil; playing = nil }
+    func stop() {
+        guard player != nil else { playing = nil; return }
+        player?.stop(); player = nil; playing = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { Task { @MainActor in self.playing = nil } }
 }
 

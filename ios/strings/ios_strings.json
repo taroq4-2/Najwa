@@ -1143,13 +1143,13 @@
 "Necva internete hiç bağlanmaz: hesap, reklam, izleme yok. Her şey cihazınızda."
 ],
 "privacy_stored_ios": [
-"إعداداتك وسجل صلواتك وختمتك وأذكارك ومسبحتك، في مساحة نجوى المشتركة مع ويدجتاته فقط. وقد يدخل ذلك في النسخة الاحتياطية لجهازك على iCloud إن كانت مفعّلة لديك.",
-"Your settings, prayer log, khatma, adhkar and tasbeeh, in the space Najwa shares only with its own widgets. They may be part of your device's iCloud backup if you have it on.",
-"Pengaturan, catatan salat, khatam, zikir, dan tasbih, hanya dibagi dengan widget Najwa. Bisa masuk cadangan iCloud bila aktif.",
-"ترتیبات، نماز ریکارڈ، ختم، اذکار اور تسبیح، صرف نجویٰ وجیٹس کے ساتھ۔ iCloud بیک اپ آن ہو تو شامل ہو سکتے ہیں۔",
-"সেটিংস, নামাজ লগ, খতম, যিকির ও তাসবিহ, শুধু নাজওয়ার উইজেটের সাথে। iCloud ব্যাকআপ চালু থাকলে অন্তর্ভুক্ত হতে পারে।",
-"सेटिंग्स, नमाज़ लॉग, ख़त्म, अज़कार और तस्बीह, केवल नजवा विजेट के साथ। iCloud बैकअप चालू हो तो शामिल हो सकते हैं।",
-"Ayarlar, namaz kaydı, hatim, zikir ve tesbih yalnızca Necva araçlarıyla paylaşılır. iCloud yedeği açıksa dahil olabilir."
+"إعداداتك وسجل صلواتك وختمتك وأذكارك ومسبحتك، في مساحة نجوى المشتركة مع ويدجتاته فقط. وإن اخترت ذلك: صوت أذانك، ونسخة صغيرة مموّهة من صورة شاشتك (لا تدخل في النسخ الاحتياطي). وقد يدخل ما سواها في النسخة الاحتياطية لجهازك على iCloud إن كانت مفعّلة لديك.",
+"Your settings, prayer log, khatma, adhkar and tasbeeh, in the space Najwa shares only with its own widgets. If you choose: your own adhan sound, and a small blurred copy of your screen picture (kept out of backups). The rest may be part of your device's iCloud backup if you have it on.",
+"Pengaturan, catatan salat, khatam, zikir, dan tasbih, hanya dibagi dengan widget Najwa. Bila dipilih: suara azanmu dan salinan buram kecil gambar layar (di luar cadangan). Sisanya bisa masuk cadangan iCloud.",
+"ترتیبات، نماز ریکارڈ، ختم، اذکار اور تسبیح، صرف نجویٰ وجیٹس کے ساتھ۔ اگر چنیں: آپ کی اذان، اور اسکرین کی چھوٹی دھندلی نقل (بیک اپ سے باہر)۔ باقی iCloud بیک اپ میں شامل ہو سکتا ہے۔",
+"সেটিংস, নামাজ লগ, খতম, যিকির ও তাসবিহ, শুধু নাজওয়ার উইজেটের সাথে। বাছলে: আপনার আজান ও স্ক্রিনের ছোট ঝাপসা কপি (ব্যাকআপের বাইরে)। বাকি iCloud ব্যাকআপে থাকতে পারে।",
+"सेटिंग्स, नमाज़ लॉग, ख़त्म, अज़कार और तस्बीह, केवल नजवा विजेट के साथ। चुनने पर: आपकी अज़ान और स्क्रीन की छोटी धुंधली प्रति (बैकअप से बाहर)। बाकी iCloud बैकअप में हो सकता है।",
+"Ayarlar, namaz kaydı, hatim, zikir ve tesbih yalnızca Necva araçlarıyla. Seçerseniz: kendi ezanınız ve ekranın küçük bulanık kopyası (yedek dışında). Kalanı iCloud yedeğinde olabilir."
 ],
 "privacy_leaves_ios": [
 "لا شيء إلا بقرارك: ملف نسخة احتياطية تحفظه، أو نص أو صورة تشاركها، أو رسالة بريد ترسلها.",
@@ -1206,13 +1206,13 @@
 "Vakitler hesaplıdır; yerel takvimle karşılaştırın. Uygulama sahibi, hasenat kurallarını ehil bir âlimin onayladığını bildirir; gösterilen umuttur, hesap değil."
 ],
 "info_location": [
-"لتحديد مدينتك واتجاه القبلة عند طلبك فقط.",
-"To find your city and the Qibla direction, only when you ask.",
-"Untuk menemukan kota dan arah kiblat, hanya saat diminta.",
-"صرف آپ کے کہنے پر شہر اور قبلہ معلوم کرنے کے لیے۔",
-"শুধু আপনার অনুরোধে শহর ও কিবলা খুঁজতে।",
-"केवल आपके कहने पर शहर और क़िबला जानने के लिए।",
-"Yalnızca istediğinizde şehrinizi ve kıbleyi bulmak için."
+"لتحديد مدينتك عند طلبك، والشمال الحقيقي أثناء فتح صفحة القبلة.",
+"To find your city when you ask, and true north while the Qibla page is open.",
+"Untuk kota saat diminta, dan utara sejati saat halaman kiblat terbuka.",
+"درخواست پر شہر، اور قبلہ صفحہ کھلا ہونے پر درست شمال کے لیے۔",
+"অনুরোধে শহর, এবং কিবলা পৃষ্ঠা খোলা থাকলে প্রকৃত উত্তরের জন্য।",
+"माँगने पर शहर, और क़िबला पृष्ठ खुला होने पर सही उत्तर हेतु।",
+"İstediğinizde şehir, kıble sayfası açıkken gerçek kuzey için."
 ],
 "info_alarm": [
 "ليرنّ منبّه الأذان أو الإقامة في وقته حتى في الوضع الصامت، إن فعّلته.",
@@ -2061,13 +2061,13 @@
 "Ayrıntıları gizle"
 ],
 "hide_details_help_ios": [
-"يظهر «لديك تنبيه صلاة» فقط على شاشة القفل.",
-"The lock screen says only that there is a prayer alert.",
-"Layar kunci hanya menampilkan ada pengingat salat.",
-"لاک اسکرین پر صرف نماز الرٹ لکھا ہو۔",
-"লক স্ক্রিনে শুধু নামাজের সতর্কতা দেখা যায়।",
-"लॉक स्क्रीन पर केवल नमाज़ सूचना दिखे।",
-"Kilit ekranında yalnızca uyarı olduğu görünür."
+"الإشعارات والمؤقت والمنبّه تقول «لديك تنبيه للصلاة» فقط، بلا اسم الصلاة أو المدينة.",
+"Alerts, the timer and the alarm say only that there is a prayer alert, without its name or your city.",
+"Pengingat, pengatur waktu, dan alarm tanpa nama salat atau kota.",
+"الرٹ، ٹائمر اور الارم نماز یا شہر کا نام نہیں بتاتے۔",
+"সতর্কতা, টাইমার ও অ্যালার্ম নামাজ বা শহরের নাম দেখায় না।",
+"सूचना, टाइमर और अलार्म में नमाज़ या शहर का नाम नहीं।",
+"Uyarı, zamanlayıcı ve alarm namaz ya da şehir adı göstermez."
 ],
 "lock_privacy_ios": [
 "التركيز والخصوصية",
@@ -2383,5 +2383,32 @@
 "গণনার লক্ষ্য",
 "गिनती लक्ष्य",
 "Sayı hedefi"
+],
+"mosque_replaces_ios": [
+"يحل محل المسجد المحفوظ بالاسم نفسه.",
+"Replaces the saved mosque of the same name.",
+"Menggantikan masjid tersimpan dengan nama sama.",
+"اسی نام کی محفوظ مسجد کی جگہ لے گا۔",
+"একই নামের সংরক্ষিত মসজিদ প্রতিস্থাপন করে।",
+"उसी नाम की सहेजी मस्जिद की जगह लेगा।",
+"Aynı adlı kayıtlı caminin yerini alır."
+],
+"qibla_near_ios": [
+"أنت قريب من مكة، فالاتجاه يتغير بفروق صغيرة؛ استخدم موقعك لاتجاه أدق.",
+"You are near Makkah, where small distances change the direction; use your location.",
+"Anda dekat Makkah; gunakan lokasi agar lebih tepat.",
+"آپ مکہ کے قریب ہیں؛ بہتر سمت کے لیے مقام استعمال کریں۔",
+"আপনি মক্কার কাছে; সঠিক দিকের জন্য অবস্থান ব্যবহার করুন।",
+"आप मक्का के पास हैं; सटीक दिशा हेतु स्थान उपयोग करें।",
+"Mekke'ye yakınsınız; daha doğru yön için konumu kullanın."
+],
+"qibla_location_note": [
+"يُستخدم موقعك لهذه الصفحة فقط وأثناء فتحها، ولا يُحفظ ولا يغادر هاتفك.",
+"Your location is used only for this page while it is open; it is not saved and never leaves your phone.",
+"Lokasi hanya dipakai saat halaman ini terbuka; tidak disimpan dan tidak keluar dari ponsel.",
+"مقام صرف اس صفحے پر استعمال ہوتا ہے؛ محفوظ نہیں ہوتا، فون سے باہر نہیں جاتا۔",
+"অবস্থান শুধু এই পৃষ্ঠা খোলা থাকলে ব্যবহৃত হয়; সংরক্ষিত হয় না।",
+"स्थान केवल इस पृष्ठ के खुले रहने पर उपयोग होता है; सहेजा नहीं जाता।",
+"Konum yalnızca bu sayfa açıkken kullanılır; kaydedilmez, telefondan çıkmaz."
 ]
 }

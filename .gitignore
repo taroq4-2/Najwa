@@ -28,3 +28,7 @@ ios/*.xcarchive*
 ios/device/
 ios/build/
 ios/ipa/
+*.p8
+*.p12
+*.mobileprovision
+*.cer

@@ -29,7 +29,8 @@ final class AppModel: ObservableObject {
     /// The mushaf reader is open above everything.
     @Published var reading = false
     /// Asks the reader to step aside for another page.
-    @Published var closeReader = 0
+    /// The mushaf, open over every tab.
+    @Published var reader: ReaderTarget?
     @Published var now = Date()
 
     let calculator = PrayerCalculator()
@@ -38,12 +39,14 @@ final class AppModel: ObservableObject {
     let demo: Bool
 
     init() {
-        let args = ProcessInfo.processInfo.arguments
+        let args = LaunchArguments.all
         demo = args.contains("-NajwaDemo")
         #if DEBUG
         TestHooks.prepare(args)
         #endif
-        prefs = SettingsStore.load()
+        let saved = SettingsStore.load()
+        prefs = saved
+        hidden = saved.hideDetails
         setupDone = SettingsStore.setupDone
         worship = WorshipFile.load()
         if demo { DemoData.apply(self, args: args) }
@@ -58,6 +61,7 @@ final class AppModel: ObservableObject {
 
     private func persist() {
         SettingsStore.save(prefs)
+        if hidden != prefs.hideDetails { hidden = prefs.hideDetails; NotificationScheduler.drop { $0.hasPrefix("snooze:") } ; UNUserNotificationCenter.current().removeAllDeliveredNotifications() }
         saveTask?.cancel()
         saveTask = Task {
             try? await Task.sleep(for: .milliseconds(600))
@@ -67,6 +71,7 @@ final class AppModel: ObservableObject {
         }
     }
     private var saveTask: Task<Void, Never>?
+    private var hidden = false
 
     /// Re-plans notifications, timers and alarms; also on every launch and return to the app.
     func reschedule() async {
@@ -184,7 +189,7 @@ final class AppModel: ObservableObject {
     // MARK: Routes
 
     func open(_ page: NajwaPage) {
-        closeReader += 1
+        reader = nil
         switch page {
         case .home: tab = .home; homePath = []
         case .mushaf: tab = .mushaf
@@ -202,11 +207,11 @@ final class AppModel: ObservableObject {
         let parts = url.pathComponents.filter { $0 != "/" }
         switch url.host {
         case "mosque":
-            closeReader += 1
+            reader = nil
             // Never applied without asking: a link may come from anywhere.
             if let m = Mosque.decode(url.absoluteString) { pendingMosque = profile(m) } else { notice = T("mosque_import_invalid") }
         case "silence":
-            closeReader += 1
+            reader = nil
             let event = calculator.around(Date(), prefs).flatMap(\.events).last { $0.prayer.rawValue == (parts.last ?? "") && $0.time <= Date() }
             let end = event.map { $0.time.addingTimeInterval(TimeInterval(prefs.window($0) * 60)) }
             pendingSilence = max(Int((end?.timeIntervalSinceNow ?? 1800) / 60), 1)
@@ -219,7 +224,7 @@ final class AppModel: ObservableObject {
     }
     /// "adhkar/evening", "page/293", "log"…
     func openPath(_ host: String, _ detail: String?) {
-        if host == "adhkar", let c = detail.flatMap(AdhkarCategory.init(rawValue:)) { closeReader += 1; tab = .adhkar; adhkarCategory = c; return }
+        if host == "adhkar", let c = detail.flatMap(AdhkarCategory.init(rawValue:)) { reader = nil; tab = .adhkar; adhkarCategory = c; return }
         if host == "page", let p = detail.flatMap(Int.init), (1...604).contains(p) { tab = .mushaf; openPage = p; return }
         if let page = NajwaPage(rawValue: host) { open(page) }
     }
@@ -339,7 +344,7 @@ struct NajwaApp: App {
                 .task { await model.loadMushaf() }
                 .task {
                     // Screenshots only: a timer can start only once the app is in the foreground.
-                    guard model.demo, ProcessInfo.processInfo.arguments.contains("-NajwaTimer") else { return }
+                    guard model.demo, LaunchArguments.all.contains("-NajwaTimer") else { return }
                     try? await Task.sleep(for: .seconds(2))
                     let ok = await PrayerTimers.demo(model.prefs, minutes: 5)
                     let note = "timer started: \(ok) enabled: \(ActivityAuthorizationInfo().areActivitiesEnabled) error: \(PrayerTimers.lastError)"
@@ -363,7 +368,7 @@ struct NajwaApp: App {
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
-        let args = ProcessInfo.processInfo.arguments
+        let args = LaunchArguments.all
         Group {
             if args.contains("-NajwaWidgets") { WidgetGallery() }
             else if args.contains("-NajwaIsland") { IslandGallery() }
@@ -396,6 +401,7 @@ struct MainTabs: View {
             Tab(T("tab.settings"), systemImage: "gearshape", value: AppTab.settings) { SettingsView() }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .fullScreenCover(item: $model.reader) { MushafReader(start: $0.page, verse: $0.verse) }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory(isEnabled: model.tab != .home) { NextPrayerBar() }
     }
@@ -435,5 +441,16 @@ enum QuickActions {
         [("mushaf", "tab_mushaf", "book"), ("adhkar", "tab_adhkar", "circle.dotted.circle"), ("log", "log_title", "checklist"), ("qibla", "qibla_title", "location.north.line")].map { type, key, symbol in
             UIApplicationShortcutItem(type: type, localizedTitle: T(key), localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: symbol))
         }
+    }
+}
+
+/// Screenshots and interface tests pass arguments; the app people install ignores them.
+enum LaunchArguments {
+    static var all: [String] {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments
+        #else
+        []
+        #endif
     }
 }

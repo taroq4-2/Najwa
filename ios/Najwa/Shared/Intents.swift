@@ -109,6 +109,9 @@ struct SilenceMinutesIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<Date> {
         let prefs = SettingsStore.load(), now = Date()
         let events = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer && prefs.silencePrayers.contains($0.prayer) }
+        // An automation that runs at a prayer kept out of silence ends at once.
+        let left = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer && !prefs.silencePrayers.contains($0.prayer) }
+        if left.contains(where: { abs($0.time.timeIntervalSince(now)) <= 900 }) { return .result(value: now) }
         func end(_ e: PrayerEvent) -> Date { e.time.addingTimeInterval(TimeInterval(prefs.window(e) * 60)) }
         // The prayer running now, or the next one when it is at most fifteen minutes away.
         let running = events.last { $0.time <= now && end($0) > now }
@@ -189,7 +192,7 @@ enum PrayerTimers {
             let event = events.first { $0.prayer == name && abs($0.time.timeIntervalSince(state.adhan)) < 1 }
             let iqama = event.map { $0.time.addingTimeInterval(Double(prefs.iqama(name)) * 60) } ?? state.iqama
             let end = event.map { prefs.timerPrayer ? max(iqama, $0.time.addingTimeInterval(Double(prefs.window($0)) * 60)) : iqama } ?? state.end
-            let sameLook = a.look == prefs.timerLook && a.arabicDigits == digits && a.city == prefs.city.name && a.silence == prefs.silenceButton && a.alert == prefs.timerAlert && a.accent == prefs.accent && a.jumuah == (event.map { prefs.isJumuah($0) } ?? a.jumuah)
+            let sameLook = a.look == prefs.timerLook && a.arabicDigits == digits && a.city == prefs.city.name && a.silence == (prefs.silenceButton && prefs.silencePrayers.contains(name)) && a.hidden == prefs.hideDetails && a.alert == prefs.timerAlert && a.accent == prefs.accent && a.jumuah == (event.map { prefs.isJumuah($0) } ?? a.jumuah)
             let wish = prefs.timerPrayers.contains(name) && (a.kind == .adhan ? prefs.timerAdhan : prefs.timerIqama)
             let keep: Bool
             if let w = keys[a.key] { keep = wish && sameLook && a.continuous == continuous(w, prefs) && (running || (w.showFrom == state.from && iqama == state.iqama && end == state.end)) }
@@ -210,8 +213,8 @@ enum PrayerTimers {
             // Already recorded: nothing to count down to.
             if w.adhan <= now && prefs.prayerLog && recorded.prayed(WorshipDay.of(w.prayer, at: w.adhan, prefs), w.prayer) { continue }
             if w.kind == .iqama && adhans.contains(w.adhan) { continue }
-            let attributes = PrayerTimerAttributes(prayer: w.prayer.rawValue, city: prefs.city.name, key: w.id, kind: w.kind, continuous: continuous(w, prefs), look: prefs.timerLook, silence: prefs.silenceButton, arabicDigits: digits,
-                                                   jumuah: prefs.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)), accent: prefs.accent, alert: prefs.timerAlert)
+            let attributes = PrayerTimerAttributes(prayer: w.prayer.rawValue, city: prefs.city.name, key: w.id, kind: w.kind, continuous: continuous(w, prefs), look: prefs.timerLook, silence: prefs.silenceButton && prefs.silencePrayers.contains(w.prayer), arabicDigits: digits,
+                                                   jumuah: prefs.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)), accent: prefs.accent, hidden: prefs.hideDetails, alert: prefs.timerAlert)
             let state = PrayerTimerAttributes.ContentState(adhan: w.adhan, iqama: w.iqama, end: prefs.timerPrayer ? w.end : w.iqama, from: w.showFrom)
             let content = ActivityContent(state: state, staleDate: w.target, relevanceScore: 100)
             do {
@@ -219,7 +222,7 @@ enum PrayerTimers {
                     _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
                 } else {
                     let title = T(w.kind == .adhan ? "timer_alert_adhan" : "timer_alert_iqama", attributes.name(state))
-                    let alert = AlertConfiguration(title: LocalizedStringResource(stringLiteral: title), body: LocalizedStringResource(stringLiteral: prefs.city.name), sound: prefs.timerAlert ? .default : .named("silence.caf"))
+                    let alert = AlertConfiguration(title: LocalizedStringResource(stringLiteral: title), body: LocalizedStringResource(stringLiteral: prefs.hideDetails ? T("system_private_alert") : prefs.city.name), sound: prefs.timerAlert ? .default : .named("silence.caf"))
                     _ = try Activity.request(attributes: attributes, content: content, pushType: nil, style: .standard, alertConfiguration: alert, start: w.showFrom)
                 }
             } catch {

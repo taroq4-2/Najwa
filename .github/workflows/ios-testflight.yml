@@ -31,6 +31,7 @@ jobs:
           [ -n "$T" ] || { echo "Missing APPLE_TEAM_ID"; ok=0; }
           [ "$ok" = 1 ]
       - name: Core tests
+        shell: bash -eo pipefail {0}
         run: swift test --package-path ios/NajwaCore 2>&1 | tail -5
       - name: Archive
         run: |

@@ -46,6 +46,7 @@ struct AdhkarView: View {
                 categories
                 if model.prefs.adhkarList { list } else { cards }
             }
+            .environment(\.colorScheme, model.prefs.adhkarColors ? (palette.dark ? .dark : .light) : scheme)
             .background { if model.prefs.adhkarColors { Color(palette.page).ignoresSafeArea() } else { BrandBackground() } }
             .navigationTitle(T("adhkar_title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -57,7 +58,7 @@ struct AdhkarView: View {
                             Label(T("adhkar_view_list"), systemImage: "list.bullet").tag(true)
                         }
                         Button { model.prefs.adhkarScale = min(model.prefs.adhkarScale + 0.1, 2.2) } label: { Label(T("adhkar_larger"), systemImage: "textformat.size.larger") }
-                        Button { model.prefs.adhkarScale = max(model.prefs.adhkarScale - 0.1, 0.8) } label: { Label(T("adhkar_smaller"), systemImage: "textformat.size.smaller") }
+                        Button { model.prefs.adhkarScale = max(model.prefs.adhkarScale - 0.1, 0.7) } label: { Label(T("adhkar_smaller"), systemImage: "textformat.size.smaller") }
                         Button { model.tab = .settings; model.settingsPath = [.adhkar] } label: { Label(T("adhkar_settings_ios"), systemImage: "gearshape") }
                         Button { if remaining == items.map(\.count) { restart() } else { confirmRestart = true } } label: { Label(T("adhkar_restart"), systemImage: "arrow.counterclockwise") }
                     } label: { Image(systemName: "ellipsis") }
