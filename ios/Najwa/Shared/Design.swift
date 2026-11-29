@@ -24,7 +24,7 @@ enum Madar {
     /// The stage colour on the app's own light or dark pages.
     static func deepAccent(_ stage: Stage) -> Color {
         let (light, dark): (UInt32, UInt32) = switch stage {
-        case .adhan: (0x0E7A58, 0x8FE3BD)
+        case .adhan: (AccentStyle.current.light, AccentStyle.current.dark)
         case .soon: (0xC2541F, 0xFF9E6D)
         case .iqama: (0x9A6A20, 0xF0C787)
         case .prayer: (0x1F6E8C, 0x8FD0E6)
@@ -33,7 +33,7 @@ enum Madar {
     }
 
     static func accent(_ stage: Stage) -> Color {
-        switch stage { case .adhan: mint; case .soon: coral; case .iqama: gold; case .prayer: sky }
+        switch stage { case .adhan: Color(hex: AccentStyle.current.dark); case .soon: coral; case .iqama: gold; case .prayer: sky }
     }
 }
 
@@ -84,12 +84,12 @@ struct WidgetPalette {
     let light: Bool
     var text: Color { light ? Madar.ink : Madar.ivory }
     var secondary: Color { light ? Color(hex: 0x536B60) : Madar.sage }
-    var mark: Color { light ? Color(hex: 0x126D53) : Madar.mint }
+    var mark: Color { Color(hex: light ? AccentStyle.current.light : AccentStyle.current.dark) }
     var chip: Color { light ? Madar.ink.opacity(0.06) : Color.white.opacity(0.08) }
     func accent(_ stage: Stage) -> Color {
         guard light else { return Madar.accent(stage) }
         switch stage {
-        case .adhan: return Color(hex: 0x126D53)
+        case .adhan: return Color(hex: AccentStyle.current.light)
         case .soon: return Color(hex: 0xB4471B)
         case .iqama: return Color(hex: 0x81551E)
         case .prayer: return Color(hex: 0x1F6E8C)
@@ -97,7 +97,7 @@ struct WidgetPalette {
     }
     var background: LinearGradient {
         light ? LinearGradient(colors: [Color(hex: 0xFBFAF4), Color(hex: 0xE5ECDF)], startPoint: .topLeading, endPoint: .bottomTrailing)
-              : Madar.heroGradient
+              : LinearGradient(colors: [AccentStyle.current.nightStart, AccentStyle.current.nightMid, AccentStyle.current.nightEnd].map { Color(hex: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
     static func resolve(_ theme: WidgetTheme, _ scheme: ColorScheme) -> WidgetPalette {
         switch theme {

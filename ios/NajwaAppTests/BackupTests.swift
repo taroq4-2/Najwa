@@ -64,6 +64,52 @@ final class BackupTests: XCTestCase {
     }
 }
 
+import AVFoundation
+final class SoundTests: XCTestCase {
+    func testTheBundledAdhansAreReadyForAlerts() throws {
+        for name in ["adhan1", "adhan2"] {
+            let url = try XCTUnwrap(Bundle.main.url(forResource: name, withExtension: "caf"), name)
+            let f = try AVAudioFile(forReading: url)
+            let seconds = Double(f.length) / f.processingFormat.sampleRate
+            XCTAssertTrue((5...30).contains(seconds), "\(name) \(seconds)")
+        }
+        XCTAssertNotNil(Bundle.main.url(forResource: "silence", withExtension: "caf"))
+    }
+    func testAPersonsOwnFileIsCutFadedAndKept() throws {
+        let source = try XCTUnwrap(Bundle.main.url(forResource: "adhan_2", withExtension: "m4a"))
+        try AdhanFiles.importFile(source)
+        XCTAssertTrue(AdhanFiles.hasCustom)
+        let f = try AVAudioFile(forReading: AdhanFiles.custom)
+        let seconds = Double(f.length) / f.processingFormat.sampleRate
+        XCTAssertTrue((5...29.5).contains(seconds), "\(seconds)")
+        let b = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: AVAudioFrameCount(f.length)))
+        try f.read(into: b)
+        let p = try XCTUnwrap(b.floatChannelData?[0]), n = Int(b.frameLength)
+        let loud = (0..<n).reduce(Float(0)) { max($0, abs(p[$1])) }
+        XCTAssertGreaterThan(loud, 0.05, "it is not silence")
+        XCTAssertLessThan((n - 200..<n).reduce(Float(0)) { max($0, abs(p[$1])) }, 0.02, "it fades out")
+        XCTAssertEqual(AdhanFiles.name(.custom), AdhanFiles.custom.lastPathComponent)
+        AdhanFiles.removeCustom()
+        XCTAssertFalse(AdhanFiles.hasCustom)
+        XCTAssertEqual(AdhanFiles.name(.custom), "adhan2.caf", "a removed file falls back")
+    }
+    func testWhatIsNotSoundIsRefused() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "x.mp3")
+        try Data("not audio".utf8).write(to: url)
+        XCTAssertThrowsError(try AdhanFiles.importFile(url))
+    }
+    func testEachPrayerHasItsOwnSound() {
+        var p = Preferences()
+        XCTAssertEqual(p.sound(.asr), .adhan2)
+        p.soundFor["ASR"] = .system
+        XCTAssertEqual(p.sound(.asr), .system); XCTAssertEqual(p.sound(.isha), .adhan2)
+        p.fajrOwnSound = true; p.fajrSound = .adhan1
+        XCTAssertEqual(p.sound(.fajr), .adhan1)
+        p.soundFor["FAJR"] = AdhanSound.none
+        XCTAssertEqual(p.sound(.fajr), AdhanSound.none)
+    }
+}
+
 final class GlassTests: XCTestCase {
     func testTheHomeScreenPictureIsReducedAndBlurred() throws {
         let size = CGSize(width: 1206, height: 2622)

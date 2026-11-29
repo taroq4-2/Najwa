@@ -193,7 +193,7 @@ struct TasbeehView: View {
                     Ring(value: t.currentTarget > 0 ? Double(t.count) / Double(t.currentTarget) : Double(t.count % 33) / 33, color: Madar.green, width: 16)
                     VStack(spacing: 10) {
                         Text(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : "")
-                            .font(.custom("GeezaPro", size: 25)).multilineTextAlignment(.center).padding(.horizontal, 30).minimumScaleFactor(0.5)
+                            .font(DhikrFont.font(model.prefs.arabicFont, 25)).multilineTextAlignment(.center).padding(.horizontal, 30).minimumScaleFactor(0.5)
                         Text(model.number(t.count)).font(.system(size: 76, weight: .semibold, design: .rounded)).contentTransition(.numericText(value: Double(t.count)))
                         Text(T("tasbeeh_of", t.currentTarget > 0 ? model.number(t.currentTarget) : "∞")).foregroundStyle(.secondary)
                     }
@@ -224,7 +224,7 @@ struct TasbeehView: View {
                     }.padding(.horizontal, 2)
                 }
                 Picker(T("tasbeeh_title"), selection: Binding(get: { t.target }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0 } })) {
-                    ForEach([33, 99, 100, 0], id: \.self) { Text($0 == 0 ? "∞" : model.number($0)).tag($0) }
+                    ForEach(Array(Set([33, 99, 100, 0, t.target])).sorted { ($0 == 0 ? Int.max : $0) < ($1 == 0 ? Int.max : $1) }, id: \.self) { Text($0 == 0 ? "∞" : model.number($0)).tag($0) }
                 }.pickerStyle(.segmented)
             }
             HStack {
@@ -235,6 +235,7 @@ struct TasbeehView: View {
             Text(T("tasbeeh_stats", model.number(t.days[model.day.description] ?? 0), model.number(week), model.number(t.total))).font(.footnote).foregroundStyle(.secondary)
             GlassCard {
                 VStack(alignment: .leading, spacing: 12) {
+                    if !t.sequence { Stepper(value: Binding(get: { max(t.target, 1) }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0 } }), in: 1...10_000) { LabeledContent(T("tasbeeh_target_ios"), value: t.target == 0 ? "∞" : model.number(t.target)) } }
                     Toggle(isOn: $awake) { VStack(alignment: .leading, spacing: 2) { Text(t: "tasbeeh_keep_awake"); Text(t: "tasbeeh_keep_awake_help").font(.caption).foregroundStyle(.secondary) } }
                     Button(T("tasbeeh_reset_all"), role: .destructive) { confirm = true }
                 }

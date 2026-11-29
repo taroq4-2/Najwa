@@ -15,6 +15,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var worship: WorshipState { didSet { worshipVersion += 1 } }
     @Published var tab: AppTab = .home
     @Published var homePath: [HomeRoute] = []
+    @Published var settingsPath: [SettingsPage] = []
     @Published var adhkarCategory: AdhkarCategory?
     /// A mushaf page to open in the reader.
     @Published var openPage: Int?
@@ -328,7 +329,7 @@ struct NajwaApp: App {
             RootView()
                 .environmentObject(model)
                 .preferredColorScheme(model.prefs.theme == .dark ? .dark : model.prefs.theme == .light ? .light : nil)
-                .tint(Madar.green)
+                .tint(Color(hex: model.prefs.accent.fill))
                 .onReceive(clock) { if phase == .active { model.now = model.demo ? DemoData.now($0) : $0 } }
                 .onOpenURL { model.open($0) }
                 .onReceive(NotificationCenter.default.publisher(for: .najwaOpenPage)) { _ in

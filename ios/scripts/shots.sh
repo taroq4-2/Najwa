@@ -41,7 +41,7 @@ worship)
   shot adhkar-ar light ar -NajwaAdhkar evening; shot adhkar-dark dark ar -NajwaAdhkar after; shot adhkar-en light en -NajwaAdhkar morning ;;
 settings)
   shot settings-ar light ar -NajwaTab settings; shot settings-en dark en -NajwaTab settings
-  for s in timer alerts silence widgets links companion appearance mosques reminders backup calculation; do shot set-$s light ar -NajwaScreen $s; done
+  for s in timer alerts silence widgets links companion appearance mosques reminders backup calculation iqama sounds adhkar home reading; do shot set-$s light ar -NajwaScreen $s; done
   shot set-timer-dark dark ar -NajwaScreen timer -NajwaLook BAR; shot setup light ar -NajwaSetup ;;
 ipad)
   shot ipad-home light ar; shot ipad-mushaf light ar -NajwaPage 293; shot ipad-adhkar dark ar -NajwaAdhkar evening; shot ipad-widgets dark ar -NajwaWidgets ;;

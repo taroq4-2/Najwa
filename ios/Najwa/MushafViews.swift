@@ -297,6 +297,8 @@ struct MushafReader: View {
     @State private var memorise = false
     @State private var flash: Int?
     @State private var toast: Int?
+    /// The size while two fingers are on the page.
+    @State private var zoom: Double?
     @Environment(\.scenePhase) private var phase
     let start: Int
     var target: Int?
@@ -332,13 +334,23 @@ struct MushafReader: View {
         .statusBarHidden(!chrome)
         .persistentSystemOverlays(chrome ? .automatic : .hidden)
         .animation(.snappy, value: chrome)
+        // Two fingers: from the page to large text that flows, larger and smaller, and back to the page.
+        .simultaneousGesture(MagnifyGesture(minimumScaleDelta: 0.04)
+            .onChanged { g in if model.prefs.mushafFlow { zoom = min(max(model.prefs.mushafScale * g.magnification, 0.7), 2.8) } }
+            .onEnded { g in
+                if !model.prefs.mushafFlow { if g.magnification > 1.12 { withAnimation(.snappy) { model.prefs.mushafFlow = true }; Haptic.tap(model.prefs.haptics) } }
+                else if let z = zoom {
+                    if z <= 0.8 { withAnimation(.snappy) { model.prefs.mushafFlow = false; model.prefs.mushafScale = 1 }; Haptic.tap(model.prefs.haptics) } else { model.prefs.mushafScale = z }
+                }
+                zoom = nil
+            })
         .onChange(of: page) { old, new in turned(from: old, to: new) }
         .onChange(of: model.prefs.mushafFlow) { _, flow in if flow { memorise = false } }
         .onAppear {
             model.record { $0.quran.viewed = current }
             entered = Date()
             model.reading = true
-            UIApplication.shared.isIdleTimerDisabled = true
+            UIApplication.shared.isIdleTimerDisabled = model.prefs.mushafAwake
             // A verse reached by search shows itself for a moment.
             if let target { flash = target; Task { try? await Task.sleep(for: .seconds(3.5)); flash = nil } }
         }
@@ -363,9 +375,13 @@ struct MushafReader: View {
         .sheet(item: $verse) { v in VerseSheet(index: v.id) }
     }
 
-    /// A page counts as read when it was open for twenty seconds before turning to the next one.
+    private func resize(_ by: Double) {
+        withAnimation(.snappy) { model.prefs.mushafScale = min(max(model.prefs.mushafScale + by, 0.8), 2.8) }
+        Haptic.tap(model.prefs.haptics)
+    }
+    /// A page counts as read when it was open long enough before turning to the next one.
     private func turned(from old: Int?, to new: Int?) {
-        if model.prefs.autoRecord, let old, let new, new == old + 1, Date().timeIntervalSince(entered) >= 20, !model.worship.readPages(model.day).contains(old) {
+        if model.prefs.autoRecord, let old, let new, new == old + 1, Date().timeIntervalSince(entered) >= Double(model.prefs.readDwell), !model.worship.readPages(model.day).contains(old) {
             model.readPage(old)
             Haptic.tap(model.prefs.haptics)
             toast = old
@@ -377,7 +393,7 @@ struct MushafReader: View {
 
     @ViewBuilder private func pageView(_ m: Mushaf, _ p: Int) -> some View {
         if model.prefs.mushafFlow {
-            FlowText(text: m.flow(page: p, size: 24 * model.prefs.mushafScale, palette: palette, tajweed: model.prefs.tajweed, highlights: model.worship.quran.highlights, ribbons: model.worship.quran.verses, selected: verse?.id ?? flash), target: flash, onTap: { chrome.toggle() }, onVerse: { verse = VerseTarget(id: $0) })
+            FlowText(text: m.flow(page: p, size: 24 * (zoom ?? model.prefs.mushafScale), palette: palette, tajweed: model.prefs.tajweed, highlights: model.worship.quran.highlights, ribbons: model.worship.quran.verses, selected: verse?.id ?? flash, spacing: model.prefs.mushafSpacing), target: flash, onTap: { chrome.toggle() }, onVerse: { verse = VerseTarget(id: $0) })
                 .padding(.top, 54)
         } else {
             VStack(spacing: 6) {
@@ -387,7 +403,7 @@ struct MushafReader: View {
                     Text(T("juz_ios", model.number(m.juz(of: p)))).font(.caption)
                 }
                 .foregroundStyle(Color(palette.muted)).padding(.horizontal, 6)
-                MushafPageCanvas(mushaf: m, page: p, palette: palette, tajweed: model.prefs.tajweed, highlights: model.worship.quran.highlights, ribbons: model.worship.quran.verses, selected: verse?.id ?? flash, memorise: memorise,
+                MushafPageCanvas(mushaf: m, page: p, palette: palette, tajweed: model.prefs.tajweed, highlights: model.worship.quran.highlights, ribbons: model.worship.quran.verses, selected: verse?.id ?? flash, memorise: memorise, byVerse: model.prefs.memoriseByVerse,
                                  onVerse: { verse = VerseTarget(id: $0) }, onTap: { chrome.toggle() })
                 Text(model.number(p)).font(.caption).foregroundStyle(Color(palette.muted))
             }
@@ -402,6 +418,11 @@ struct MushafReader: View {
             HStack(spacing: 10) {
                 Button { dismiss() } label: { Image(systemName: "xmark").frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("common_close"))
                 Spacer()
+                Button { withAnimation(.snappy) { model.prefs.mushafFlow.toggle() } } label: { Image(systemName: model.prefs.mushafFlow ? "book.pages" : "text.magnifyingglass").frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T(model.prefs.mushafFlow ? "mushaf_view_page" : "mushaf_reflow"))
+                if model.prefs.mushafFlow {
+                    Button { resize(-0.15) } label: { Image(systemName: "textformat.size.smaller").frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("adhkar_smaller"))
+                    Button { resize(0.15) } label: { Image(systemName: "textformat.size.larger").frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("adhkar_larger"))
+                }
                 if !model.prefs.mushafFlow {
                     Button { memorise.toggle(); Haptic.tap(model.prefs.haptics) } label: { Image(systemName: memorise ? "eye.slash.fill" : "eye").frame(width: 26, height: 26).foregroundStyle(memorise ? Madar.green : .primary) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("mushaf_memorize")).accessibilityAddTraits(memorise ? .isSelected : [])
                 }
@@ -497,14 +518,15 @@ struct VerseSheet: View {
     }
 }
 
-/// Reading appearance: mode, your colours, tajweed colours, text size.
+/// Everything about reading, with a live sample: colours, sizes, tajweed, recording and memorising.
 struct ReadingStyleSheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         let palette = ReadingPalette.resolve(model.prefs, scheme)
         Form {
-            Section(T("reading_appearance")) {
+            Section { sample(palette).listRowInsets(EdgeInsets()).listRowBackground(Color(palette.page)) } header: { Text(t: "widget_preview_ios") }
+            Section {
                 Picker(T("reading_appearance"), selection: $model.prefs.readingMode) {
                     Text(t: "theme.system").tag(ReadingMode.system)
                     Text(t: "reading_mode_paper").tag(ReadingMode.paper)
@@ -516,40 +538,83 @@ struct ReadingStyleSheet: View {
                     swatches("reading_text_colour", ReadingPalette.inks, $model.prefs.readingText)
                     if UIColor.contrast(palette.page, palette.ink) < 4.5 { Label(T("reading_low_contrast"), systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.orange) }
                 }
-            }
+            } header: { Text(t: "reading_colors_title") }
             Section {
                 Picker(T("mushaf_view"), selection: $model.prefs.mushafFlow) {
                     Text(t: "mushaf_view_page").tag(false)
                     Text(t: "mushaf_reflow").tag(true)
+                }.pickerStyle(.segmented)
+                VStack(alignment: .leading) {
+                    LabeledContent(T("mushaf_text_size"), value: NajwaFormat.render("\(Int((model.prefs.mushafScale * 100).rounded()))%", model.prefs.digits))
+                    HStack { Image(systemName: "textformat.size.smaller"); Slider(value: $model.prefs.mushafScale, in: 0.8...2.8, step: 0.05).accessibilityIdentifier("reading.size"); Image(systemName: "textformat.size.larger") }
                 }
-                if model.prefs.mushafFlow {
-                    HStack { Image(systemName: "textformat.size.smaller"); Slider(value: $model.prefs.mushafScale, in: 0.8...2.2); Image(systemName: "textformat.size.larger") }
+                VStack(alignment: .leading) {
+                    Text(t: "line_spacing_ios")
+                    HStack { Image(systemName: "arrow.down.and.line.horizontal.and.arrow.up"); Slider(value: $model.prefs.mushafSpacing, in: 0.4...2.4, step: 0.1); Image(systemName: "arrow.up.and.line.horizontal.and.arrow.down") }
                 }
-            }
+            } header: { Text(t: "mushaf_view") } footer: { Text(t: "mushaf_zoom_help_ios") }
             Section {
                 Toggle(T("tajweed_title"), isOn: $model.prefs.tajweed)
                 if model.prefs.tajweed {
                     ForEach(Tajweed.Rule.allCases, id: \.self) { r in
-                        HStack { Circle().fill(Color(palette.color(r))).frame(width: 12, height: 12); Text(T("tajweed_" + r.rawValue)).font(.subheadline) }
+                        Toggle(isOn: Binding(get: { !model.prefs.tajweedOff.contains(r.rawValue) }, set: { on in if on { model.prefs.tajweedOff.remove(r.rawValue) } else { model.prefs.tajweedOff.insert(r.rawValue) } })) {
+                            HStack { Circle().fill(Color(palette.color(r))).frame(width: 12, height: 12); Text(T("tajweed_" + r.rawValue)).font(.subheadline) }
+                        }
                     }
                 }
-            } footer: { Text(t: "tajweed_note") }
-            Section { Toggle(T("mushaf_auto_title"), isOn: $model.prefs.autoRecord) } footer: { Text(t: "mushaf_auto_text") }
+            } header: { Text(t: "tajweed_title") } footer: { Text(t: "tajweed_note") }
+            Section {
+                Toggle(T("mushaf_auto_title"), isOn: $model.prefs.autoRecord)
+                if model.prefs.autoRecord { Picker(T("read_dwell_ios"), selection: $model.prefs.readDwell) { ForEach([5, 10, 20, 30, 45, 60], id: \.self) { Text(T("seconds_ios", model.number($0))).tag($0) } } }
+                Toggle(T("tasbeeh_keep_awake"), isOn: $model.prefs.mushafAwake)
+            } header: { Text(t: "mushaf_auto_title") } footer: { Text(t: "mushaf_auto_text") }
+            Section {
+                Picker(T("memorise_by_ios"), selection: $model.prefs.memoriseByVerse) {
+                    Text(t: "memorise_word_ios").tag(false)
+                    Text(t: "memorise_verse_ios").tag(true)
+                }.pickerStyle(.segmented)
+            } header: { Text(t: "mushaf_memorize") } footer: { Text(t: "mushaf_memorize_help") }
         }
+    }
+    /// The first verses in the chosen colours, size and rules.
+    @ViewBuilder private func sample(_ palette: ReadingPalette) -> some View {
+        if let m = model.mushaf {
+            let s = NSMutableAttributedString(attributedString: m.flow(page: 1, size: 24 * model.prefs.mushafScale, palette: palette, tajweed: model.prefs.tajweed, highlights: [:], spacing: model.prefs.mushafSpacing))
+            SampleText(text: s, page: palette.page).frame(height: 190)
+        } else { ProgressView().frame(maxWidth: .infinity, minHeight: 120) }
     }
     private func swatches(_ key: String, _ values: [UInt32], _ selection: Binding<UInt32>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(t: key).font(.subheadline)
+            ColorPicker(selection: Binding(get: { Color(hex: selection.wrappedValue) }, set: { selection.wrappedValue = UIColor($0).hexValue }), supportsOpacity: false) { Text(t: key).font(.subheadline) }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(values, id: \.self) { v in
                         Circle().fill(Color(hex: v)).frame(width: 34, height: 34)
-                            .overlay { Circle().strokeBorder(selection.wrappedValue == v ? Madar.green : Color.primary.opacity(0.18), lineWidth: selection.wrappedValue == v ? 3 : 1) }
+                            .overlay { Circle().strokeBorder(selection.wrappedValue == v ? Ui.fill : Color.primary.opacity(0.18), lineWidth: selection.wrappedValue == v ? 3 : 1) }
                             .onTapGesture { selection.wrappedValue = v }
                             .accessibilityElement().accessibilityLabel(T(key) + " " + model.number((values.firstIndex(of: v) ?? 0) + 1)).accessibilityAddTraits(selection.wrappedValue == v ? [.isButton, .isSelected] : .isButton)
                     }
                 }.padding(.vertical, 2)
             }
         }
+    }
+}
+
+struct SampleText: UIViewRepresentable {
+    let text: NSAttributedString, page: UIColor
+    func makeUIView(context: Context) -> UITextView {
+        let v = UITextView()
+        v.isEditable = false; v.isSelectable = false
+        v.textContainerInset = UIEdgeInsets(top: 14, left: 12, bottom: 14, right: 12)
+        return v
+    }
+    func updateUIView(_ v: UITextView, context: Context) { v.attributedText = text; v.backgroundColor = page }
+}
+
+extension UIColor {
+    var hexValue: UInt32 {
+        let (r, g, b) = rgb
+        func c(_ v: CGFloat) -> UInt32 { UInt32(min(max(v, 0), 1) * 255 + 0.5) }
+        return c(r) << 16 | c(g) << 8 | c(b)
     }
 }

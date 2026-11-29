@@ -70,7 +70,13 @@ public enum WidgetTheme: String, CaseIterable, Codable, Sendable { case auto = "
 /// Digits for counts and times: by the app language, Arabic-Indic or Western.
 public enum Digits: String, CaseIterable, Codable, Sendable { case auto = "AUTO", arabic = "ARABIC", latin = "LATIN" }
 /// The sound of the adhan alert.
-public enum AdhanSound: String, CaseIterable, Codable, Sendable { case adhan1 = "ADHAN_1", adhan2 = "ADHAN_2", system = "SYSTEM" }
+public enum AdhanSound: String, CaseIterable, Codable, Sendable { case adhan1 = "ADHAN_1", adhan2 = "ADHAN_2", system = "SYSTEM", custom = "CUSTOM", none = "NONE" }
+/// The colour of Najwa's accents.
+public enum Accent: String, CaseIterable, Codable, Sendable { case jade = "JADE", sky = "SKY", gold = "GOLD", violet = "VIOLET", rose = "ROSE" }
+/// The script of adhkar and duas.
+public enum ArabicFont: String, CaseIterable, Codable, Sendable { case geeza = "GEEZA", naskh = "NASKH", damascus = "DAMASCUS", nile = "NILE", system = "SYSTEM" }
+/// The parts of home, in the person's own order.
+public enum HomeBlock: String, CaseIterable, Codable, Sendable { case tools = "TOOLS", ramadan = "RAMADAN", kahf = "KAHF", day = "DAY", times = "TIMES", extras = "EXTRAS", second = "SECOND", dua = "DUA" }
 /// The look of the Dynamic Island and lock-screen timer.
 public enum TimerLook: String, CaseIterable, Codable, Sendable { case ring = "RING", bar = "BAR", minimal = "MINIMAL" }
 /// What the daily goal counts; automatic is today's hoped-for hasanat.
@@ -127,7 +133,9 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var theme: ThemeChoice = .system
     /// Larger prayer names and times on home.
     public var largeDisplay = false
-    public var language: String?
+    public var accent: Accent = .jade
+    public var homeOrder: [HomeBlock] = HomeBlock.allCases
+    public var homeHidden: Set<HomeBlock> = []
     public var hour24 = false
     public var digits: Digits = .auto
     public var dailyDua = true
@@ -145,6 +153,14 @@ public struct Preferences: Codable, Equatable, Sendable {
     /// Length of the prayer window, counted from adhan (Android's silence window).
     public var prayerMinutes: [Prayer: Int] = defaultSilenceMinutes
     public var adhanSound: AdhanSound = .adhan2
+    /// A prayer's own adhan, by its name.
+    public var soundFor: [String: AdhanSound] = [:]
+    public var iqamaSound: AdhanSound = .none
+    public var customSoundName = ""
+    /// Alerts say only that there is one, until Najwa is opened.
+    public var hideDetails = false
+    /// The adhan may break through a Focus.
+    public var timeSensitive = true
     /// Fajr has its own adhan; off, it follows the main one.
     public var fajrOwnSound = false
     public var fajrSound: AdhanSound = .adhan1
@@ -195,6 +211,7 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var timerAlert = true
     // Silence during prayer (Focus and Shortcuts)
     public var silenceButton = false
+    public var silencePrayers: Set<Prayer> = Set(Prayer.daily)
     public var silenceShortcutName = "صمت نجوى"
     // Widgets
     public var widgetTheme: WidgetTheme = .auto
@@ -220,6 +237,18 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var tajweed = false
     public var mushafFlow = false
     public var mushafScale = 1.0
+    public var mushafSpacing = 1.0
+    public var mushafAwake = true
+    /// Seconds on a page before it counts as read.
+    public var readDwell = 20
+    public var tajweedOff: Set<String> = []
+    public var memoriseByVerse = false
+    public var arabicFont: ArabicFont = .geeza
+    public var adhkarSpacing = 1.0
+    public var adhkarAutoNext = true
+    public var adhkarSource = true
+    public var adhkarColors = false
+    public var adhkarAwake = true
     public var autoRecord = true
     public var adhkarList = false
     public var adhkarScale = 1.0
@@ -235,7 +264,13 @@ public struct Preferences: Codable, Equatable, Sendable {
     public func window(_ event: PrayerEvent) -> Int {
         max(isJumuah(event) ? fridaySilenceMinutes : prayerWindow(event.prayer), min(iqama(event.prayer) + silenceAfterIqamaMinutes, 120))
     }
-    public func sound(_ prayer: Prayer) -> AdhanSound { prayer == .fajr && fajrOwnSound ? fajrSound : adhanSound }
+    public func sound(_ prayer: Prayer) -> AdhanSound { soundFor[prayer.rawValue] ?? (prayer == .fajr && fajrOwnSound ? fajrSound : adhanSound) }
+    /// Every part of home once, newer parts at the end.
+    public var homeBlocks: [HomeBlock] {
+        var seen: [HomeBlock] = []
+        for b in homeOrder + HomeBlock.allCases where !seen.contains(b) { seen.append(b) }
+        return seen
+    }
     public var mosque: MosqueProfile? { mosques.first { $0.id == activeMosque } }
 
     /// Settings saved by an older version keep their values and new fields take defaults.

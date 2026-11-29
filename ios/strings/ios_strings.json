@@ -1780,5 +1780,608 @@
 "বড় «আমার দিন» উইজেটে কী থাকবে। লগ ও হাসানাত উইজেট সব রেকর্ড অনুসরণ করে।",
 "बड़े «मेरा दिन» विजेट में क्या दिखे। लॉग और हसनात विजेट हर प्रविष्टि का अनुसरण करते हैं।",
 "Büyük Günüm aracında ne görünsün. Kayıt ve hasenat araçları her kaydı izler."
+],
+"iqama_page_ios": [
+"الإقامة ومدة الصلاة",
+"Iqama and prayer length",
+"Iqamah dan lama salat",
+"اقامت اور نماز کا دورانیہ",
+"ইকামত ও নামাজের সময়কাল",
+"इक़ामत और नमाज़ की अवधि",
+"Kamet ve namaz süresi"
+],
+"sounds_page_ios": [
+"الأذان والأصوات",
+"Adhan and sounds",
+"Azan dan suara",
+"اذان اور آوازیں",
+"আজান ও শব্দ",
+"अज़ान और ध्वनियाँ",
+"Ezan ve sesler"
+],
+"adhkar_settings_ios": [
+"الأذكار والخطوط",
+"Adhkar and fonts",
+"Zikir dan huruf",
+"اذکار اور خطوط",
+"যিকির ও ফন্ট",
+"अज़कार और फ़ॉन्ट",
+"Zikirler ve yazı tipleri"
+],
+"home_layout_ios": [
+"ترتيب الرئيسية",
+"Home layout",
+"Tata letak beranda",
+"ہوم کی ترتیب",
+"হোমের বিন্যাস",
+"होम का क्रम",
+"Ana ekran düzeni"
+],
+"quran_settings_ios": [
+"القراءة والمصحف",
+"Reading and mushaf",
+"Bacaan dan mushaf",
+"قراءت اور مصحف",
+"পাঠ ও মুসহাফ",
+"पठन और मुसहफ़",
+"Okuma ve mushaf"
+],
+"group_prayer_ios": [
+"الصلاة",
+"Prayer",
+"Salat",
+"نماز",
+"নামাজ",
+"नमाज़",
+"Namaz"
+],
+"group_prayer_help_ios": [
+"المدينة والمواقيت والإقامة والمؤقت والصمت",
+"City, times, iqama, timer and silence",
+"Kota, waktu, iqamah, pengatur waktu, senyap",
+"شہر، اوقات، اقامت، ٹائمر، خاموشی",
+"শহর, সময়, ইকামত, টাইমার, নীরবতা",
+"शहर, समय, इक़ामत, टाइमर, मौन",
+"Şehir, vakitler, kamet, zamanlayıcı, sessizlik"
+],
+"group_adhan_ios": [
+"الأذان والتنبيهات",
+"Adhan and alerts",
+"Azan dan pengingat",
+"اذان اور الرٹس",
+"আজান ও সতর্কতা",
+"अज़ान और सूचनाएँ",
+"Ezan ve uyarılar"
+],
+"group_adhan_help_ios": [
+"متى ينبهك نجوى، وبأي صوت",
+"When Najwa alerts you, and with what sound",
+"Kapan Najwa mengingatkan dan suaranya",
+"نجویٰ کب اور کس آواز سے بتائے",
+"নাজওয়া কখন ও কোন শব্দে জানাবে",
+"नजवा कब और किस ध्वनि से बताए",
+"Necva ne zaman, hangi sesle uyarsın"
+],
+"group_quran_ios": [
+"القرآن والأذكار والحسنات",
+"Quran, adhkar and hasanat",
+"Al-Qur'an, zikir, hasanat",
+"قرآن، اذکار اور حسنات",
+"কুরআন, যিকির ও হাসানাত",
+"क़ुरआन, अज़कार और हसनात",
+"Kur'an, zikir ve hasenat"
+],
+"group_quran_help_ios": [
+"الخطوط والألوان والأحجام والحفظ والختمة والأهداف",
+"Fonts, colours, sizes, memorising, khatma and goals",
+"Huruf, warna, ukuran, hafalan, khatam, target",
+"خطوط، رنگ، سائز، حفظ، ختم اور اہداف",
+"ফন্ট, রং, আকার, হিফজ, খতম ও লক্ষ্য",
+"फ़ॉन्ट, रंग, आकार, हिफ़्ज़, ख़त्म और लक्ष्य",
+"Yazı, renk, boyut, ezber, hatim ve hedefler"
+],
+"group_look_ios": [
+"الشكل والويدجت",
+"Look and widgets",
+"Tampilan dan widget",
+"شکل اور وجیٹس",
+"চেহারা ও উইজেট",
+"रूप और विजेट",
+"Görünüm ve araçlar"
+],
+"group_look_help_ios": [
+"اللون والسمة والأرقام وترتيب الرئيسية وشفافية الويدجت",
+"Colour, theme, digits, home order and widget transparency",
+"Warna, tema, angka, urutan beranda, transparansi widget",
+"رنگ، تھیم، ہندسے، ہوم ترتیب، وجیٹ شفافیت",
+"রং, থিম, সংখ্যা, হোম ক্রম, উইজেট স্বচ্ছতা",
+"रंग, थीम, अंक, होम क्रम, विजेट पारदर्शिता",
+"Renk, tema, rakamlar, ana ekran, saydamlık"
+],
+"group_more_help_ios": [
+"الربط مع iPhone وبياناتك ومعلومات التطبيق",
+"iPhone connections, your data and about",
+"Koneksi iPhone, data, dan info",
+"آئی فون رابطے، ڈیٹا اور معلومات",
+"iPhone সংযোগ, তথ্য ও পরিচিতি",
+"iPhone कनेक्शन, डेटा और जानकारी",
+"iPhone bağlantıları, veriler ve hakkında"
+],
+"iqama_intro_ios": [
+"هذه المواعيد يتبعها العدّاد والجزيرة التفاعلية والتنبيهات والويدجت معًا.",
+"The countdown, Dynamic Island, alerts and widgets all follow these.",
+"Hitung mundur, Dynamic Island, pengingat, dan widget mengikuti ini.",
+"گنتی، ڈائنامک آئی لینڈ، الرٹس اور وجیٹس سب اسی پر چلتے ہیں۔",
+"গণনা, ডাইনামিক আইল্যান্ড, সতর্কতা ও উইজেট সব এগুলো অনুসরণ করে।",
+"गिनती, डायनामिक आइलैंड, सूचनाएँ और विजेट सब इन्हीं पर चलते हैं।",
+"Geri sayım, Dynamic Island, uyarılar ve araçlar bunları izler."
+],
+"sound_all_ios": [
+"لكل الصلوات",
+"For every prayer",
+"Untuk semua salat",
+"ہر نماز کے لیے",
+"সব নামাজের জন্য",
+"हर नमाज़ के लिए",
+"Her namaz için"
+],
+"sound_each_ios": [
+"صوت خاص لكل صلاة",
+"A sound for each prayer",
+"Suara tiap salat",
+"ہر نماز کی الگ آواز",
+"প্রতি নামাজের শব্দ",
+"हर नमाज़ की ध्वनि",
+"Her namaza ayrı ses"
+],
+"sound_same_ios": [
+"مثل البقية",
+"Same as the rest",
+"Sama",
+"باقی جیسی",
+"একই",
+"बाकी जैसी",
+"Diğerleri gibi"
+],
+"sound_none_ios": [
+"بلا صوت",
+"No sound",
+"Tanpa suara",
+"بغیر آواز",
+"শব্দ ছাড়া",
+"बिना ध्वनि",
+"Sessiz"
+],
+"sound_custom_ios": [
+"صوت من ملفاتك",
+"Your own file",
+"Berkasmu",
+"آپ کی فائل",
+"আপনার ফাইল",
+"आपकी फ़ाइल",
+"Kendi dosyanız"
+],
+"sound_import_ios": [
+"اختر ملفًا صوتيًا",
+"Choose an audio file",
+"Pilih berkas audio",
+"آڈیو فائل چنیں",
+"অডিও ফাইল বাছুন",
+"ऑडियो फ़ाइल चुनें",
+"Ses dosyası seç"
+],
+"sound_change_ios": [
+"تغيير الملف",
+"Change the file",
+"Ganti berkas",
+"فائل بدلیں",
+"ফাইল বদলান",
+"फ़ाइल बदलें",
+"Dosyayı değiştir"
+],
+"sound_remove_ios": [
+"حذف الملف",
+"Remove the file",
+"Hapus berkas",
+"فائل ہٹائیں",
+"ফাইল সরান",
+"फ़ाइल हटाएँ",
+"Dosyayı kaldır"
+],
+"sound_custom_help_ios": [
+"حتى 32 م.ب. يأخذ نجوى أول 29 ثانية، لأن iPhone لا يشغّل أطول من 30 في الإشعار. يبقى الملف على جهازك.",
+"Up to 32 MB. Najwa takes the first 29 seconds, because iPhone plays no more than 30 in an alert. The file stays on your device.",
+"Hingga 32 MB. Najwa memakai 29 detik pertama; iPhone hanya memutar 30 detik.",
+"32 MB تک۔ پہلے 29 سیکنڈ لیے جاتے ہیں، iPhone 30 سے زیادہ نہیں چلاتا۔",
+"৩২ MB পর্যন্ত। প্রথম ২৯ সেকেন্ড নেওয়া হয়, iPhone ৩০-এর বেশি বাজায় না।",
+"32 MB तक। पहले 29 सेकंड लिए जाते हैं, iPhone 30 से अधिक नहीं बजाता।",
+"32 MB'a kadar. İlk 29 saniye alınır; iPhone en çok 30 çalar."
+],
+"sound_too_big_ios": [
+"الملف أكبر من 32 م.ب.",
+"The file is larger than 32 MB.",
+"Berkas lebih dari 32 MB.",
+"فائل 32 MB سے بڑی ہے۔",
+"ফাইল ৩২ MB-র বেশি।",
+"फ़ाइल 32 MB से बड़ी है।",
+"Dosya 32 MB'tan büyük."
+],
+"sound_unreadable_ios": [
+"تعذّرت قراءة هذا الملف الصوتي.",
+"This audio file can't be read.",
+"Berkas audio tidak terbaca.",
+"آڈیو فائل نہیں پڑھی جا سکی۔",
+"অডিও ফাইল পড়া যায়নি।",
+"ऑडियो फ़ाइल नहीं पढ़ी जा सकी।",
+"Ses dosyası okunamadı."
+],
+"sound_play_ios": [
+"استماع",
+"Listen",
+"Dengarkan",
+"سنیں",
+"শুনুন",
+"सुनें",
+"Dinle"
+],
+"iqama_sound_ios": [
+"صوت تنبيه الإقامة",
+"Iqama alert sound",
+"Suara iqamah",
+"اقامت کی آواز",
+"ইকামতের শব্দ",
+"इक़ामत ध्वनि",
+"Kamet sesi"
+],
+"time_sensitive_ios": [
+"إشعار عاجل",
+"Time-sensitive",
+"Mendesak",
+"فوری اطلاع",
+"সময়-সংবেদনশীল",
+"समय-संवेदी",
+"Zamana duyarlı"
+],
+"time_sensitive_help_ios": [
+"يصل الأذان حتى أثناء التركيز.",
+"The adhan reaches you even during a Focus.",
+"Azan tetap sampai saat Fokus.",
+"فوکس میں بھی اذان پہنچے۔",
+"ফোকাসেও আজান পৌঁছায়।",
+"फ़ोकस में भी अज़ान पहुँचे।",
+"Odak açıkken bile ezan ulaşır."
+],
+"hide_details_ios": [
+"إخفاء التفاصيل",
+"Hide details",
+"Sembunyikan detail",
+"تفصیل چھپائیں",
+"বিবরণ লুকান",
+"विवरण छिपाएँ",
+"Ayrıntıları gizle"
+],
+"hide_details_help_ios": [
+"يظهر «لديك تنبيه صلاة» فقط على شاشة القفل.",
+"The lock screen says only that there is a prayer alert.",
+"Layar kunci hanya menampilkan ada pengingat salat.",
+"لاک اسکرین پر صرف نماز الرٹ لکھا ہو۔",
+"লক স্ক্রিনে শুধু নামাজের সতর্কতা দেখা যায়।",
+"लॉक स्क्रीन पर केवल नमाज़ सूचना दिखे।",
+"Kilit ekranında yalnızca uyarı olduğu görünür."
+],
+"lock_privacy_ios": [
+"التركيز والخصوصية",
+"Focus and privacy",
+"Fokus dan privasi",
+"فوکس اور رازداری",
+"ফোকাস ও গোপনীয়তা",
+"फ़ोकस और गोपनीयता",
+"Odak ve gizlilik"
+],
+"arabic_font_ios": [
+"الخط",
+"Font",
+"Huruf",
+"خط",
+"ফন্ট",
+"फ़ॉन्ट",
+"Yazı tipi"
+],
+"font_header_ios": [
+"الخط والحجم والألوان",
+"Font, size and colours",
+"Huruf, ukuran, warna",
+"خط، سائز اور رنگ",
+"ফন্ট, আকার ও রং",
+"फ़ॉन्ट, आकार और रंग",
+"Yazı, boyut ve renkler"
+],
+"font_geeza": [
+"جيزة",
+"Geeza",
+"Geeza",
+"گیزا",
+"গিজা",
+"गीज़ा",
+"Geeza"
+],
+"font_naskh": [
+"نسخ المصحف",
+"Mushaf naskh",
+"Naskh mushaf",
+"مصحفی نسخ",
+"মুসহাফ নাসখ",
+"मुसहफ़ नस्ख़",
+"Mushaf nesih"
+],
+"font_damascus": [
+"دمشق",
+"Damascus",
+"Damaskus",
+"دمشق",
+"দামেস্ক",
+"दमिश्क़",
+"Şam"
+],
+"font_nile": [
+"النيل",
+"Al Nile",
+"Al Nile",
+"النیل",
+"আল নীল",
+"अल नील",
+"Nil"
+],
+"font_system": [
+"خط النظام",
+"System",
+"Sistem",
+"سسٹم",
+"সিস্টেম",
+"सिस्टम",
+"Sistem"
+],
+"line_spacing_ios": [
+"تباعد الأسطر",
+"Line spacing",
+"Jarak baris",
+"سطروں کا فاصلہ",
+"লাইনের ব্যবধান",
+"पंक्ति अंतर",
+"Satır aralığı"
+],
+"adhkar_colors_ios": [
+"ألوان القراءة للأذكار",
+"Reading colours for adhkar",
+"Warna baca untuk zikir",
+"اذکار کے لیے قراءت کے رنگ",
+"যিকিরে পাঠের রং",
+"अज़कार में पठन रंग",
+"Zikirlerde okuma renkleri"
+],
+"adhkar_colors_help_ios": [
+"نفس ألوان المصحف: ورقي أو ليلي أو ألوانك.",
+"The mushaf's colours: paper, night or your own.",
+"Warna mushaf: kertas, malam, atau pilihanmu.",
+"مصحف کے رنگ: کاغذ، رات یا آپ کے۔",
+"মুসহাফের রং: কাগজ, রাত বা নিজের।",
+"मुसहफ़ के रंग: काग़ज़, रात या अपने।",
+"Mushaf renkleri: kâğıt, gece veya sizinki."
+],
+"adhkar_autonext_ios": [
+"الانتقال تلقائيًا عند الانتهاء",
+"Move on when a dhikr is done",
+"Lanjut otomatis",
+"مکمل ہونے پر خود آگے",
+"শেষ হলে নিজে এগোয়",
+"पूरा होने पर आगे बढ़ें",
+"Bitince ilerle"
+],
+"adhkar_source_ios": [
+"إظهار المصدر",
+"Show the source",
+"Tampilkan sumber",
+"ماخذ دکھائیں",
+"উৎস দেখান",
+"स्रोत दिखाएँ",
+"Kaynağı göster"
+],
+"adhkar_behaviour_ios": [
+"طريقة العرض والعدّ",
+"Display and counting",
+"Tampilan dan hitungan",
+"نمائش اور گنتی",
+"প্রদর্শন ও গণনা",
+"प्रदर्शन और गिनती",
+"Gösterim ve sayım"
+],
+"home_layout_help_ios": [
+"اسحب من اليمين أو اليسار لتغيير الترتيب، وأوقف ما لا تريد ظهوره.",
+"Drag to change the order, and turn off what you don't want to see.",
+"Seret untuk mengubah urutan, matikan yang tak diinginkan.",
+"ترتیب بدلنے کے لیے کھینچیں، غیر ضروری بند کریں۔",
+"ক্রম বদলাতে টানুন, অপ্রয়োজনীয় বন্ধ করুন।",
+"क्रम बदलने के लिए खींचें, अनचाहा बंद करें।",
+"Sırayı değiştirmek için sürükleyin, istemediğinizi kapatın."
+],
+"home_layout_reset_ios": [
+"استعادة الترتيب الأصلي",
+"Restore the original order",
+"Pulihkan urutan",
+"اصل ترتیب بحال کریں",
+"মূল ক্রম ফেরান",
+"मूल क्रम बहाल करें",
+"İlk sırayı geri yükle"
+],
+"home_tools_ios": [
+"الأدوات السريعة",
+"Quick tools",
+"Alat cepat",
+"فوری اوزار",
+"দ্রুত টুল",
+"त्वरित उपकरण",
+"Hızlı araçlar"
+],
+"silence_prayers_ios": [
+"صلوات الصمت ومددها اليوم",
+"Silent prayers and today's times",
+"Salat senyap dan waktunya",
+"خاموش نمازیں اور آج کے اوقات",
+"নীরব নামাজ ও আজকের সময়",
+"मौन नमाज़ें और आज के समय",
+"Sessiz namazlar ve bugünkü süreler"
+],
+"silence_prayers_help_ios": [
+"يتبعها زر الصمت في الأذان وإجراء الاختصارات «نهاية صمت الصلاة».",
+"The Silence button and the Shortcuts action follow these.",
+"Tombol senyap dan tindakan Pintasan mengikuti ini.",
+"خاموشی بٹن اور شارٹ کٹ ایکشن اسی پر چلتے ہیں۔",
+"নীরব বোতাম ও শর্টকাট অ্যাকশন এগুলো অনুসরণ করে।",
+"मौन बटन और शॉर्टकट क्रिया इन्हीं पर चलते हैं।",
+"Sessiz düğmesi ve Kestirme eylemi bunları izler."
+],
+"silence_now_ios": [
+"اصمت الآن",
+"Silence now",
+"Senyapkan sekarang",
+"ابھی خاموش",
+"এখন নীরব",
+"अभी मौन",
+"Şimdi sessize al"
+],
+"silence_now_help_ios": [
+"يشغّل اختصار «صمت نجوى» الذي أنشأته، للمدة التي تختارها.",
+"Runs the Najwa silence shortcut you made, for the time you choose.",
+"Menjalankan pintasan senyap Najwa buatanmu.",
+"آپ کا بنایا ہوا نجویٰ خاموشی شارٹ کٹ چلاتا ہے۔",
+"আপনার তৈরি নাজওয়া নীরবতা শর্টকাট চালায়।",
+"आपका बनाया नजवा मौन शॉर्टकट चलाता है।",
+"Oluşturduğunuz Necva sessizlik kestirmesini çalıştırır."
+],
+"accent_ios": [
+"لون نجوى",
+"Najwa's colour",
+"Warna Najwa",
+"نجویٰ کا رنگ",
+"নাজওয়ার রং",
+"नजवा का रंग",
+"Necva'nın rengi"
+],
+"accent_help_ios": [
+"يتغيّر معه لون البطاقات والويدجت والجزيرة التفاعلية.",
+"Cards, widgets and the Dynamic Island change with it.",
+"Kartu, widget, dan Dynamic Island mengikutinya.",
+"کارڈز، وجیٹس اور ڈائنامک آئی لینڈ بھی بدلتے ہیں۔",
+"কার্ড, উইজেট ও ডাইনামিক আইল্যান্ডও বদলায়।",
+"कार्ड, विजेट और डायनामिक आइलैंड भी बदलते हैं।",
+"Kartlar, araçlar ve Dynamic Island da değişir."
+],
+"accent_jade": [
+"يشم",
+"Jade",
+"Giok",
+"یشب",
+"জেড",
+"जेड",
+"Yeşim"
+],
+"accent_sky": [
+"سماوي",
+"Sky",
+"Langit",
+"آسمانی",
+"আকাশি",
+"आसमानी",
+"Gök"
+],
+"accent_gold": [
+"ذهبي",
+"Gold",
+"Emas",
+"سنہرا",
+"সোনালি",
+"सुनहरा",
+"Altın"
+],
+"accent_violet": [
+"بنفسجي",
+"Violet",
+"Ungu",
+"بنفشی",
+"বেগুনি",
+"बैंगनी",
+"Mor"
+],
+"accent_rose": [
+"وردي",
+"Rose",
+"Mawar",
+"گلابی",
+"গোলাপি",
+"गुलाबी",
+"Gül"
+],
+"mushaf_zoom_help_ios": [
+"في المصحف: قرّب بإصبعين لتكبير النص المتدفق، وصغّره حتى تعود إلى الصفحة.",
+"In the mushaf: pinch out for large flowing text, and pinch in until you return to the page.",
+"Di mushaf: cubit keluar untuk teks besar, cubit ke dalam untuk kembali ke halaman.",
+"مصحف میں: دو انگلیوں سے بڑا کریں، چھوٹا کر کے صفحے پر لوٹیں۔",
+"মুসহাফে: দুই আঙুলে বড় করুন, ছোট করে পৃষ্ঠায় ফিরুন।",
+"मुसहफ़ में: दो उँगलियों से बड़ा करें, छोटा करके पृष्ठ पर लौटें।",
+"Mushafta: büyütmek için açın, sayfaya dönmek için kısın."
+],
+"read_dwell_ios": [
+"المدة قبل التسجيل",
+"Time before recording",
+"Waktu sebelum tercatat",
+"اندراج سے پہلے وقت",
+"লেখার আগে সময়",
+"दर्ज से पहले समय",
+"Kayıttan önceki süre"
+],
+"seconds_ios": [
+"%1$@ ثانية",
+"%1$@ seconds",
+"%1$@ detik",
+"%1$@ سیکنڈ",
+"%1$@ সেকেন্ড",
+"%1$@ सेकंड",
+"%1$@ saniye"
+],
+"memorise_by_ios": [
+"كل لمسة تكشف",
+"Each tap reveals",
+"Tiap ketukan membuka",
+"ہر ٹیپ کھولے",
+"প্রতি ট্যাপে দেখায়",
+"हर टैप दिखाए",
+"Her dokunuş açar"
+],
+"memorise_word_ios": [
+"كلمة",
+"A word",
+"Kata",
+"لفظ",
+"শব্দ",
+"शब्द",
+"Kelime"
+],
+"memorise_verse_ios": [
+"آية",
+"A verse",
+"Ayat",
+"آیت",
+"আয়াত",
+"आयत",
+"Ayet"
+],
+"tasbeeh_target_ios": [
+"عدد التسبيح",
+"Count target",
+"Target hitungan",
+"گنتی کا ہدف",
+"গণনার লক্ষ্য",
+"गिनती लक्ष्य",
+"Sayı hedefi"
 ]
 }

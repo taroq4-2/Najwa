@@ -63,8 +63,9 @@ enum Wallpaper {
     /// The widget's frame on a screen of `screen` points, from its size and place. The grid of the Home Screen scales with
     /// the screen; the blur forgives the last few points.
     static func frame(_ size: CGSize, _ family: WidgetFamily, _ spot: Spot, _ screen: CGSize) -> CGRect {
-        let top = screen.height * 0.0927, pitch = screen.height * 0.2254
-        let wide = screen.width * 0.8657, left = (screen.width - wide) / 2
+        // Measured on the Home Screen of iOS 27: first row at 90 of 874, 200.7 between rows, 26.3 from the edges of 402.
+        let top = screen.height * 0.1030, pitch = screen.height * 0.2296
+        let wide = screen.width * 0.8699, left = (screen.width - wide) / 2
         var y = top
         switch family {
         case .systemLarge, .systemExtraLarge: y = spot.row == .top ? top : top + pitch
@@ -84,7 +85,7 @@ struct WallpaperPiece: View {
         GeometryReader { g in
             let ratio = image.size.height / max(image.size.width, 1)
             // The screen in this widget's own points: a medium widget takes the same share of every screen.
-            let width = family == .systemSmall ? g.size.width / 0.4080 : g.size.width / 0.8657
+            let width = family == .systemSmall ? g.size.width / 0.4087 : g.size.width / 0.8699
             let screen = CGSize(width: width, height: width * ratio)
             let f = Wallpaper.frame(g.size, family, spot, screen)
             Image(uiImage: image).resizable().interpolation(.high).frame(width: screen.width, height: screen.height)

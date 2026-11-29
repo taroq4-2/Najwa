@@ -73,6 +73,10 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if x['name']=='iPhone 18 Pro'))")
           case "${{ matrix.set }}" in island) ONLY="-only-testing:NajwaUITests/IslandTests";; features) ONLY="-only-testing:NajwaUITests/FeatureTests -only-testing:NajwaAppTests";; *) ONLY="-only-testing:NajwaUITests/WidgetTests";; esac
           xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID" -b
+          if [ "${{ matrix.set }}" != features ]; then
+            xcrun simctl spawn "$ID" defaults write -g AppleLanguages -array ar; xcrun simctl spawn "$ID" defaults write -g AppleLocale ar_SA
+            xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          fi
           xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult $ONLY > test.log 2>&1 || touch failed
           grep -E "error:|Test Case.*(passed|failed)|TEST (EXECUTE )?(SUCCEEDED|FAILED)" test.log | cut -c1-400 | head -90
           mkdir -p shots && xcrun xcresulttool export attachments --path island.xcresult --output-path attachments || true

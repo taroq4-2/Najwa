@@ -5,20 +5,22 @@ import WidgetKit
 import NajwaCore
 
 enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
-    case times, alerts, timer, silence, mosques, reminders, companion, khatma, reading, appearance, widgets, connections, data, language, share, contact, privacy, about
+    case times, iqama, timer, silence, alerts, sounds, reminders, reading, khatma, adhkar, companion, appearance, homeLayout, widgets, connections, mosques, data, language, share, contact, privacy, about
     var id: String { rawValue }
     var key: String {
         switch self {
+        case .iqama: "iqama_page_ios"; case .sounds: "sounds_page_ios"; case .adhkar: "adhkar_settings_ios"; case .homeLayout: "home_layout_ios"
         case .times: "settings.times"; case .alerts: "settings.alerts"; case .timer: "timer_title"; case .silence: "settings.silence"; case .mosques: "mosque_title"
-        case .reminders: "sunnah_title"; case .companion: "companion_title"; case .khatma: "mushaf_plan_title"; case .reading: "reading_appearance"; case .appearance: "settings.appearance"
+        case .reminders: "sunnah_title"; case .companion: "companion_title"; case .khatma: "mushaf_plan_title"; case .reading: "quran_settings_ios"; case .appearance: "settings.appearance"
         case .widgets: "widgets_title_ios"; case .connections: "connections_title"; case .data: "data_title"; case .language: "settings.language"; case .share: "share_app_title"
         case .contact: "contact_title_ios"; case .privacy: "privacy_title_page"; case .about: "about_title_page"
         }
     }
     var symbol: String {
         switch self {
+        case .iqama: "person.3.fill"; case .sounds: "speaker.wave.2.fill"; case .adhkar: "circle.dotted.circle.fill"; case .homeLayout: "rectangle.3.group.fill"
         case .times: "mappin.and.ellipse"; case .alerts: "bell.badge.fill"; case .timer: "timer"; case .silence: "moon.fill"; case .mosques: "building.columns.fill"
-        case .reminders: "sparkles"; case .companion: "chart.pie.fill"; case .khatma: "target"; case .reading: "textformat.size"; case .appearance: "paintbrush.fill"
+        case .reminders: "sparkles"; case .companion: "chart.pie.fill"; case .khatma: "target"; case .reading: "book.fill"; case .appearance: "paintbrush.fill"
         case .widgets: "square.grid.2x2.fill"; case .connections: "link"; case .data: "externaldrive.fill"; case .language: "globe"; case .share: "qrcode"
         case .contact: "envelope.fill"; case .privacy: "hand.raised.fill"; case .about: "info.circle.fill"
         }
@@ -26,6 +28,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
     var color: Color {
         switch self {
         case .times, .khatma, .about: Madar.green
+        case .iqama: Color(hex: 0xC8893A); case .sounds: Color(hex: 0xB0506A); case .adhkar: Color(hex: 0x7C6BD6); case .homeLayout: Color(hex: 0x4F7FB8)
         case .alerts: Color(hex: 0xD9534A); case .timer: Color(hex: 0xE08A2B); case .silence: Color(hex: 0x6A5BD0); case .mosques: Color(hex: 0x2F9C7A)
         case .reminders: Color(hex: 0xC8893A); case .companion: Color(hex: 0x2F7BD6); case .reading: Color(hex: 0x8A6BD1); case .appearance: Color(hex: 0x3A9BD6)
         case .widgets: Color(hex: 0x2F8F8F); case .connections: Color(hex: 0x4E6A8A); case .language: Color(hex: 0x3C8D6A); case .share: Color(hex: 0xB0698A)
@@ -36,13 +39,19 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
     var words: [String] {
         switch self {
         case .times: ["settings.city", "settings.method", "settings.asr", "offsets_title", "hijri_title", "elevation_title", "second_city_title"]
-        case .alerts: ["alerts.adhan", "alerts.iqama", "alerts.friday", "pre_adhan_title", "sound_title", "alerts.iqama_times", "alerts_status_title"]
+        case .alerts: ["alerts.adhan", "alerts.iqama", "alerts.friday", "pre_adhan_title", "alerts_status_title", "hide_details_ios", "time_sensitive_ios"]
+        case .iqama: ["alerts.iqama_times", "alerts.prayer_window", "jumuah_title", "mosque_title"]
+        case .sounds: ["sound_title", "section_adhan", "fajr_adhan_title", "sound_custom_ios", "iqama_sound_ios"]
+        case .adhkar: ["adhkar_title", "arabic_font_ios", "line_spacing_ios", "adhkar_autonext_ios", "tasbeeh_title"]
+        case .homeLayout: ["en_home_today_times", "day_title", "dua_title", "extra_times_show"]
+        case .silence: ["silence_prayers_ios", "silence_now_ios"]
         case .timer: ["alarm_title", "timer_before_adhan", "timer_before_iqama"]
         case .reminders: ["ramadan_title", "suhoor_title", "kahf_reminder", "adhkar_reminders", "qiyam_reminder", "sleep_reminder_title", "weekly_setting_title"]
         case .companion: ["goal_title", "log_setting", "log_check_setting", "companion_focus", "day_hasanat_title"]
-        case .appearance: ["appearance.theme", "digits_title", "large_display_title", "appearance.hour24"]
+        case .appearance: ["accent_ios", "appearance.theme", "digits_title", "large_display_title", "appearance.hour24"]
         case .data: ["backup_title", "backup_restore_title", "backup_protect"]
-        case .reading: ["tajweed_title", "mushaf_view", "mushaf_auto_title"]
+        case .reading: ["tajweed_title", "mushaf_view", "mushaf_auto_title", "reading_colors_title", "mushaf_text_size", "mushaf_memorize", "line_spacing_ios"]
+        case .widgets: ["widget_transparency_label", "widget_glass_header", "widget_day_settings"]
         default: []
         }
     }
@@ -52,19 +61,18 @@ struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     @StateObject private var health = HealthModel()
     @State private var query = ""
-    @State private var path: [SettingsPage] = []
     @Environment(\.horizontalSizeClass) private var width
 
-    private static let groups: [(String, [SettingsPage])] = [
-        ("settings_group_prayer", [.times, .timer, .silence, .mosques]),
-        ("settings_group_alerts", [.alerts, .reminders]),
-        ("companion_title", [.companion, .khatma, .reading]),
-        ("settings_group_display", [.appearance, .widgets, .connections, .language]),
-        ("settings_group_more", [.data, .share, .contact, .privacy, .about]),
+    private static let groups: [(String, String, [SettingsPage])] = [
+        ("group_prayer_ios", "group_prayer_help_ios", [.times, .iqama, .timer, .silence, .mosques]),
+        ("group_adhan_ios", "group_adhan_help_ios", [.alerts, .sounds, .reminders]),
+        ("group_quran_ios", "group_quran_help_ios", [.reading, .khatma, .adhkar, .companion]),
+        ("group_look_ios", "group_look_help_ios", [.appearance, .homeLayout, .widgets, .language]),
+        ("settings_group_more", "group_more_help_ios", [.connections, .data, .share, .contact, .privacy, .about]),
     ]
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $model.settingsPath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if query.isEmpty {
@@ -81,8 +89,12 @@ struct SettingsView: View {
                             }
                         }
                         ForEach(Self.groups, id: \.0) { g in
-                            Text(t: g.0).font(.headline).foregroundStyle(Ui.text).accessibilityAddTraits(.isHeader).padding(.top, 4)
-                            grid(g.1)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(t: g.0).font(.title3.weight(.bold)).foregroundStyle(Ui.text).accessibilityAddTraits(.isHeader)
+                                Text(t: g.1).font(.footnote).foregroundStyle(Ui.secondary)
+                            }
+                            .padding(.top, 8)
+                            grid(g.2)
                         }
                         Text(verbatim: T("brand_version", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") + (Locale.current.language.languageCode?.identifier == "ar" ? " · اللهم ارحم ابي" : ""))
                             .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 10)
@@ -97,7 +109,7 @@ struct SettingsView: View {
             .background { BrandBackground() }
             .navigationTitle("tab.settings")
             .searchable(text: $query, prompt: T("settings_search"))
-            .navigationDestination(for: SettingsPage.self) { page($0) }
+            .navigationDestination(for: SettingsPage.self) { SettingsPageView(page: $0) }
             .task(id: model.notificationsAllowed) { await model.refreshPermission(); await health.check(model.prefs) }
             .onChange(of: model.prefs) { _, p in Task { await health.check(p) } }
         }
@@ -141,7 +153,14 @@ struct SettingsView: View {
         let m = model.prefs
         switch p {
         case .times: return m.city.name + " · " + T("method." + m.method.rawValue)
-        case .alerts: return T(m.adhanNotifications || m.iqamaNotifications ? "settings_on" : "settings_off")
+        case .alerts: return [m.adhanNotifications ? T("system_adhan") : nil, m.iqamaNotifications ? T("system_iqama") : nil, m.fridayReminder ? T("prayer_jumuah") : nil].compactMap { $0 }.joined(separator: " · ").nonEmpty ?? T("settings_off")
+        case .iqama: return Prayer.daily.map { model.number(m.iqama($0)) }.joined(separator: " · ")
+        case .sounds: return SoundName.text(m.adhanSound, m)
+        case .reading: return T(m.mushafFlow ? "mushaf_reflow" : "mushaf_view_page") + (m.tajweed ? " · " + T("tajweed_title") : "")
+        case .adhkar: return T(m.adhkarList ? "adhkar_view_list" : "adhkar_view_cards")
+        case .widgets: return T("widget_transparency_display", 100 - m.widgetOpacity)
+        case .homeLayout: return model.number(m.homeBlocks.filter { !m.homeHidden.contains($0) }.count) + " / " + model.number(HomeBlock.allCases.count)
+        case .reminders: return T(m.adhkarReminders || m.kahfReminder || m.wirdReminder || m.weeklySummary ? "settings_on" : "settings_off")
         case .timer: return m.timerAdhan || m.timerIqama ? T("timer_summary", model.number(m.timerAdhan ? m.timerAdhanLead : m.timerIqamaLead)) : T("settings_off")
         case .silence: return T(m.silenceButton ? "settings_on" : "settings_off")
         case .mosques: return m.mosque?.name
@@ -152,8 +171,13 @@ struct SettingsView: View {
         default: return nil
         }
     }
-    @ViewBuilder private func page(_ p: SettingsPage) -> some View {
-        switch p {
+}
+
+/// The page behind a settings tile, from wherever it is opened.
+struct SettingsPageView: View {
+    let page: SettingsPage
+    var body: some View {
+        switch page {
         case .times: CalculationView()
         case .alerts: AlertsView()
         case .timer: TimerSettingsView()
@@ -162,7 +186,11 @@ struct SettingsView: View {
         case .reminders: RemindersView()
         case .companion: CompanionView()
         case .khatma: PlanForm().navigationTitle(T("mushaf_plan_title"))
-        case .reading: ReadingStyleSheet().navigationTitle(T("reading_appearance"))
+        case .reading: ReadingStyleSheet().navigationTitle(T("quran_settings_ios"))
+        case .iqama: IqamaView()
+        case .sounds: SoundsView()
+        case .adhkar: AdhkarSettingsView()
+        case .homeLayout: HomeLayoutView()
         case .appearance: AppearanceView()
         case .widgets: WidgetsView()
         case .connections: ConnectionsView()
@@ -255,7 +283,7 @@ struct IslandPreview: View {
     let look: TimerLook
     var body: some View {
         let now = model.now
-        let m = TimerModel(attributes: .init(prayer: "ASR", city: model.prefs.city.name, key: "preview", kind: .adhan, continuous: true, look: look, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits)),
+        let m = TimerModel(attributes: .init(prayer: "ASR", city: model.prefs.city.name, key: "preview", kind: .adhan, continuous: true, look: look, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits), accent: model.prefs.accent),
                            state: .init(adhan: now.addingTimeInterval(287), iqama: now.addingTimeInterval(1187), end: now.addingTimeInterval(2000), from: now.addingTimeInterval(-13)), stale: false)
         VStack(spacing: 14) {
             HStack(spacing: 0) {
@@ -364,70 +392,268 @@ struct CalculationView: View {
 
 struct AlertsView: View {
     @EnvironmentObject private var model: AppModel
-    @StateObject private var preview = AdhanPreview()
     var body: some View {
         Form {
             Section {
                 Toggle("alerts.adhan", isOn: $model.prefs.adhanNotifications)
                 if model.prefs.adhanNotifications { PrayerChips(selection: $model.prefs.adhanPrayers) }
-                Toggle("alerts.iqama", isOn: $model.prefs.iqamaNotifications)
-                if model.prefs.iqamaNotifications { PrayerChips(selection: $model.prefs.iqamaPrayers) }
-                Toggle("alerts.friday", isOn: $model.prefs.fridayReminder)
-                if model.prefs.fridayReminder {
-                    Picker("alerts.friday_lead", selection: $model.prefs.fridayLeadMinutes) { ForEach([5, 15, 30, 45, 60], id: \.self) { Text(T("minutes_ios", model.number($0))).tag($0) } }
-                }
+            } header: { Text(t: "system_adhan") }
+            Section {
                 Toggle(T("pre_adhan_title"), isOn: $model.prefs.preAdhanReminder)
                 if model.prefs.preAdhanReminder {
-                    Picker(T("timer_lead"), selection: $model.prefs.preAdhanMinutes) { ForEach([5, 10, 15, 20, 30], id: \.self) { Text(T("minutes_ios", model.number($0))).tag($0) } }
+                    Picker(T("timer_lead"), selection: $model.prefs.preAdhanMinutes) { ForEach(Array(Set([5, 10, 15, 20, 30, model.prefs.preAdhanMinutes])).sorted(), id: \.self) { Text(T("minutes_ios", model.number($0))).tag($0) } }
                 }
-            } footer: { Text("alerts.footer") }
+            } footer: { Text(t: "pre_adhan_subtitle") }
+            Section {
+                Toggle("alerts.iqama", isOn: $model.prefs.iqamaNotifications)
+                if model.prefs.iqamaNotifications { PrayerChips(selection: $model.prefs.iqamaPrayers) }
+                NavigationLink(value: SettingsPage.iqama) { Text(t: "iqama_page_ios") }
+            } header: { Text(t: "system_iqama") }
+            Section {
+                Toggle("alerts.friday", isOn: $model.prefs.fridayReminder)
+                if model.prefs.fridayReminder {
+                    Picker("alerts.friday_lead", selection: $model.prefs.fridayLeadMinutes) { ForEach(Array(Set([5, 15, 30, 45, 60, model.prefs.fridayLeadMinutes])).sorted(), id: \.self) { Text(T("minutes_ios", model.number($0))).tag($0) } }
+                }
+            } header: { Text(t: "prayer_jumuah") }
+            Section {
+                Toggle(isOn: $model.prefs.timeSensitive) { VStack(alignment: .leading, spacing: 2) { Text(t: "time_sensitive_ios"); Text(t: "time_sensitive_help_ios").font(.caption).foregroundStyle(.secondary) } }
+                Toggle(isOn: $model.prefs.hideDetails) { VStack(alignment: .leading, spacing: 2) { Text(t: "hide_details_ios"); Text(t: "hide_details_help_ios").font(.caption).foregroundStyle(.secondary) } }
+            } header: { Text(t: "lock_privacy_ios") }
             AlertStatusSection()
-            Section {
-                sound("section_adhan", $model.prefs.adhanSound)
-                Toggle(T("fajr_own_ios"), isOn: $model.prefs.fajrOwnSound)
-                if model.prefs.fajrOwnSound { sound("fajr_adhan_title", $model.prefs.fajrSound) }
-            } header: { Text(t: "sound_title") } footer: { Text(t: "sound_help_ios") }
-            Section {
-                ForEach(Prayer.daily, id: \.self) { prayer in
-                    Stepper(value: Binding(get: { model.prefs.iqama(prayer) }, set: { model.prefs.iqamaMinutes[prayer] = $0; model.prefs.activeMosque = nil }), in: 1...120) {
-                        LabeledContent { Text(T("minutes_ios", model.number(model.prefs.iqama(prayer)))) } label: { Text(prayer.title) }
-                    }
-                }
-                NavigationLink { MosquesView() } label: { LabeledContent(T("mosque_title"), value: model.prefs.mosque?.name ?? "") }
-                Button(T("defaults_ios")) { model.prefs.iqamaMinutes = defaultIqamaMinutes; model.prefs.activeMosque = nil }
-            } header: { Text("alerts.iqama_times") } footer: { Text("alerts.iqama_footer") }
-            Section {
-                ForEach(Prayer.daily, id: \.self) { prayer in
-                    let least = min(model.prefs.iqama(prayer) + silenceAfterIqamaMinutes, 120)
-                    Stepper(value: Binding(get: { max(model.prefs.prayerWindow(prayer), least) }, set: { model.prefs.prayerMinutes[prayer] = max($0, least) }), in: 5...120, step: 5) {
-                        LabeledContent { Text(T("minutes_ios", model.number(max(model.prefs.prayerWindow(prayer), least)))) } label: { Text(prayer.title) }
-                    }
-                }
-                Toggle(T("jumuah_title"), isOn: $model.prefs.jumuah)
-                if model.prefs.jumuah {
-                    Stepper(value: $model.prefs.fridaySilenceMinutes, in: 5...120, step: 5) { LabeledContent(T("prayer_jumuah"), value: T("minutes_ios", model.number(model.prefs.fridaySilenceMinutes))) }
-                }
-            } header: { Text("alerts.prayer_window") } footer: { Text("alerts.prayer_window_footer") }
+            Section {} footer: { Text("alerts.footer") }
         }
         .navigationTitle("settings.alerts")
-        .onDisappear { preview.stop() }
+        .animation(.snappy, value: model.prefs)
         .onChange(of: model.prefs.adhanNotifications || model.prefs.iqamaNotifications || model.prefs.fridayReminder || model.prefs.preAdhanReminder) { _, on in
             if on && !model.notificationsAllowed { Task { _ = await model.requestNotifications() } }
         }
     }
-    private func sound(_ key: String, _ value: Binding<AdhanSound>) -> some View {
-        HStack {
-            Picker(T(key), selection: value) {
-                Text(t: "sound_adhan_1").tag(AdhanSound.adhan1)
-                Text(t: "sound_adhan_2").tag(AdhanSound.adhan2)
-                Text(t: "sound_system_ios").tag(AdhanSound.system)
+}
+
+/// When each iqama is, how long each prayer takes, and Friday.
+struct IqamaView: View {
+    @EnvironmentObject private var model: AppModel
+    var body: some View {
+        let day = model.days.first { $0.date == CivilDate(model.now, in: model.prefs.city.timeZone) }
+        Form {
+            Section { Text(t: "iqama_intro_ios").font(.subheadline).foregroundStyle(.secondary) }
+            Section {
+                ForEach(Prayer.daily, id: \.self) { p in
+                    Stepper(value: Binding(get: { model.prefs.iqama(p) }, set: { model.prefs.iqamaMinutes[p] = $0; model.prefs.activeMosque = nil }), in: 1...120) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack { Text(p.title); Spacer(); Text(T("minutes_ios", model.number(model.prefs.iqama(p)))).foregroundStyle(Ui.mint).contentTransition(.numericText()) }
+                            if let t = day?.time(p) { Text(T("system_adhan") + " " + model.time(t) + " · " + T("system_iqama") + " " + model.time(t.addingTimeInterval(Double(model.prefs.iqama(p)) * 60))).font(.caption).foregroundStyle(.secondary) }
+                        }
+                    }
+                }
+                NavigationLink(value: SettingsPage.mosques) { LabeledContent(T("mosque_title"), value: model.prefs.mosque?.name ?? "") }
+                Button(T("defaults_ios")) { model.prefs.iqamaMinutes = defaultIqamaMinutes; model.prefs.activeMosque = nil }
+            } header: { Text("alerts.iqama_times") } footer: { Text("alerts.iqama_footer") }
+            Section {
+                Toggle("appearance.iqama_countdown", isOn: $model.prefs.showIqamaCountdown)
             }
-            if value.wrappedValue != .system {
-                Button { preview.toggle(value.wrappedValue) } label: { Image(systemName: preview.playing == value.wrappedValue ? "stop.circle.fill" : "play.circle.fill").font(.title3) }.buttonStyle(.borderless).accessibilityLabel(T("sound_title"))
-            }
+            Section {
+                ForEach(Prayer.daily, id: \.self) { p in
+                    let least = min(model.prefs.iqama(p) + silenceAfterIqamaMinutes, 120)
+                    Stepper(value: Binding(get: { max(model.prefs.prayerWindow(p), least) }, set: { model.prefs.prayerMinutes[p] = max($0, least) }), in: 5...120, step: 5) {
+                        LabeledContent { Text(T("minutes_ios", model.number(max(model.prefs.prayerWindow(p), least)))) } label: { Text(p.title) }
+                    }
+                }
+            } header: { Text("alerts.prayer_window") } footer: { Text("alerts.prayer_window_footer") }
+            Section {
+                Toggle(T("jumuah_title"), isOn: $model.prefs.jumuah)
+                if model.prefs.jumuah {
+                    Stepper(value: $model.prefs.fridaySilenceMinutes, in: 5...120, step: 5) { LabeledContent(T("prayer_jumuah"), value: T("minutes_ios", model.number(model.prefs.fridaySilenceMinutes))) }
+                }
+            } header: { Text(t: "prayer_jumuah") }
+        }
+        .navigationTitle(T("iqama_page_ios"))
+    }
+}
+
+enum SoundName {
+    static func text(_ s: AdhanSound, _ p: Preferences) -> String {
+        switch s {
+        case .adhan1: T("sound_adhan_1"); case .adhan2: T("sound_adhan_2"); case .system: T("sound_system_ios"); case .none: T("sound_none_ios")
+        case .custom: p.customSoundName.isEmpty ? T("sound_custom_ios") : p.customSoundName
         }
     }
 }
+
+/// The adhan for every prayer, the person's own file, and the iqama.
+struct SoundsView: View {
+    @EnvironmentObject private var model: AppModel
+    @StateObject private var preview = AdhanPreview()
+    @State private var importing = false
+    @State private var problem: String?
+    @State private var busy = false
+    private var choices: [AdhanSound] { [.adhan1, .adhan2] + (AdhanFiles.hasCustom ? [.custom] : []) + [.system, .none] }
+    var body: some View {
+        Form {
+            Section {
+                row(T("sound_all_ios"), $model.prefs.adhanSound)
+            } header: { Text(t: "section_adhan") } footer: { Text(t: "sound_help_ios") }
+            Section {
+                ForEach(Prayer.daily, id: \.self) { p in
+                    HStack {
+                        Picker(p.name, selection: Binding<AdhanSound?>(get: { model.prefs.soundFor[p.rawValue] ?? (p == .fajr && model.prefs.fajrOwnSound ? model.prefs.fajrSound : nil) }, set: { v in
+                            if p == .fajr { model.prefs.fajrOwnSound = false }
+                            model.prefs.soundFor[p.rawValue] = v
+                        })) {
+                            Text(t: "sound_same_ios").tag(AdhanSound?.none)
+                            ForEach(choices, id: \.self) { Text(SoundName.text($0, model.prefs)).tag(AdhanSound?.some($0)) }
+                        }
+                        play(model.prefs.sound(p))
+                    }
+                }
+            } header: { Text(t: "sound_each_ios") }
+            Section {
+                Button { importing = true } label: { if busy { ProgressView() } else { Label(T(AdhanFiles.hasCustom ? "sound_change_ios" : "sound_import_ios"), systemImage: "square.and.arrow.down") } }.disabled(busy)
+                if AdhanFiles.hasCustom {
+                    HStack { Label(SoundName.text(.custom, model.prefs), systemImage: "waveform"); Spacer(); play(.custom) }
+                    Button(T("sound_remove_ios"), role: .destructive) { remove() }
+                }
+                if let problem { Text(problem).font(.footnote).foregroundStyle(.orange) }
+            } header: { Text(t: "sound_custom_ios") } footer: { Text(t: "sound_custom_help_ios") }
+            Section { row(T("iqama_sound_ios"), $model.prefs.iqamaSound) } header: { Text(t: "system_iqama") }
+            Section { NavigationLink(value: SettingsPage.timer) { Label(T("alarm_title"), systemImage: "alarm") } } footer: { Text(t: "alarm_help") }
+        }
+        .navigationTitle(T("sounds_page_ios"))
+        .onDisappear { preview.stop() }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { r in
+            guard case .success(let url) = r else { return }
+            busy = true
+            Task {
+                let result = await Task.detached { Result { try AdhanFiles.importFile(url) } }.value
+                busy = false
+                switch result {
+                case .success:
+                    problem = nil
+                    model.prefs.customSoundName = String(url.deletingPathExtension().lastPathComponent.prefix(40))
+                    model.prefs.adhanSound = .custom
+                case .failure(let e): problem = T(e as? AdhanFiles.Failure == .tooBig ? "sound_too_big_ios" : "sound_unreadable_ios")
+                }
+            }
+        }
+    }
+    private func row(_ title: String, _ value: Binding<AdhanSound>) -> some View {
+        HStack {
+            Picker(title, selection: value) { ForEach(choices, id: \.self) { Text(SoundName.text($0, model.prefs)).tag($0) } }
+            play(value.wrappedValue)
+        }
+    }
+    @ViewBuilder private func play(_ s: AdhanSound) -> some View {
+        if [.adhan1, .adhan2, .custom].contains(s) {
+            Button { preview.toggle(s) } label: { Image(systemName: preview.playing == s ? "stop.circle.fill" : "play.circle.fill").font(.title3) }.buttonStyle(.borderless).accessibilityLabel(T("sound_play_ios"))
+        }
+    }
+    private func remove() {
+        preview.stop()
+        AdhanFiles.removeCustom()
+        var p = model.prefs
+        p.customSoundName = ""
+        if p.adhanSound == .custom { p.adhanSound = .adhan2 }
+        if p.fajrSound == .custom { p.fajrSound = .adhan2 }
+        if p.iqamaSound == .custom { p.iqamaSound = .none }
+        p.soundFor = p.soundFor.filter { $0.value != .custom }
+        model.prefs = p
+    }
+}
+
+/// Adhkar and tasbeeh: how they look and how they behave, with a live sample.
+struct AdhkarSettingsView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let palette = ReadingPalette.resolve(model.prefs, scheme)
+        Form {
+            Section {
+                Text(Adhkar.morning.dropFirst().first?.text ?? Adhkar.kursi)
+                    .font(DhikrFont.font(model.prefs.arabicFont, 24 * model.prefs.adhkarScale)).lineSpacing(11 * model.prefs.adhkarSpacing).multilineTextAlignment(.center)
+                    .foregroundStyle(model.prefs.adhkarColors ? Color(palette.ink) : .primary)
+                    .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, maxHeight: 210).padding(.vertical, 8)
+                    .listRowBackground(model.prefs.adhkarColors ? Color(palette.page) : nil)
+            } header: { Text(t: "widget_preview_ios") }
+            Section {
+                Picker(T("arabic_font_ios"), selection: $model.prefs.arabicFont) {
+                    ForEach(ArabicFont.allCases, id: \.self) { f in Text(T("font_" + f.rawValue.lowercased())).tag(f) }
+                }
+                VStack(alignment: .leading) {
+                    LabeledContent(T("mushaf_text_size"), value: NajwaFormat.render("\(Int((model.prefs.adhkarScale * 100).rounded()))%", model.prefs.digits))
+                    HStack { Image(systemName: "textformat.size.smaller"); Slider(value: $model.prefs.adhkarScale, in: 0.7...2.2, step: 0.05).accessibilityIdentifier("adhkar.size"); Image(systemName: "textformat.size.larger") }
+                }
+                VStack(alignment: .leading) {
+                    Text(t: "line_spacing_ios")
+                    HStack { Image(systemName: "arrow.down.and.line.horizontal.and.arrow.up"); Slider(value: $model.prefs.adhkarSpacing, in: 0.3...2.4, step: 0.1); Image(systemName: "arrow.up.and.line.horizontal.and.arrow.down") }
+                }
+                Toggle(isOn: $model.prefs.adhkarColors) { VStack(alignment: .leading, spacing: 2) { Text(t: "adhkar_colors_ios"); Text(t: "adhkar_colors_help_ios").font(.caption).foregroundStyle(.secondary) } }
+                if model.prefs.adhkarColors { NavigationLink(value: SettingsPage.reading) { Text(t: "reading_colors_title") } }
+            } header: { Text(t: "font_header_ios") }
+            Section {
+                Picker(T("mushaf_view"), selection: $model.prefs.adhkarList) {
+                    Text(t: "adhkar_view_cards").tag(false)
+                    Text(t: "adhkar_view_list").tag(true)
+                }.pickerStyle(.segmented)
+                Toggle(T("adhkar_autonext_ios"), isOn: $model.prefs.adhkarAutoNext)
+                Toggle(T("adhkar_source_ios"), isOn: $model.prefs.adhkarSource)
+                Toggle(isOn: $model.prefs.companionFocus) { VStack(alignment: .leading, spacing: 2) { Text(t: "companion_focus"); Text(t: "companion_focus_help").font(.caption).foregroundStyle(.secondary) } }
+                Toggle(T("haptics_ios"), isOn: $model.prefs.haptics)
+                Toggle(T("tasbeeh_keep_awake"), isOn: $model.prefs.adhkarAwake)
+            } header: { Text(t: "adhkar_behaviour_ios") }
+            Section {
+                ForEach(AdhkarCategory.allCases) { c in
+                    HStack {
+                        Label(T(c.titleKey), systemImage: c.symbol)
+                        Spacer()
+                        Button(T("restart_confirm")) { let d = model.day; model.record { $0.restart(c, d) } }.font(.footnote).buttonStyle(.bordered).disabled(model.worship.done(c, model.day) == 0)
+                    }
+                }
+            } header: { Text(t: "adhkar_title") } footer: { Text(t: "restart_confirm_text") }
+            Section { NavigationLink(value: SettingsPage.reminders) { Text(t: "adhkar_reminders") } }
+        }
+        .navigationTitle(T("adhkar_settings_ios"))
+    }
+}
+
+/// What home shows, and in which order.
+struct HomeLayoutView: View {
+    @EnvironmentObject private var model: AppModel
+    var body: some View {
+        List {
+            Section {
+                ForEach(model.prefs.homeBlocks, id: \.self) { b in
+                    HStack {
+                        Image(systemName: symbol(b)).foregroundStyle(Ui.mint).frame(width: 28)
+                        Toggle(isOn: shown(b)) { VStack(alignment: .leading, spacing: 2) { Text(t: key(b)); if let h = help(b) { Text(t: h).font(.caption).foregroundStyle(.secondary) } } }
+                    }
+                }
+                .onMove { from, to in var o = model.prefs.homeBlocks; o.move(fromOffsets: from, toOffset: to); model.prefs.homeOrder = o }
+            } footer: { Text(t: "home_layout_help_ios") }
+            Section { Button(T("home_layout_reset_ios")) { var p = model.prefs; p.homeOrder = HomeBlock.allCases; p.homeHidden = []; p.companionSummary = true; p.dailyDua = true; model.prefs = p } }
+        }
+        .environment(\.editMode, .constant(.active))
+        .navigationTitle(T("home_layout_ios"))
+    }
+    /// Parts with a setting of their own follow it.
+    private func shown(_ b: HomeBlock) -> Binding<Bool> {
+        switch b {
+        case .day: $model.prefs.companionSummary
+        case .extras: $model.prefs.showExtraTimes
+        case .dua: $model.prefs.dailyDua
+        case .ramadan: $model.prefs.ramadanMode
+        default: Binding(get: { !model.prefs.homeHidden.contains(b) }, set: { on in if on { model.prefs.homeHidden.remove(b) } else { model.prefs.homeHidden.insert(b) } })
+        }
+    }
+    private func key(_ b: HomeBlock) -> String {
+        switch b { case .tools: "home_tools_ios"; case .ramadan: "ramadan_title"; case .kahf: "kahf_card_title"; case .day: "day_title"; case .times: "en_home_today_times"; case .extras: "extra_times_show"; case .second: "second_city_title"; case .dua: "dua_title" }
+    }
+    private func help(_ b: HomeBlock) -> String? { switch b { case .day: "companion_summary_help"; case .ramadan: "ramadan_mode_help"; case .second: "second_city_help"; default: nil } }
+    private func symbol(_ b: HomeBlock) -> String {
+        switch b { case .tools: "square.grid.2x2"; case .ramadan: "moon.stars"; case .kahf: "book.pages"; case .day: "checklist"; case .times: "clock"; case .extras: "sparkles"; case .second: "globe"; case .dua: "hands.and.sparkles" }
+    }
+}
+
+extension String { var nonEmpty: String? { isEmpty ? nil : self } }
 
 // MARK: Silence
 
@@ -436,6 +662,17 @@ struct SilenceView: View {
     var body: some View {
         Form {
             Section { Text(t: "silence_explain_ios") }
+            Section {
+                PrayerChips(selection: $model.prefs.silencePrayers)
+                let today = model.days.first { $0.date == CivilDate(model.now, in: model.prefs.city.timeZone) }
+                ForEach((today?.prayers ?? []).filter { model.prefs.silencePrayers.contains($0.prayer) }, id: \.prayer) { e in
+                    LabeledContent(model.prefs.prayerName(e), value: model.time(e.time) + " – " + model.time(e.time.addingTimeInterval(Double(model.prefs.window(e)) * 60)))
+                }
+                NavigationLink(value: SettingsPage.iqama) { Text("alerts.prayer_window") }
+            } header: { Text(t: "silence_prayers_ios") } footer: { Text(t: "silence_prayers_help_ios") }
+            Section {
+                HStack(spacing: 8) { ForEach([15, 30, 60], id: \.self) { m in Button(T("minutes_ios", model.number(m))) { PrayerSilence.run(model.prefs, minutes: m) }.buttonStyle(.bordered).frame(maxWidth: .infinity) } }
+            } header: { Text(t: "silence_now_ios") } footer: { Text(t: "silence_now_help_ios") }
             Section(T("silence_focus_title_ios")) {
                 ForEach(1...4, id: \.self) { i in step(i, "silence_focus_step\(i)") }
             }
@@ -578,17 +815,31 @@ struct AppearanceView: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
         Form {
+            Section {
+                HStack(spacing: 0) {
+                    ForEach(Accent.allCases, id: \.self) { a in
+                        let on = model.prefs.accent == a
+                        Button { withAnimation(.snappy) { model.prefs.accent = a } } label: {
+                            VStack(spacing: 6) {
+                                Circle().fill(LinearGradient(colors: [Color(hex: a.dark), Color(hex: a.fill), Color(hex: a.nightStart)], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 40, height: 40)
+                                    .overlay { if on { Image(systemName: "checkmark").font(.headline).foregroundStyle(.white) } }
+                                Text(T("accent_" + a.rawValue.lowercased())).font(.caption2).foregroundStyle(on ? .primary : .secondary).lineLimit(1).minimumScaleFactor(0.7)
+                            }.frame(maxWidth: .infinity)
+                        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+            } header: { Text(t: "accent_ios") } footer: { Text(t: "accent_help_ios") }
             Picker("appearance.theme", selection: $model.prefs.theme) {
                 Text("theme.system").tag(ThemeChoice.system); Text("theme.light").tag(ThemeChoice.light); Text("theme.dark").tag(ThemeChoice.dark)
             }.pickerStyle(.inline)
             Section {
                 Toggle(isOn: $model.prefs.largeDisplay) { VStack(alignment: .leading, spacing: 2) { Text(t: "large_display"); Text(t: "large_display_help").font(.caption).foregroundStyle(.secondary) } }
                 Toggle("appearance.hour24", isOn: $model.prefs.hour24)
-                Toggle("appearance.iqama_countdown", isOn: $model.prefs.showIqamaCountdown)
                 Picker(T("digits_title"), selection: $model.prefs.digits) {
                     Text(t: "digits_auto").tag(Digits.auto); Text(verbatim: "١٢٣").tag(Digits.arabic); Text(verbatim: "123").tag(Digits.latin)
                 }
             }
+            Section { NavigationLink(value: SettingsPage.homeLayout) { Text(t: "home_layout_ios") }; NavigationLink(value: SettingsPage.widgets) { Text(t: "widgets_title_ios") }; NavigationLink(value: SettingsPage.timer) { Text(t: "timer_title") } }
         }
         .navigationTitle("settings.appearance")
     }

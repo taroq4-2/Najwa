@@ -108,7 +108,7 @@ struct SilenceMinutesIntent: AppIntent {
     static let description = IntentDescription("intent_silence_help")
     func perform() async throws -> some IntentResult & ReturnsValue<Date> {
         let prefs = SettingsStore.load(), now = Date()
-        let events = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer }
+        let events = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer && prefs.silencePrayers.contains($0.prayer) }
         func end(_ e: PrayerEvent) -> Date { e.time.addingTimeInterval(TimeInterval(prefs.window(e) * 60)) }
         // The prayer running now, or the next one when it is at most fifteen minutes away.
         let running = events.last { $0.time <= now && end($0) > now }
@@ -189,7 +189,7 @@ enum PrayerTimers {
             let event = events.first { $0.prayer == name && abs($0.time.timeIntervalSince(state.adhan)) < 1 }
             let iqama = event.map { $0.time.addingTimeInterval(Double(prefs.iqama(name)) * 60) } ?? state.iqama
             let end = event.map { prefs.timerPrayer ? max(iqama, $0.time.addingTimeInterval(Double(prefs.window($0)) * 60)) : iqama } ?? state.end
-            let sameLook = a.look == prefs.timerLook && a.arabicDigits == digits && a.city == prefs.city.name && a.silence == prefs.silenceButton && a.alert == prefs.timerAlert && a.jumuah == (event.map { prefs.isJumuah($0) } ?? a.jumuah)
+            let sameLook = a.look == prefs.timerLook && a.arabicDigits == digits && a.city == prefs.city.name && a.silence == prefs.silenceButton && a.alert == prefs.timerAlert && a.accent == prefs.accent && a.jumuah == (event.map { prefs.isJumuah($0) } ?? a.jumuah)
             let wish = prefs.timerPrayers.contains(name) && (a.kind == .adhan ? prefs.timerAdhan : prefs.timerIqama)
             let keep: Bool
             if let w = keys[a.key] { keep = wish && sameLook && a.continuous == continuous(w, prefs) && (running || (w.showFrom == state.from && iqama == state.iqama && end == state.end)) }
@@ -211,7 +211,7 @@ enum PrayerTimers {
             if w.adhan <= now && prefs.prayerLog && recorded.prayed(WorshipDay.of(w.prayer, at: w.adhan, prefs), w.prayer) { continue }
             if w.kind == .iqama && adhans.contains(w.adhan) { continue }
             let attributes = PrayerTimerAttributes(prayer: w.prayer.rawValue, city: prefs.city.name, key: w.id, kind: w.kind, continuous: continuous(w, prefs), look: prefs.timerLook, silence: prefs.silenceButton, arabicDigits: digits,
-                                                   jumuah: prefs.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)), alert: prefs.timerAlert)
+                                                   jumuah: prefs.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)), accent: prefs.accent, alert: prefs.timerAlert)
             let state = PrayerTimerAttributes.ContentState(adhan: w.adhan, iqama: w.iqama, end: prefs.timerPrayer ? w.end : w.iqama, from: w.showFrom)
             let content = ActivityContent(state: state, staleDate: w.target, relevanceScore: 100)
             do {
@@ -247,7 +247,7 @@ enum PrayerTimers {
     /// A one-minute sample timer, so the Dynamic Island can be tried from the settings.
     @MainActor static func demo(_ prefs: Preferences, minutes: Double = 1) async -> Bool {
         let now = Date(), target = now.addingTimeInterval(minutes * 60)
-        let a = PrayerTimerAttributes(prayer: Prayer.asr.rawValue, city: prefs.city.name, key: "demo:\(now.timeIntervalSince1970)", kind: .adhan, continuous: true, look: prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(prefs.digits))
+        let a = PrayerTimerAttributes(prayer: Prayer.asr.rawValue, city: prefs.city.name, key: "demo:\(now.timeIntervalSince1970)", kind: .adhan, continuous: true, look: prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(prefs.digits), accent: prefs.accent)
         let s = PrayerTimerAttributes.ContentState(adhan: target, iqama: target.addingTimeInterval(60), end: target.addingTimeInterval(120), from: now)
         do {
             for old in Activity<PrayerTimerAttributes>.activities where old.attributes.isDemo { await old.end(nil, dismissalPolicy: .immediate) }

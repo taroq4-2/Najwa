@@ -10,7 +10,7 @@ func T(_ key: String, _ args: CVarArg...) -> String {
 /// The chosen digits, kept at hand for every text (the app refreshes it when the setting changes).
 enum DigitStyle {
     nonisolated(unsafe) static var current: Digits = SettingsStore.load().digits
-    static func refresh(_ p: Preferences) { current = p.digits }
+    static func refresh(_ p: Preferences) { current = p.digits; AccentStyle.current = p.accent }
     static var locale: Locale { NajwaFormat.digitLocale(current) }
 }
 
@@ -56,4 +56,28 @@ struct Ring: View {
                 .stroke(color.gradient, style: StrokeStyle(lineWidth: width, lineCap: .round)).rotationEffect(.degrees(-90))
         }
     }
+}
+
+/// The chosen accent, kept at hand like the digits.
+enum AccentStyle {
+    nonisolated(unsafe) static var current: Accent = SettingsStore.load().accent
+}
+extension Accent {
+    /// Ink on light pages, light on dark ones.
+    var light: UInt32 { switch self { case .jade: 0x126D53; case .sky: 0x1F5FA0; case .gold: 0x8A5A14; case .violet: 0x5A48B0; case .rose: 0x9A3560 } }
+    var dark: UInt32 { switch self { case .jade: 0xA5E8C4; case .sky: 0x9CCBF5; case .gold: 0xF2CF8E; case .violet: 0xC6BBFA; case .rose: 0xF5B5CD } }
+    var fill: UInt32 { switch self { case .jade: 0x3EB28C; case .sky: 0x3A8FD6; case .gold: 0xC8923A; case .violet: 0x7C6BD6; case .rose: 0xCB5F8B } }
+    /// Where a card's gradient begins, in light and dark.
+    var dayStart: UInt32 { switch self { case .jade: 0xDDF2E6; case .sky: 0xDDEAF7; case .gold: 0xF8EBD3; case .violet: 0xE9E5FB; case .rose: 0xFAE4EC } }
+    var nightStart: UInt32 { switch self { case .jade: 0x1E4B3C; case .sky: 0x17405F; case .gold: 0x463616; case .violet: 0x332B62; case .rose: 0x512339 } }
+    var nightMid: UInt32 { switch self { case .jade: 0x102E27; case .sky: 0x0F2638; case .gold: 0x2A2110; case .violet: 0x1E1A3B; case .rose: 0x301523 } }
+    var nightEnd: UInt32 { switch self { case .jade: 0x081C19; case .sky: 0x071520; case .gold: 0x171208; case .violet: 0x100E22; case .rose: 0x1B0B14 } }
+}
+
+/// The script of adhkar and duas.
+enum DhikrFont {
+    static func name(_ f: ArabicFont) -> String? {
+        switch f { case .geeza: "GeezaPro"; case .naskh: "KFGQPCHAFSUthmanicScript-Regula"; case .damascus: "Damascus"; case .nile: "AlNile"; case .system: nil }
+    }
+    static func font(_ f: ArabicFont, _ size: CGFloat) -> Font { name(f).map { Font.custom($0, size: size) } ?? .system(size: size) }
 }

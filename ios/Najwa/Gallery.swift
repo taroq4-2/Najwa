@@ -120,7 +120,7 @@ struct IslandGallery: View {
     var body: some View {
         let now = Date()
         func m(_ kind: TimerKind, _ adhan: Double, _ iqama: Double, stale: Bool, _ prayer: String) -> TimerModel {
-            TimerModel(attributes: .init(prayer: prayer, city: model.prefs.city.name, key: "g", kind: kind, continuous: true, look: model.prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits)),
+            TimerModel(attributes: .init(prayer: prayer, city: model.prefs.city.name, key: "g", kind: kind, continuous: true, look: model.prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits), accent: model.prefs.accent),
                        state: .init(adhan: now.addingTimeInterval(adhan), iqama: now.addingTimeInterval(iqama), end: now.addingTimeInterval(iqama + 900), from: now.addingTimeInterval(min(adhan, iqama) - 300)), stale: stale)
         }
         return ZStack {
@@ -154,6 +154,10 @@ struct DemoScreen: View {
         case "calculation": CalculationView()
         case "appearance": AppearanceView()
         case "mosques": MosquesView()
+        case "iqama": IqamaView()
+        case "sounds": SoundsView()
+        case "adhkar": AdhkarSettingsView()
+        case "home": HomeLayoutView()
         case "backup": BackupView()
         default: InfoView(kind: .about)
         }

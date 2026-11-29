@@ -309,4 +309,98 @@ final class FeatureTests: XCTestCase {
         settings("Data and automation")
         tap("Save settings to a file"); sleep(3); shot("backup")
     }
+
+    /// The real thing: a scheduled timer appears by itself, the adhan alert comes, and the timer goes on to the iqama.
+    func test17ScheduledTimerAppearsByItself() {
+        start(["-NajwaSoon"])
+        until("the timer is scheduled ahead", 20) { number("timers") >= 1 }
+        let left = number("next")
+        XCTAssertTrue((60...260).contains(left), "noon in \(left) seconds")
+        XCUIDevice.shared.press(.home)
+        sleep(UInt32(max(left - 100, 1)))
+        shot("soon-appears")
+        lockscreenAllow(); shot("soon-lock")
+        XCUIDevice.shared.press(.home); sleep(3); shot("soon-island")
+        sleep(UInt32(max(100 - 12, 1)))
+        shot("soon-adhan")
+        sleep(14)
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.028)).press(forDuration: 1.5); sleep(1); shot("soon-after-adhan")
+        app.activate()
+        until("the adhan alert was delivered", 10) { number("delivered") >= 1 }
+        XCTAssertGreaterThanOrEqual(number("timers"), 1)
+    }
+
+    func test18ReaderZoomsBothWays() {
+        start()
+        app.open(URL(string: "najwa://page/50")!); sleep(4)
+        shot("zoom-page")
+        app.pinch(withScale: 2.2, velocity: 2); sleep(2); shot("zoom-flow")
+        tap("Larger text"); tap("Larger text"); sleep(1); shot("zoom-larger")
+        tap("Close"); sleep(1)
+        expect("flow", "1")
+        XCTAssertGreaterThan(Double(probe()["scale"] ?? "0") ?? 0, 1.2)
+        app.open(URL(string: "najwa://page/50")!); sleep(4)
+        for _ in 0..<3 { app.pinch(withScale: 0.4, velocity: -2); sleep(1) }
+        shot("zoom-back")
+        tap("Close"); sleep(1)
+        expect("flow", "0")
+    }
+
+    func test19ReadingColoursAndTajweed() {
+        start()
+        settings("Reading and mushaf")
+        shot("reading")
+        tap("Night"); expect("reading", "NIGHT")
+        tap("My colours"); expect("reading", "CUSTOM")
+        tap("Tajweed colours"); sleep(1)
+        until("tajweed") { probe()["tajweed"] == "1" }
+        shot("reading-custom")
+        tap("Paper"); expect("reading", "PAPER")
+    }
+
+    func test20AdhkarLookAndHomeOrder() {
+        start()
+        settings("Adhkar and fonts")
+        shot("adhkar-settings")
+        let s = app.sliders["adhkar.size"].firstMatch
+        if s.waitForExistence(timeout: 4) { s.adjust(toNormalizedSliderPosition: 0.8); sleep(1); until("size") { (Double(probe()["fontScale"] ?? "0") ?? 0) > 1.5 } } else { XCTFail("size slider") }
+        tap("Font"); sleep(1); tap("Damascus"); expect("font", "DAMASCUS")
+        back()
+        settings("Home layout")
+        shot("home-layout")
+        tap("Quick tools"); sleep(1)
+        until("a part is hidden") { number("hidden") >= 1 }
+        tab("Home"); sleep(1); shot("home-without-tools")
+        XCTAssertFalse(app.buttons["Monthly timetable"].exists)
+    }
+
+    func test21ColourAndDigits() {
+        start()
+        settings("Appearance")
+        tap("Violet"); expect("accent", "VIOLET")
+        tab("Home"); sleep(1); shot("violet")
+        settings("Appearance")
+    }
+
+    func test22IqamaPageAndSounds() {
+        start()
+        settings("Iqama and prayer length"); shot("iqama-page")
+        let plus = app.steppers.firstMatch.buttons["Increment"].firstMatch
+        if plus.waitForExistence(timeout: 3) { plus.tap(); expect("iqamaFajr", "21") } else { XCTFail("stepper") }
+        back()
+        settings("Adhan and sounds"); shot("sounds-page")
+        tap("Iqama alert sound"); sleep(1); tap("Adhan 1"); expect("iqamaSound", "ADHAN_1")
+    }
+
+    func test23AlarmRings() {
+        start(["-NajwaSoon", "-NajwaAlarm"], ready: true)
+        settings("Prayer timer")
+        tap("At adhan"); allow(); sleep(2)      // off
+        tap("At adhan"); allow(); sleep(3)      // on, with the system's permission
+        until("the noon alarm is set", 15) { number("alarms") >= 1 }
+        let left = number("next")
+        XCUIDevice.shared.press(.home)
+        sleep(UInt32(max(left + 4, 1)))
+        shot("alarm-rings")
+    }
 }

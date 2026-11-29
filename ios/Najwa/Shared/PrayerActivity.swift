@@ -29,6 +29,7 @@ struct PrayerTimerAttributes: ActivityAttributes {
     var prayerName: String { NSLocalizedString("prayer." + prayer, comment: "") }
     /// Friday's noon prayer is Jumu'ah.
     var jumuah = false
+    var accent: Accent = .jade
     /// Appears with a sound.
     var alert = true
     func name(_ state: ContentState) -> String { jumuah ? T("prayer_jumuah") : prayerName }
@@ -53,7 +54,7 @@ struct TimerModel {
         return stale || state.iqama <= now ? .praying : .toIqama
     }
     var accent: Color {
-        switch phase { case .toAdhan: Madar.mint; case .adhan: Madar.coral; case .toIqama: Madar.gold; case .praying: Madar.sky }
+        switch phase { case .toAdhan: Color(hex: attributes.accent.dark); case .adhan: Madar.coral; case .toIqama: Madar.gold; case .praying: Madar.sky }
     }
     var label: String {
         switch phase {

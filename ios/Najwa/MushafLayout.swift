@@ -5,9 +5,16 @@ import NajwaCore
 /// Reading colours: paper, night, the app's own light or dark, or two colours of your choice.
 struct ReadingPalette: Equatable {
     let page: UIColor, ink: UIColor, muted: UIColor, marker: UIColor, frame: UIColor
+    /// Tajweed rules the person has turned off.
+    var off: Set<String> = []
     var dark: Bool { page.luminance < 0.4 }
 
     static func resolve(_ p: Preferences, _ scheme: ColorScheme) -> ReadingPalette {
+        var r = base(p, scheme)
+        r.off = p.tajweedOff
+        return r
+    }
+    private static func base(_ p: Preferences, _ scheme: ColorScheme) -> ReadingPalette {
         switch p.readingMode {
         case .system: scheme == .dark ? night : paper
         case .paper: paper
@@ -189,6 +196,7 @@ final class MushafPageView: UIView {
     var ribbons: Set<Int> = [] { didSet { if ribbons != oldValue { setNeedsDisplay() } } }
     /// Memorising: words are covered until touched, in order.
     var memorise = false { didSet { if memorise != oldValue { shown = 0; opened = []; setNeedsDisplay() } } }
+    var byVerse = false
     private var shown = 0
     private var opened: Set<Int> = []
     private var wordCount = 0
@@ -224,6 +232,11 @@ final class MushafPageView: UIView {
     }
     @objc private func tap() {
         guard memorise, shown < wordCount else { onTap?(); return }
+        if byVerse {
+            // The whole next verse.
+            if let n = boxes.enumerated().first(where: { $0.offset >= shown && !opened.contains($0.element.1) })?.element.1 { opened.insert(n); setNeedsDisplay() } else { onTap?() }
+            return
+        }
         // The next word still covered.
         repeat { shown += 1 } while shown < wordCount && shown <= boxes.count && opened.contains(boxes[min(shown - 1, boxes.count - 1)].1)
         setNeedsDisplay()
@@ -306,7 +319,7 @@ final class MushafPageView: UIView {
             }
             if tajweed {
                 let next = i + 1 < words.count ? words[i + 1].text : following
-                for span in Tajweed.spans(body, following: w.isLast ? nil : next, verseEnd: w.isLast) {
+                for span in Tajweed.spans(body, following: w.isLast ? nil : next, verseEnd: w.isLast) where !palette.off.contains(span.rule.rawValue) {
                     s.addAttribute(.foregroundColor, value: palette.color(span.rule), range: span.range)
                 }
             }
@@ -325,7 +338,7 @@ final class MushafPageView: UIView {
 }
 
 struct MushafPageCanvas: UIViewRepresentable {
-    let mushaf: Mushaf, page: Int, palette: ReadingPalette, tajweed: Bool, highlights: [Int: Int], ribbons: Set<Int>, selected: Int?, memorise: Bool
+    let mushaf: Mushaf, page: Int, palette: ReadingPalette, tajweed: Bool, highlights: [Int: Int], ribbons: Set<Int>, selected: Int?, memorise: Bool, byVerse: Bool
     var onVerse: (Int) -> Void = { _ in }
     var onTap: () -> Void = {}
     func makeUIView(context: Context) -> MushafPageView { MushafPageView() }
@@ -338,6 +351,7 @@ struct MushafPageCanvas: UIViewRepresentable {
         v.ribbons = ribbons
         v.selected = selected
         v.memorise = memorise
+        v.byVerse = byVerse
         v.onVerse = onVerse
         v.onTap = onTap
         if v.accessibilityLabel == nil { v.accessibilityLabel = mushaf.page(page).map(\.text).joined(separator: " ") }
@@ -346,13 +360,13 @@ struct MushafPageCanvas: UIViewRepresentable {
 
 extension Mushaf {
     /// Verses as one flowing attributed text (the enlarged, reflowing view).
-    func flow(page: Int, size: CGFloat, palette: ReadingPalette, tajweed: Bool, highlights: [Int: Int], ribbons: Set<Int> = [], selected: Int? = nil) -> NSAttributedString {
+    func flow(page: Int, size: CGFloat, palette: ReadingPalette, tajweed: Bool, highlights: [Int: Int], ribbons: Set<Int> = [], selected: Int? = nil, spacing: CGFloat = 1) -> NSAttributedString {
         let out = NSMutableAttributedString()
         let font = MushafFont.font(size)
         let p = NSMutableParagraphStyle()
         p.alignment = .center
         p.baseWritingDirection = .rightToLeft
-        p.lineSpacing = size * 0.28
+        p.lineSpacing = size * 0.28 * spacing
         let base = firstIndex(page)
         for (n, v) in self.page(page).enumerated() {
             if v.aya == 1 {
@@ -360,7 +374,7 @@ extension Mushaf {
                 if v.sura != 1 && v.sura != 9 { out.append(NSAttributedString(string: basmalah + "\n", attributes: [.font: font, .foregroundColor: palette.ink, .paragraphStyle: p])) }
             }
             let body = NSMutableAttributedString(string: v.text, attributes: [.font: font, .foregroundColor: palette.ink, .paragraphStyle: p])
-            if tajweed { for s in Tajweed.spans(v.text, verseEnd: true) { body.addAttribute(.foregroundColor, value: palette.color(s.rule), range: s.range) } }
+            if tajweed { for s in Tajweed.spans(v.text, verseEnd: true) where !palette.off.contains(s.rule.rawValue) { body.addAttribute(.foregroundColor, value: palette.color(s.rule), range: s.range) } }
             if let h = highlights[base + n], MushafPageView.marks.indices.contains(h) {
                 body.addAttribute(.backgroundColor, value: UIColor(hex: MushafPageView.marks[h]).withAlphaComponent(0.26), range: NSRange(location: 0, length: body.length))
             }

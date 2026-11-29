@@ -35,6 +35,9 @@ struct AdhkarView: View {
     @State private var confirmRestart = false
     @State private var opened = false
 
+    @Environment(\.colorScheme) private var scheme
+    private var palette: ReadingPalette { ReadingPalette.resolve(model.prefs, scheme) }
+    private var ink: Color { model.prefs.adhkarColors ? Color(palette.ink) : .primary }
     private var items: [Dhikr] { Adhkar.items(category) }
 
     var body: some View {
@@ -43,7 +46,7 @@ struct AdhkarView: View {
                 categories
                 if model.prefs.adhkarList { list } else { cards }
             }
-            .background { BrandBackground() }
+            .background { if model.prefs.adhkarColors { Color(palette.page).ignoresSafeArea() } else { BrandBackground() } }
             .navigationTitle(T("adhkar_title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -53,8 +56,9 @@ struct AdhkarView: View {
                             Label(T("adhkar_view_cards"), systemImage: "rectangle.portrait.on.rectangle.portrait").tag(false)
                             Label(T("adhkar_view_list"), systemImage: "list.bullet").tag(true)
                         }
-                        Button { model.prefs.adhkarScale = min(model.prefs.adhkarScale + 0.1, 1.6) } label: { Label(T("adhkar_larger"), systemImage: "textformat.size.larger") }
+                        Button { model.prefs.adhkarScale = min(model.prefs.adhkarScale + 0.1, 2.2) } label: { Label(T("adhkar_larger"), systemImage: "textformat.size.larger") }
                         Button { model.prefs.adhkarScale = max(model.prefs.adhkarScale - 0.1, 0.8) } label: { Label(T("adhkar_smaller"), systemImage: "textformat.size.smaller") }
+                        Button { model.tab = .settings; model.settingsPath = [.adhkar] } label: { Label(T("adhkar_settings_ios"), systemImage: "gearshape") }
                         Button { if remaining == items.map(\.count) { restart() } else { confirmRestart = true } } label: { Label(T("adhkar_restart"), systemImage: "arrow.counterclockwise") }
                     } label: { Image(systemName: "ellipsis") }
                 }
@@ -67,6 +71,8 @@ struct AdhkarView: View {
             if let c = model.adhkarCategory { pick(c); model.adhkarCategory = nil } else if !opened { pick(model.summary.adhkarNow) }
             opened = true
         }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = model.prefs.adhkarAwake }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         // The next worship day starts afresh, even with this page left open.
         .onChange(of: model.day) { _, _ in pick(category) }
         .confirmationDialog(T("restart_confirm"), isPresented: $confirmRestart, titleVisibility: .visible) { Button(T("restart_confirm")) { restart() } } message: { Text(t: "restart_confirm_text") }
@@ -98,7 +104,7 @@ struct AdhkarView: View {
         if remaining[i] > 0 { Haptic.tap(model.prefs.haptics); return }
         Haptic.done(model.prefs.haptics)
         if values.allSatisfy({ $0 == 0 }) { finished(c) }
-        guard !model.prefs.adhkarList, let next = remaining.indices.first(where: { $0 > i && remaining[$0] > 0 }) ?? remaining.firstIndex(where: { $0 > 0 }) else { return }
+        guard !model.prefs.adhkarList, model.prefs.adhkarAutoNext, let next = remaining.indices.first(where: { $0 > i && remaining[$0] > 0 }) ?? remaining.firstIndex(where: { $0 > 0 }) else { return }
         Task { try? await Task.sleep(for: .milliseconds(420)); if category == c { withAnimation(.snappy) { index = next } } }
     }
     /// Its reminder is no longer needed.
@@ -199,8 +205,9 @@ struct AdhkarView: View {
             }
             ScrollView {
                 Text(d.text)
-                    .font(.custom("GeezaPro", size: 25 * model.prefs.adhkarScale))
-                    .lineSpacing(12).multilineTextAlignment(.center)
+                    .font(DhikrFont.font(model.prefs.arabicFont, 25 * model.prefs.adhkarScale))
+                    .foregroundStyle(ink)
+                    .lineSpacing(12 * model.prefs.adhkarSpacing).multilineTextAlignment(.center)
                     .environment(\.layoutDirection, .rightToLeft)
                     .frame(maxWidth: .infinity).padding(.vertical, 18)
             }
@@ -208,7 +215,7 @@ struct AdhkarView: View {
             .defaultScrollAnchor(.center, for: .alignment)
             Divider().opacity(0.5)
             HStack {
-                Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption).foregroundStyle(.secondary)
+                if model.prefs.adhkarSource { Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption).foregroundStyle(.secondary) }
                 Spacer()
                 ShareLink(item: d.text + "\n\n" + d.source) { Image(systemName: "square.and.arrow.up") }.font(.subheadline).foregroundStyle(.secondary)
             }.padding(.top, 12)
@@ -259,10 +266,10 @@ struct AdhkarView: View {
                     let d = items[i], left = remaining.indices.contains(i) ? remaining[i] : d.count
                     Button { count(i) } label: {
                         VStack(alignment: .leading, spacing: 12) {
-                            Text(d.text).font(.custom("GeezaPro", size: 21 * model.prefs.adhkarScale)).lineSpacing(9)
+                            Text(d.text).font(DhikrFont.font(model.prefs.arabicFont, 21 * model.prefs.adhkarScale)).foregroundStyle(ink).lineSpacing(9 * model.prefs.adhkarSpacing)
                                 .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, alignment: .leading)
                             HStack {
-                                Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption).foregroundStyle(.secondary)
+                                if model.prefs.adhkarSource { Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption).foregroundStyle(.secondary) }
                                 Spacer()
                                 Group { if left == 0 { Image(systemName: "checkmark.circle.fill") } else { Text(model.number(left)).contentTransition(.numericText()) } }
                                     .font(.headline).foregroundStyle(Madar.green)

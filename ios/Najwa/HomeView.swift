@@ -66,14 +66,9 @@ struct HomeView: View {
                     if let kind = model.travel { TravelCard(kind: kind) { showCity = true } }
                     if let countdown { HeroCard(countdown: countdown) }
                     else { GlassCard { Label { Text(today?.warning.map(issue) ?? T("en_home_next_unavailable")) } icon: { Image(systemName: "sun.haze") } } }
-                    QuickTools()
-                    if model.prefs.ramadanMode, let today { RamadanCard(civil: civil, today: today, tomorrow: days.first { $0.date == civil.adding(days: 1) }) }
-                    if civil.isoWeekday == 5 { kahf }
-                    if model.prefs.companion && model.prefs.companionSummary { MyDayCard() }
-                    if let today { times(today, countdown) }
-                    if model.prefs.showExtraTimes, let today, let extra = extraTimes(today, days.first { $0.date == civil.adding(days: 1) }) { extras(extra) }
-                    if let second = model.prefs.secondCity { SecondCityCard(city: second) }
-                    if model.prefs.dailyDua { dua(civil) }
+                    ForEach(model.prefs.homeBlocks, id: \.self) { b in
+                        if !model.prefs.homeHidden.contains(b) { block(b, civil, today, days, countdown) }
+                    }
                     Text([model.prefs.city.name, T("method." + model.prefs.method.rawValue), model.prefs.mosque.map { T("home_mosque", $0.name) }].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 4)
                 }
@@ -93,8 +88,21 @@ struct HomeView: View {
                 case .timer: TimerSettingsView()
                 }
             }
+            .navigationDestination(for: SettingsPage.self) { SettingsPageView(page: $0) }
             .sheet(isPresented: $showCity) { CityPickerView() }
             .sheet(isPresented: $showDays) { UpcomingDaysView() }
+        }
+    }
+    @ViewBuilder private func block(_ b: HomeBlock, _ civil: CivilDate, _ today: PrayerDay?, _ days: [PrayerDay], _ countdown: Countdown?) -> some View {
+        switch b {
+        case .tools: QuickTools()
+        case .ramadan: if model.prefs.ramadanMode, let today { RamadanCard(civil: civil, today: today, tomorrow: days.first { $0.date == civil.adding(days: 1) }) }
+        case .kahf: if civil.isoWeekday == 5 { kahf }
+        case .day: if model.prefs.companion && model.prefs.companionSummary { MyDayCard() }
+        case .times: if let today { times(today, countdown) }
+        case .extras: if model.prefs.showExtraTimes, let today, let extra = extraTimes(today, days.first { $0.date == civil.adding(days: 1) }) { extras(extra) }
+        case .second: if let second = model.prefs.secondCity { SecondCityCard(city: second) }
+        case .dua: if model.prefs.dailyDua { dua(civil) }
         }
     }
     private func issue(_ code: String) -> String {
@@ -198,7 +206,7 @@ struct HomeView: View {
                     Spacer()
                     ShareLink(item: d.text + "\n" + d.source) { Image(systemName: "square.and.arrow.up") }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("share_link_ios"))
                 }
-                Text(d.text).font(.custom("GeezaPro", size: 22)).multilineTextAlignment(.center).lineSpacing(8)
+                Text(d.text).font(DhikrFont.font(model.prefs.arabicFont, 22 * model.prefs.adhkarScale)).multilineTextAlignment(.center).lineSpacing(8)
                     .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity)
                 Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption2).foregroundStyle(.secondary)
             }

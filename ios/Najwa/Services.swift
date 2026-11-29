@@ -101,19 +101,16 @@ enum NotificationScheduler {
         case .adhan:
             c.title = T("notify.adhan_title %@", prayer)
             c.body = T("notify.adhan_body %@ %@ %@", time, NajwaFormat.time(a.event.time.addingTimeInterval(TimeInterval(p.iqama(q) * 60)), p), p.city.name)
-            c.interruptionLevel = .timeSensitive
-            switch p.sound(q) {
-            case .adhan1: c.sound = UNNotificationSound(named: UNNotificationSoundName("adhan1.caf"))
-            case .adhan2: c.sound = UNNotificationSound(named: UNNotificationSoundName("adhan2.caf"))
-            case .system: c.sound = .default
-            }
+            c.interruptionLevel = p.timeSensitive ? .timeSensitive : .active
+            c.sound = AdhanFiles.notification(p.sound(q))
+            let silent = p.silenceButton && p.silencePrayers.contains(q)
             // A system alarm that really is set calls this adhan: never two at once, and never none.
             if alarms.contains(Int(a.event.time.timeIntervalSince1970)) { c.sound = nil }
-            c.categoryIdentifier = p.prayerLog ? (p.silenceButton ? adhanCategory : adhanQuietCategory) : p.silenceButton ? silenceCategory : ""
+            c.categoryIdentifier = p.prayerLog ? (silent ? adhanCategory : adhanQuietCategory) : silent ? silenceCategory : ""
         case .iqama:
             c.title = T("notify.iqama_title %@", prayer)
             c.body = T("notify.iqama_body %@", p.city.name)
-            c.sound = test ? .default : nil
+            c.sound = AdhanFiles.notification(p.iqamaSound) ?? (test ? .default : nil)
             c.interruptionLevel = .active
             if p.prayerLog { c.categoryIdentifier = adhanQuietCategory }
         case .friday:
@@ -179,8 +176,57 @@ enum NotificationScheduler {
             c.categoryIdentifier = wirdCategory
             page("page/\(min(state.quran.page + 1, Mushaf.pages))")
         }
+        if p.hideDetails && a.kind != .renew { c.title = T("system_brand"); c.body = T("system_private_alert") }
         return c
     }
+}
+
+/// The adhan files a notification or an alarm may play.
+enum AdhanFiles {
+    static var custom: URL { URL.libraryDirectory.appending(path: "Sounds/najwa-custom.caf") }
+    static var hasCustom: Bool { FileManager.default.fileExists(atPath: custom.path) }
+    static func name(_ s: AdhanSound) -> String? {
+        switch s { case .adhan1: "adhan1.caf"; case .adhan2: "adhan2.caf"; case .custom: hasCustom ? custom.lastPathComponent : "adhan2.caf"; case .system, .none: nil }
+    }
+    static func notification(_ s: AdhanSound) -> UNNotificationSound? {
+        if s == .none { return nil }
+        return name(s).map { UNNotificationSound(named: UNNotificationSoundName($0)) } ?? .default
+    }
+    enum Failure: Error { case tooBig, unreadable }
+    /// Keeps the first 29 seconds of an audio file (iOS allows 30), fading out, in the form alerts can play.
+    static func importFile(_ source: URL) throws {
+        let scoped = source.startAccessingSecurityScopedResource()
+        defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+        if let size = try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 32 * 1024 * 1024 { throw Failure.tooBig }
+        let file = try AVAudioFile(forReading: source)
+        let from = file.processingFormat
+        guard from.sampleRate > 0, file.length > 0, let to = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 22_050, channels: 1, interleaved: false), let converter = AVAudioConverter(from: from, to: to),
+              let input = AVAudioPCMBuffer(pcmFormat: from, frameCapacity: AVAudioFrameCount(min(Double(file.length), 29 * from.sampleRate))) else { throw Failure.unreadable }
+        try file.read(into: input, frameCount: input.frameCapacity)
+        guard input.frameLength > 0, let output = AVAudioPCMBuffer(pcmFormat: to, frameCapacity: AVAudioFrameCount(Double(input.frameLength) * 22_050 / from.sampleRate) + 4096) else { throw Failure.unreadable }
+        var given = false
+        var problem: NSError?
+        converter.convert(to: output, error: &problem) { _, status in
+            if given { status.pointee = .endOfStream; return nil }
+            given = true
+            status.pointee = .haveData
+            return input
+        }
+        guard problem == nil, output.frameLength > 0, let p = output.floatChannelData?[0] else { throw Failure.unreadable }
+        let n = Int(output.frameLength), fade = min(n, 22_050 * 2)
+        for i in 0..<fade { p[n - 1 - i] *= Float(i) / Float(fade) }
+        try FileManager.default.createDirectory(at: custom.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let temporary = custom.deletingLastPathComponent().appending(path: "new.caf")
+        try? FileManager.default.removeItem(at: temporary)
+        do {
+            let target = try AVAudioFile(forWriting: temporary, settings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 22_050, AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false],
+                                         commonFormat: .pcmFormatFloat32, interleaved: false)
+            try target.write(from: output)
+        }
+        try? FileManager.default.removeItem(at: custom)
+        try FileManager.default.moveItem(at: temporary, to: custom)
+    }
+    static func removeCustom() { try? FileManager.default.removeItem(at: custom) }
 }
 
 // MARK: System alarms
@@ -222,8 +268,7 @@ enum PrayerAlarms {
             let title = LocalizedStringResource(stringLiteral: T(w.kind == .adhan ? "alarm_adhan" : "alarm_iqama", name))
             let alert = AlarmPresentation.Alert(title: title, secondaryButton: nil, secondaryButtonBehavior: nil)
             let attributes = AlarmAttributes(presentation: AlarmPresentation(alert: alert), metadata: NajwaAlarmData(prayer: w.prayer.rawValue, kind: w.kind), tintColor: Madar.green)
-            let sound: AlertConfiguration.AlertSound = w.kind == .adhan && p.sound(w.prayer) != .system
-                ? .named(p.sound(w.prayer) == .adhan1 ? "adhan1.caf" : "adhan2.caf") : .default
+            let sound: AlertConfiguration.AlertSound = w.kind == .adhan ? AdhanFiles.name(p.sound(w.prayer)).map { .named($0) } ?? .default : .default
             let configuration = AlarmManager.AlarmConfiguration<NajwaAlarmData>(countdownDuration: nil, schedule: .fixed(w.target), attributes: attributes, sound: sound)
             let uuid = UUID()
             if (try? await AlarmManager.shared.schedule(id: uuid, configuration: configuration)) != nil { kept[id] = uuid.uuidString }
@@ -350,7 +395,8 @@ final class AdhanPreview: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
     func toggle(_ sound: AdhanSound) {
         if playing == sound { stop(); return }
-        guard sound != .system, let url = Bundle.main.url(forResource: sound == .adhan1 ? "adhan_1" : "adhan_2", withExtension: "m4a") else { return }
+        let file: URL? = switch sound { case .adhan1: Bundle.main.url(forResource: "adhan_1", withExtension: "m4a"); case .adhan2: Bundle.main.url(forResource: "adhan_2", withExtension: "m4a"); case .custom: AdhanFiles.hasCustom ? AdhanFiles.custom : nil; default: nil }
+        guard let url = file else { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback)
         player = try? AVAudioPlayer(contentsOf: url)
         player?.delegate = self

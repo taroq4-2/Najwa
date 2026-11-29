@@ -15,7 +15,8 @@ enum Ui {
     static let text = pair(0x19352E, 0xF6F4EC)
     static let secondary = pair(0x58756A, 0xA9C0B6)
     static let border = pair(0xD8E0D4, 0x2D4840)
-    static let mint = pair(0x126D53, 0xA5E8C4)
+    static var mint: Color { pair(AccentStyle.current.light, AccentStyle.current.dark) }
+    static var fill: Color { Color(hex: AccentStyle.current.fill) }
     static let amber = pair(0x81551E, 0xF0C787)
     static let selected = pair(0xE6F1E8, 0x1B3B32)
     static let track = pair(0xDCE7DE, 0x29483D)
@@ -28,7 +29,7 @@ struct BrandBackground: View {
     var body: some View {
         ZStack {
             Ui.bg
-            RadialGradient(colors: [Madar.green.opacity(0.16), .clear], center: .init(x: 0.1, y: -0.05), startRadius: 0, endRadius: 460)
+            RadialGradient(colors: [Ui.fill.opacity(0.16), .clear], center: .init(x: 0.1, y: -0.05), startRadius: 0, endRadius: 460)
             RadialGradient(colors: [Madar.gold.opacity(0.09), .clear], center: .init(x: 1.05, y: 0.75), startRadius: 0, endRadius: 420)
         }
         .ignoresSafeArea()
@@ -62,12 +63,12 @@ struct HeroSurface: View {
     let light: Bool
     var body: some View {
         let start: UInt32 = switch stage {
-        case .adhan: light ? 0xDDF2E6 : 0x184B3C
+        case .adhan: light ? AccentStyle.current.dayStart : AccentStyle.current.nightStart
         case .soon: light ? 0xFBE7DC : 0x43291E
         case .iqama: light ? 0xF8EBD3 : 0x3A2E22
         case .prayer: light ? 0xDDEEF5 : 0x163A48
         }
-        LinearGradient(colors: light ? [Color(hex: start), Color(hex: 0xEFF8F3), Color(hex: 0xFBFDFC)] : [Color(hex: start), Color(hex: 0x0E2D26), Color(hex: 0x081C19)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        LinearGradient(colors: light ? [Color(hex: start), Color(hex: 0xEFF8F3), Color(hex: 0xFBFDFC)] : [Color(hex: start), Color(hex: AccentStyle.current.nightMid), Color(hex: AccentStyle.current.nightEnd)], startPoint: .topLeading, endPoint: .bottomTrailing)
             .overlay { Orbits(accent: WidgetPalette(light: light).accent(stage), fill: Color(hex: start)) }
     }
 }
