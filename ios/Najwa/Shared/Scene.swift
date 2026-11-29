@@ -36,6 +36,18 @@ struct Skyline: Shape {
     var layer = 0
     func path(in r: CGRect) -> Path {
         var p = Path()
+        // The mosque keeps its proportions; on wide cards its neighbours continue the city to both sides.
+        let unit = min(r.width, r.height * 2.15)
+        let copies = r.width > unit * 1.02 ? 2 : 0
+        for k in -copies...copies {
+            let left = r.midX - unit / 2 + CGFloat(k) * unit * 0.93
+            guard left < r.maxX, left + unit > r.minX else { continue }
+            draw(&p, CGRect(x: left, y: r.minY, width: unit, height: r.height), small: k != 0)
+        }
+        p.addRect(CGRect(x: r.minX, y: r.maxY - r.height * 0.12, width: r.width, height: r.height * 0.12))
+        return p
+    }
+    private func draw(_ p: inout Path, _ r: CGRect, small: Bool) {
         func x(_ v: CGFloat) -> CGFloat { r.minX + r.width * v }
         func y(_ v: CGFloat) -> CGFloat { r.maxY - r.height * v }
         func block(_ a: CGFloat, _ b: CGFloat, _ h: CGFloat) { p.addRect(CGRect(x: x(a), y: y(h), width: x(b) - x(a), height: r.maxY - y(h))) }
@@ -45,16 +57,15 @@ struct Skyline: Shape {
             p.addCurve(to: CGPoint(x: x(c), y: top), control1: CGPoint(x: l - (rr - l) * 0.10, y: b - (b - top) * 0.62), control2: CGPoint(x: x(c) - (rr - l) * 0.14, y: top + (b - top) * 0.22))
             p.addCurve(to: CGPoint(x: rr, y: b), control1: CGPoint(x: x(c) + (rr - l) * 0.14, y: top + (b - top) * 0.22), control2: CGPoint(x: rr + (rr - l) * 0.10, y: b - (b - top) * 0.62))
             p.closeSubpath()
-            // The finial.
-            let f = r.height * 0.05
-            p.addRect(CGRect(x: x(c) - 0.8, y: top - f, width: 1.6, height: f + 2))
-            p.addEllipse(in: CGRect(x: x(c) - 2, y: top - f - 2, width: 4, height: 4))
+            let f = r.height * 0.05, d = max(min(r.height * 0.022, 4), 1.6)
+            p.addRect(CGRect(x: x(c) - d * 0.2, y: top - f, width: d * 0.4, height: f + 2))
+            p.addEllipse(in: CGRect(x: x(c) - d / 2, y: top - f - d / 2, width: d, height: d))
         }
         func minaret(_ c: CGFloat, _ w: CGFloat, _ h: CGFloat) {
             block(c - w / 2, c + w / 2, h * 0.62)
-            block(c - w * 0.8, c + w * 0.8, h * 0.64); p.addRect(CGRect(x: x(c - w * 0.8), y: y(h * 0.66), width: r.width * w * 1.6, height: r.height * 0.02))
+            p.addRect(CGRect(x: x(c - w * 0.8), y: y(h * 0.66), width: r.width * w * 1.6, height: r.height * 0.035))
             block(c - w * 0.36, c + w * 0.36, h * 0.86)
-            p.addRect(CGRect(x: x(c - w * 0.6), y: y(h * 0.88), width: r.width * w * 1.2, height: r.height * 0.018))
+            p.addRect(CGRect(x: x(c - w * 0.6), y: y(h * 0.88), width: r.width * w * 1.2, height: r.height * 0.022))
             dome(c, w * 0.8, h * 0.87, h * 0.13)
         }
         if layer == 1 {
@@ -62,6 +73,12 @@ struct Skyline: Shape {
             dome(0.12, 0.16, 0.16, 0.20); dome(0.88, 0.16, 0.16, 0.20)
             minaret(0.30, 0.014, 0.62); minaret(0.70, 0.014, 0.62)
             dome(0.5, 0.26, 0.20, 0.30)
+        } else if small {
+            // The neighbouring quarter: lower domes and one slender minaret.
+            block(0.06, 0.94, 0.18)
+            dome(0.30, 0.20, 0.18, 0.26); dome(0.62, 0.15, 0.18, 0.19); dome(0.84, 0.11, 0.18, 0.13)
+            minaret(0.46, 0.018, 0.74)
+            dome(0.12, 0.10, 0.18, 0.11)
         } else {
             block(0, 1, 0.12)
             block(0.18, 0.82, 0.24)
@@ -70,7 +87,6 @@ struct Skyline: Shape {
             minaret(0.15, 0.022, 0.98); minaret(0.85, 0.022, 0.98)
             dome(0.04, 0.09, 0.12, 0.13); dome(0.96, 0.09, 0.12, 0.13)
         }
-        return p
     }
 }
 
@@ -273,6 +289,7 @@ struct SkylineView: View {
 
 /// A shape that fills by itself with the running time (works in widgets and Live Activities, which cannot animate).
 struct TimeFill<S: Shape>: View {
+    @Environment(\.layoutDirection) private var direction
     let range: ClosedRange<Date>
     let shape: S
     var color: Color
@@ -295,7 +312,7 @@ struct TimeFill<S: Shape>: View {
             .frame(width: length)
             .scaleEffect(x: 1, y: max(breadth / 3, 1), anchor: .center)
             .rotationEffect(.degrees(vertical ? -90 : 0))
-            .environment(\.layoutDirection, vertical ? .leftToRight : .rightToLeft)
+            .environment(\.layoutDirection, vertical ? .leftToRight : direction)
             .frame(width: s.width, height: s.height)
     }
 }

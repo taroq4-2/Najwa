@@ -78,12 +78,19 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { showCity = true } label: {
-                        HStack(spacing: 5) { Image(systemName: "mappin.and.ellipse"); Text(model.prefs.city.name).lineLimit(1) }.font(.subheadline.weight(.medium)).padding(.horizontal, 4)
+                        HStack(spacing: 5) { Image(systemName: "mappin.and.ellipse"); Text(model.prefs.city.name).lineLimit(1) }.font(.subheadline.weight(.medium)).foregroundStyle(.white).padding(.horizontal, 4)
                     }
                 }
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 1) {
+                        Text(NajwaFormat.hijri(model.now, zone: model.prefs.city.timeZone, offset: model.prefs.hijriOffset, digits: model.prefs.digits)).font(.caption.weight(.semibold))
+                        Text(NajwaFormat.weekdayDate(model.now, zone: model.prefs.city.timeZone, digits: model.prefs.digits)).font(.caption2).opacity(0.85)
+                    }
+                    .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    NavigationLink(value: HomeRoute.qibla) { Image(systemName: "location.north.line") }.accessibilityLabel(T("qibla_title"))
-                    NavigationLink(value: HomeRoute.log) { Image(systemName: "checklist") }.accessibilityLabel(T("log_title"))
+                    NavigationLink(value: HomeRoute.qibla) { Image(systemName: "location.north.line").foregroundStyle(.white) }.accessibilityLabel(T("qibla_title"))
+                    NavigationLink(value: HomeRoute.log) { Image(systemName: "checklist").foregroundStyle(.white) }.accessibilityLabel(T("log_title"))
                 }
             }
             .toolbarTitleDisplayMode(.inline)
@@ -195,12 +202,12 @@ struct PrayerScene: View {
         let jumuah = c.prayer == .dhuhr && model.prefs.isJumuah(PrayerEvent(prayer: .dhuhr, time: c.phase == .adhan ? c.target : model.now))
         ZStack(alignment: .bottom) {
             SkyCanvas(sky: sky)
-            SkylineView(sky: sky, fraction: progress, light: light).frame(height: 210)
+            SkylineView(sky: sky, fraction: progress, light: light).frame(height: 214)
             LinearGradient(colors: [.clear, sky.ground.opacity(0.9)], startPoint: .top, endPoint: .bottom).frame(height: 120)
             VStack(spacing: 0) {
-                CelestialBody(sky: sky, progress: progress, size: 74)
+                CelestialBody(sky: sky, progress: progress, size: 68)
                     .scaleEffect(breathe ? 1.03 : 0.98)
-                    .padding(.bottom, 26)
+                    .padding(.bottom, 30)
                 Text(stage.heading).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
                 Text(jumuah ? T("prayer_jumuah") : c.prayer.name).font(.system(size: 44, weight: .heavy)).foregroundStyle(.white)
                 SceneClock(remaining: c.target.timeIntervalSince(model.now), light: light, digits: model.prefs.digits).padding(.top, 2)
@@ -215,14 +222,10 @@ struct PrayerScene: View {
                 .padding(.top, 6)
             }
             .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
-            .padding(.bottom, 196)
+            .padding(.bottom, 204)
             .accessibilityElement(children: .combine)
         }
-        .frame(height: 596)
-        .overlay(alignment: .top) {
-            Text(NajwaFormat.hijri(model.now, zone: model.prefs.city.timeZone, offset: model.prefs.hijriOffset, digits: model.prefs.digits) + "  ·  " + NajwaFormat.weekdayDate(model.now, zone: model.prefs.city.timeZone, digits: model.prefs.digits))
-                .font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 112).padding(.horizontal, 20)
-        }
+        .frame(height: 652)
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 38, bottomTrailingRadius: 38, style: .continuous))
         .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 3.6).repeatForever(autoreverses: true)) { breathe = true } } }
     }

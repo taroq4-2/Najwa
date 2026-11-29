@@ -6,8 +6,10 @@ import NajwaCore
 enum DemoData {
     /// A fixed moment in Jeddah: 4:47 before Asr, so the timer, the orbit and the counters have something to show.
     static let moment: Date = {
+        let args = ProcessInfo.processInfo.arguments
+        let prayer = args.firstIndex(of: "-NajwaMoment").flatMap { args.indices.contains($0 + 1) ? Prayer(rawValue: args[$0 + 1]) : nil } ?? .asr
         let day = CivilDate(year: 2026, month: 11, day: 29)
-        return (PrayerCalculator().calculate(day, Preferences()).time(.asr) ?? Date()).addingTimeInterval(-287)
+        return (PrayerCalculator().calculate(day, Preferences()).time(prayer) ?? Date()).addingTimeInterval(prayer == .asr ? -287 : -2840)
     }()
     static let started = Date()
     static func now(_ real: Date) -> Date { moment.addingTimeInterval(real.timeIntervalSince(started)) }

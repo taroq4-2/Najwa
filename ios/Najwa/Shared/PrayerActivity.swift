@@ -126,12 +126,14 @@ extension TimerModel {
 struct TimerSkyline: View {
     let model: TimerModel
     var base: Color = .white.opacity(0.16)
+    var light: Color?
     var body: some View {
-        if TimerModel.live { TimeFill(range: model.range, shape: Skyline(), color: model.accent, base: base) }
+        let color = light ?? model.accent
+        if TimerModel.live { TimeFill(range: model.range, shape: Skyline(), color: color, base: base) }
         else {
             GeometryReader { g in
                 Skyline().fill(base)
-                Skyline().fill(model.accent).mask(alignment: .leading) { Rectangle().frame(width: g.size.width * model.share) }
+                Skyline().fill(color).mask(alignment: .leading) { Rectangle().frame(width: g.size.width * model.share) }
             }
         }
     }
@@ -163,7 +165,7 @@ struct TimerLockScreenView: View {
         ZStack(alignment: .bottom) {
             SkyCanvas(sky: model.sky, lattice: model.attributes.look != .minimal)
             if model.attributes.look != .minimal {
-                TimerSkyline(model: model, base: model.sky.ground.opacity(0.75)).frame(height: model.attributes.look == .ring ? 64 : 44)
+                TimerSkyline(model: model, base: model.sky.ground.opacity(0.72), light: model.sky.glow).frame(height: model.attributes.look == .ring ? 72 : 50)
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
@@ -198,7 +200,7 @@ struct TimerSmallView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             SkyCanvas(sky: model.sky, lattice: false)
-            TimerSkyline(model: model, base: model.sky.ground.opacity(0.7)).frame(height: 26)
+            TimerSkyline(model: model, base: model.sky.ground.opacity(0.7), light: model.sky.glow).frame(height: 28)
             VStack(alignment: .leading, spacing: 0) {
                 Text(model.label).font(.caption2).foregroundStyle(.white.opacity(0.9))
                 HStack(alignment: .firstTextBaseline) {

@@ -107,11 +107,25 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.widget
         TARGETED_DEVICE_FAMILY: "1,2"
+  NajwaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [NajwaUITests]
+    dependencies:
+      - target: Najwa
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.uitests
+        TEST_TARGET_NAME: Najwa
 schemes:
   Najwa:
     build:
       targets:
         Najwa: all
         NajwaWidget: all
+        NajwaUITests: [test]
+    test:
+      targets: [NajwaUITests]
     archive:
       config: Release

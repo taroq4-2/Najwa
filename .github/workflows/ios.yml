@@ -20,48 +20,75 @@ jobs:
       - name: NajwaCore tests (matches the Android core to the second)
         run: swift test --package-path ios/NajwaCore 2>&1 | tail -80
         shell: bash -eo pipefail {0}
-  app:
+  archive:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Sounds and project
-        run: |
-          xcodebuild -version
-          swift ios/scripts/make_sounds.swift app/src/main/res/raw ios/Sounds && ls -l ios/Sounds
-          which xcodegen || brew install xcodegen
-          cd ios && xcodegen generate
-      - name: Build for the simulator
-        run: |
-          cd ios
-          xcodebuild build -project Najwa.xcodeproj -scheme Najwa -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual AD_HOC_CODE_SIGNING_ALLOWED=YES ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > build.log 2>&1 || true
-          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log | sort -u | head -60
-          grep -q "BUILD SUCCEEDED" build.log
-      - name: Screenshots
-        run: bash ios/scripts/shots.sh
       - name: Archive and IPA for the device
         run: |
-          bash ios/scripts/archive.sh 1
+          xcodebuild -version
+          swift ios/scripts/make_sounds.swift app/src/main/res/raw ios/Sounds
+          which xcodegen || brew install xcodegen
+          bash ios/scripts/archive.sh "${{ github.run_number }}"
           cd ios
           mkdir -p ipa/Payload && cp -R Najwa.xcarchive/Products/Applications/Najwa.app ipa/Payload/ && (cd ipa && zip -qry ../Najwa-iOS-unsigned.ipa Payload)
           zip -qry Najwa.xcarchive.zip Najwa.xcarchive
           ls -l *.ipa *.zip && shasum -a 256 Najwa-iOS-unsigned.ipa
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: success()
         with:
           name: najwa-ios
           path: |
             ios/Najwa-iOS-unsigned.ipa
             ios/Najwa.xcarchive.zip
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [home, worship, settings, ipad, island]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build for the simulator
+        run: |
+          swift ios/scripts/make_sounds.swift app/src/main/res/raw ios/Sounds
+          which xcodegen || brew install xcodegen
+          cd ios && xcodegen generate
+          xcodebuild build-for-testing -project Najwa.xcodeproj -scheme Najwa -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual AD_HOC_CODE_SIGNING_ALLOWED=YES ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > build.log 2>&1 || true
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)|TEST BUILD" build.log | sort -u | head -60
+          grep -qE "TEST BUILD SUCCEEDED" build.log
+      - name: Screenshots
+        if: matrix.set != 'island'
+        run: bash ios/scripts/shots.sh ${{ matrix.set }}
+      - name: The real timer in the Dynamic Island
+        if: matrix.set == 'island'
+        run: |
+          cd ios
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if x['name']=='iPhone 18 Pro'))")
+          xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult > test.log 2>&1 || true
+          grep -E "error:|Test Case|TEST (EXECUTE )?(SUCCEEDED|FAILED)" test.log | head -20
+          mkdir -p shots && xcrun xcresulttool export attachments --path island.xcresult --output-path attachments || true
+          python3 - <<'P'
+          import json, shutil, os
+          m = json.load(open('attachments/manifest.json'))
+          for t in m:
+              for a in t['attachments']:
+                  n = a.get('suggestedHumanReadableName', a['exportedFileName']).split('_')[0]
+                  shutil.copy('attachments/' + a['exportedFileName'], 'shots/' + n + os.path.splitext(a['exportedFileName'])[1])
+          P
+          ls shots
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: ios-screenshots
+          name: shots-${{ matrix.set }}
           path: |
             ios/shots/
             ios/build.log
-            ios/device.log
+            ios/test.log
           if-no-files-found: ignore
