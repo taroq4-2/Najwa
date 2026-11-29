@@ -15,17 +15,23 @@ final class IslandTests: XCTestCase {
         app.launch()
         sleep(6)
         XCUIDevice.shared.press(.home)
+        sleep(3)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        // The first timer asks once, on the lock screen, whether Najwa may show Live Activities.
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8)))
+        sleep(2)
+        shot("island-first")
+        let allow = springboard.buttons["Allow"]
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        sleep(2)
+        shot("island-lockscreen")
+        XCUIDevice.shared.press(.home)
         sleep(4)
         shot("island-compact")
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.028)).press(forDuration: 1.4)
-        sleep(2)
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.028)).press(forDuration: 1.5)
+        sleep(1)
         shot("island-expanded")
-        XCUIDevice.shared.press(.home)
         sleep(2)
-        let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.004))
-        top.press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.75)))
-        sleep(3)
-        shot("island-lockscreen")
+        shot("island-expanded2")
     }
 }

@@ -8,7 +8,7 @@ enum DemoData {
     static let moment: Date = {
         let args = ProcessInfo.processInfo.arguments
         let prayer = args.firstIndex(of: "-NajwaMoment").flatMap { args.indices.contains($0 + 1) ? Prayer(rawValue: args[$0 + 1]) : nil } ?? .asr
-        let day = CivilDate(year: 2026, month: 11, day: 29)
+        let day = CivilDate(year: 2026, month: 12, day: 15)
         return (PrayerCalculator().calculate(day, Preferences()).time(prayer) ?? Date()).addingTimeInterval(prayer == .asr ? -287 : -2840)
     }()
     static let started = Date()

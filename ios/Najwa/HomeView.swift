@@ -74,6 +74,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
             }
             .ignoresSafeArea(edges: .top)
+            .scrollEdgeEffectHidden(true, for: .top)
             .background { SkyBackground(sky: sky) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
