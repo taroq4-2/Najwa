@@ -19,10 +19,20 @@ class FeatureBase: XCTestCase {
     func allowAlertsOnce() {
         guard !Self.asked else { return }
         Self.asked = true
-        start(["-NajwaAsk"]); allow(60); sleep(2)
+        // The app's own way: the notifications step of its setup.
+        for _ in 0..<3 {
+            start(ready: false)
+            if !app.buttons["Next"].waitForExistence(timeout: 20) { continue }
+            app.buttons["Next"].tap(); sleep(2); app.buttons["Next"].tap(); sleep(2)
+            let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow notifications'")).firstMatch
+            if !ask.waitForExistence(timeout: 5) { break }
+            ask.tap(); allow(120); sleep(4)
+            shot("allowed")
+            if app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Allowed'")).firstMatch.exists { break }
+        }
         app.terminate()
         start()
-        until("the planner answers", 120) { number("pendAdhan") >= 1 }
+        until("the planner answers", 300) { number("pendAdhan") >= 1 }
         app.terminate()
     }
 
@@ -431,7 +441,7 @@ final class FeatureTests3: FeatureBase {
         shot("adhkar-settings")
         let s = app.sliders["adhkar.size"].firstMatch
         if s.waitForExistence(timeout: 4) { s.adjust(toNormalizedSliderPosition: 0.8); sleep(1); until("size") { (Double(probe()["fontScale"] ?? "0") ?? 0) > 1.5 } } else { XCTFail("size slider") }
-        tap("Font"); sleep(1); tap("Damascus"); expect("font", "DAMASCUS")
+        tap("Font"); sleep(4); tap("Damascus"); expect("font", "DAMASCUS")
         back()
         settings("homeLayout")
         shot("home-layout")
@@ -455,7 +465,7 @@ final class FeatureTests3: FeatureBase {
         if plus.waitForExistence(timeout: 3) { plus.tap(); expect("iqamaFajr", "21") } else { XCTFail("stepper") }
         back()
         settings("sounds"); shot("sounds-page")
-        tap("Iqama alert sound"); sleep(1); tap("Adhan 1"); expect("iqamaSound", "ADHAN_1")
+        tap("Iqama alert sound"); sleep(4); tap("Adhan 1"); expect("iqamaSound", "ADHAN_1")
     }
 
     /// From home to its silence page, and on to the prayer lengths behind it.

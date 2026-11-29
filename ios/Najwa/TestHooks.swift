@@ -72,7 +72,7 @@ struct TestProbe: View {
         ]
         Text(verbatim: ".").font(.system(size: 2)).opacity(0.02)
             .accessibilityElement().accessibilityIdentifier("najwa.probe").accessibilityLabel("probe")
-            .accessibilityValue(facts.map { $0.0 + "=" + $0.1 }.joined(separator: ";") + ";step=" + step + ";timers=\(PrayerTimers.scheduled);" + planned)
+            .accessibilityValue(facts.map { $0.0 + "=" + $0.1 }.joined(separator: ";") + ";step=" + step + ";alarmState=\(AlarmManager.shared.authorizationState);refusal=" + PrayerAlarms.refusal.replacingOccurrences(of: ";", with: ",") + ";timers=\(PrayerTimers.scheduled);" + planned)
             .allowsHitTesting(false)
             .task {
                 while !Task.isCancelled {

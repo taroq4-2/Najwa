@@ -260,7 +260,18 @@ enum PrayerAlarms {
         return Set(stored.filter { $0.key.hasPrefix(kind + ":") && ids.contains($0.value) }.compactMap { $0.key.split(separator: ":").dropFirst(2).first.flatMap { Int($0) } })
     }
     private static func ringing(_ id: UUID) -> Bool { (try? AlarmManager.shared.alarms)?.contains { $0.id == id && $0.state == .alerting } ?? false }
-    static func request() async -> Bool { (try? await AlarmManager.shared.requestAuthorization()) == .authorized }
+    /// Why iOS last refused, for the tests.
+    @MainActor static var refusal = ""
+    static func request() async -> Bool {
+        do {
+            let state = try await AlarmManager.shared.requestAuthorization()
+            if state != .authorized { await MainActor.run { refusal = "\(state)" } }
+            return state == .authorized
+        } catch {
+            await MainActor.run { refusal = String(describing: error) }
+            return false
+        }
+    }
 
     /// One plan at a time: callers go through `Planner`.
     static func sync(_ p: Preferences, now: Date = Date()) async {
