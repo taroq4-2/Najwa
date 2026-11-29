@@ -233,7 +233,9 @@ struct SceneArcade: View {
         HStack(alignment: .bottom, spacing: 5) {
             ForEach(entry.today, id: \.prayer) { e in
                 let active = e.prayer == entry.countdown?.prayer
-                ArchTile(prayer: e.prayer, name: e.prayer.name, time: NajwaFormat.time(e.time, entry.prefs), active: active, passed: !active && e.time <= entry.date, status: nil, compact: true)
+                // After Isha the leading arch is tomorrow's Fajr.
+                let coming = active && entry.countdown?.phase == .adhan ? max(e.time, entry.countdown?.target ?? e.time) : e.time
+                ArchTile(prayer: e.prayer, name: e.prayer.name, time: NajwaFormat.time(coming, entry.prefs), active: active, passed: !active && e.time <= entry.date, status: nil, compact: true)
                     .frame(maxWidth: .infinity).frame(height: active ? height : height - 10)
             }
         }
