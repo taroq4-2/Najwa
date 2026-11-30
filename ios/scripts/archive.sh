@@ -14,6 +14,8 @@ APP=Najwa.xcarchive/Products/Applications/Najwa.app
 grep -q "ARCHIVE SUCCEEDED" device.log
 test -d "$APP/PlugIns/NajwaWidget.appex"
 test -f "$APP/adhan1.caf" && test -f "$APP/adhan2.caf"
+test -d "$APP/PlugIns/NajwaNotify.appex"
+codesign --force --sign - --entitlements NajwaNotify/NajwaNotify.entitlements "$APP/PlugIns/NajwaNotify.appex"
 codesign --force --sign - --entitlements NajwaWidget/NajwaWidget.entitlements "$APP/PlugIns/NajwaWidget.appex"
 codesign --force --sign - --entitlements Najwa/Najwa.entitlements "$APP"
 codesign -d --entitlements - "$APP" 2>/dev/null | head -20

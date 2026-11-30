@@ -159,3 +159,25 @@ final class GlassTests: XCTestCase {
 enum WidgetFamilyCase { case small, medium, large
     var family: WidgetFamily { switch self { case .small: .systemSmall; case .medium: .systemMedium; case .large: .systemLarge } }
 }
+
+final class AlertTests: XCTestCase {
+    func testEachPrayerHasItsPicture() throws {
+        for p in Prayer.daily {
+            for iqama in [false, true] {
+                let url = try XCTUnwrap(AlertArt.file(p, iqama: iqama, accent: .jade))
+                XCTAssertNotNil(UIImage(contentsOfFile: url.path)); XCTAssertLessThan(try Data(contentsOf: url).count, 400_000)
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+    }
+    func testTheCardFollowsThePrayer() throws {
+        var p = Preferences()
+        p.iqamaMinutes[.asr] = 15; p.prayerMinutes[.asr] = 30
+        let day = try XCTUnwrap(PrayerCalculator().around(Date(), p).first), asr = try XCTUnwrap(day.time(.asr))
+        let m = AlertCardModel(prayer: .asr, adhan: asr, prefs: p)
+        XCTAssertEqual(m.phase(asr.addingTimeInterval(-60)), .toAdhan); XCTAssertEqual(m.phase(asr.addingTimeInterval(60)), .toIqama)
+        XCTAssertEqual(m.phase(asr.addingTimeInterval(16 * 60)), .praying); XCTAssertEqual(m.phase(asr.addingTimeInterval(40 * 60)), .passed)
+        XCTAssertEqual(m.steps.count, 3); XCTAssertEqual(m.cells.count, 5); XCTAssertEqual(m.cells.filter(\.active).map(\.prayer), [.asr])
+        for s in m.steps { XCTAssertGreaterThan(s.range.upperBound, s.range.lowerBound) }
+    }
+}

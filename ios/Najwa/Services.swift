@@ -10,7 +10,7 @@ import NajwaCore
 // MARK: Notifications
 
 enum NotificationScheduler {
-    static let adhanCategory = "NAJWA_ADHAN", adhanQuietCategory = "NAJWA_ADHAN_QUIET", silenceCategory = "NAJWA_SILENCE_ONLY", prayerCategory = "NAJWA_PRAYER", wirdCategory = "NAJWA_WIRD", ramadanCategory = "NAJWA_RAMADAN"
+    static let adhanCategory = "NAJWA_ADHAN", adhanQuietCategory = "NAJWA_ADHAN_QUIET", silenceCategory = "NAJWA_SILENCE_ONLY", prayerCategory = "NAJWA_PRAYER", wirdCategory = "NAJWA_WIRD", infoCategory = "NAJWA_INFO", checkCategory = "NAJWA_CHECK", ramadanCategory = "NAJWA_RAMADAN"
     static let silenceAction = "NAJWA_SILENCE", prayedAction = "NAJWA_PRAYED", jamaahAction = "NAJWA_JAMAAH", afterAction = "NAJWA_AFTER"
     static let openAction = "NAJWA_OPEN", snoozeAction = "NAJWA_SNOOZE", ramadanAction = "NAJWA_RAMADAN_ON"
 
@@ -23,6 +23,8 @@ enum NotificationScheduler {
         UNUserNotificationCenter.current().setNotificationCategories([
             UNNotificationCategory(identifier: adhanCategory, actions: [prayed, silence], intentIdentifiers: []),
             UNNotificationCategory(identifier: adhanQuietCategory, actions: [prayed], intentIdentifiers: []),
+            UNNotificationCategory(identifier: infoCategory, actions: [], intentIdentifiers: []),
+            UNNotificationCategory(identifier: checkCategory, actions: [prayed], intentIdentifiers: []),
             UNNotificationCategory(identifier: silenceCategory, actions: [silence], intentIdentifiers: []),
             UNNotificationCategory(identifier: prayerCategory, actions: [prayed, jamaah, action(afterAction, "action_after_adhkar", "circle.dotted.circle", open: true)], intentIdentifiers: []),
             UNNotificationCategory(identifier: wirdCategory, actions: [action(openAction, "reminder_wird_open", "book", open: true), action(snoozeAction, "notify_snooze", "clock")], intentIdentifiers: []),
@@ -112,30 +114,44 @@ enum NotificationScheduler {
         c.sound = .default
         // A Focus with Najwa's filter lets prayers through and holds the rest.
         c.filterCriteria = a.kind.essential ? "prayer" : "reminder"
+        c.userInfo["kind"] = a.kind.rawValue
         func page(_ v: String) { c.userInfo["page"] = v }
+        let around = PrayerCalculator().around(a.event.time, p).flatMap(\.events)
+        // The main facts of the prayer, in every prayer alert.
+        let moments = T("alert_subtitle_ios", time, NajwaFormat.time(a.event.time.addingTimeInterval(TimeInterval(p.iqama(q) * 60)), p))
+        let place = p.city.name + " · " + NajwaFormat.hijri(a.event.time, zone: p.city.timeZone, offset: p.hijriOffset, digits: p.digits)
+        let following = around.first { $0.prayer.isPrayer && $0.time > a.event.time.addingTimeInterval(60) }.map { T("alert_next_ios", p.prayerName($0), NajwaFormat.time($0.time, p)) + " · " } ?? ""
         switch a.kind {
         case .adhan:
-            c.title = T("notify.adhan_title %@", prayer)
-            c.body = T("notify.adhan_body %@ %@ %@", time, NajwaFormat.time(a.event.time.addingTimeInterval(TimeInterval(p.iqama(q) * 60)), p), p.city.name)
+            c.title = T("alert_adhan_title_ios", prayer)
+            c.subtitle = moments
+            c.body = T("alert_iqama_left_ios", NajwaFormat.number(p.iqama(q), p)) + " · " + place
+            c.relevanceScore = 1
             c.interruptionLevel = p.timeSensitive ? .timeSensitive : .active
             c.sound = AdhanFiles.notification(p.sound(q))
             let silent = p.silenceButton && p.silencePrayers.contains(q)
             // A system alarm that really is set calls this adhan: never two at once, and never none.
             if alarms.contains(Int(a.event.time.timeIntervalSince1970)) { c.sound = nil }
-            c.categoryIdentifier = p.prayerLog ? (silent ? adhanCategory : adhanQuietCategory) : silent ? silenceCategory : ""
+            c.categoryIdentifier = p.prayerLog ? (silent ? adhanCategory : adhanQuietCategory) : silent ? silenceCategory : infoCategory
         case .iqama:
             c.title = T("notify.iqama_title %@", prayer)
-            c.body = T("notify.iqama_body %@", p.city.name)
+            c.subtitle = moments
+            c.body = following + place
+            c.relevanceScore = 0.9
             c.sound = AdhanFiles.notification(p.iqamaSound) ?? (test ? .default : nil)
             if iqamaAlarms.contains(Int(a.event.time.timeIntervalSince1970)) { c.sound = nil }
             c.interruptionLevel = .active
-            if p.prayerLog { c.categoryIdentifier = adhanQuietCategory }
+            c.categoryIdentifier = p.prayerLog ? adhanQuietCategory : infoCategory
         case .friday:
             c.title = T("notify.friday_title")
-            c.body = T("notify.friday_body %@ %@", time, p.city.name)
+            c.subtitle = T("notify.friday_body %@ %@", time, p.city.name)
+            c.body = NajwaFormat.hijri(a.event.time, zone: p.city.timeZone, offset: p.hijriOffset, digits: p.digits)
+            c.categoryIdentifier = infoCategory
         case .preAdhan:
             c.title = T("notify_pre_title", prayer)
-            c.body = T("notify_pre_body", p.preAdhanMinutes, time)
+            c.subtitle = moments
+            c.body = T("notify_pre_body", p.preAdhanMinutes, time) + " · " + place
+            c.categoryIdentifier = infoCategory
         case .afterPrayer:
             if state.log.status(day, q) != nil { return nil }
             c.title = T("after_prayer_title", prayer)
@@ -147,7 +163,7 @@ enum NotificationScheduler {
             if state.log.status(day, q) != nil { return nil }
             c.title = T("log_check_title", prayer)
             c.body = T(q == .fajr ? "log_check_fajr_text" : "log_check_text", prayer)
-            c.categoryIdentifier = adhanQuietCategory
+            c.categoryIdentifier = checkCategory
             page("log")
         case .weekly:
             let w = WeekSummary.build(state, today)
@@ -193,7 +209,8 @@ enum NotificationScheduler {
             c.categoryIdentifier = wirdCategory
             page("page/\(min(state.quran.page + 1, Mushaf.pages))")
         }
-        if p.hideDetails && a.kind != .renew { c.title = T("system_brand"); c.body = T("system_private_alert"); c.categoryIdentifier = "" }
+        if p.hideDetails && a.kind != .renew { c.title = T("system_brand"); c.subtitle = ""; c.body = T("system_private_alert"); c.categoryIdentifier = ""; return c }
+        if p.alertPicture, [.adhan, .iqama, .preAdhan, .friday].contains(a.kind), let url = AlertArt.file(q, iqama: a.kind == .iqama, accent: p.accent), let art = try? UNNotificationAttachment(identifier: "art", url: url) { c.attachments = [art] }
         return c
     }
 }

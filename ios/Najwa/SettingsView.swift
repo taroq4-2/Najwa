@@ -295,8 +295,7 @@ struct IslandPreview: View {
                            state: .init(adhan: now.addingTimeInterval(287), iqama: now.addingTimeInterval(1187), end: now.addingTimeInterval(2000), from: now.addingTimeInterval(-13)), stale: false)
         VStack(spacing: 14) {
             HStack(spacing: 0) {
-                TimerRing(model: m).frame(width: 24, height: 24)
-                if look == .bar { Text(m.attributes.prayerName).font(.caption2.weight(.bold)).foregroundStyle(.white).padding(.leading, 5) }
+                TimerCompact(model: m)
                 Spacer().frame(width: 106)
                 Text(NajwaFormat.render("4:47", model.prefs.digits)).font(.system(size: 15, weight: .semibold, design: .rounded).monospacedDigit()).foregroundStyle(m.accent)
             }
@@ -403,6 +402,10 @@ struct AlertsView: View {
     var body: some View {
         Form {
             Section {
+                AlertPreview()
+                Toggle(T("alert_picture_ios"), isOn: $model.prefs.alertPicture)
+            } header: { Text(t: "widget_preview_ios") } footer: { Text(t: "alert_card_help_ios") }
+            Section {
                 Toggle("alerts.adhan", isOn: $model.prefs.adhanNotifications)
                 if model.prefs.adhanNotifications { PrayerChips(selection: $model.prefs.adhanPrayers) }
             } header: { Text(t: "system_adhan") }
@@ -435,6 +438,35 @@ struct AlertsView: View {
         .onChange(of: model.prefs.adhanNotifications || model.prefs.iqamaNotifications || model.prefs.fridayReminder || model.prefs.preAdhanReminder) { _, on in
             if on && !model.notificationsAllowed { Task { _ = await model.requestNotifications() } }
         }
+    }
+}
+
+/// The prayer alert as it arrives, and as it opens.
+struct AlertPreview: View {
+    @EnvironmentObject private var model: AppModel
+    var body: some View {
+        let p = model.prefs, e = model.days.flatMap(\.events).first { $0.prayer.isPrayer && $0.time > model.now } ?? PrayerEvent(prayer: .asr, time: model.now.addingTimeInterval(600))
+        let card = AlertCardModel(prayer: e.prayer, adhan: e.time, prefs: p)
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(p.accent.deepGradient).frame(width: 38, height: 38)
+                    .overlay { NajwaMark().fill(p.accent.bright).frame(width: 14, height: 17) }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(p.hideDetails ? T("system_brand") : T("alert_adhan_title_ios", card.name)).font(.subheadline.weight(.semibold))
+                    if p.hideDetails { Text(t: "system_private_alert").font(.footnote) } else {
+                        Text(T("alert_subtitle_ios", model.time(card.adhan), model.time(card.iqama))).font(.footnote.weight(.semibold))
+                        Text(T("alert_iqama_left_ios", model.number(p.iqama(e.prayer))) + " · " + p.city.name + " · " + card.hijri).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                }
+                Spacer(minLength: 4)
+                if p.alertPicture && !p.hideDetails { Image(uiImage: AlertArt.image(e.prayer, iqama: false, accent: p.accent, side: 120)).resizable().frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous)) }
+            }
+            .padding(12)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            if !p.hideDetails { AlertCard(model: card, now: model.now).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }
 

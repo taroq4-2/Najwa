@@ -85,6 +85,12 @@
 "alarm_help" = "iPhone's own alarm: it rings on time even in silent mode or a Focus, and shows in the Dynamic Island and on your watch.";
 "alarm_iqama" = "%1$@ iqama";
 "alarm_title" = "System alarm";
+"alert_adhan_title_ios" = "%1$@ adhan is now";
+"alert_card_help_ios" = "This is how the alert arrives. Touch and hold it to open the card: a live counter, the prayer's stages and the day's times.";
+"alert_iqama_left_ios" = "Iqama in %1$@ min";
+"alert_next_ios" = "Next: %1$@ %2$@";
+"alert_picture_ios" = "Prayer picture in the alert";
+"alert_subtitle_ios" = "Adhan %1$@ · Iqama %2$@";
 "alerts.adhan" = "Adhan alert";
 "alerts.adhan_help" = "A sound alert when prayer time begins";
 "alerts.footer" = "Najwa schedules the coming week's adhan and as many iqama alerts and reminders as iPhone has room for, and renews them when you open it or it refreshes in the background. Before they run out it reminds you.";
@@ -1161,6 +1167,7 @@
 "timer_continuous" = "Keep going from adhan to iqama";
 "timer_continuous_help" = "One timer per prayer: it counts to the adhan, then to the iqama. This covers all five prayers of the day, because iPhone allows only a few scheduled timers.";
 "timer_daily_help" = "Najwa schedules the day's timers each time you open it. To have them on days you don't, add “Prepare prayer timers” to a daily automation in Shortcuts.";
+"timer_end_ios" = "Ends";
 "timer_help" = "Shows in the Dynamic Island, on the lock screen, in StandBy, on Apple Watch and in CarPlay.";
 "timer_lead" = "Appears before by";
 "timer_look" = "Style";

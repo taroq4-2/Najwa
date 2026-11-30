@@ -85,6 +85,12 @@
 "alarm_help" = "iPhone'un kendi alarmı: sessizde veya Odak'ta da çalar.";
 "alarm_iqama" = "%1$@ kameti";
 "alarm_title" = "Sistem alarmı";
+"alert_adhan_title_ios" = "Şimdi %1$@ ezanı";
+"alert_card_help_ios" = "Uyarı böyle gelir. Basılı tutunca kart açılır: canlı sayaç, namazın aşamaları ve günün vakitleri.";
+"alert_iqama_left_ios" = "Kamete %1$@ dk";
+"alert_next_ios" = "Sonraki: %1$@ %2$@";
+"alert_picture_ios" = "Uyarıda namaz resmi";
+"alert_subtitle_ios" = "Ezan %1$@ · Kamet %2$@";
 "alerts.adhan" = "Ezan uyarısı";
 "alerts.adhan_help" = "Namaz vakti girince sesli uyarı";
 "alerts.footer" = "Necva gelecek haftanın ezanlarını ve sığdığı kadar kamet ve hatırlatıcıyı planlar; açıldığında yeniler.";
@@ -1161,6 +1167,7 @@
 "timer_continuous" = "Ezandan kamete dek sürsün";
 "timer_continuous_help" = "Her namaza bir zamanlayıcı: ezana, sonra kamete sayar. iPhone sınırlı sayıda planladığından beş vakti kapsar.";
 "timer_daily_help" = "Necva her açılışta günün zamanlayıcılarını planlar. Diğer günler için Kestirmeler'de günlük otomasyon ekleyin.";
+"timer_end_ios" = "Bitiş";
 "timer_help" = "Dynamic Island, kilit ekranı, StandBy, Apple Watch ve CarPlay'de görünür.";
 "timer_lead" = "Şu kadar önce";
 "timer_look" = "Biçim";

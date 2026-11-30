@@ -376,7 +376,9 @@ final class FeatureTests2: FeatureBase {
         let banner = springboard.otherElements.matching(NSPredicate(format: "label CONTAINS 'NAJWA' OR label CONTAINS 'Najwa' OR identifier == 'NotificationShortLookView'")).firstMatch
         _ = banner.waitForExistence(timeout: 7)
         shot("alert")
-        sleep(2)
+        // Held, the alert opens Najwa's card.
+        if banner.exists { banner.press(forDuration: 1.6) } else { springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10)).press(forDuration: 1.6) }
+        sleep(4); shot("alert-card")
         app.activate()
         until("the test adhan was delivered") { number("delivered") >= 1 }
     }

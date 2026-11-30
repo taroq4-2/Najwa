@@ -44,6 +44,8 @@ targets:
       - package: NajwaCore
       - target: NajwaWidget
         embed: true
+      - target: NajwaNotify
+        embed: true
     entitlements:
       path: Najwa/Najwa.entitlements
       properties:
@@ -107,6 +109,40 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.widget
         TARGETED_DEVICE_FAMILY: "1,2"
+  NajwaNotify:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NajwaNotify
+      - path: Najwa/Shared
+        includes: [Text.swift, Design.swift, Brand.swift, PrayerCard.swift, "*.lproj/**"]
+      - path: Najwa/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: NajwaCore
+    entitlements:
+      path: NajwaNotify/NajwaNotify.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.najwa.app]
+    info:
+      path: NajwaNotify/Info.plist
+      properties:
+        CFBundleDisplayName: نجوى
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar, en, id, ur, bn, hi, tr]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.content-extension
+          NSExtensionPrincipalClass: NotificationViewController
+          NSExtensionAttributes:
+            UNNotificationExtensionCategory: [NAJWA_ADHAN, NAJWA_ADHAN_QUIET, NAJWA_SILENCE_ONLY, NAJWA_INFO]
+            UNNotificationExtensionInitialContentSizeRatio: 0.75
+            UNNotificationExtensionDefaultContentHidden: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.notify
+        TARGETED_DEVICE_FAMILY: "1,2"
   NajwaUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -135,6 +171,7 @@ schemes:
       targets:
         Najwa: all
         NajwaWidget: all
+        NajwaNotify: all
         NajwaUITests: [test]
         NajwaAppTests: [test]
     test:

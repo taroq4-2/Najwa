@@ -52,7 +52,14 @@ enum TestHooks {
             }
         }
         SettingsStore.setupDone = true
-        if args.contains("-NajwaAsk") { Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) } }
+        if args.contains("-NajwaAsk") {
+            Task {
+                try? await Task.sleep(for: .seconds(4))
+                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+                try? await Task.sleep(for: .seconds(6))
+                _ = await NotificationScheduler.test(.adhan, SettingsStore.load())
+            }
+        }
     }
 }
 

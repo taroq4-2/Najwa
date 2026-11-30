@@ -56,7 +56,7 @@ struct TimerModel {
         return stale || state.iqama <= now ? .praying : .toIqama
     }
     var accent: Color {
-        switch phase { case .toAdhan: Color(hex: attributes.accent.dark); case .adhan: Madar.coral; case .toIqama: Madar.gold; case .praying: Madar.sky }
+        switch phase { case .toAdhan, .praying: attributes.accent.bright; case .adhan, .toIqama: Madar.gold }
     }
     var label: String {
         switch phase {
@@ -92,7 +92,7 @@ struct TimerText: View {
     var body: some View {
         Text(timerInterval: model.range, countsDown: true)
             .font(.system(size: size, weight: size > 20 ? .bold : .semibold, design: .rounded).monospacedDigit())
-            .foregroundStyle(model.accent)
+            .foregroundStyle(size > 20 ? AnyShapeStyle(timerInk(model.accent)) : AnyShapeStyle(model.accent))
             .multilineTextAlignment(direction == .rightToLeft ? .leading : .trailing)
             .contentTransition(.numericText(countsDown: true))
             .timerDigits(model.attributes)
@@ -115,6 +115,8 @@ struct TimerNext: View {
                     .frame(width: n.range.upperBound.timeIntervalSince(n.range.lowerBound) >= 3600 ? 50 : 38, alignment: .trailing)
             }
             .font(.caption2.weight(.semibold)).foregroundStyle(n.color).lineLimit(1)
+            .padding(.horizontal, 8).padding(.vertical, 2)
+            .background(n.color.opacity(0.16), in: Capsule())
         }
     }
 }
@@ -133,12 +135,64 @@ struct TimerRing: View {
     private var mark: some View { NajwaMark().fill(model.accent).frame(width: 9, height: 11) }
 }
 
+/// The compact island's leading side: Najwa's seal, and the prayer's name when the person wants it.
+struct TimerCompact: View {
+    let model: TimerModel
+    var body: some View {
+        HStack(spacing: 5) {
+            Seal(accent: model.attributes.accent, size: 25, color: model.accent, range: model.range)
+            if model.attributes.look == .bar { Text(model.attributes.name(model.state)).font(.system(size: 13, weight: .bold)).foregroundStyle(Madar.ivory).lineLimit(1).minimumScaleFactor(0.7) }
+        }
+    }
+}
+
+/// Who is called for, beside the seal.
+struct TimerTitle: View {
+    let model: TimerModel
+    var seal: CGFloat = 40
+    var name: CGFloat = 24
+    var body: some View {
+        HStack(spacing: 9) {
+            Seal(accent: model.attributes.accent, size: seal, color: model.accent, range: model.range)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(model.label).font(.system(size: 12, weight: .semibold)).foregroundStyle(model.accent).lineLimit(1).minimumScaleFactor(0.7)
+                Text(model.attributes.name(model.state)).font(.system(size: name, weight: .bold)).foregroundStyle(Madar.ivory).lineLimit(1).minimumScaleFactor(0.6)
+            }
+        }
+    }
+}
+
+/// The counter, and what follows it.
+struct TimerCounter: View {
+    let model: TimerModel
+    var size: CGFloat = 36
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            TimerText(model: model, size: size).lineLimit(1).minimumScaleFactor(0.6)
+            TimerNext(model: model)
+        }
+    }
+}
+
+/// The card inside the opened island: the prayer's track, the place and date, and what can be done.
+struct TimerPanel: View {
+    let model: TimerModel
+    var body: some View {
+        VStack(spacing: 8) {
+            PrayerTrack(steps: model.steps, labels: !model.attributes.hidden)
+            TimerFooter(model: model)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .brandPane(model.attributes.accent)
+    }
+}
+
 extension TimerModel {
     /// Counted from the timer's start, so it is right before, at and after the turn.
     var next: (key: String, range: ClosedRange<Date>, color: Color)? {
         switch phase {
         case .toAdhan: attributes.continuous && state.iqama > state.adhan ? ("timer_to_iqama", min(state.from, state.adhan)...state.iqama, Madar.gold) : nil
-        case .toIqama: state.end > state.iqama ? ("widget_prayer_ends", min(state.from, state.iqama)...state.end, Madar.sky) : nil
+        case .toIqama: state.end > state.iqama ? ("widget_prayer_ends", min(state.from, state.iqama)...state.end, attributes.accent.bright) : nil
         default: nil
         }
     }
@@ -146,12 +200,22 @@ extension TimerModel {
         let total = range.upperBound.timeIntervalSince(range.lowerBound)
         return total > 0 ? min(max(Date().timeIntervalSince(range.lowerBound) / total, 0), 1) : 0
     }
-    var stage: Stage { switch phase { case .toAdhan: .adhan; case .adhan: .soon; case .toIqama: .iqama; case .praying: .prayer } }
-    /// The clock time of what comes, so a finished countdown never leaves the person guessing.
-    var times: String {
+    var steps: [TrackStep] {
+        let p = SettingsStore.load(), t = { NajwaFormat.time($0, p) }, a = attributes.accent
+        var s: [TrackStep] = []
+        if attributes.kind == .adhan {
+            s.append(TrackStep(id: 0, label: T("system_adhan"), time: t(state.adhan), range: min(state.from, state.adhan)...state.adhan, color: a.bright))
+            s.append(TrackStep(id: 1, label: T("system_iqama"), time: t(state.iqama), range: state.adhan...max(state.iqama, state.adhan), color: Madar.gold))
+        } else {
+            s.append(TrackStep(id: 1, label: T("system_iqama"), time: t(state.iqama), range: min(state.from, state.iqama)...state.iqama, color: Madar.gold))
+        }
+        if state.end > state.iqama { s.append(TrackStep(id: 2, label: T("timer_end_ios"), time: t(state.end), range: state.iqama...state.end, color: Color(hex: a.fill))) }
+        return s
+    }
+    /// Where, and the Hijri date.
+    var place: String {
         let p = SettingsStore.load()
-        let adhan = T("system_adhan") + " " + NajwaFormat.time(state.adhan, p), iqama = T("system_iqama") + " " + NajwaFormat.time(state.iqama, p)
-        return phase == .toAdhan ? adhan + " · " + iqama : iqama
+        return attributes.city + " · " + NajwaFormat.hijri(state.adhan, zone: p.city.timeZone, offset: p.hijriOffset, digits: p.digits)
     }
 }
 
@@ -160,13 +224,13 @@ struct TimerFooter: View {
     let model: TimerModel
     var body: some View {
         HStack(spacing: 8) {
-            Text(model.attributes.hidden ? T("system_private_alert") : model.times + " · " + model.attributes.city).font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(model.attributes.hidden ? T("system_private_alert") : model.place).font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             if !model.attributes.isDemo {
                 if model.attributes.silence, model.phase != .toAdhan, let url = URL(string: "najwa://silence/" + model.attributes.prayer) {
-                    Link(destination: url) { Label { Text(t: "timer_silence") } icon: { Image(systemName: "moon.fill") } }.font(.caption2.weight(.semibold)).foregroundStyle(Madar.sky)
+                    Link(destination: url) { Label { Text(t: "timer_silence") } icon: { Image(systemName: "moon.fill") } }.font(.caption2.weight(.semibold)).foregroundStyle(model.attributes.accent.bright)
                 }
-                if model.state.prayed { Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark.circle.fill") }.font(.caption2.weight(.semibold)).foregroundStyle(Madar.mint) }
+                if model.state.prayed { Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark.circle.fill") }.font(.caption2.weight(.semibold)).foregroundStyle(model.attributes.accent.bright) }
                 else if model.phase != .toAdhan, let p = Prayer(rawValue: model.attributes.prayer) {
                     Button(intent: PrayedFromTimerIntent(p, at: model.state.adhan)) { Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark") } }
                         .font(.caption2.weight(.semibold)).tint(model.accent).buttonStyle(.bordered).controlSize(.mini)
@@ -176,30 +240,21 @@ struct TimerFooter: View {
     }
 }
 
-/// Lock screen, banner and StandBy: the same card as the widget.
+/// Lock screen, banner and StandBy: the identity's card.
 struct TimerLockScreenView: View {
     let model: TimerModel
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        NajwaMark().fill(model.accent).frame(width: 12, height: 14)
-                        Text(model.label).font(.caption.weight(.medium)).foregroundStyle(model.accent).lineLimit(1)
-                    }
-                    Text(model.attributes.name(model.state)).font(.system(size: 30, weight: .bold)).foregroundStyle(Madar.ivory).lineLimit(1).minimumScaleFactor(0.7)
-                }
+            HStack(alignment: .center) {
+                TimerTitle(model: model, seal: 46, name: 28)
                 Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 0) {
-                    TimerText(model: model, size: 40).frame(maxWidth: 180, alignment: .trailing)
-                    TimerNext(model: model)
-                }
+                TimerCounter(model: model, size: 40).frame(maxWidth: 170, alignment: .trailing)
             }
-            RunningBar(range: model.range, color: model.accent)
+            PrayerTrack(steps: model.steps, labels: !model.attributes.hidden, size: 11.5)
             TimerFooter(model: model)
         }
-        .padding(.horizontal, 18).padding(.vertical, 15)
-        .background { if model.attributes.look == .minimal { Madar.night } else { HeroSurface(stage: model.stage, light: false, accent: model.attributes.accent) } }
+        .padding(.horizontal, 17).padding(.vertical, 13)
+        .background { if model.attributes.look == .minimal { Color(hex: model.attributes.accent.nightEnd) } else { HeroSurface(stage: .adhan, light: false, accent: model.attributes.accent) } }
     }
 }
 
@@ -224,22 +279,15 @@ struct TimerSmallView: View {
 struct TimerExpandedView: View {
     let model: TimerModel
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 11) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 5) {
-                        NajwaMark().fill(model.accent).frame(width: 10, height: 12)
-                        Text(model.label).font(.caption.weight(.medium)).foregroundStyle(model.accent)
-                    }
-                    Text(model.attributes.name(model.state)).font(.title2.weight(.bold)).foregroundStyle(.white)
-                }
+                TimerTitle(model: model)
                 Spacer()
-                VStack(alignment: .trailing, spacing: 0) { TimerText(model: model, size: 33); TimerNext(model: model) }
+                TimerCounter(model: model)
             }
-            RunningBar(range: model.range, color: model.accent)
-            TimerFooter(model: model)
+            TimerPanel(model: model)
         }
-        .padding(.horizontal, 22).padding(.vertical, 18)
+        .padding(.horizontal, 17).padding(.vertical, 17)
         .background(.black)
     }
 }

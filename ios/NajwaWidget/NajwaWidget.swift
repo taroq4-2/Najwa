@@ -131,39 +131,15 @@ struct PrayerTimerActivity: Widget {
         } dynamicIsland: { context in
             let model = TimerModel(attributes: context.attributes, state: context.state, stale: context.isStale)
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 5) {
-                            NajwaMark().fill(model.accent).frame(width: 10, height: 12)
-                            Text(model.label).font(.caption.weight(.medium)).foregroundStyle(model.accent).lineLimit(1)
-                        }
-                        Text(model.attributes.name(model.state)).font(.title2.weight(.bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    .padding(.leading, 6)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 0) {
-                        TimerText(model: model, size: 33).frame(maxWidth: 130, alignment: .trailing)
-                        TimerNext(model: model)
-                    }
-                    .padding(.trailing, 6).padding(.top, 4)
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 10) {
-                        RunningBar(range: model.range, color: model.accent)
-                        TimerFooter(model: model)
-                    }
-                    .padding(.horizontal, 6).padding(.top, 4)
-                }
+                DynamicIslandExpandedRegion(.leading) { TimerTitle(model: model).padding(.leading, 2).padding(.top, 4) }
+                DynamicIslandExpandedRegion(.trailing) { TimerCounter(model: model, size: 34).frame(maxWidth: 140, alignment: .trailing).padding(.trailing, 4).padding(.top, 2) }
+                DynamicIslandExpandedRegion(.bottom) { TimerPanel(model: model).padding(.top, 6) }
             } compactLeading: {
-                HStack(spacing: 5) {
-                    TimerRing(model: model).frame(width: 24, height: 24)
-                    if model.attributes.look == .bar { Text(model.attributes.name(model.state)).font(.caption2.weight(.bold)).foregroundStyle(.white).lineLimit(1) }
-                }
+                TimerCompact(model: model)
             } compactTrailing: {
                 TimerText(model: model, size: 15).frame(maxWidth: 50)
             } minimal: {
-                TimerRing(model: model).frame(width: 24, height: 24)
+                Seal(accent: model.attributes.accent, size: 25, color: model.accent, range: model.range)
             }
             .widgetURL(URL(string: "najwa://home"))
             .keylineTint(model.accent)

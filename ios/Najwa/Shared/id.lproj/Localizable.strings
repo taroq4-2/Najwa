@@ -85,6 +85,12 @@
 "alarm_help" = "Alarm iPhone: berbunyi meski senyap atau Fokus, tampil di Dynamic Island dan jam.";
 "alarm_iqama" = "Iqamah %1$@";
 "alarm_title" = "Alarm sistem";
+"alert_adhan_title_ios" = "Kini azan %1$@";
+"alert_card_help_ios" = "Tampilan pengingat. Tekan lama untuk membuka kartu: penghitung langsung, tahapan salat, dan jadwal hari ini.";
+"alert_iqama_left_ios" = "Iqamah dalam %1$@ mnt";
+"alert_next_ios" = "Berikutnya: %1$@ %2$@";
+"alert_picture_ios" = "Gambar salat di pengingat";
+"alert_subtitle_ios" = "Azan %1$@ · Iqamah %2$@";
 "alerts.adhan" = "Pengingat azan";
 "alerts.adhan_help" = "Peringatan bersuara saat waktu salat tiba";
 "alerts.footer" = "Najwa menjadwalkan azan seminggu ke depan serta iqamah dan pengingat sebanyak yang muat, lalu memperbaruinya saat dibuka atau disegarkan.";
@@ -1161,6 +1167,7 @@
 "timer_continuous" = "Berlanjut dari azan hingga iqamah";
 "timer_continuous_help" = "Satu pengatur waktu per salat: ke azan lalu ke iqamah. Ini mencakup lima salat karena iPhone membatasi jumlah terjadwal.";
 "timer_daily_help" = "Najwa menjadwalkan pengatur waktu tiap dibuka. Untuk hari lain, tambahkan “Siapkan pengatur waktu” ke otomatisasi harian di Pintasan.";
+"timer_end_ios" = "Selesai";
 "timer_help" = "Tampil di Dynamic Island, layar kunci, StandBy, Apple Watch, dan CarPlay.";
 "timer_lead" = "Muncul sebelum";
 "timer_look" = "Gaya";

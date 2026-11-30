@@ -2419,5 +2419,68 @@
 "আইফোন কিছু সতর্কতা নেয়নি। আবার চেষ্টা করুন, না হলে ফোন রিস্টার্ট করুন।",
 "iPhone ने कुछ सूचनाएँ नहीं लीं। फिर कोशिश करें, नहीं तो फ़ोन रीस्टार्ट करें।",
 "iPhone bazı uyarıları kabul etmedi. Yeniden deneyin; sürerse telefonu yeniden başlatın."
+],
+"timer_end_ios": [
+"النهاية",
+"Ends",
+"Selesai",
+"اختتام",
+"শেষ",
+"समाप्ति",
+"Bitiş"
+],
+"alert_adhan_title_ios": [
+"حان الآن أذان %1$@",
+"%1$@ adhan is now",
+"Kini azan %1$@",
+"اب %1$@ کی اذان",
+"এখন %1$@ আজান",
+"अब %1$@ अज़ान",
+"Şimdi %1$@ ezanı"
+],
+"alert_subtitle_ios": [
+"الأذان %1$@ · الإقامة %2$@",
+"Adhan %1$@ · Iqama %2$@",
+"Azan %1$@ · Iqamah %2$@",
+"اذان %1$@ · اقامت %2$@",
+"আজান %1$@ · ইকামত %2$@",
+"अज़ान %1$@ · इक़ामत %2$@",
+"Ezan %1$@ · Kamet %2$@"
+],
+"alert_iqama_left_ios": [
+"الإقامة بعد %1$@ دقيقة",
+"Iqama in %1$@ min",
+"Iqamah dalam %1$@ mnt",
+"اقامت %1$@ منٹ میں",
+"ইকামত %1$@ মিনিটে",
+"इक़ामत %1$@ मिनट में",
+"Kamete %1$@ dk"
+],
+"alert_next_ios": [
+"التالية: %1$@ %2$@",
+"Next: %1$@ %2$@",
+"Berikutnya: %1$@ %2$@",
+"اگلی: %1$@ %2$@",
+"পরবর্তী: %1$@ %2$@",
+"अगली: %1$@ %2$@",
+"Sonraki: %1$@ %2$@"
+],
+"alert_picture_ios": [
+"صورة الصلاة في التنبيه",
+"Prayer picture in the alert",
+"Gambar salat di pengingat",
+"الرٹ میں نماز کی تصویر",
+"সতর্কতায় নামাজের ছবি",
+"सूचना में नमाज़ का चित्र",
+"Uyarıda namaz resmi"
+],
+"alert_card_help_ios": [
+"هكذا يصل التنبيه. اضغط عليه مطولًا لتفتح البطاقة: عدّاد مباشر، ومراحل الصلاة، ومواقيت اليوم.",
+"This is how the alert arrives. Touch and hold it to open the card: a live counter, the prayer's stages and the day's times.",
+"Tampilan pengingat. Tekan lama untuk membuka kartu: penghitung langsung, tahapan salat, dan jadwal hari ini.",
+"الرٹ ایسے آتا ہے۔ دبائے رکھیں تو کارڈ کھلے گا: براہ راست گنتی، نماز کے مراحل اور دن کے اوقات۔",
+"সতর্কতা এভাবে আসে। চেপে ধরলে কার্ড খোলে: লাইভ গণনা, নামাজের ধাপ ও দিনের সময়।",
+"सूचना ऐसे आती है। दबाए रखें तो कार्ड खुलेगा: लाइव गिनती, नमाज़ के चरण और दिन के समय।",
+"Uyarı böyle gelir. Basılı tutunca kart açılır: canlı sayaç, namazın aşamaları ve günün vakitleri."
 ]
 }

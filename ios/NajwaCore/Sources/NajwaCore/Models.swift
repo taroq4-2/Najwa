@@ -159,6 +159,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var customSoundName = ""
     /// Alerts say only that there is one, until Najwa is opened.
     public var hideDetails = false
+    /// A picture of the prayer beside its alert.
+    public var alertPicture = true
     /// The adhan may break through a Focus.
     public var timeSensitive = true
     /// Fajr has its own adhan; off, it follows the main one.
@@ -207,7 +209,7 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var alarmAdhan = false
     public var alarmIqama = false
     public var alarmPrayers: Set<Prayer> = [.fajr]
-    public var timerLook: TimerLook = .ring
+    public var timerLook: TimerLook = .bar
     public var timerAlert = true
     // Silence during prayer (Focus and Shortcuts)
     public var silenceButton = false
