@@ -79,7 +79,7 @@ jobs:
           fi
           # A new simulator is busy for a while after it says it has started.
           sleep 60
-          if [[ "${{ matrix.set }}" == features* ]]; then
+          if [[ "${{ matrix.set }}" == features* || "${{ matrix.set }}" == island ]]; then
             xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -only-testing:NajwaUITests/PermissionTests > permission.log 2>&1 || true
             xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b; sleep 60
           fi

@@ -42,8 +42,8 @@ final class IslandTests: XCTestCase {
         app.launch()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.buttons.matching(NSPredicate(format: "label == 'Allow' OR label == 'السماح' OR label == 'سماح'")).firstMatch
-        if allow.waitForExistence(timeout: 60) { allow.tap() }
-        sleep(2)
+        if allow.waitForExistence(timeout: 15) { allow.tap() }
+        sleep(1)
         XCUIDevice.shared.press(.home)
         let banner = springboard.otherElements.matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
         _ = banner.waitForExistence(timeout: 25)

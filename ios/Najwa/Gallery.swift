@@ -119,17 +119,17 @@ struct IslandGallery: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
         let now = Date()
-        func m(_ kind: TimerKind, _ adhan: Double, _ iqama: Double, stale: Bool, _ prayer: String) -> TimerModel {
-            TimerModel(attributes: .init(prayer: prayer, city: model.prefs.city.name, key: "g", kind: kind, continuous: true, look: model.prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits), accent: model.prefs.accent),
+        func m(_ kind: TimerKind, _ adhan: Double, _ iqama: Double, stale: Bool, _ prayer: String, continuous: Bool = true) -> TimerModel {
+            TimerModel(attributes: .init(prayer: prayer, city: model.prefs.city.name, key: "g", kind: kind, continuous: continuous, look: model.prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits), accent: model.prefs.accent),
                        state: .init(adhan: now.addingTimeInterval(adhan), iqama: now.addingTimeInterval(iqama), end: now.addingTimeInterval(iqama + 900), from: now.addingTimeInterval(min(adhan, iqama) - 300)), stale: stale)
         }
         return ZStack {
             BrandBackground()
             ScrollView { VStack(spacing: 18) {
-                ForEach(Array([m(.adhan, 287, 1187, stale: false, "ASR"), m(.adhan, -20, 880, stale: true, "ASR"), m(.iqama, -600, 291, stale: false, "MAGHRIB"), m(.iqama, -1300, -60, stale: true, "ISHA")].enumerated()), id: \.offset) { item in
+                ForEach(Array([m(.adhan, 187, 1087, stale: false, "ASR"), m(.adhan, -20, 880, stale: true, "ASR", continuous: false), m(.iqama, -600, 191, stale: false, "MAGHRIB"), m(.iqama, -1300, -400, stale: true, "ISHA")].enumerated()), id: \.offset) { item in
                     VStack(spacing: 10) {
                         TimerExpandedView(model: item.element).clipShape(RoundedRectangle(cornerRadius: 42, style: .continuous))
-                        TimerLockScreenView(model: item.element).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        if item.offset == 2 { TimerLockScreenView(model: item.element).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)) }
                     }
                 }
             }

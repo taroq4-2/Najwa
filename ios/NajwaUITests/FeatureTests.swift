@@ -143,7 +143,7 @@ class FeatureBase: XCTestCase {
         a.lifetime = .keepAlways
         add(a)
     }
-    func allow(_ seconds: Double = 12) { let b = springboard.buttons["Allow"]; if b.waitForExistence(timeout: seconds) { b.tap() } }
+    func allow(_ seconds: Double = 12) { let b = springboard.buttons.matching(NSPredicate(format: "label IN {'Allow', 'السماح', 'سماح'}")).firstMatch; if b.waitForExistence(timeout: seconds) { b.tap() } }
 
     func lockscreenAllow() {
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8)))
@@ -182,7 +182,11 @@ final class FeatureTests: FeatureBase {
         app.buttons["Next"].tap(); sleep(1); shot("setup2")
         app.buttons["Next"].tap(); sleep(1)
         let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow notifications'")).firstMatch
-        if ask.waitForExistence(timeout: 3) { ask.tap(); allow(60); sleep(3) }
+        // The simulator sometimes lets the first question pass without showing it.
+        for _ in 0..<3 {
+            guard ask.waitForExistence(timeout: 3) else { break }
+            ask.tap(); allow(40); sleep(3)
+        }
         shot("setup3")
         XCTAssertTrue(app.staticTexts["✓ Allowed"].waitForExistence(timeout: 6) || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Allowed'")).firstMatch.exists, "the permission shows as given")
         app.buttons["Next"].tap(); sleep(1); shot("setup4")

@@ -75,12 +75,12 @@ struct PrayerBar: View {
             if labels {
                 HStack(spacing: 4) {
                     ForEach(steps) { s in
-                        if s.id != steps.first?.id { Spacer(minLength: 4) }
                         HStack(spacing: 3) {
                             Circle().fill(s.color.opacity(s.id < (now?.id ?? 0) ? 0.45 : 1)).frame(width: 5, height: 5)
                             Text(s.label).foregroundStyle(.white.opacity(0.72))
                             Text(s.time).fontWeight(.semibold).foregroundStyle(s.id == now?.id ? color : .white)
                         }
+                        .frame(maxWidth: .infinity, alignment: s.id == steps.first?.id ? .leading : s.id == steps.last?.id ? .trailing : .center)
                     }
                 }
                 .font(.system(size: size)).lineLimit(1).minimumScaleFactor(0.6)
