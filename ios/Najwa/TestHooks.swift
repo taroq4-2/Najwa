@@ -89,13 +89,15 @@ struct TestProbe: View {
             .task {
                 while !Task.isCancelled {
                     step = "pending"
-                    let ids = await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
+                    let requests = await UNUserNotificationCenter.current().pendingNotificationRequests(), ids = requests.map(\.identifier)
+                    let art = requests.filter { !$0.content.attachments.isEmpty }.count
                     func n(_ k: String) -> Int { ids.filter { $0.hasPrefix(k + ":") }.count }
                     step = "delivered"
-                    let delivered = await UNUserNotificationCenter.current().deliveredNotifications().count
+                    let shown = await UNUserNotificationCenter.current().deliveredNotifications(), delivered = shown.count
+                    let shownArt = shown.filter { !$0.request.content.attachments.isEmpty }.count
                     step = "alarms"
                     let alarms = (try? AlarmManager.shared.alarms.count) ?? 0
-                    planned = "pendAll=\(ids.count);pendAdhan=\(n("adhan"));pendIqama=\(n("iqama"));pendRenew=\(n("renew"));pendMorning=\(n("morningAdhkar"));pendWird=\(n("wird"));pendCheck=\(n("logCheck"));pendWeekly=\(n("weekly"));delivered=\(delivered);alarms=\(alarms)"
+                    planned = "pendAll=\(ids.count);pendAdhan=\(n("adhan"));pendIqama=\(n("iqama"));pendRenew=\(n("renew"));pendMorning=\(n("morningAdhkar"));pendWird=\(n("wird"));pendCheck=\(n("logCheck"));pendWeekly=\(n("weekly"));delivered=\(delivered);pendArt=\(art);shownArt=\(shownArt);artProblem=\(NotificationScheduler.artProblem.replacingOccurrences(of: ";", with: ","));alarms=\(alarms)"
                     step = "done"
                     try? await Task.sleep(for: .seconds(1))
                 }

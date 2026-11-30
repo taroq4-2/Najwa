@@ -378,14 +378,18 @@ final class FeatureTests2: FeatureBase {
         settings("alerts")
         tap("Test adhan"); sleep(1)
         XCUIDevice.shared.press(.home)
-        let banner = springboard.otherElements.matching(NSPredicate(format: "label CONTAINS 'NAJWA' OR label CONTAINS 'Najwa' OR identifier == 'NotificationShortLookView'")).firstMatch
-        _ = banner.waitForExistence(timeout: 7)
-        shot("alert")
-        // Held, the alert opens Najwa's card.
-        if banner.exists { banner.press(forDuration: 1.6) } else { springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10)).press(forDuration: 1.6) }
-        sleep(4); shot("alert-card")
+        sleep(6); shot("alert")
+        // In the notification centre, held, it opens Najwa's card.
+        sleep(8)
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8)))
+        sleep(3); shot("alert-list")
+        let row = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'adhan is now'")).firstMatch
+        if row.waitForExistence(timeout: 5) { row.press(forDuration: 2) } else { springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 2) }
+        sleep(5); record("alert-card")
         app.activate()
         until("the test adhan was delivered") { number("delivered") >= 1 }
+        XCTAssertGreaterThan(number("pendArt"), 0, "alerts carry their picture: " + (probe()["artProblem"] ?? ""))
+        XCTAssertGreaterThan(number("shownArt"), 0, "the alert shown carries its picture: " + (probe()["artProblem"] ?? ""))
     }
 
     func test13AlarmIsSetAndFollowsTheSwitch() throws {

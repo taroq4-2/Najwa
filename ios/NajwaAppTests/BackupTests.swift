@@ -166,6 +166,8 @@ final class AlertTests: XCTestCase {
             for iqama in [false, true] {
                 let url = try XCTUnwrap(AlertArt.file(p, iqama: iqama, accent: .jade))
                 XCTAssertNotNil(UIImage(contentsOfFile: url.path)); XCTAssertLessThan(try Data(contentsOf: url).count, 400_000)
+                let art = try UNNotificationAttachment(identifier: "art", url: url)
+                XCTAssertFalse(art.type.isEmpty)
                 try? FileManager.default.removeItem(at: url)
             }
         }

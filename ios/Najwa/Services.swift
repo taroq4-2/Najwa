@@ -82,6 +82,8 @@ enum NotificationScheduler {
     }
     /// How the last planning went, for the tests.
     @MainActor static var problem = ""
+    /// Why an alert went without its picture, for the tests.
+    nonisolated(unsafe) static var artProblem = ""
     /// iOS says alerts are allowed yet did not take them: the settings page shows it, with a way to try again.
     @MainActor static var failed = false
     /// What was just recorded no longer needs its reminder.
@@ -210,7 +212,9 @@ enum NotificationScheduler {
             page("page/\(min(state.quran.page + 1, Mushaf.pages))")
         }
         if p.hideDetails && a.kind != .renew { c.title = T("system_brand"); c.subtitle = ""; c.body = T("system_private_alert"); c.categoryIdentifier = ""; return c }
-        if p.alertPicture, [.adhan, .iqama, .preAdhan, .friday].contains(a.kind), let url = AlertArt.file(q, iqama: a.kind == .iqama, accent: p.accent), let art = try? UNNotificationAttachment(identifier: "art", url: url) { c.attachments = [art] }
+        if p.alertPicture, [.adhan, .iqama, .preAdhan, .friday].contains(a.kind), let url = AlertArt.file(q, iqama: a.kind == .iqama, accent: p.accent) {
+            do { c.attachments = [try UNNotificationAttachment(identifier: "art", url: url)] } catch { artProblem = String(describing: error); try? FileManager.default.removeItem(at: url) }
+        }
         return c
     }
 }
