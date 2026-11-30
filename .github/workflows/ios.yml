@@ -34,6 +34,7 @@ jobs:
           which xcodegen || brew install xcodegen
           bash ios/scripts/archive.sh "${{ github.run_number }}"
           cd ios
+          otool -L Najwa.xcarchive/Products/Applications/Najwa.app/PlugIns/NajwaNotify.appex/NajwaNotify | grep UserNotificationsUI
           mkdir -p ipa/Payload && cp -R Najwa.xcarchive/Products/Applications/Najwa.app ipa/Payload/ && (cd ipa && zip -qry ../Najwa-iOS-unsigned.ipa Payload)
           zip -qry Najwa.xcarchive.zip Najwa.xcarchive
           ls -l *.ipa *.zip && shasum -a 256 Najwa-iOS-unsigned.ipa
@@ -90,7 +91,8 @@ jobs:
           fi
           xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult $ONLY > test.log 2>&1 || touch failed
           grep -E "error:|Test Case.*(passed|failed|skipped)|TEST (EXECUTE )?(SUCCEEDED|FAILED)" test.log | cut -c1-400 | head -90
-          mkdir -p shots crashes; find ~/Library/Logs/DiagnosticReports -name "Najwa*" -exec cp {} crashes/ \; 2>/dev/null || true
+          if [[ "${{ matrix.set }}" == features2 ]]; then xcrun simctl spawn "$ID" log show --last 25m --style compact --predicate '(process == "SpringBoard" OR process == "usernotificationsd" OR process == "Najwa" OR process == "NajwaNotify") AND (eventMessage CONTAINS[c] "attachment" OR eventMessage CONTAINS[c] "thumbnail")' 2>/dev/null | head -400 > alerts.log || true; fi
+          mkdir -p shots crashes; cp alerts.log shots/ 2>/dev/null || true; find ~/Library/Logs/DiagnosticReports -name "Najwa*" -exec cp {} crashes/ \; 2>/dev/null || true
           xcrun xcresulttool export attachments --path island.xcresult --output-path attachments || true
           if [ -d permission.xcresult ]; then mkdir -p shots/ask; xcrun xcresulttool export attachments --path permission.xcresult --output-path shots/ask || true; cp permission.log shots/ask/ || true; fi
           python3 - <<'P'

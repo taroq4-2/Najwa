@@ -378,13 +378,11 @@ final class FeatureTests2: FeatureBase {
         settings("alerts")
         tap("Test adhan"); sleep(1)
         XCUIDevice.shared.press(.home)
-        sleep(6); shot("alert")
-        // In the notification centre, held, it opens Najwa's card.
-        sleep(8)
-        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8)))
-        sleep(3); shot("alert-list")
+        // Held, the banner opens Najwa's card.
         let row = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'adhan is now'")).firstMatch
-        if row.waitForExistence(timeout: 5) { row.press(forDuration: 2) } else { springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 2) }
+        XCTAssertTrue(row.waitForExistence(timeout: 45), "the alert is shown")
+        shot("alert")
+        if row.exists { row.press(forDuration: 2) }
         sleep(5); record("alert-card")
         app.activate()
         until("the test adhan was delivered") { number("delivered") >= 1 }

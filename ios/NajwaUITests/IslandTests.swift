@@ -45,12 +45,10 @@ final class IslandTests: XCTestCase {
         if allow.waitForExistence(timeout: 15) { allow.tap() }
         sleep(1)
         XCUIDevice.shared.press(.home)
-        sleep(6); shot("island-alert")
-        sleep(8)
-        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8)))
-        sleep(3); shot("island-alert-list")
-        let row = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'حان الآن'")).firstMatch
-        if row.waitForExistence(timeout: 5) { row.press(forDuration: 2) } else { springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 2) }
+        let row = springboard.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
+        _ = row.waitForExistence(timeout: 45)
+        shot("island-alert")
+        if row.exists { row.press(forDuration: 2) }
         sleep(5); shot("island-alert-card")
     }
 }

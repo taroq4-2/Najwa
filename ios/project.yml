@@ -120,6 +120,8 @@ targets:
         buildPhase: resources
     dependencies:
       - package: NajwaCore
+      # Only its protocol is used, so the linker would leave it out, and iOS could not open the card.
+      - sdk: UserNotificationsUI.framework
     entitlements:
       path: NajwaNotify/NajwaNotify.entitlements
       properties:
