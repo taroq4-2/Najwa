@@ -65,7 +65,8 @@ struct PrayerBar: View {
         VStack(spacing: 5) {
             ZStack {
                 if let now {
-                    RunningBar(range: now.range, color: color, height: 6).scaleEffect(x: 1, y: RunningBar.live ? 1.5 : 1)
+                    // The wait for the adhan empties, so nothing of it is left when the next stage starts to fill in its own colour.
+                    RunningBar(range: now.range, color: color, height: 6, drains: now.id == 0).scaleEffect(x: 1, y: RunningBar.live ? 1.5 : 1)
                     if ahead, let next = steps.first(where: { $0.id == now.id + 1 }) {
                         RunningBar(range: next.range, color: next.color, height: 6).scaleEffect(x: 1, y: 1.5)
                     }

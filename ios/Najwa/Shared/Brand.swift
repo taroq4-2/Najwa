@@ -103,15 +103,18 @@ struct RunningBar: View {
     let range: ClosedRange<Date>
     let color: Color
     var height: CGFloat = 5
+    /// Shows what is left instead of what has passed.
+    var drains = false
     /// The self-running bar exists only in widgets and activities.
     static var live: Bool { Bundle.main.bundlePath.hasSuffix(".appex") }
     var body: some View {
         if Self.live {
-            ProgressView(timerInterval: range, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+            ProgressView(timerInterval: range, countsDown: drains) { EmptyView() } currentValueLabel: { EmptyView() }
                 .progressViewStyle(.linear).tint(color)
         } else {
             let total = range.upperBound.timeIntervalSince(range.lowerBound)
-            StageBar(value: total > 0 ? Date().timeIntervalSince(range.lowerBound) / total : 0, color: color, track: .white.opacity(0.16), height: height, dot: false)
+            let passed = total > 0 ? min(max(Date().timeIntervalSince(range.lowerBound) / total, 0), 1) : 0
+            StageBar(value: drains ? 1 - passed : passed, color: color, track: .white.opacity(0.16), height: height, dot: false)
         }
     }
 }

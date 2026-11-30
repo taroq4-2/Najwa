@@ -92,7 +92,8 @@ struct TimerText: View {
     var body: some View {
         Text(timerInterval: model.range, countsDown: true)
             .font(.system(size: size, weight: size > 20 ? .bold : .semibold, design: .rounded).monospacedDigit())
-            .foregroundStyle(size > 20 ? AnyShapeStyle(timerInk(model.accent)) : AnyShapeStyle(model.accent))
+            // A gradient stops the countdown inside an activity: there it is one colour.
+            .foregroundStyle(size > 20 && !RunningBar.live ? AnyShapeStyle(timerInk(model.accent)) : AnyShapeStyle(model.accent))
             .multilineTextAlignment(direction == .rightToLeft ? .leading : .trailing)
             .contentTransition(.numericText(countsDown: true))
             .timerDigits(model.attributes)
@@ -107,7 +108,7 @@ struct TimerNext: View {
     var body: some View {
         if let n = model.next {
             HStack(spacing: 4) {
-                Text(t: n.key)
+                Text(t: n.key).fixedSize()
                 Text(timerInterval: n.range, countsDown: true)
                     .monospacedDigit()
                     .multilineTextAlignment(direction == .rightToLeft ? .leading : .trailing)
@@ -168,7 +169,7 @@ struct TimerCounter: View {
     var size: CGFloat = 36
     var body: some View {
         VStack(alignment: .trailing, spacing: 1) {
-            TimerText(model: model, size: size).lineLimit(1).minimumScaleFactor(0.6)
+            if RunningBar.live { TimerText(model: model, size: size).lineLimit(1) } else { TimerText(model: model, size: size).lineLimit(1).minimumScaleFactor(0.6) }
             TimerNext(model: model)
         }
     }

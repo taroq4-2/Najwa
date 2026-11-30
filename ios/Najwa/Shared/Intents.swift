@@ -217,7 +217,7 @@ enum PrayerTimers {
                                                    jumuah: prefs.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)), accent: prefs.accent, hidden: prefs.hideDetails, alert: prefs.timerAlert)
             let state = PrayerTimerAttributes.ContentState(adhan: w.adhan, iqama: w.iqama, end: prefs.timerPrayer ? w.end : w.iqama, from: w.showFrom)
             let content = ActivityContent(state: state, staleDate: w.target, relevanceScore: 100)
-            do {
+            func ask() throws {
                 if w.showFrom <= now {
                     _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
                 } else {
@@ -225,11 +225,21 @@ enum PrayerTimers {
                     let alert = AlertConfiguration(title: LocalizedStringResource(stringLiteral: prefs.hideDetails ? T("system_brand") : title), body: LocalizedStringResource(stringLiteral: prefs.hideDetails ? T("system_private_alert") : T("alert_subtitle_ios", NajwaFormat.time(w.adhan, prefs), NajwaFormat.time(w.iqama, prefs)) + " · " + prefs.city.name), sound: prefs.timerAlert ? .default : .named("silence.caf"))
                     _ = try Activity.request(attributes: attributes, content: content, pushType: nil, style: .standard, alertConfiguration: alert, start: w.showFrom)
                 }
-            } catch {
-                lastError = String(describing: error)
-                // The system's limit: the rest are scheduled next time. Any other refusal concerns this timer only.
-                if let e = error as? ActivityAuthorizationError, e == .targetMaximumExceeded || e == .globalMaximumExceeded { break }
             }
+            var full = false
+            // Timers just ended still count for a moment, so a full house is tried again before giving up.
+            for pause in [0, 1, 3] {
+                if pause > 0 { try? await Task.sleep(for: .seconds(pause)) }
+                do { try ask(); full = false; break } catch {
+                    lastError = String(describing: error)
+                    let e = error as? ActivityAuthorizationError
+                    full = e == .targetMaximumExceeded || e == .globalMaximumExceeded
+                    // Any other refusal concerns this timer only.
+                    if !full { break }
+                }
+            }
+            // The system's limit: the rest are scheduled next time.
+            if full { break }
         }
     }
     private static func continuous(_ w: TimerWindow, _ p: Preferences) -> Bool { p.timerContinuous && p.timerIqama && w.kind == .adhan }

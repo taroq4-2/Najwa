@@ -56,8 +56,13 @@ enum TestHooks {
             Task {
                 try? await Task.sleep(for: .seconds(4))
                 _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
-                try? await Task.sleep(for: .seconds(6))
-                _ = await NotificationScheduler.test(.adhan, SettingsStore.load())
+                // Sent once the app has left the screen, so the alert is seen as people see it.
+                for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification) {
+                    let time = UIApplication.shared.beginBackgroundTask()
+                    _ = await NotificationScheduler.test(.adhan, SettingsStore.load())
+                    UIApplication.shared.endBackgroundTask(time)
+                    break
+                }
             }
         }
     }
@@ -79,7 +84,7 @@ struct TestProbe: View {
         ]
         Text(verbatim: ".").font(.system(size: 2)).opacity(0.02)
             .accessibilityElement().accessibilityIdentifier("najwa.probe").accessibilityLabel("probe")
-            .accessibilityValue(facts.map { $0.0 + "=" + $0.1 }.joined(separator: ";") + ";step=" + step + ";alarmState=\(AlarmManager.shared.authorizationState);problem=" + NotificationScheduler.problem.replacingOccurrences(of: ";", with: ",") + ";refusal=" + PrayerAlarms.refusal.replacingOccurrences(of: ";", with: ",") + ";timers=\(PrayerTimers.scheduled);demo=\(Activity<PrayerTimerAttributes>.activities.filter { $0.attributes.isDemo && $0.activityState != .ended && $0.activityState != .dismissed }.count);timerError=" + PrayerTimers.lastError.replacingOccurrences(of: ";", with: ",") + ";" + planned)
+            .accessibilityValue(facts.map { $0.0 + "=" + $0.1 }.joined(separator: ";") + ";step=" + step + ";alarmState=\(AlarmManager.shared.authorizationState);problem=" + NotificationScheduler.problem.replacingOccurrences(of: ";", with: ",") + ";refusal=" + PrayerAlarms.refusal.replacingOccurrences(of: ";", with: ",") + ";timers=\(PrayerTimers.scheduled);demo=\(Activity<PrayerTimerAttributes>.activities.filter { $0.attributes.isDemo && $0.activityState != .ended && $0.activityState != .dismissed }.count);timerList=" + Activity<PrayerTimerAttributes>.activities.map { "\($0.attributes.prayer)/\($0.activityState)/\(Int($0.content.state.from.timeIntervalSinceNow))" }.joined(separator: ",") + ";timerError=" + PrayerTimers.lastError.replacingOccurrences(of: ";", with: ",") + ";" + planned)
             .allowsHitTesting(false)
             .task {
                 while !Task.isCancelled {

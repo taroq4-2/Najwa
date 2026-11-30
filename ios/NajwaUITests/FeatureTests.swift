@@ -432,6 +432,8 @@ final class FeatureTests2: FeatureBase {
         until("the timer is scheduled ahead", 20) { number("timers") >= 1 }
         let left = number("next")
         XCTAssertTrue((60...260).contains(left), "noon in \(left) seconds")
+        let list = probe()["timerList"] ?? ""
+        XCTAssertTrue(list.contains("DHUHR"), "the noon timer waits: " + list + " " + (probe()["timerError"] ?? ""))
         XCUIDevice.shared.press(.home)
         sleep(UInt32(max(left - 100, 1)))
         shot("soon-appears")
@@ -442,7 +444,8 @@ final class FeatureTests2: FeatureBase {
         sleep(14)
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.028)).press(forDuration: 1.5); sleep(1); shot("soon-after-adhan")
         app.activate()
-        XCTAssertGreaterThanOrEqual(number("timers"), 1)
+        let after = probe()["timerList"] ?? ""
+        XCTAssertTrue(after.contains("DHUHR/active") || after.contains("DHUHR/stale"), "the noon timer runs: before " + list + " after " + after)
         if (probe()["problem"] ?? "").contains("2003") { throw XCTSkip("the timer was seen; the simulator does not take alerts") }
         until("the adhan alert was delivered", 10) { number("delivered") >= 1 }
     }
