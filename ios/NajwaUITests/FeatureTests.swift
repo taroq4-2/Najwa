@@ -57,6 +57,15 @@ class FeatureBase: XCTestCase {
         while Date() < end { if probe()[key] == value { return }; usleep(400_000) }
         XCTAssertEqual(probe()[key], value, "\(key)", file: file, line: line)
     }
+    /// Taps until the choice is taken: a touch may fall on a menu or a bar that is still moving.
+    func choose(_ labels: [String], _ key: String, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<3 {
+            for l in labels { tap(l, file: file, line: line); sleep(4) }
+            if probe()[key] == value { return }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap(); sleep(2)
+        }
+        expect(key, value, file: file, line: line)
+    }
     func number(_ key: String) -> Int { Int(probe()[key] ?? "") ?? -1 }
     func until(_ what: String, _ seconds: Double = 12, file: StaticString = #filePath, line: UInt = #line, _ ok: () -> Bool) {
         let end = Date().addingTimeInterval(seconds)
@@ -402,9 +411,7 @@ final class FeatureTests2: FeatureBase {
     func test16GoalAndBackup() {
         start()
         settings("companion")
-        tap("Daily goal"); sleep(3)
-        tap("Quran pages")
-        expect("goal", "QURAN_PAGES")
+        choose(["Daily goal", "Quran pages"], "goal", "QURAN_PAGES")
         back()
         settings("data")
         tap("Save settings to a file"); sleep(3); shot("backup")
@@ -453,13 +460,13 @@ final class FeatureTests3: FeatureBase {
         start()
         settings("reading")
         shot("reading")
-        tap("Night"); expect("reading", "NIGHT")
-        tap("My colours"); expect("reading", "CUSTOM")
+        choose(["Night"], "reading", "NIGHT")
+        choose(["My colours"], "reading", "CUSTOM")
         flip("Tajweed colours"); sleep(1)
         until("tajweed") { probe()["tajweed"] == "1" }
         shot("reading-custom")
         for _ in 0..<3 { app.swipeDown(); sleep(1) }
-        tap("Paper"); expect("reading", "PAPER")
+        choose(["Paper"], "reading", "PAPER")
     }
 
     func test20AdhkarLookAndHomeOrder() {
