@@ -50,7 +50,7 @@ enum NotificationScheduler {
         await MainActor.run { problem = "asking" }
         guard await allowed() else {
             center.removeAllPendingNotificationRequests()
-            await MainActor.run { problem = "not allowed" }
+            await MainActor.run { problem = "not allowed"; failed = false }
             return true
         }
         await MainActor.run { problem = "adding" }
@@ -75,11 +75,13 @@ enum NotificationScheduler {
         center.removePendingNotificationRequests(withIdentifiers: stale)
         await add(list.dropFirst(4))
         let outcome = refused
-        await MainActor.run { problem = outcome.isEmpty ? "\(list.count) planned" : outcome }
+        await MainActor.run { problem = outcome.isEmpty ? "\(list.count) planned" : outcome; failed = !outcome.isEmpty }
         return outcome.isEmpty
     }
     /// How the last planning went, for the tests.
     @MainActor static var problem = ""
+    /// iOS says alerts are allowed yet did not take them: the settings page shows it, with a way to try again.
+    @MainActor static var failed = false
     /// What was just recorded no longer needs its reminder.
     static func drop(_ ids: @escaping @Sendable (String) -> Bool) {
         let center = UNUserNotificationCenter.current()

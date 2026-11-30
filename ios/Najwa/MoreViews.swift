@@ -26,6 +26,7 @@ final class HealthModel: ObservableObject {
             if s.authorizationStatus != .authorized && s.authorizationStatus != .provisional {
                 list.append(HealthIssue(id: "n", text: T("status_needs_ios")) { Task { _ = await NotificationScheduler.request() } })
             } else {
+                if NotificationScheduler.failed { list.append(HealthIssue(id: "r", text: T("health_refused_ios")) { Task { await Planner.shared.plan(SettingsStore.load()) } }) }
                 if s.soundSetting == .disabled { list.append(HealthIssue(id: "s", text: T("health_sound_ios"), fix: Self.settings)) }
                 if s.timeSensitiveSetting == .disabled { list.append(HealthIssue(id: "t", text: T("health_time_sensitive_ios"), fix: Self.settings)) }
                 if s.scheduledDeliverySetting == .enabled { list.append(HealthIssue(id: "d", text: T("health_summary_ios"), fix: Self.settings)) }

@@ -2410,5 +2410,14 @@
 "অবস্থান শুধু এই পৃষ্ঠা খোলা থাকলে ব্যবহৃত হয়; সংরক্ষিত হয় না।",
 "स्थान केवल इस पृष्ठ के खुले रहने पर उपयोग होता है; सहेजा नहीं जाता।",
 "Konum yalnızca bu sayfa açıkken kullanılır; kaydedilmez, telefondan çıkmaz."
+],
+"health_refused_ios": [
+"لم يقبل iPhone بعض التنبيهات. اضغط للمحاولة مجددًا، وإن تكرر فأعد تشغيل الهاتف.",
+"iPhone did not accept some alerts. Tap to try again; if it repeats, restart the phone.",
+"iPhone tidak menerima sebagian pengingat. Ketuk untuk mencoba lagi atau mulai ulang ponsel.",
+"آئی فون نے کچھ الرٹ قبول نہیں کیے۔ دوبارہ کوشش کریں، ورنہ فون ری اسٹارٹ کریں۔",
+"আইফোন কিছু সতর্কতা নেয়নি। আবার চেষ্টা করুন, না হলে ফোন রিস্টার্ট করুন।",
+"iPhone ने कुछ सूचनाएँ नहीं लीं। फिर कोशिश करें, नहीं तो फ़ोन रीस्टार्ट करें।",
+"iPhone bazı uyarıları kabul etmedi. Yeniden deneyin; sürerse telefonu yeniden başlatın."
 ]
 }

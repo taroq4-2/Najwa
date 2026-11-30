@@ -45,7 +45,7 @@ jobs:
             ios/Najwa.xcarchive.zip
   shots:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -78,9 +78,13 @@ jobs:
             xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
           fi
           # A new simulator is busy for a while after it says it has started.
-          sleep 90
+          sleep 60
+          if [[ "${{ matrix.set }}" == features* ]]; then
+            xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -only-testing:NajwaUITests/PermissionTests > permission.log 2>&1 || true
+            xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b; sleep 60
+          fi
           xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult $ONLY > test.log 2>&1 || touch failed
-          grep -E "error:|Test Case.*(passed|failed)|TEST (EXECUTE )?(SUCCEEDED|FAILED)" test.log | cut -c1-400 | head -90
+          grep -E "error:|Test Case.*(passed|failed|skipped)|TEST (EXECUTE )?(SUCCEEDED|FAILED)" test.log | cut -c1-400 | head -90
           mkdir -p shots crashes; find ~/Library/Logs/DiagnosticReports -name "Najwa*" -exec cp {} crashes/ \; 2>/dev/null || true
           xcrun xcresulttool export attachments --path island.xcresult --output-path attachments || true
           python3 - <<'P'

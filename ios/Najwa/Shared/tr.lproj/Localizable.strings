@@ -394,6 +394,7 @@
 "group_quran_ios" = "Kur'an, zikir ve hasenat";
 "haptics_ios" = "Sayarken titreşim";
 "health_refresh_ios" = "Arka planda yenileme kapalı; birkaç günde bir Necva'yı açın.";
+"health_refused_ios" = "iPhone bazı uyarıları kabul etmedi. Yeniden deneyin; sürerse telefonu yeniden başlatın.";
 "health_sound_ios" = "Necva bildirim sesi kapalı.";
 "health_summary_ios" = "Necva planlı özette; uyarılar geç gelir.";
 "health_time_sensitive_ios" = "Zamana duyarlı uyarılar kapalı; Odak ezanı susturabilir.";

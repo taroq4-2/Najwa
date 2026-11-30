@@ -394,6 +394,7 @@
 "group_quran_ios" = "Quran, adhkar and hasanat";
 "haptics_ios" = "Haptics when counting";
 "health_refresh_ios" = "Background App Refresh is off; open Najwa every few days.";
+"health_refused_ios" = "iPhone did not accept some alerts. Tap to try again; if it repeats, restart the phone.";
 "health_sound_ios" = "Notification sounds are off for Najwa.";
 "health_summary_ios" = "Najwa is in the scheduled summary, so alerts arrive late.";
 "health_time_sensitive_ios" = "Time-sensitive alerts are off, so a Focus may silence the adhan.";

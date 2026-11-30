@@ -394,6 +394,7 @@
 "group_quran_ios" = "Al-Qur'an, zikir, hasanat";
 "haptics_ios" = "Getar saat menghitung";
 "health_refresh_ios" = "Penyegaran latar belakang mati; buka Najwa tiap beberapa hari.";
+"health_refused_ios" = "iPhone tidak menerima sebagian pengingat. Ketuk untuk mencoba lagi atau mulai ulang ponsel.";
 "health_sound_ios" = "Suara notifikasi Najwa mati.";
 "health_summary_ios" = "Najwa masuk ringkasan terjadwal, notifikasi bisa terlambat.";
 "health_time_sensitive_ios" = "Notifikasi mendesak mati; Fokus bisa membisukan azan.";
