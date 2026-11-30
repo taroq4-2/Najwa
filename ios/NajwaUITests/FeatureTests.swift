@@ -357,7 +357,9 @@ final class FeatureTests2: FeatureBase {
     func test11TimerRunsThroughItsStages() {
         start()
         settings("timer")
+        until("the day is scheduled", 30) { number("timers") >= 1 }
         tap("Try the timer now"); sleep(2)
+        until("the sample timer runs", 10) { number("demo") == 1 }
         XCUIDevice.shared.press(.home); sleep(2)
         lockscreenAllow()
         XCUIDevice.shared.press(.home); sleep(3); shot("timer-adhan")

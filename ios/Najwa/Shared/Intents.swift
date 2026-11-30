@@ -254,7 +254,15 @@ enum PrayerTimers {
         let s = PrayerTimerAttributes.ContentState(adhan: target, iqama: target.addingTimeInterval(60), end: target.addingTimeInterval(120), from: now)
         do {
             for old in Activity<PrayerTimerAttributes>.activities where old.attributes.isDemo { await old.end(nil, dismissalPolicy: .immediate) }
-            _ = try Activity.request(attributes: a, content: ActivityContent(state: s, staleDate: target, relevanceScore: 100), pushType: nil)
+            let content = ActivityContent(state: s, staleDate: target, relevanceScore: 100)
+            do { _ = try Activity.request(attributes: a, content: content, pushType: nil) }
+            catch let e as ActivityAuthorizationError where e == .targetMaximumExceeded || e == .globalMaximumExceeded {
+                // iOS holds only a few: the furthest prayer steps aside, and is scheduled again at the next planning.
+                let mine = Activity<PrayerTimerAttributes>.activities.filter { !$0.attributes.isDemo && $0.activityState != .ended && $0.activityState != .dismissed }
+                guard let last = mine.max(by: { $0.content.state.adhan < $1.content.state.adhan }), last.content.state.from > now else { throw e }
+                await last.end(nil, dismissalPolicy: .immediate)
+                _ = try Activity.request(attributes: a, content: content, pushType: nil)
+            }
             return true
         } catch {
             lastError = String(describing: error)
