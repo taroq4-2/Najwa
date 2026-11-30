@@ -128,6 +128,14 @@ class FeatureBase: XCTestCase {
         XCTFail("no page \(page)", file: file, line: line)
     }
     func back() { app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1) }
+    /// What is on the screen when something from iOS is expected.
+    func record(_ name: String) {
+        shot(name)
+        let a = XCTAttachment(string: springboard.debugDescription)
+        a.name = "f-" + name + "-tree"
+        a.lifetime = .keepAlways
+        add(a)
+    }
     func allow(_ seconds: Double = 12) { let b = springboard.buttons["Allow"]; if b.waitForExistence(timeout: seconds) { b.tap() } }
 
     func lockscreenAllow() {
@@ -347,7 +355,7 @@ final class FeatureTests2: FeatureBase {
     func test13AlarmIsSetAndFollowsTheSwitch() {
         start()
         settings("timer")
-        flip("At adhan")
+        flip("At adhan"); sleep(2); record("alarm-asked")
         allow(); sleep(3)
         until("a week of Fajr alarms", 15) { number("alarms") >= 6 }
         shot("alarm")

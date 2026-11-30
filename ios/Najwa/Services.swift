@@ -44,9 +44,17 @@ enum NotificationScheduler {
     }
 
     /// New alerts first (the same identifiers replace), then what is no longer wanted goes: never a moment without the next adhan.
-    static func reschedule(_ p: Preferences, now: Date = Date()) async {
+    /// False when iOS did not take some of them, so the plan is tried again.
+    @discardableResult static func reschedule(_ p: Preferences, now: Date = Date()) async -> Bool {
         let center = UNUserNotificationCenter.current()
-        guard await allowed() else { center.removeAllPendingNotificationRequests(); return }
+        await MainActor.run { problem = "asking" }
+        guard await allowed() else {
+            center.removeAllPendingNotificationRequests()
+            await MainActor.run { problem = "not allowed" }
+            return true
+        }
+        await MainActor.run { problem = "adding" }
+        var refused = ""
         let state = WorshipFile.load(), today = WorshipDay.today(now, p), alarms = PrayerAlarms.adhans(), iqamaAlarms = PrayerAlarms.adhans("iqama")
         let list = upcomingAlerts(from: now, prefs: p).compactMap { a in content(a, p, state, today, alarms: alarms, iqamaAlarms: iqamaAlarms).map { (a, $0) } }
         let wanted = Set(list.map(\.0.id))
@@ -56,16 +64,22 @@ enum NotificationScheduler {
                 // An absolute delay stays right when the phone's time zone differs from the city's.
                 let delay = alert.at.timeIntervalSinceNow
                 guard delay > 1 else { continue }
-                try? await center.add(UNNotificationRequest(identifier: alert.id, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)))
+                do { try await center.add(UNNotificationRequest(identifier: alert.id, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false))) }
+                catch { refused = String(describing: error) }
             }
         }
         // The nearest alerts are in place before anything old goes, and the old goes before iOS's limit of 64 is reached.
         await add(list.prefix(4))
-        if Task.isCancelled { return }
+        if Task.isCancelled { return true }
         let stale = await center.pendingNotificationRequests().map(\.identifier).filter { !wanted.contains($0) && !$0.hasPrefix("snooze:") && !$0.hasPrefix("test:") }
         center.removePendingNotificationRequests(withIdentifiers: stale)
         await add(list.dropFirst(4))
+        let outcome = refused
+        await MainActor.run { problem = outcome.isEmpty ? "\(list.count) planned" : outcome }
+        return outcome.isEmpty
     }
+    /// How the last planning went, for the tests.
+    @MainActor static var problem = ""
     /// What was just recorded no longer needs its reminder.
     static func drop(_ ids: @escaping @Sendable (String) -> Bool) {
         let center = UNUserNotificationCenter.current()
@@ -320,7 +334,11 @@ actor Planner {
             async let timers: Void = PrayerTimers.sync(prefs, foreground: foreground)
             // Alarms first: a notification is silent only where an alarm really rings.
             await PrayerAlarms.sync(prefs)
-            if !Task.isCancelled { await NotificationScheduler.reschedule(prefs) }
+            for pause in [0, 5, 20] {
+                if pause > 0 { try? await Task.sleep(for: .seconds(pause)) }
+                if Task.isCancelled { break }
+                if await NotificationScheduler.reschedule(prefs) { break }
+            }
             await timers
         }
         running = task
