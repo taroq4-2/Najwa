@@ -56,7 +56,7 @@ struct TimerModel {
         return stale || state.iqama <= now ? .praying : .toIqama
     }
     var accent: Color {
-        switch phase { case .toAdhan, .praying: attributes.accent.bright; case .adhan, .toIqama: Madar.gold }
+        switch phase { case .toAdhan: attributes.accent.bright; case .adhan: Madar.coral; case .toIqama: Madar.gold; case .praying: Madar.sky }
     }
     var label: String {
         switch phase {
@@ -179,7 +179,7 @@ struct TimerPanel: View {
     let model: TimerModel
     var body: some View {
         VStack(spacing: 5) {
-            PrayerTrack(steps: model.steps, labels: !model.attributes.hidden)
+            PrayerBar(steps: model.steps, current: model.step, color: model.accent, labels: !model.attributes.hidden, ahead: RunningBar.live)
             TimerFooter(model: model)
         }
         .padding(.horizontal, 12).padding(.vertical, 7)
@@ -192,7 +192,7 @@ extension TimerModel {
     var next: (key: String, range: ClosedRange<Date>, color: Color)? {
         switch phase {
         case .toAdhan: attributes.continuous && state.iqama > state.adhan ? ("timer_to_iqama", min(state.from, state.adhan)...state.iqama, Madar.gold) : nil
-        case .toIqama: state.end > state.iqama ? ("widget_prayer_ends", min(state.from, state.iqama)...state.end, attributes.accent.bright) : nil
+        case .toIqama: state.end > state.iqama ? ("widget_prayer_ends", min(state.from, state.iqama)...state.end, Madar.sky) : nil
         default: nil
         }
     }
@@ -200,6 +200,7 @@ extension TimerModel {
         let total = range.upperBound.timeIntervalSince(range.lowerBound)
         return total > 0 ? min(max(Date().timeIntervalSince(range.lowerBound) / total, 0), 1) : 0
     }
+    var step: Int { switch phase { case .toAdhan: 0; case .adhan, .toIqama: 1; case .praying: 2 } }
     var steps: [TrackStep] {
         let p = SettingsStore.load(), t = { NajwaFormat.time($0, p) }, a = attributes.accent
         var s: [TrackStep] = []
@@ -209,7 +210,7 @@ extension TimerModel {
         } else {
             s.append(TrackStep(id: 1, label: T("system_iqama"), time: t(state.iqama), range: min(state.from, state.iqama)...state.iqama, color: Madar.gold))
         }
-        if state.end > state.iqama { s.append(TrackStep(id: 2, label: T("timer_end_ios"), time: t(state.end), range: state.iqama...state.end, color: Color(hex: a.fill))) }
+        if state.end > state.iqama { s.append(TrackStep(id: 2, label: T("timer_end_ios"), time: t(state.end), range: state.iqama...state.end, color: Madar.sky)) }
         return s
     }
     /// Where, and the Hijri date.
@@ -250,7 +251,7 @@ struct TimerLockScreenView: View {
                 Spacer(minLength: 8)
                 TimerCounter(model: model, size: 40).frame(maxWidth: 170, alignment: .trailing)
             }
-            PrayerTrack(steps: model.steps, labels: !model.attributes.hidden, size: 11.5)
+            PrayerBar(steps: model.steps, current: model.step, color: model.accent, labels: !model.attributes.hidden, size: 11.5, ahead: RunningBar.live)
             TimerFooter(model: model)
         }
         .padding(.horizontal, 17).padding(.vertical, 11)

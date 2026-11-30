@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 import NajwaCore
 
-// What the prayer timer and the prayer alert share: Najwa's seal, the running track of the prayer, and its own two colours,
-// jade for the wait and gold for the iqama.
+// What the prayer timer and the prayer alert share: Najwa's seal and the one bar that changes with the stage, each stage in
+// its own colour of the identity: jade until the adhan, coral at the adhan, gold until the iqama, sky during the prayer.
 
 extension Accent {
     /// The wait, the numerals and the mark on dark surfaces.
@@ -50,26 +50,40 @@ struct TrackStep: Identifiable {
     let color: Color
 }
 
-/// The wait for the adhan, the wait for the iqama and the prayer: each part fills in its own time, without any redraw.
-struct PrayerTrack: View {
+/// One bar for the stage of now, in that stage's own colour, and the prayer's moments under it.
+struct PrayerBar: View {
     let steps: [TrackStep]
+    /// The stage of now.
+    let current: Int
+    let color: Color
     var labels = true
     var size: CGFloat = 11
+    /// In an activity iOS draws the view rarely: the next stage's bar lies ready over this one and fills in its own colour.
+    var ahead = false
     var body: some View {
-        HStack(alignment: .top, spacing: 5) {
-            ForEach(steps) { s in
-                VStack(alignment: .trailing, spacing: 4) {
-                    RunningBar(range: s.range, color: s.color, height: 5)
-                    if labels {
-                        HStack(spacing: 3) {
-                            Circle().fill(s.color).frame(width: 5, height: 5)
-                            Text(s.label).foregroundStyle(.white.opacity(0.72))
-                            Text(s.time).fontWeight(.semibold).foregroundStyle(.white)
-                        }
-                        .font(.system(size: size)).lineLimit(1).minimumScaleFactor(0.6)
+        let now = steps.first { $0.id == current } ?? steps.last
+        VStack(spacing: 5) {
+            ZStack {
+                if let now {
+                    RunningBar(range: now.range, color: color, height: 6).scaleEffect(x: 1, y: RunningBar.live ? 1.5 : 1)
+                    if ahead, let next = steps.first(where: { $0.id == now.id + 1 }) {
+                        RunningBar(range: next.range, color: next.color, height: 6).scaleEffect(x: 1, y: 1.5)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .id(current)
+            if labels {
+                HStack(spacing: 4) {
+                    ForEach(steps) { s in
+                        if s.id != steps.first?.id { Spacer(minLength: 4) }
+                        HStack(spacing: 3) {
+                            Circle().fill(s.color.opacity(s.id < (now?.id ?? 0) ? 0.45 : 1)).frame(width: 5, height: 5)
+                            Text(s.label).foregroundStyle(.white.opacity(0.72))
+                            Text(s.time).fontWeight(.semibold).foregroundStyle(s.id == now?.id ? color : .white)
+                        }
+                    }
+                }
+                .font(.system(size: size)).lineLimit(1).minimumScaleFactor(0.6)
             }
         }
     }
@@ -106,7 +120,8 @@ struct AlertCardModel {
     func label(_ now: Date) -> String {
         switch phase(now) { case .toAdhan: T("timer_to_adhan"); case .toIqama: T("timer_to_iqama"); case .praying: T("timer_praying"); case .passed: T("system_adhan") }
     }
-    func color(_ now: Date) -> Color { phase(now) == .toIqama ? Madar.gold : prefs.accent.bright }
+    func color(_ now: Date) -> Color { switch phase(now) { case .toAdhan, .passed: prefs.accent.bright; case .toIqama: Madar.gold; case .praying: Madar.sky } }
+    func step(_ now: Date) -> Int { switch phase(now) { case .toAdhan: 0; case .toIqama: 1; case .praying, .passed: 2 } }
     func range(_ now: Date) -> ClosedRange<Date>? {
         switch phase(now) { case .toAdhan: min(now, adhan)...adhan; case .toIqama: adhan...iqama; case .praying: iqama...end; case .passed: nil }
     }
@@ -114,7 +129,7 @@ struct AlertCardModel {
         let t = { NajwaFormat.time($0, prefs) }
         var s = [TrackStep(id: 0, label: T("system_adhan"), time: t(adhan), range: adhan.addingTimeInterval(-600)...adhan, color: prefs.accent.bright),
                  TrackStep(id: 1, label: T("system_iqama"), time: t(iqama), range: adhan...max(iqama, adhan), color: Madar.gold)]
-        if end > iqama { s.append(TrackStep(id: 2, label: T("timer_end_ios"), time: t(end), range: iqama...end, color: Color(hex: prefs.accent.fill))) }
+        if end > iqama { s.append(TrackStep(id: 2, label: T("timer_end_ios"), time: t(end), range: iqama...end, color: Madar.sky)) }
         return s
     }
     var hijri: String { NajwaFormat.hijri(adhan, zone: prefs.city.timeZone, offset: prefs.hijriOffset, digits: prefs.digits) }
@@ -147,7 +162,7 @@ struct AlertCard: View {
                     Text(NajwaFormat.time(model.adhan, model.prefs)).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(timerInk(color)).lineLimit(1)
                 }
             }
-            PrayerTrack(steps: model.steps, size: 12.5)
+            PrayerBar(steps: model.steps, current: model.step(now), color: color, size: 12.5)
             if !cells.isEmpty {
                 HStack(spacing: 2) { ForEach(cells) { PrayerCell(cell: $0, stage: .adhan, size: 13) } }
                     .frame(height: 56).padding(5)
