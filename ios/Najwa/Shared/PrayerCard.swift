@@ -83,7 +83,9 @@ struct PrayerBar: View {
                         .frame(maxWidth: .infinity, alignment: s.id == steps.first?.id ? .leading : s.id == steps.last?.id ? .trailing : .center)
                     }
                 }
-                .font(.system(size: size)).lineLimit(1).minimumScaleFactor(0.6)
+                .font(.system(size: size)).lineLimit(1).minimumScaleFactor(0.75)
+                // The island is short of height: the moments keep their size.
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

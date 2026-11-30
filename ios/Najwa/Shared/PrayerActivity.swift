@@ -178,11 +178,11 @@ struct TimerCounter: View {
 struct TimerPanel: View {
     let model: TimerModel
     var body: some View {
-        VStack(spacing: 5) {
-            PrayerBar(steps: model.steps, current: model.step, color: model.accent, labels: !model.attributes.hidden, ahead: RunningBar.live)
+        VStack(spacing: 3) {
+            PrayerBar(steps: model.steps, current: model.step, color: model.accent, labels: !model.attributes.hidden, size: 11.5, ahead: RunningBar.live)
             TimerFooter(model: model)
         }
-        .padding(.horizontal, 12).padding(.vertical, 7)
+        .padding(.horizontal, 12).padding(.vertical, 5)
         .brandPane(model.attributes.accent)
     }
 }

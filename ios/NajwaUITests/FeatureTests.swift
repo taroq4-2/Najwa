@@ -164,11 +164,12 @@ final class PermissionTests: FeatureBase {
             app.buttons["Next"].tap(); sleep(2); app.buttons["Next"].tap(); sleep(2)
             let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow notifications'")).firstMatch
             if !ask.waitForExistence(timeout: 5) { break }
-            ask.tap(); allow(120); sleep(4)
+            ask.tap(); allow(60); sleep(4)
             shot("allowed")
-            if app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Allowed'")).firstMatch.exists { break }
+            if app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Allowed'")).firstMatch.exists { app.terminate(); return }
         }
-        app.terminate()
+        record("not-allowed")
+        XCTFail("iOS did not show its question")
     }
 }
 
@@ -507,7 +508,15 @@ final class FeatureTests3: FeatureBase {
         if plus.waitForExistence(timeout: 3) { plus.tap(); expect("iqamaFajr", "21") } else { XCTFail("stepper") }
         back()
         settings("sounds"); shot("sounds-page")
-        tap("Iqama alert sound"); sleep(4); tap("Adhan 1"); expect("iqamaSound", "ADHAN_1")
+        app.swipeUp(); sleep(2)
+        for _ in 0..<3 {
+            tap("Iqama alert sound"); sleep(5)
+            let choice = app.buttons["Adhan 1"].firstMatch
+            if choice.exists && choice.isHittable { choice.tap() } else if choice.exists { choice.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+            sleep(3)
+            if probe()["iqamaSound"] == "ADHAN_1" { break }
+        }
+        expect("iqamaSound", "ADHAN_1")
     }
 
     /// From home to its silence page, and on to the prayer lengths behind it.
