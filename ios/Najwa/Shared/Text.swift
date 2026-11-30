@@ -55,6 +55,8 @@ struct Ring: View {
             Circle().trim(from: 0, to: min(max(value, 0), 1))
                 .stroke(color.gradient, style: StrokeStyle(lineWidth: width, lineCap: .round)).rotationEffect(.degrees(-90))
         }
+        // It starts at the top and runs clockwise in every language.
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
 

@@ -115,7 +115,7 @@ struct TimerNext: View {
                     .frame(width: n.range.upperBound.timeIntervalSince(n.range.lowerBound) >= 3600 ? 50 : 38, alignment: .trailing)
             }
             .font(.caption2.weight(.semibold)).foregroundStyle(n.color).lineLimit(1)
-            .padding(.horizontal, 8).padding(.vertical, 2)
+            .padding(.horizontal, 7).padding(.vertical, 1.5)
             .background(n.color.opacity(0.16), in: Capsule())
         }
     }
@@ -167,7 +167,7 @@ struct TimerCounter: View {
     let model: TimerModel
     var size: CGFloat = 36
     var body: some View {
-        VStack(alignment: .trailing, spacing: 2) {
+        VStack(alignment: .trailing, spacing: 1) {
             TimerText(model: model, size: size).lineLimit(1).minimumScaleFactor(0.6)
             TimerNext(model: model)
         }
@@ -178,11 +178,11 @@ struct TimerCounter: View {
 struct TimerPanel: View {
     let model: TimerModel
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 5) {
             PrayerTrack(steps: model.steps, labels: !model.attributes.hidden)
             TimerFooter(model: model)
         }
-        .padding(.horizontal, 12).padding(.vertical, 9)
+        .padding(.horizontal, 12).padding(.vertical, 7)
         .brandPane(model.attributes.accent)
     }
 }
@@ -244,7 +244,7 @@ struct TimerFooter: View {
 struct TimerLockScreenView: View {
     let model: TimerModel
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center) {
                 TimerTitle(model: model, seal: 46, name: 28)
                 Spacer(minLength: 8)
@@ -253,7 +253,7 @@ struct TimerLockScreenView: View {
             PrayerTrack(steps: model.steps, labels: !model.attributes.hidden, size: 11.5)
             TimerFooter(model: model)
         }
-        .padding(.horizontal, 17).padding(.vertical, 13)
+        .padding(.horizontal, 17).padding(.vertical, 11)
         .background { if model.attributes.look == .minimal { Color(hex: model.attributes.accent.nightEnd) } else { HeroSurface(stage: .adhan, light: false, accent: model.attributes.accent) } }
     }
 }

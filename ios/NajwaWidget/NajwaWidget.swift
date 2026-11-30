@@ -131,9 +131,9 @@ struct PrayerTimerActivity: Widget {
         } dynamicIsland: { context in
             let model = TimerModel(attributes: context.attributes, state: context.state, stale: context.isStale)
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { TimerTitle(model: model).padding(.leading, 2).padding(.top, 4) }
-                DynamicIslandExpandedRegion(.trailing) { TimerCounter(model: model, size: 34).frame(maxWidth: 140, alignment: .trailing).padding(.trailing, 4).padding(.top, 2) }
-                DynamicIslandExpandedRegion(.bottom) { TimerPanel(model: model).padding(.top, 6) }
+                DynamicIslandExpandedRegion(.leading) { TimerTitle(model: model, seal: 38, name: 22).padding(.leading, 2).padding(.top, 2) }
+                DynamicIslandExpandedRegion(.trailing) { TimerCounter(model: model, size: 32).frame(maxWidth: 140, alignment: .trailing).padding(.trailing, 4) }
+                DynamicIslandExpandedRegion(.bottom) { TimerPanel(model: model).padding(.top, 4) }
             } compactLeading: {
                 TimerCompact(model: model)
             } compactTrailing: {
