@@ -9,30 +9,34 @@ final class IslandTests: XCTestCase {
         add(a)
     }
 
-    @MainActor func testTimerInTheDynamicIsland() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-NajwaDemo", "-NajwaTimer", "-AppleLanguages", "(ar)", "-AppleLocale", "ar"]
-        app.launch()
-        sleep(6)
-        XCUIDevice.shared.press(.home)
-        sleep(3)
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        // The first timer asks once, on the lock screen, whether Najwa may show Live Activities.
-        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.8)))
-        sleep(2)
-        shot("island-first")
-        let allow = springboard.buttons.matching(NSPredicate(format: "label IN {'Allow', 'السماح', 'سماح'}")).firstMatch
-        if allow.waitForExistence(timeout: 8) { allow.tap() }
-        sleep(6)
-        shot("island-lockscreen")
-        XCUIDevice.shared.press(.home)
-        sleep(4)
-        shot("island-compact")
-        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.028)).press(forDuration: 1.5)
-        sleep(1)
-        shot("island-expanded")
-        sleep(2)
-        shot("island-expanded2")
+    /// The island's four stages, closed, opened and on the lock screen.
+    @MainActor func test1EachStageInTheIsland() throws {
+        let app = XCUIApplication(), springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for stage in ["adhan", "now", "iqama", "pray"] {
+            app.launchArguments = ["-NajwaReset", "-NajwaDemo", "-NajwaTimer", "-NajwaStage", stage, "-AppleLanguages", "(ar)", "-AppleLocale", "ar"]
+            app.launch()
+            sleep(7)
+            XCUIDevice.shared.press(.home)
+            sleep(3)
+            if stage == "adhan" {
+                // The first timer asks once, on the lock screen, whether Najwa may show Live Activities.
+                springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.8)))
+                sleep(2)
+                let allow = springboard.buttons.matching(NSPredicate(format: "label IN {'Allow', 'السماح', 'سماح'}")).firstMatch
+                if allow.waitForExistence(timeout: 8) { allow.tap() }
+                sleep(4)
+                shot("island-lock-" + stage)
+                XCUIDevice.shared.press(.home)
+                sleep(3)
+            }
+            shot("island-compact-" + stage)
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.028)).press(forDuration: 1.5)
+            sleep(2)
+            shot("island-open-" + stage)
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+            app.terminate()
+        }
     }
 
     /// Launches, lets the hook listen, leaves the app; again if no alert came.
@@ -59,7 +63,8 @@ final class IslandTests: XCTestCase {
         shot("island-alert")
         usleep(1_200_000); shot("island-alert2")
         if row.exists { row.press(forDuration: 2) }
-        sleep(12); shot("island-alert-card")
+        sleep(20); shot("island-alert-card")
+        sleep(20); shot("island-alert-card2")
     }
 
     /// An alert of nothing but a title and a picture, to compare.

@@ -132,12 +132,9 @@ struct PrayerTimerActivity: Widget {
         } dynamicIsland: { context in
             let model = TimerModel(attributes: context.attributes, state: context.state, stale: context.isStale)
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { TimerTitle(model: model, seal: 38, name: 22).padding(.leading, 2).padding(.top, 2) }
-                DynamicIslandExpandedRegion(.trailing) { TimerCounter(model: model, size: 32).frame(maxWidth: 140, alignment: .trailing).padding(.trailing, 4) }
-                DynamicIslandExpandedRegion(.bottom) {
-                    TimerPanel(model: model).padding(.top, 1)
-                        .background(alignment: .bottom) { if model.living { StageScene(model: model, base: 82).frame(width: 440, height: 200).padding(.bottom, -20) } }
-                }
+                DynamicIslandExpandedRegion(.leading) { Color.clear.frame(height: IslandStage.top) }
+                DynamicIslandExpandedRegion(.trailing) { Color.clear.frame(height: IslandStage.top) }
+                DynamicIslandExpandedRegion(.bottom) { IslandStage(model: model) }
             } compactLeading: {
                 TimerCompact(model: model).islandGlow(model, leading: true)
             } compactTrailing: {
@@ -145,6 +142,9 @@ struct PrayerTimerActivity: Widget {
             } minimal: {
                 Seal(accent: model.attributes.accent, size: 25, color: model.accent, range: model.range)
             }
+            .contentMargins(.all, 0, for: .expanded)
+            .contentMargins(.all, 0, for: .compactLeading)
+            .contentMargins(.all, 0, for: .compactTrailing)
             .widgetURL(URL(string: "najwa://home"))
             .keylineTint(model.accent)
         }

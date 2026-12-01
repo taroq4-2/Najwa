@@ -252,7 +252,7 @@ struct TimerLockScreenView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center) {
-                TimerTitle(model: model, seal: 46, name: 28)
+                TimerTitle(model: model, seal: 44, name: 24)
                 Spacer(minLength: 8)
                 TimerCounter(model: model, size: 40).frame(maxWidth: 170, alignment: .trailing)
             }
@@ -260,7 +260,7 @@ struct TimerLockScreenView: View {
             TimerFooter(model: model)
         }
         .padding(.horizontal, 17).padding(.vertical, 11)
-        .background { if model.attributes.look == .minimal { Color(hex: model.attributes.accent.nightEnd) } else { StageScene(model: model, base: model.attributes.hidden ? 50 : 70) } }
+        .background { if model.attributes.look == .minimal { Color(hex: model.attributes.accent.nightEnd) } else { StageScene(model: model, base: model.sceneBase - 2) } }
     }
 }
 
@@ -295,7 +295,7 @@ struct TimerExpandedView: View {
             TimerPanel(model: model)
         }
         .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 16)
-        .background { if model.living { StageScene(model: model) } else { Color.black } }
+        .background { if model.living { StageScene(model: model, base: model.sceneBase + 1) } else { Color.black } }
         .overlay(alignment: .top) { Capsule().fill(.black).frame(width: 122, height: 36).padding(.top, 11) }
     }
 }

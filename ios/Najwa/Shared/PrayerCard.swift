@@ -92,20 +92,6 @@ struct PrayerBar: View {
     }
 }
 
-extension View {
-    /// A pane of the identity: deep jade, quiet orbits and a bright lip.
-    func brandPane(_ accent: Accent, radius: CGFloat = 18) -> some View {
-        background {
-            ZStack {
-                accent.deepGradient
-                Orbits(accent: accent.bright, fill: Color(hex: accent.nightStart))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(LinearGradient(colors: [accent.bright.opacity(0.5), accent.bright.opacity(0.08)], startPoint: .top, endPoint: .bottom), lineWidth: 0.8) }
-        }
-    }
-}
-
 /// The numerals of a countdown: ivory above, the stage's colour below.
 func timerInk(_ color: Color) -> LinearGradient { LinearGradient(colors: [.white, color], startPoint: .top, endPoint: .bottom) }
 

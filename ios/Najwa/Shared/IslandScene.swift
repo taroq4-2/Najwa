@@ -22,6 +22,9 @@ extension TimerModel {
     }
     /// After sunset and before sunrise the scene has a crescent and stars.
     var night: Bool { attributes.prayer == "ISHA" || attributes.prayer == "FAJR" }
+    /// "Prayed" under the bar takes a taller line.
+    var tall: Bool { !attributes.isDemo && (phase != .toAdhan || state.prayed) }
+    var sceneBase: CGFloat { attributes.hidden ? (tall ? 54 : 46) : tall ? 69 : 60 }
     /// The quiet look keeps the plain black island.
     var living: Bool { attributes.look != .minimal }
 }
@@ -117,9 +120,10 @@ struct StageScene: View {
                     ctx.fill(Path(ellipseIn: CGRect(x: c - 25, y: sun.y - 25, width: 50, height: 50)), with: .radialGradient(Gradient(colors: [.white, tones.glow, tones.horizon]), center: sun, startRadius: 0, endRadius: 25))
                 }
             }
-            Skyline(base: base).fill(LinearGradient(stops: [.init(color: tones.mid, location: 0), .init(color: tones.top, location: 0.45), .init(color: tones.top, location: 1)], startPoint: UnitPoint(x: 0.5, y: 0.4), endPoint: .bottom))
+            Skyline(base: base).fill(LinearGradient(stops: [.init(color: tones.mid, location: 0), .init(color: tones.mid.mix(with: tones.top, by: 0.7), location: 0.55), .init(color: tones.mid.mix(with: tones.top, by: 0.55), location: 1)], startPoint: UnitPoint(x: 0.5, y: 0.4), endPoint: .bottom))
             Skyline(base: base, open: true).stroke(tones.glow.opacity(0.35), lineWidth: 1)
-            lit.mask { Skyline(base: base, open: true).stroke(.white, style: StrokeStyle(lineWidth: 1.8, lineJoin: .round)) }
+            // The light takes the whole scene's room: its mask is drawn at the skyline's own place.
+            Color.clear.overlay { lit }.mask { Skyline(base: base, open: true).stroke(.white, style: StrokeStyle(lineWidth: 1.8, lineJoin: .round)) }
         }
         .opacity(dim ? 0.55 : 1)
         .accessibilityHidden(true)
@@ -141,11 +145,36 @@ struct StageScene: View {
 extension View {
     /// The closed island's two sides, lit in the stage's colour and fading to black at the camera.
     func islandGlow(_ model: TimerModel, leading: Bool) -> some View {
-        background {
-            if model.living {
-                LinearGradient(colors: [model.tones.horizon.opacity(0.75), model.tones.mid.opacity(0.85), .black], startPoint: leading ? .leading : .trailing, endPoint: leading ? .trailing : .leading)
-                    .padding(.vertical, -20).padding(leading ? .leading : .trailing, -20).padding(leading ? .trailing : .leading, -4)
+        padding(leading ? .leading : .trailing, 7).padding(leading ? .trailing : .leading, 4)
+            .frame(maxHeight: .infinity)
+            .background {
+                if model.living {
+                    LinearGradient(stops: [.init(color: model.tones.horizon.opacity(0.85), location: 0), .init(color: model.tones.mid, location: 0.45), .init(color: .black, location: 1)], startPoint: leading ? .leading : .trailing, endPoint: leading ? .trailing : .leading)
+                        .padding(.vertical, -12)
+                }
             }
-        }
+    }
+}
+
+/// The opened island in one piece: the scene to its edges, and the words over it. The parts beside the camera only hold the room.
+struct IslandStage: View {
+    static let top: CGFloat = 76
+    let model: TimerModel
+    var body: some View {
+        TimerPanel(model: model)
+            .padding(.horizontal, 18).padding(.bottom, 15)
+            .overlay(alignment: .top) {
+                HStack(alignment: .center, spacing: 0) {
+                    TimerTitle(model: model, seal: 38, name: 22)
+                    Spacer(minLength: 6)
+                    TimerCounter(model: model, size: 32).frame(maxWidth: 136, alignment: .trailing)
+                }
+                .padding(.horizontal, 22).padding(.top, 12)
+                .frame(height: Self.top)
+                .offset(y: -Self.top)
+            }
+            .background(alignment: .bottom) {
+                if model.living { StageScene(model: model, base: model.sceneBase).frame(width: 440, height: 220) }
+            }
     }
 }

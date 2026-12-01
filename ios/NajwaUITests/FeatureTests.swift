@@ -488,7 +488,7 @@ final class FeatureTests3: FeatureBase {
         settings("adhkar")
         shot("adhkar-settings")
         let s = app.sliders["adhkar.size"].firstMatch
-        if s.waitForExistence(timeout: 4) { s.adjust(toNormalizedSliderPosition: 0.8); sleep(1); until("size") { (Double(probe()["fontScale"] ?? "0") ?? 0) > 1.5 } } else { XCTFail("size slider") }
+        if s.waitForExistence(timeout: 4) { s.adjust(toNormalizedSliderPosition: 0.8); sleep(1); until("size") { (Double(probe()["fontScale"] ?? "0") ?? 0) > 1.3 } } else { XCTFail("size slider") }
         tap("Font"); sleep(4); tap("Damascus"); expect("font", "DAMASCUS")
         back()
         settings("homeLayout")

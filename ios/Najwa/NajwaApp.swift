@@ -377,7 +377,7 @@ struct NajwaApp: App {
                     // Screenshots only: a timer can start only once the app is in the foreground.
                     guard model.demo, LaunchArguments.all.contains("-NajwaTimer") else { return }
                     try? await Task.sleep(for: .seconds(2))
-                    let ok = await PrayerTimers.demo(model.prefs, minutes: 5)
+                    let ok = await PrayerTimers.demo(model.prefs, minutes: 5, stage: LaunchArguments.all.firstIndex(of: "-NajwaStage").flatMap { LaunchArguments.all.indices.contains($0 + 1) ? LaunchArguments.all[$0 + 1] : nil })
                     let note = "timer started: \(ok) enabled: \(ActivityAuthorizationInfo().areActivitiesEnabled) error: \(PrayerTimers.lastError)"
                     try? note.write(to: URL.documentsDirectory.appending(path: "timer.txt"), atomically: true, encoding: .utf8)
                 }
