@@ -381,9 +381,9 @@ final class FeatureTests2: FeatureBase {
         // Held, the banner opens Najwa's card.
         let row = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'adhan is now'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 45), "the alert is shown")
-        shot("alert")
+        usleep(1_500_000); shot("alert")
         if row.exists { row.press(forDuration: 2) }
-        sleep(5); record("alert-card")
+        sleep(15); record("alert-card")
         app.activate()
         until("the test adhan was delivered") { number("delivered") >= 1 }
         XCTAssertGreaterThan(number("pendArt"), 0, "alerts carry their picture: " + (probe()["artProblem"] ?? ""))

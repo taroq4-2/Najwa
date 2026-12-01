@@ -18,7 +18,7 @@ final class IslandTests: XCTestCase {
         sleep(3)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         // The first timer asks once, on the lock screen, whether Najwa may show Live Activities.
-        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8)))
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.8)))
         sleep(2)
         shot("island-first")
         let allow = springboard.buttons["Allow"]
@@ -48,7 +48,24 @@ final class IslandTests: XCTestCase {
         let row = springboard.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
         _ = row.waitForExistence(timeout: 45)
         shot("island-alert")
+        usleep(1_500_000); shot("island-alert2")
         if row.exists { row.press(forDuration: 2) }
-        sleep(5); shot("island-alert-card")
+        sleep(15); shot("island-alert-card")
+    }
+
+    /// An alert of nothing but a title and a picture, to compare.
+    @MainActor func testPlainAlertWithPicture() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-NajwaReset", "-NajwaReady", "-NajwaAsk", "-NajwaPlain", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        sleep(12)
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let row = springboard.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
+        _ = row.waitForExistence(timeout: 45)
+        usleep(1_500_000)
+        shot("island-plain")
+        if row.exists { row.press(forDuration: 2) }
+        sleep(8); shot("island-plain-open")
     }
 }

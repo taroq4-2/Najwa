@@ -139,7 +139,7 @@ targets:
           NSExtensionPrincipalClass: NotificationViewController
           NSExtensionAttributes:
             UNNotificationExtensionCategory: [NAJWA_ADHAN, NAJWA_ADHAN_QUIET, NAJWA_SILENCE_ONLY, NAJWA_INFO]
-            UNNotificationExtensionInitialContentSizeRatio: 0.75
+            UNNotificationExtensionInitialContentSizeRatio: 0.63
             UNNotificationExtensionDefaultContentHidden: true
     settings:
       base:

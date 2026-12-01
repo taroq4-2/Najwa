@@ -8,12 +8,22 @@ import NajwaCore
 @objc(NotificationViewController)
 final class NotificationViewController: UIViewController, UNNotificationContentExtension {
     private var host: UIHostingController<LiveAlertCard>?
+    /// The same card at its own height, only to be measured.
+    private var ruler: UIHostingController<AlertCard>?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(Color(hex: SettingsStore.load().accent.nightEnd))
+    }
 
     func didReceive(_ notification: UNNotification) {
         let info = notification.request.content.userInfo, prefs = SettingsStore.load()
         DigitStyle.refresh(prefs)
         guard let prayer = (info["prayer"] as? String).flatMap(Prayer.init(rawValue:)), let at = (info["at"] as? NSNumber)?.doubleValue, at.isFinite else { return }
-        let card = LiveAlertCard(model: AlertCardModel(prayer: prayer, adhan: Date(timeIntervalSince1970: at), prefs: prefs))
+        let model = AlertCardModel(prayer: prayer, adhan: Date(timeIntervalSince1970: at), prefs: prefs)
+        let card = LiveAlertCard(model: model)
+        ruler = UIHostingController(rootView: AlertCard(model: model))
+        ruler?.safeAreaRegions = []
         if let host { host.rootView = card } else {
             let h = UIHostingController(rootView: card)
             h.view.backgroundColor = .clear
@@ -32,8 +42,8 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
         fit()
     }
     private func fit() {
-        guard let host, view.bounds.width > 0 else { return }
-        let h = ceil(host.sizeThatFits(in: CGSize(width: view.bounds.width, height: 2000)).height)
+        guard let ruler, view.bounds.width > 0 else { return }
+        let h = ceil(ruler.sizeThatFits(in: CGSize(width: view.bounds.width, height: 2000)).height)
         if abs(preferredContentSize.height - h) > 0.5 { preferredContentSize = CGSize(width: view.bounds.width, height: h) }
     }
 }
@@ -42,6 +52,6 @@ struct LiveAlertCard: View {
     let model: AlertCardModel
     var body: some View {
         // Redrawn at each turn; the counter runs by itself between them.
-        TimelineView(.explicit([Date(), model.adhan, model.iqama, model.end].sorted())) { c in AlertCard(model: model, now: max(c.date, Date())) }
+        TimelineView(.explicit([Date(), model.adhan, model.iqama, model.end].sorted())) { c in AlertCard(model: model, now: max(c.date, Date()), fills: true) }
     }
 }

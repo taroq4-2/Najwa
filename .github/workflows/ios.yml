@@ -91,7 +91,7 @@ jobs:
           fi
           xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult $ONLY > test.log 2>&1 || touch failed
           grep -E "error:|Test Case.*(passed|failed|skipped)|TEST (EXECUTE )?(SUCCEEDED|FAILED)" test.log | cut -c1-400 | head -90
-          if [[ "${{ matrix.set }}" == features2 ]]; then xcrun simctl spawn "$ID" log show --last 25m --style compact --predicate '(process == "SpringBoard" OR process == "usernotificationsd" OR process == "Najwa" OR process == "NajwaNotify") AND (eventMessage CONTAINS[c] "attachment" OR eventMessage CONTAINS[c] "thumbnail")' 2>/dev/null | head -400 > alerts.log || true; fi
+          if [[ "${{ matrix.set }}" == island ]]; then xcrun simctl spawn "$ID" log show --last 6m --style compact --predicate '(process == "SpringBoard" OR process == "usernotificationsd" OR process == "Najwa" OR process == "NajwaNotify") AND (eventMessage CONTAINS[c] "attachment" OR eventMessage CONTAINS[c] "thumbnail" OR eventMessage CONTAINS[c] "long look")' 2>/dev/null | grep -v "attributedBody is empty" | tail -400 > alerts.log || true; fi
           mkdir -p shots crashes; cp alerts.log shots/ 2>/dev/null || true; find ~/Library/Logs/DiagnosticReports -name "Najwa*" -exec cp {} crashes/ \; 2>/dev/null || true
           xcrun xcresulttool export attachments --path island.xcresult --output-path attachments || true
           if [ -d permission.xcresult ]; then mkdir -p shots/ask; xcrun xcresulttool export attachments --path permission.xcresult --output-path shots/ask || true; cp permission.log shots/ask/ || true; fi

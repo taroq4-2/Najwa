@@ -59,7 +59,13 @@ enum TestHooks {
                 // Sent once the app has left the screen, so the alert is seen as people see it.
                 for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification) {
                     let time = UIApplication.shared.beginBackgroundTask()
-                    _ = await NotificationScheduler.test(.adhan, SettingsStore.load())
+                    if args.contains("-NajwaPlain") {
+                        // Nothing but a title and a picture: shows whether this system draws pictures in alerts at all.
+                        let c = UNMutableNotificationContent()
+                        c.title = "Plain"
+                        if let u = AlertArt.file(.fajr, iqama: false, accent: .jade), let a = try? UNNotificationAttachment(identifier: "plain", url: u) { c.attachments = [a] }
+                        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "test:plain", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false)))
+                    } else { _ = await NotificationScheduler.test(.adhan, SettingsStore.load()) }
                     UIApplication.shared.endBackgroundTask(time)
                     break
                 }

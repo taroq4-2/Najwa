@@ -146,6 +146,8 @@ struct AlertCardModel {
 struct AlertCard: View {
     let model: AlertCardModel
     var now = Date()
+    /// In an opened alert iOS gives the room, and the card covers all of it.
+    var fills = false
     var body: some View {
         let accent = model.prefs.accent, color = model.color(now), cells = model.cells
         VStack(alignment: .leading, spacing: 14) {
@@ -181,6 +183,7 @@ struct AlertCard: View {
             .font(.footnote).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil)
         .background { HeroSurface(stage: .adhan, light: false, accent: accent) }
         .environment(\.najwaPalette, WidgetPalette(light: false))
         .environment(\.colorScheme, .dark)
