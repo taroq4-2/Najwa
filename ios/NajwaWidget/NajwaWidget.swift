@@ -133,11 +133,14 @@ struct PrayerTimerActivity: Widget {
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { TimerTitle(model: model, seal: 38, name: 22).padding(.leading, 2).padding(.top, 2) }
                 DynamicIslandExpandedRegion(.trailing) { TimerCounter(model: model, size: 32).frame(maxWidth: 140, alignment: .trailing).padding(.trailing, 4) }
-                DynamicIslandExpandedRegion(.bottom) { TimerPanel(model: model).padding(.top, 1) }
+                DynamicIslandExpandedRegion(.bottom) {
+                    TimerPanel(model: model).padding(.top, 1)
+                        .background(alignment: .bottom) { if model.living { StageScene(model: model, base: 82).frame(width: 440, height: 200).padding(.bottom, -20) } }
+                }
             } compactLeading: {
-                TimerCompact(model: model)
+                TimerCompact(model: model).islandGlow(model, leading: true)
             } compactTrailing: {
-                TimerText(model: model, size: 15).frame(maxWidth: 50)
+                TimerText(model: model, size: 15).frame(maxWidth: 50).islandGlow(model, leading: false)
             } minimal: {
                 Seal(accent: model.attributes.accent, size: 25, color: model.accent, range: model.range)
             }

@@ -92,8 +92,8 @@ struct TimerText: View {
     var body: some View {
         Text(timerInterval: model.range, countsDown: true)
             .font(.system(size: size, weight: size > 20 ? .bold : .semibold, design: .rounded).monospacedDigit())
-            // A gradient stops the countdown inside an activity: there it is one colour.
-            .foregroundStyle(size > 20 && !RunningBar.live ? AnyShapeStyle(timerInk(model.accent)) : AnyShapeStyle(model.accent))
+            // A gradient stops the countdown inside an activity: there it is one colour. On the scene's sky it is ivory.
+            .foregroundStyle(size > 20 && model.living ? Madar.ivory : model.accent)
             .multilineTextAlignment(direction == .rightToLeft ? .leading : .trailing)
             .contentTransition(.numericText(countsDown: true))
             .timerDigits(model.attributes)
@@ -117,7 +117,7 @@ struct TimerNext: View {
             }
             .font(.caption2.weight(.semibold)).foregroundStyle(n.color).lineLimit(1)
             .padding(.horizontal, 7).padding(.vertical, 1.5)
-            .background(n.color.opacity(0.16), in: Capsule())
+            .background(model.living ? Color.black.opacity(0.36) : n.color.opacity(0.16), in: Capsule())
         }
     }
 }
@@ -179,12 +179,11 @@ struct TimerCounter: View {
 struct TimerPanel: View {
     let model: TimerModel
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 4) {
             PrayerBar(steps: model.steps, current: model.step, color: model.accent, labels: !model.attributes.hidden, size: 11.5, ahead: RunningBar.live)
             TimerFooter(model: model)
         }
-        .padding(.horizontal, 12).padding(.vertical, 5)
-        .brandPane(model.attributes.accent)
+        .padding(.horizontal, 5)
     }
 }
 
@@ -256,7 +255,7 @@ struct TimerLockScreenView: View {
             TimerFooter(model: model)
         }
         .padding(.horizontal, 17).padding(.vertical, 11)
-        .background { if model.attributes.look == .minimal { Color(hex: model.attributes.accent.nightEnd) } else { HeroSurface(stage: .adhan, light: false, accent: model.attributes.accent) } }
+        .background { if model.attributes.look == .minimal { Color(hex: model.attributes.accent.nightEnd) } else { StageScene(model: model, base: model.attributes.hidden ? 50 : 70) } }
     }
 }
 
@@ -281,15 +280,17 @@ struct TimerSmallView: View {
 struct TimerExpandedView: View {
     let model: TimerModel
     var body: some View {
-        VStack(spacing: 11) {
-            HStack(alignment: .center) {
-                TimerTitle(model: model)
-                Spacer()
-                TimerCounter(model: model)
+        VStack(spacing: 9) {
+            HStack(alignment: .top) {
+                TimerTitle(model: model, seal: 38, name: 22)
+                Spacer(minLength: 96)
+                TimerCounter(model: model, size: 32)
             }
+            .frame(height: 70, alignment: .center)
             TimerPanel(model: model)
         }
-        .padding(.horizontal, 17).padding(.vertical, 17)
-        .background(.black)
+        .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 16)
+        .background { if model.living { StageScene(model: model) } else { Color.black } }
+        .overlay(alignment: .top) { Capsule().fill(.black).frame(width: 122, height: 36).padding(.top, 11) }
     }
 }
