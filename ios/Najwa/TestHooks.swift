@@ -21,6 +21,7 @@ enum TestHooks {
             SettingsStore.defaults.removePersistentDomain(forName: SettingsStore.appGroup)
             WorshipFile.erase()
             UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         }
         guard args.contains("-NajwaReady") else { return }
         if args.contains("-NajwaReset") {

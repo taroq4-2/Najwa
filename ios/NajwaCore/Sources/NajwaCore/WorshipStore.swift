@@ -10,6 +10,8 @@ public struct AdhkarProgress: Codable, Equatable, Sendable {
     public var date = ""
     public var remaining: [Int] = []
     public var session = 0
+    /// The prayer these are the adhkar after; none for the other categories.
+    public var prayer: String?
     public init() {}
     public init(date: String, remaining: [Int] = [], session: Int = 0) { self.date = date; self.remaining = remaining; self.session = session }
 }
@@ -76,6 +78,7 @@ public struct WorshipState: Codable, Equatable, Sendable {
         var p = adhkar[category.rawValue] ?? AdhkarProgress()
         if p.date != day.description { p = AdhkarProgress(date: day.description, remaining: values, session: 0) }
         p.remaining = values
+        if category == .after, let current { p.prayer = current.rawValue }
         adhkar[category.rawValue] = p
         let prefix = "a:\(category.rawValue):\(p.session):"
         var today = (records[day.description] ?? []).filter { !$0.id.hasPrefix(prefix) }
@@ -90,8 +93,8 @@ public struct WorshipState: Codable, Equatable, Sendable {
                 let oldest = day.adding(days: -3).description
                 afterDone = afterDone.filter { String($0.prefix(10)) > oldest }
             }
-        } else if p.session == 0 {
-            adhkarDone[category.rawValue]?.remove(day.description)
+        } else {
+            if p.session == 0 { adhkarDone[category.rawValue]?.remove(day.description) }
             if category == .after, let current { afterDone.remove("\(day):\(current.rawValue)") }
         }
     }
@@ -99,8 +102,18 @@ public struct WorshipState: Codable, Equatable, Sendable {
         var p = adhkar[category.rawValue] ?? AdhkarProgress(date: day.description)
         p.date = day.description
         p.session += 1
+        p.prayer = nil
         p.remaining = Adhkar.items(category).map(\.count)
         adhkar[category.rawValue] = p
+    }
+    /// What was counted after another prayer does not count for this one.
+    public func afterIsForAnother(_ prayer: Prayer, _ day: CivilDate) -> Bool {
+        guard let p = adhkar[AdhkarCategory.after.rawValue], p.date == day.description, let of = p.prayer else { return false }
+        return of != prayer.rawValue
+    }
+    public func afterLeft(_ prayer: Prayer, _ day: CivilDate) -> Int {
+        let n = left(.after, day)
+        return n == 0 || afterIsForAnother(prayer, day) ? Adhkar.afterPrayer.count : n
     }
     public func adhkarStreak(_ category: AdhkarCategory, _ day: CivilDate) -> Int { Self.streak(adhkarDone[category.rawValue] ?? [], day) }
     static func streak(_ active: Set<String>, _ today: CivilDate) -> Int {
@@ -221,6 +234,8 @@ public struct WorshipState: Codable, Equatable, Sendable {
         if quran.undo?.id == r.id { undoRead(day); return }
         quran.days[day.description] = max((quran.days[day.description] ?? 0) - 1, 0)
         put(list.filter { $0.id != r.id }, day)
+        // The khatma this page completed today is taken back with it.
+        if page == Mushaf.pages, quran.khatmaLog.first?.date == day.description, quran.khatmas > 0 { quran.khatmas -= 1; quran.khatmaLog.removeFirst() }
         // The bookmark falls back to the last page still read in a row before it.
         if quran.page == page { quran.page = page - 1 }
         if quran.undo?.page == page { quran.undo = nil }
@@ -230,6 +245,10 @@ public struct WorshipState: Codable, Equatable, Sendable {
     // MARK: Prayers
 
     public mutating func setPrayer(_ day: CivilDate, _ prayer: Prayer, _ status: PrayerStatus?) { log.set(day, prayer, status) }
+    /// "Prayed" from outside the app: never lowers what was recorded.
+    public mutating func markPrayed(_ day: CivilDate, _ prayer: Prayer, jamaah: Bool = false) {
+        if jamaah { setPrayer(day, prayer, .jamaah) } else if !log.prayed(day, prayer) { setPrayer(day, prayer, .onTime) }
+    }
     public mutating func changeQada(_ delta: Int, _ day: CivilDate) {
         let before = log.qada
         log.qada = min(max(log.qada + delta, 0), 100_000)
@@ -291,15 +310,19 @@ public enum WorshipFile {
             let saved = try? read()
             var state = saved?.state ?? WorshipState()
             let result = change(&state)
-            guard let saved, let data = try? JSONEncoder().encode(state) else { return (state, result) }
+            guard let saved, let data = try? JSONEncoder().encode(state) else { lastSaved = false; return (state, result) }
             if saved.sound {
                 try? FileManager.default.removeItem(at: previous)
                 try? FileManager.default.copyItem(at: url, to: previous)
             }
-            write(data)
+            lastSaved = write(data)
             return (state, result)
         }
     }
+    /// False when the last change could not be written (a full disk): the app says so.
+    nonisolated(unsafe) public private(set) static var lastSaved = true
+    /// The copy kept behind the file, when records are deleted on purpose.
+    public static func forgetCopies() { locked { for u in [previous, side("bad.json")] { try? FileManager.default.removeItem(at: u) } } }
     @discardableResult private static func write(_ data: Data) -> Bool {
         (try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
     }
@@ -379,7 +402,7 @@ public struct DaySummary: Sendable {
                     now < adhan.addingTimeInterval(TimeInterval((p.window(PrayerEvent(prayer: current, time: adhan)) + 20) * 60)),
                     !state.afterDone.contains("\(day):\(current.rawValue)") {
                 d.afterPrayer = current
-                d.afterLeft = max(state.left(.after, day), 0) == 0 ? Adhkar.afterPrayer.count : state.left(.after, day)
+                d.afterLeft = state.afterLeft(current, day)
             }
         }
         if p.prayerLog {

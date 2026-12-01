@@ -129,7 +129,10 @@ final class AppModel: ObservableObject {
     @discardableResult func record<V>(_ change: (inout WorshipState) -> V) -> V {
         let (state, result) = WorshipFile.mutate(change)
         worship = state
-        reloadNajwaWidgets()
+        if !WorshipFile.lastSaved { notice = T("worship_not_saved_ios") }
+        // A hundred tasbeeh taps are one reload; leaving the app reloads everything anyway.
+        widgetTask?.cancel()
+        widgetTask = Task { try? await Task.sleep(for: .seconds(1)); if !Task.isCancelled { reloadNajwaWidgets() } }
         replan()
         return result
     }
@@ -140,6 +143,7 @@ final class AppModel: ObservableObject {
         planTask = Task { try? await Task.sleep(for: .seconds(4)); if !Task.isCancelled { await reschedule() } }
     }
     private var planTask: Task<Void, Never>?
+    private var widgetTask: Task<Void, Never>?
     /// Leaving the app: what is waiting is planned now, with the time iOS gives.
     func planNow() {
         guard !demo, setupDone else { return }
@@ -160,7 +164,7 @@ final class AppModel: ObservableObject {
         replan()
         return saved
     }
-    func eraseWorship() { WorshipFile.erase(); reloadWorship(); reloadNajwaWidgets(); replan() }
+    func eraseWorship() { ["najwa.mushaf.recent", "najwa.mushaf.at"].forEach(SettingsStore.defaults.removeObject); WorshipFile.erase(); NotificationScheduler.drop { $0.hasPrefix("weekly") || $0.hasPrefix("wird") || $0.hasPrefix("snooze:") }; reloadWorship(); reloadNajwaWidgets(); replan() }
     func setPrayer(_ prayer: Prayer, _ status: PrayerStatus?, on date: CivilDate? = nil) {
         let d = date ?? day
         record { $0.setPrayer(d, prayer, status) }
@@ -171,7 +175,14 @@ final class AppModel: ObservableObject {
     var currentPrayer: Prayer? {
         DayEngine.currentPrayer(now, calculator.calculate(day, prefs), nextFajr: calculator.calculate(day.adding(days: 1), prefs).time(.fajr))
     }
+    /// Pages read in the reader in the last half hour, so pages added by hand are not counted twice.
+    var recentMushaf: Int {
+        let d = SettingsStore.defaults
+        return Date().timeIntervalSince1970 - d.double(forKey: "najwa.mushaf.at") < 1800 ? d.integer(forKey: "najwa.mushaf.recent") : 0
+    }
     func readPage(_ page: Int) {
+        let n = recentMushaf + 1, saved = SettingsStore.defaults
+        saved.set(n, forKey: "najwa.mushaf.recent"); saved.set(Date().timeIntervalSince1970, forKey: "najwa.mushaf.at")
         let d = day
         if record({ $0.readPage(page, d) }) { khatmaMoment = true }
     }
@@ -189,19 +200,36 @@ final class AppModel: ObservableObject {
     // MARK: Routes
 
     func open(_ page: NajwaPage) {
+        if page == .reading {
+            let q = worship.quran
+            tab = .mushaf; openPage = q.viewed > 0 ? q.viewed : min(q.page + 1, Mushaf.pages)
+            return
+        }
         reader = nil
         switch page {
         case .home: tab = .home; homePath = []
         case .mushaf: tab = .mushaf
-        case .adhkar: tab = .adhkar
+        case .adhkar:
+            // The adhkar of this moment, not the ones last open.
+            adhkarCategory = switch summary.next.kind { case .afterPrayer: .after; case .sleep: .sleep; default: summary.adhkarNow }
+            tab = .adhkar
         case .tasbeeh: tab = .home; homePath = [.tasbeeh]
         case .log: tab = .home; homePath = [.log]
         case .qibla: tab = .home; homePath = [.qibla]
         case .timetable: tab = .home; homePath = [.timetable]
         case .hasanat: tab = .home; homePath = [.hasanat]
-        case .silence: tab = .home; homePath = [.silence]
-        case .settings: tab = .settings
+        case .silence: if !offerSilence() { tab = .home; homePath = [.silence] }
+        case .settings: settingsPath = []; tab = .settings
+        case .reading: break
         }
+    }
+    /// Inside a prayer's quiet time: asks, as its timer does.
+    func offerSilence() -> Bool {
+        guard prefs.silenceButton, let e = days.flatMap(\.events).last(where: { $0.prayer.isPrayer && prefs.silencePrayers.contains($0.prayer) && $0.time <= now }) else { return false }
+        let left = Int(e.time.addingTimeInterval(Double(prefs.window(e)) * 60).timeIntervalSince(now) / 60)
+        guard left > 0 else { return false }
+        pendingSilence = left
+        return true
     }
     func open(_ url: URL) {
         let parts = url.pathComponents.filter { $0 != "/" }
@@ -273,7 +301,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let request = BGAppRefreshTaskRequest(identifier: refreshTask)
         // Soon after the running prayer ends, so its timer does not linger; otherwise within a few hours.
         let prefs = SettingsStore.load(), now = Date()
-        let end = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer }.map { $0.time.addingTimeInterval(Double(prefs.window($0)) * 60 + 60) }.first { $0 > now }
+        let end = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer }.map { $0.time.addingTimeInterval(Double(prefs.timerPrayer ? prefs.window($0) : prefs.iqama($0.prayer)) * 60 + 60) }.first { $0 > now }
         request.earliestBeginDate = min(end ?? .distantFuture, now.addingTimeInterval(3 * 3600))
         try? BGTaskScheduler.shared.submit(request)
     }
@@ -287,13 +315,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let action = response.actionIdentifier
         let prayer = (info["prayer"] as? String).flatMap(Prayer.init(rawValue:)), at = (info["at"] as? Double).map { Date(timeIntervalSince1970: $0) }
         let until = (info["until"] as? Double).map { Date(timeIntervalSince1970: $0) }
+        // A sample alert records nothing and silences nothing.
+        if response.notification.request.identifier.hasPrefix("test:"), action != UNNotificationDefaultActionIdentifier { return }
         switch action {
         case NotificationScheduler.prayedAction, NotificationScheduler.jamaahAction:
-            guard let prayer, prayer.isPrayer, let at else { break }
+            guard let prayer, prayer.isPrayer, let at, at <= Date() else { break }
             let prefs = SettingsStore.load()
             // The day of the adhan itself, whenever the card is answered.
             let day = WorshipDay.of(prayer, at: at, prefs)
-            WorshipFile.mutate { $0.setPrayer(day, prayer, action == NotificationScheduler.jamaahAction ? .jamaah : .onTime) }
+            WorshipFile.mutate { $0.markPrayed(day, prayer, jamaah: action == NotificationScheduler.jamaahAction) }
             NotificationScheduler.prayed(prayer, day, prefs)
             await PrayerTimers.mark(prayer, at)
             reloadNajwaWidgets()
@@ -335,7 +365,8 @@ struct NajwaApp: App {
                 .environmentObject(model)
                 .preferredColorScheme(model.prefs.theme == .dark ? .dark : model.prefs.theme == .light ? .light : nil)
                 .tint(Color(hex: model.prefs.accent.fill))
-                .onReceive(clock) { if phase == .active { model.now = model.demo ? DemoData.now($0) : $0 } }
+                // The reader shows no clock: it is not drawn again every second.
+                .onReceive(clock) { if phase == .active, !model.reading || Int($0.timeIntervalSince1970) % 15 == 0 { model.now = model.demo ? DemoData.now($0) : $0 } }
                 .onOpenURL { model.open($0) }
                 .onReceive(NotificationCenter.default.publisher(for: .najwaOpenPage)) { _ in
                     model.reloadWorship()
@@ -438,7 +469,7 @@ struct NextPrayerBar: View {
 /// The app icon's quick actions.
 enum QuickActions {
     @MainActor static var items: [UIApplicationShortcutItem] {
-        [("mushaf", "tab_mushaf", "book"), ("adhkar", "tab_adhkar", "circle.dotted.circle"), ("log", "log_title", "checklist"), ("qibla", "qibla_title", "location.north.line")].map { type, key, symbol in
+        [("reading", "mushaf_continue", "book"), ("adhkar", "tab_adhkar", "circle.dotted.circle"), ("log", "log_title", "checklist"), ("qibla", "qibla_title", "location.north.line")].map { type, key, symbol in
             UIApplicationShortcutItem(type: type, localizedTitle: T(key), localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: symbol))
         }
     }

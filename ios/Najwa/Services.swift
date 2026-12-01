@@ -73,8 +73,14 @@ enum NotificationScheduler {
         // The nearest alerts are in place before anything old goes, and the old goes before iOS's limit of 64 is reached.
         await add(list.prefix(4))
         if Task.isCancelled { return true }
-        let stale = await center.pendingNotificationRequests().map(\.identifier).filter { !wanted.contains($0) && !$0.hasPrefix("snooze:") && !$0.hasPrefix("test:") }
+        // The portion is read: its put-off reminder goes too.
+        let wirdDone = state.pagesToday(today) >= state.goal(today)
+        let stale = await center.pendingNotificationRequests().map(\.identifier).filter { !wanted.contains($0) && (wirdDone || !$0.hasPrefix("snooze:")) && !$0.hasPrefix("test:") }
         center.removePendingNotificationRequests(withIdentifiers: stale)
+        if wirdDone {
+            let old = await center.deliveredNotifications().map(\.request.identifier).filter { $0.hasPrefix("wird:") || $0.hasPrefix("snooze:") }
+            center.removeDeliveredNotifications(withIdentifiers: old)
+        }
         await add(list.dropFirst(4))
         let outcome = refused
         await MainActor.run { problem = outcome.isEmpty ? "\(list.count) planned" : outcome; failed = !outcome.isEmpty }
@@ -95,7 +101,7 @@ enum NotificationScheduler {
     static func prayed(_ p: Prayer, _ day: CivilDate, _ prefs: Preferences) {
         guard let at = PrayerCalculator().calculate(day, prefs).time(p) else { return }
         let tail = ":\(p.rawValue):\(Int(at.timeIntervalSince1970))"
-        drop { $0.hasSuffix(tail) && ($0.hasPrefix("afterPrayer") || $0.hasPrefix("logCheck")) }
+        drop { $0.hasSuffix(tail) && ["afterPrayer:", "logCheck:", "preAdhan:", "adhan:", "iqama:"].contains(where: $0.hasPrefix) }
     }
     /// A sample alert in a few seconds.
     static func test(_ kind: AlertKind, _ p: Preferences) async -> Bool {
@@ -107,7 +113,7 @@ enum NotificationScheduler {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "snooze:" + UUID().uuidString, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)))
     }
 
-    private static func content(_ a: ScheduledAlert, _ p: Preferences, _ state: WorshipState, _ today: CivilDate, alarms: Set<Int> = [], iqamaAlarms: Set<Int> = [], test: Bool = false) -> UNMutableNotificationContent? {
+    static func content(_ a: ScheduledAlert, _ p: Preferences, _ state: WorshipState, _ today: CivilDate, alarms: Set<Int> = [], iqamaAlarms: Set<Int> = [], test: Bool = false) -> UNMutableNotificationContent? {
         let c = UNMutableNotificationContent()
         let q = a.event.prayer, day = WorshipDay.of(q, at: a.event.time, p)
         let prayer = p.prayerName(a.event), time = NajwaFormat.time(a.event.time, p), soonToday = day == today
@@ -118,6 +124,7 @@ enum NotificationScheduler {
         c.filterCriteria = a.kind.essential ? "prayer" : "reminder"
         c.userInfo["kind"] = a.kind.rawValue
         func page(_ v: String) { c.userInfo["page"] = v }
+        page("home")
         let around = PrayerCalculator().around(a.event.time, p).flatMap(\.events)
         // The main facts of the prayer, in every prayer alert.
         let moments = T("alert_subtitle_ios", time, NajwaFormat.time(a.event.time.addingTimeInterval(TimeInterval(p.iqama(q) * 60)), p))
@@ -136,6 +143,7 @@ enum NotificationScheduler {
             if alarms.contains(Int(a.event.time.timeIntervalSince1970)) { c.sound = nil }
             c.categoryIdentifier = p.prayerLog ? (silent ? adhanCategory : adhanQuietCategory) : silent ? silenceCategory : infoCategory
         case .iqama:
+            if !test, state.log.prayed(day, q) { return nil }
             c.title = T("notify.iqama_title %@", prayer)
             c.subtitle = moments
             c.body = following + place
@@ -297,6 +305,8 @@ enum PrayerAlarms {
         return Set(stored.filter { $0.key.hasPrefix(kind + ":") && ids.contains($0.value) }.compactMap { $0.key.split(separator: ":").dropFirst(2).first.flatMap { Int($0) } })
     }
     private static func ringing(_ id: UUID) -> Bool { (try? AlarmManager.shared.alarms)?.contains { $0.id == id && $0.state == .alerting } ?? false }
+    /// iOS did not take an alarm that was asked for: the settings page says so.
+    @MainActor static var failed = false
     /// Why iOS last refused, for the tests.
     @MainActor static var refusal = ""
     static func request() async -> Bool {
@@ -314,8 +324,9 @@ enum PrayerAlarms {
     static func sync(_ p: Preferences, now: Date = Date()) async {
         let stored = SettingsStore.defaults.dictionary(forKey: key) as? [String: String] ?? [:]
         var wanted: [String: TimerWindow] = [:]
-        if authorized { for w in alarmMoments(from: now, prefs: p) { wanted[w.alarmKey(p.sound(w.prayer)) + (p.hideDetails ? ":h" : "") + (p.sound(w.prayer) == .custom ? ":" + p.customSoundName : "")] = w } }
-        var kept: [String: String] = [:]
+        if authorized { for w in alarmMoments(from: now, prefs: p) { wanted[w.alarmKey(p.sound(w.prayer)) + (p.hideDetails ? ":h" : "") + (p.sound(w.prayer) == .custom ? ":" + p.customSoundName : "")
+            + (p.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)) ? ":j" : "") + ":" + p.accent.rawValue + ":" + (Locale.current.language.languageCode?.identifier ?? "")] = w } }
+        var kept: [String: String] = [:], refused = false
         // Only alarms the system still holds count (a restored phone or a withdrawn permission has none).
         let held = (try? AlarmManager.shared.alarms).map { Set($0.map(\.id)) }
         for (id, raw) in stored {
@@ -323,7 +334,8 @@ enum PrayerAlarms {
             else if let uuid = UUID(uuidString: raw), ringing(uuid) { kept[id] = raw }
             else if let uuid = UUID(uuidString: raw) { try? AlarmManager.shared.cancel(id: uuid) }
         }
-        for (id, w) in wanted where kept[id] == nil {
+        // The nearest first, should iOS take only some.
+        for (id, w) in wanted.sorted(by: { $0.value.target < $1.value.target }) where kept[id] == nil {
             let name = p.prayerName(PrayerEvent(prayer: w.prayer, time: w.adhan))
             let title = LocalizedStringResource(stringLiteral: p.hideDetails ? T("system_private_alert") : T(w.kind == .adhan ? "alarm_adhan" : "alarm_iqama", name))
             let alert = AlarmPresentation.Alert(title: title, secondaryButton: nil, secondaryButtonBehavior: nil)
@@ -331,12 +343,14 @@ enum PrayerAlarms {
             let sound: AlertConfiguration.AlertSound = w.kind == .adhan ? AdhanFiles.name(p.sound(w.prayer)).map { .named($0) } ?? .default : .default
             let configuration = AlarmManager.AlarmConfiguration<NajwaAlarmData>(countdownDuration: nil, schedule: .fixed(w.target), attributes: attributes, sound: sound)
             let uuid = UUID()
-            if (try? await AlarmManager.shared.schedule(id: uuid, configuration: configuration)) != nil { kept[id] = uuid.uuidString }
+            do { _ = try await AlarmManager.shared.schedule(id: uuid, configuration: configuration); kept[id] = uuid.uuidString } catch { refused = true }
         }
         SettingsStore.defaults.set(kept, forKey: key)
         // Nothing may ring that the settings no longer ask for.
         let mine = Set(kept.values.compactMap { UUID(uuidString: $0) })
         for alarm in (try? AlarmManager.shared.alarms) ?? [] where !mine.contains(alarm.id) && alarm.state == .scheduled { try? AlarmManager.shared.cancel(id: alarm.id) }
+        let outcome = refused
+        await MainActor.run { failed = outcome }
     }
 }
 
@@ -412,18 +426,22 @@ final class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization()
         case .denied, .restricted: denied = true; busy = false
-        default: manager.requestLocation()
+        default: fix()
         }
     }
+    private var compassOn = false
+    /// True north is known only while location updates run.
+    private func fix() { if compassOn { manager.stopUpdatingLocation(); manager.startUpdatingLocation() } else { manager.requestLocation() } }
     func startCompass() {
         guard hasCompass else { return }
+        compassOn = true
         manager.headingFilter = 1
         orient()
         manager.startUpdatingHeading()
         // With permission already given, a location lets the compass point to true north.
         if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways { manager.startUpdatingLocation() }
     }
-    func stopCompass() { manager.stopUpdatingHeading(); manager.stopUpdatingLocation() }
+    func stopCompass() { compassOn = false; manager.stopUpdatingHeading(); manager.stopUpdatingLocation() }
     /// The compass follows the way the screen is turned (iPad).
     func orient() {
         let o = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.effectiveGeometry.interfaceOrientation }.first ?? .portrait
@@ -434,7 +452,7 @@ final class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate
         let status = manager.authorizationStatus
         Task { @MainActor in
             guard self.busy else { return }
-            if status == .authorizedWhenInUse || status == .authorizedAlways { self.manager.requestLocation() }
+            if status == .authorizedWhenInUse || status == .authorizedAlways { self.fix() }
             else if status == .denied || status == .restricted { self.denied = true; self.busy = false }
         }
     }
@@ -464,7 +482,7 @@ final class AdhanPreview: NSObject, ObservableObject, AVAudioPlayerDelegate {
         try? AVAudioSession.sharedInstance().setCategory(.playback)
         player = try? AVAudioPlayer(contentsOf: url)
         player?.delegate = self
-        player?.play()
+        guard player?.play() == true else { stop(); return }
         playing = sound
     }
     func stop() {
@@ -472,7 +490,7 @@ final class AdhanPreview: NSObject, ObservableObject, AVAudioPlayerDelegate {
         player?.stop(); player = nil; playing = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { Task { @MainActor in self.playing = nil } }
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { Task { @MainActor in self.stop() } }
 }
 
 enum Haptic {

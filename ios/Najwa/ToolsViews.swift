@@ -6,6 +6,8 @@ import NajwaCore
 struct ToolPage<Content: View>: View {
     @EnvironmentObject private var model: AppModel
     let title: String
+    /// Its own settings, a tap away.
+    var settings: SettingsPage?
     @ViewBuilder let content: Content
     var body: some View {
         ScrollView {
@@ -16,6 +18,13 @@ struct ToolPage<Content: View>: View {
         .background { BrandBackground() }
         .navigationTitle(T(title))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let settings {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { model.tab = .settings; model.settingsPath = [settings] } label: { Image(systemName: "gearshape") }.accessibilityLabel(T(settings.key))
+                }
+            }
+        }
     }
 }
 
@@ -27,7 +36,7 @@ struct LogView: View {
     var body: some View {
         let day = model.day.adding(days: -offset)
         let log = model.worship.log
-        ToolPage(title: "log_title") {
+        ToolPage(title: "log_title", settings: .companion) {
             HStack {
                 Button { offset = min(offset + 1, 399) } label: { Image(systemName: "chevron.backward") }.buttonStyle(.glass).accessibilityLabel(T("action_back_ios"))
                 Spacer()
@@ -81,7 +90,7 @@ struct LogView: View {
                     Button { model.record { $0.changeQada(1, model.day) } } label: { Image(systemName: "plus") }.buttonStyle(.glass).accessibilityLabel("+1")
                 }
             }
-            Text(t: "log_privacy").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(t: "log_privacy_ios").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
     }
     /// The prayer that needs care, the Fajr run, and each prayer over a month.
@@ -175,7 +184,7 @@ struct TasbeehView: View {
     @State private var confirm = false
     var body: some View {
         let t = model.worship.tasbeeh
-        ToolPage(title: "tasbeeh_title") {
+        ToolPage(title: "tasbeeh_title", settings: .adhkar) {
             Picker(T("tasbeeh_title"), selection: Binding(get: { t.sequence }, set: { v in model.record { $0.tasbeeh.sequence = v; $0.tasbeeh.count = 0; $0.tasbeeh.step = 0 } })) {
                 Text(t: "tasbeeh_short").tag(false)
                 Text(t: "tasbeeh_after_prayer").tag(true)
@@ -320,7 +329,10 @@ struct QiblaView: View {
         }
         .onAppear { location.startCompass() }
         .onDisappear { location.stopCompass() }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in location.orient() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+            // Said before the screen itself has turned.
+            Task { location.orient(); try? await Task.sleep(for: .milliseconds(600)); location.orient() }
+        }
         .onChange(of: location.heading) { _, h in
             guard let h else { return }
             smooth += ((h - smooth).truncatingRemainder(dividingBy: 360) + 540).truncatingRemainder(dividingBy: 360) - 180
@@ -347,7 +359,7 @@ struct TimetableView: View {
     @EnvironmentObject private var model: AppModel
     @State private var month = 0
     @State private var data: Timetable?
-    @State private var image: Image?
+    @State private var image: UIImage?
     @State private var pdf: URL?
     var body: some View {
         let today = CivilDate(model.now, in: model.prefs.city.timeZone)
@@ -364,7 +376,7 @@ struct TimetableView: View {
             }
             if let data { GlassCard(padding: 10) { TimetableGrid(data: data, today: today, size: 12) } }
             HStack(spacing: 10) {
-                if let image { ShareLink(item: image, preview: SharePreview(data?.title ?? "", image: image)) { Label(T("timetable_share"), systemImage: "square.and.arrow.up") }.buttonStyle(.glassProminent) }
+                if let image { ShareImage(image: image) { Label(T("timetable_share"), systemImage: "square.and.arrow.up") }.buttonStyle(.glassProminent) }
                 if let pdf { ShareLink(item: pdf) { Label(T("timetable_print"), systemImage: "printer") }.buttonStyle(.glass) }
             }
             Text(t: "timetable_note").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -393,7 +405,7 @@ struct TimetableView: View {
         let poster = TimetablePoster(data: t, method: T("method." + p.method.rawValue)).environment(\.layoutDirection, Locale.current.language.characterDirection == .rightToLeft ? .rightToLeft : .leftToRight)
         let r = ImageRenderer(content: poster)
         r.scale = 2
-        image = r.uiImage.map { Image(uiImage: $0) }
+        image = r.uiImage
         let url = URL.temporaryDirectory.appending(path: "Najwa-\(first.year)-\(first.month).pdf")
         r.render { size, draw in
             var box = CGRect(origin: .zero, size: size)
@@ -457,7 +469,7 @@ struct HasanatView: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
         let s = model.summary
-        ToolPage(title: "day_hasanat_title") {
+        ToolPage(title: "day_hasanat_title", settings: .companion) {
             ZStack {
                 Ring(value: s.progress, color: Color(hex: 0xD9A24A), width: 18)
                 VStack(spacing: 4) {

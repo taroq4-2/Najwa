@@ -45,7 +45,8 @@ public struct CivilDate: Hashable, Comparable, Codable, Sendable, CustomStringCo
     public var description: String { String(format: "%04d-%02d-%02d", year, month, day) }
     public init?(iso: String) {
         let p = iso.split(separator: "-").compactMap { Int($0) }
-        guard p.count == 3 else { return nil }
+        // A day from a file: nothing outside real calendars, whose sums would overflow.
+        guard p.count == 3, (1...9999).contains(p[0]), (1...12).contains(p[1]), (1...31).contains(p[2]) else { return nil }
         self.init(year: p[0], month: p[1], day: p[2])
     }
 }

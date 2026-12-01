@@ -4,7 +4,7 @@ public enum AlertKind: String, Codable, Sendable {
     case adhan, iqama, friday, preAdhan, suhoor, taraweeh, sunrise, duha, qiyam, morningAdhkar, eveningAdhkar, kahf, fasting, sleepAdhkar, wird, afterPrayer, logCheck, weekly, ramadan, renew
     /// Prayer alerts come first when iOS's limit of 64 pending notifications is reached.
     public var essential: Bool { [.adhan, .iqama, .friday, .preAdhan, .renew].contains(self) }
-    var tier: Int { switch self { case .adhan, .friday, .renew: 0; case .iqama: 1; case .preAdhan: 2; default: 3 } }
+    var tier: Int { switch self { case .adhan, .friday, .renew: 0; case .iqama, .preAdhan: 1; default: 3 } }
 }
 
 public struct ScheduledAlert: Equatable, Sendable {

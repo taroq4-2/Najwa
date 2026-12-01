@@ -48,4 +48,5 @@ ipad)
 esac
 cp "$HOME"/Library/Logs/DiagnosticReports/Najwa* shots/ 2>/dev/null
 ls shots
-exit 0
+if ls shots/Najwa*.ips >/dev/null 2>&1; then echo "Najwa crashed"; exit 1; fi
+ls shots/*.png >/dev/null

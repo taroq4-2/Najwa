@@ -75,6 +75,30 @@ final class BackupTests: XCTestCase {
         _ = w.tapTasbeeh(CivilDate(year: 2026, month: 11, day: 29)); w.addPages(1, CivilDate(year: 2026, month: 11, day: 29))
         _ = DaySummary.build(w, a.prefs, now: Date(), mushaf: Mushaf.shared())
     }
+    /// A plan, an undo or a session from a harmful file must not stop the app at every launch.
+    func testHarmfulWorshipIsBroughtBack() throws {
+        var w = WorshipState()
+        w.quran.planEnd = "9223372036854775807-01-01"; w.quran.khatmaStart = "0-99-99"
+        w.quran.undo = .init(id: "x", page: Int.max, khatmas: -1, count: Int.min, planEnd: nil, khatmaStart: nil, finished: nil)
+        w.adhkar["after"] = AdhkarProgress(date: "2026-11-29", remaining: [Int.max], session: Int.max)
+        let c = Backup.clean(w)
+        XCTAssertNil(c.quran.planEnd); XCTAssertNil(c.quran.khatmaStart); XCTAssertNil(c.quran.undo)
+        XCTAssertLessThanOrEqual(c.adhkar["after"]?.session ?? 0, 100_000)
+        _ = DaySummary.build(c, Preferences(), now: Date(), mushaf: nil)
+        XCTAssertNil(CivilDate(iso: "9223372036854775807-01-01"))
+    }
+    func testHiddenDetailsAndAlarmSilence() throws {
+        var p = Preferences()
+        let now = Date(), e = try XCTUnwrap(PrayerCalculator().around(now, p).flatMap(\.events).first { $0.prayer.isPrayer && $0.time > now })
+        let a = ScheduledAlert(kind: .adhan, event: e, at: e.time), at = Int(e.time.timeIntervalSince1970)
+        func c(_ alarms: Set<Int> = []) throws -> UNMutableNotificationContent {
+            try XCTUnwrap(NotificationScheduler.content(a, p, WorshipState(), WorshipDay.today(now, p), alarms: alarms))
+        }
+        XCTAssertNotNil(try c().sound); XCTAssertNil(try c([at]).sound)
+        p.hideDetails = true
+        let h = try c()
+        XCTAssertEqual(h.body, T("system_private_alert")); XCTAssertEqual(h.subtitle, ""); XCTAssertEqual(h.categoryIdentifier, ""); XCTAssertTrue(h.attachments.isEmpty)
+    }
     func testRubbishIsRefused() {
         for s in ["", "{}", "[]", "hello", "{\"najwaBackup\":1}"] {
             XCTAssertThrowsError(try Backup.open(Data(s.utf8), password: nil, current: Preferences(), worship: WorshipState()), s)

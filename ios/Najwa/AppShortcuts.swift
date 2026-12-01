@@ -11,7 +11,7 @@ struct NajwaShortcuts: AppShortcutsProvider {
                     shortTitle: "intent_tasbeeh_title", systemImageName: "circle.dotted.circle")
         AppShortcut(intent: MarkPrayerIntent(), phrases: ["Mark prayer in \(.applicationName)", "سجّل صلاتي في \(.applicationName)"],
                     shortTitle: "intent_mark_title", systemImageName: "checkmark.circle")
-        AppShortcut(intent: OpenPageIntent(), phrases: ["Open \(.applicationName)", "افتح \(.applicationName)"],
+        AppShortcut(intent: OpenPageIntent(), phrases: ["Open \(.applicationName)", "افتح \(.applicationName)", "Open \(\.$page) in \(.applicationName)", "افتح \(\.$page) في \(.applicationName)"],
                     shortTitle: "intent_open_title", systemImageName: "book")
         AppShortcut(intent: PrepareTimersIntent(), phrases: ["Prepare timers in \(.applicationName)", "جهّز مؤقتات \(.applicationName)"],
                     shortTitle: "intent_timers_title", systemImageName: "timer")

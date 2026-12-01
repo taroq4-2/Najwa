@@ -134,6 +134,8 @@ struct MushafPageLayout {
                         rows.append(.line(r.map { k in Word(text: s.words[k].0, verse: s.words[k].1, isLast: s.words[k].2, width: widths[i][k] * scale) }))
                     }
                 }
+                // The first pages may take more rows than planned: smaller letters, never lines into one another.
+                if compact, reference * scale * 1.62 > size.height / CGFloat(max(rows.count + 2, 11)) + 0.01 { scale *= 0.97; continue }
                 return MushafPageLayout(rows: rows, fontSize: reference * scale, space: space * scale)
             }
             scale *= 0.97

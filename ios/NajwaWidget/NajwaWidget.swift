@@ -126,6 +126,7 @@ struct PrayerTimerActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PrayerTimerAttributes.self) { context in
             TimerActivityContent(model: TimerModel(attributes: context.attributes, state: context.state, stale: context.isStale))
+                .widgetURL(URL(string: context.state.prayed ? "najwa://adhkar/after" : "najwa://home"))
                 .activityBackgroundTint(Madar.night)
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in

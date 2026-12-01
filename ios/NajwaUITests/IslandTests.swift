@@ -21,7 +21,7 @@ final class IslandTests: XCTestCase {
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.8)))
         sleep(2)
         shot("island-first")
-        let allow = springboard.buttons["Allow"]
+        let allow = springboard.buttons.matching(NSPredicate(format: "label IN {'Allow', 'السماح', 'سماح'}")).firstMatch
         if allow.waitForExistence(timeout: 8) { allow.tap() }
         sleep(6)
         shot("island-lockscreen")
@@ -35,34 +35,36 @@ final class IslandTests: XCTestCase {
         shot("island-expanded2")
     }
 
+    /// Launches, lets the hook listen, leaves the app; again if no alert came.
+    @MainActor private func alert(_ arguments: [String]) -> XCUIElement? {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons.matching(NSPredicate(format: "label IN {'Allow', 'السماح', 'سماح'}")).firstMatch
+        let row = springboard.descendants(matching: .any).matching(identifier: "NotificationShortLookView").firstMatch
+        for _ in 0..<3 {
+            let app = XCUIApplication()
+            app.launchArguments = ["-NajwaReset", "-NajwaReady", "-NajwaAsk"] + arguments
+            app.launch()
+            guard app.wait(for: .runningForeground, timeout: 30) else { continue }
+            if allow.waitForExistence(timeout: 10) { allow.tap() }
+            sleep(6)
+            XCUIDevice.shared.press(.home)
+            if row.waitForExistence(timeout: 20) { return row }
+        }
+        return nil
+    }
+
     /// The prayer alert in Arabic, as it arrives and opened.
     @MainActor func testAlertInArabic() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-NajwaReset", "-NajwaReady", "-NajwaAsk", "-AppleLanguages", "(ar)", "-AppleLocale", "ar"]
-        app.launch()
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.buttons.matching(NSPredicate(format: "label == 'Allow' OR label == 'السماح' OR label == 'سماح'")).firstMatch
-        if allow.waitForExistence(timeout: 15) { allow.tap() }
-        sleep(1)
-        XCUIDevice.shared.press(.home)
-        let row = springboard.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
-        _ = row.waitForExistence(timeout: 45)
+        let row = try XCTUnwrap(alert(["-AppleLanguages", "(ar)", "-AppleLocale", "ar"]), "the alert is shown")
         shot("island-alert")
-        usleep(1_500_000); shot("island-alert2")
+        usleep(1_200_000); shot("island-alert2")
         if row.exists { row.press(forDuration: 2) }
-        sleep(15); shot("island-alert-card")
+        sleep(12); shot("island-alert-card")
     }
 
     /// An alert of nothing but a title and a picture, to compare.
     @MainActor func testPlainAlertWithPicture() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-NajwaReset", "-NajwaReady", "-NajwaAsk", "-NajwaPlain", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
-        sleep(12)
-        XCUIDevice.shared.press(.home)
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let row = springboard.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
-        _ = row.waitForExistence(timeout: 45)
+        let row = try XCTUnwrap(alert(["-NajwaPlain", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]), "the alert is shown")
         usleep(1_500_000)
         shot("island-plain")
         if row.exists { row.press(forDuration: 2) }

@@ -228,10 +228,15 @@ struct TimerFooter: View {
             Text(model.attributes.hidden ? T("system_private_alert") : model.place).font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             if !model.attributes.isDemo {
-                if model.attributes.silence, model.phase != .toAdhan, let url = URL(string: "najwa://silence/" + model.attributes.prayer) {
+                if model.attributes.silence, !model.state.prayed, model.phase != .toAdhan, let url = URL(string: "najwa://silence/" + model.attributes.prayer) {
                     Link(destination: url) { Label { Text(t: "timer_silence") } icon: { Image(systemName: "moon.fill") } }.font(.caption2.weight(.semibold)).foregroundStyle(model.attributes.accent.bright)
                 }
-                if model.state.prayed { Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark.circle.fill") }.font(.caption2.weight(.semibold)).foregroundStyle(model.attributes.accent.bright) }
+                if model.state.prayed {
+                    Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark.circle.fill") }.font(.caption2.weight(.semibold)).foregroundStyle(model.attributes.accent.bright)
+                    if let url = URL(string: "najwa://adhkar/after") {
+                        Link(destination: url) { Label { Text(t: "action_after_adhkar") } icon: { Image(systemName: "circle.dotted.circle") } }.font(.caption2.weight(.semibold)).foregroundStyle(model.attributes.accent.bright)
+                    }
+                }
                 else if model.phase != .toAdhan, let p = Prayer(rawValue: model.attributes.prayer) {
                     Button(intent: PrayedFromTimerIntent(p, at: model.state.adhan)) { Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark") } }
                         .font(.caption2.weight(.semibold)).tint(model.accent).buttonStyle(.bordered).controlSize(.mini)

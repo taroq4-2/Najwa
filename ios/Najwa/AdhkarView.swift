@@ -34,6 +34,7 @@ struct AdhkarView: View {
     @State private var history: [Int] = []
     @State private var confirmRestart = false
     @State private var opened = false
+    @State private var moment: AdhkarCategory?
 
     @Environment(\.colorScheme) private var scheme
     private var palette: ReadingPalette { ReadingPalette.resolve(model.prefs, scheme) }
@@ -69,20 +70,25 @@ struct AdhkarView: View {
             }
         }
         .onAppear {
-            if let c = model.adhkarCategory { pick(c); model.adhkarCategory = nil } else if !opened { pick(model.summary.adhkarNow) }
-            opened = true
+            let now = model.summary.adhkarNow
+            if let c = model.adhkarCategory { pick(c); model.adhkarCategory = nil } else if !opened || moment != now { pick(now) } else if category == .after { pick(.after) }
+            opened = true; moment = now
         }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = model.prefs.adhkarAwake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         // The next worship day starts afresh, even with this page left open.
         .onChange(of: model.day) { _, _ in pick(category) }
+        // Reset or restored elsewhere: never the old counts over the new.
+        .onChange(of: model.worship.remaining(category, model.day)) { _, v in
+            if v != remaining { remaining = v; history = []; index = v.firstIndex { $0 > 0 } ?? 0 }
+        }
         .confirmationDialog(T("restart_confirm"), isPresented: $confirmRestart, titleVisibility: .visible) { Button(T("restart_confirm")) { restart() } } message: { Text(t: "restart_confirm_text") }
         .onChange(of: model.adhkarCategory) { _, c in if let c { pick(c); model.adhkarCategory = nil } }
     }
 
     private func pick(_ c: AdhkarCategory) {
         category = c
-        if c == .after, model.worship.left(.after, model.day) == 0, let p = model.currentPrayer, !model.worship.afterDone.contains("\(model.day):\(p.rawValue)") {
+        if c == .after, let p = model.currentPrayer, model.worship.left(.after, model.day) == 0 || model.worship.afterIsForAnother(p, model.day), !model.worship.afterDone.contains("\(model.day):\(p.rawValue)") {
             let d = model.day
             model.record { $0.restart(.after, d) }
         }
@@ -116,6 +122,7 @@ struct AdhkarView: View {
         NotificationScheduler.drop { id in id.hasPrefix(prefix + ":") && (id.split(separator: ":").last.flatMap { Double($0) } ?? 0) < end }
     }
     private func undoLast() {
+        if model.worship.remaining(category, model.day) != remaining { pick(category); return }
         guard let i = history.popLast() else { return }
         undo(i)
         if !model.prefs.adhkarList { withAnimation(.snappy) { index = i } }

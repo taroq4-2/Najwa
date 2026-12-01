@@ -263,4 +263,32 @@ final class SafetyTests: XCTestCase {
         XCTAssertTrue(NajwaFormat.time(dhuhr, p, locale: Locale(identifier: "en_GB")).contains("12:18"))
         XCTAssertTrue(NajwaFormat.weekdayDate(dhuhr, zone: p.city.timeZone, digits: .latin, locale: Locale(identifier: "en_US@calendar=islamic-umalqura")).contains("December"))
     }
+    func testPrayedNeverLowersAndAfterIsPerPrayer() {
+        var s = WorshipState()
+        let d = CivilDate(year: 2026, month: 11, day: 29), n = Adhkar.items(.after).count
+        s.setPrayer(d, .dhuhr, .jamaah); s.markPrayed(d, .dhuhr)
+        XCTAssertEqual(s.log.status(d, .dhuhr), .jamaah)
+        s.setPrayer(d, .asr, .missed); s.markPrayed(d, .asr)
+        XCTAssertEqual(s.log.status(d, .asr), .onTime)
+        var left = s.remaining(.after, d)
+        left[0] = 0
+        s.setRemaining(.after, left, d, current: .dhuhr)
+        XCTAssertEqual(s.afterLeft(.dhuhr, d), n - 1); XCTAssertEqual(s.afterLeft(.asr, d), n); XCTAssertTrue(s.afterIsForAnother(.asr, d))
+        s.restart(.after, d)
+        XCTAssertFalse(s.afterIsForAnother(.asr, d))
+    }
+    func testBengaliTimesFollowTheChosenDigits() {
+        let bn = Locale(identifier: "bn_BD")
+        XCTAssertEqual(NajwaFormat.render("৫:৩০", .latin, locale: bn), "5:30")
+        XCTAssertEqual(NajwaFormat.render("৫:৩০", .arabic, locale: bn), "٥:٣٠")
+        XCTAssertEqual(NajwaFormat.render("5:30", .latin, locale: bn), "5:30")
+    }
+    func testTheAlertBeforeAdhanHasItsShare() {
+        var p = Preferences()
+        p.adhanNotifications = true; p.iqamaNotifications = true; p.preAdhanReminder = true
+        let list = upcomingAlerts(from: Date(timeIntervalSince1970: 1_796_000_000), prefs: p)
+        XCTAssertTrue(list.contains { $0.kind == .preAdhan }); XCTAssertTrue(list.contains { $0.kind == .iqama })
+        XCTAssertGreaterThanOrEqual(list.filter { $0.kind == .adhan }.count, 34)
+        XCTAssertLessThanOrEqual(list.count, 64)
+    }
 }

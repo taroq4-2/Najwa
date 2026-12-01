@@ -423,6 +423,9 @@
 "info_guide_body" = "Choose your city and method under \"Prayer times\" in Settings, and compare the times with your city's calendar. Set iqama under \"Mosque and iqama\", silence under \"Silence during prayer\", and widgets under \"Widgets\". The mushaf and adhkar are in the bottom bar.";
 "info_location" = "To find your city when you ask, and true north while the Qibla page is open.";
 "intent_jamaah" = "In congregation";
+"intent_mark_cleared" = "%1$@ record cleared.";
+"intent_mark_done" = "%1$@ recorded. May Allah accept it.";
+"intent_mark_early" = "%1$@ has not started yet.";
 "intent_mark_help" = "Records one of today's prayers in your log.";
 "intent_mark_title" = "Record a prayer";
 "intent_next_dialog" = "%1$@ is at %2$@";
@@ -529,6 +532,7 @@
 "log_milestones" = "Milestones";
 "log_options" = "Log options";
 "log_privacy" = "The log is never sent anywhere and isn't part of the settings backup.";
+"log_privacy_ios" = "The log stays on your device. It is included in a backup file you save, and may be in your device's iCloud backup.";
 "log_qada_help" = "A simple counter of prayers to make up";
 "log_qada_title" = "Prayers to make up";
 "log_setting" = "Use the prayer log";
@@ -614,6 +618,7 @@
 "mushaf_again" = "Read again";
 "mushaf_auto_recorded" = "Page %1$@ added to your reading";
 "mushaf_auto_text" = "A page is recorded when you stay on it at least 20 seconds and then move to the next. Quick flicking records nothing.";
+"mushaf_auto_text_ios" = "A page is recorded when you stay on it at least %1$@ seconds and then move to the next. Quick flicking records nothing.";
 "mushaf_auto_title" = "Record automatically";
 "mushaf_back" = "Back to Qur'an reading";
 "mushaf_confirm" = "I finished this page";
@@ -1240,6 +1245,7 @@
 "weekly_setting_title" = "Friday summary";
 "weekly_text" = "Prayers recorded %1$@ of %2$@ · %3$@ · morning and evening adhkar %4$@ days · khatma %5$@%%";
 "weekly_title" = "Your week";
+"whats_new_body_ios" = "• A living island: a sky and a mosque skyline for each stage, lit as time passes.\n• The alert card shows the adhan, the iqama and the time left.\n• After \"Prayed\", one tap takes you to the adhkar.\n• Continue reading from the app icon and Siri.";
 "whats_new_heading" = "New in Najwa %1$@";
 "whats_new_ok" = "Great";
 "whats_new_summary" = "Features in version %1$@";
@@ -1318,4 +1324,5 @@
 "worship_daily_help" = "The dua of the day and your prayer log";
 "worship_daily_title" = "Every day";
 "worship_intro" = "Gentle reminders around your prayers, all optional";
+"worship_not_saved_ios" = "What you recorded was not saved. Make sure iPhone has free space.";
 "worship_preview_badge" = "Trial · not all approved";

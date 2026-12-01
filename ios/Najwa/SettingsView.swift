@@ -38,20 +38,22 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
     /// Words a search may use, besides the title.
     var words: [String] {
         switch self {
-        case .times: ["settings.city", "settings.method", "settings.asr", "offsets_title", "hijri_title", "elevation_title", "second_city_title"]
+        case .times: ["settings.city", "settings.method", "settings.asr", "offsets_title", "hijri_title", "elevation_title", "second_city_title", "extra_times_show"]
         case .alerts: ["alerts.adhan", "alerts.iqama", "alerts.friday", "pre_adhan_title", "alerts_status_title", "hide_details_ios", "time_sensitive_ios"]
         case .iqama: ["alerts.iqama_times", "alerts.prayer_window", "jumuah_title", "mosque_title"]
         case .sounds: ["sound_title", "section_adhan", "fajr_adhan_title", "sound_custom_ios", "iqama_sound_ios"]
-        case .adhkar: ["adhkar_title", "arabic_font_ios", "line_spacing_ios", "adhkar_autonext_ios", "tasbeeh_title"]
+        case .adhkar: ["adhkar_title", "arabic_font_ios", "line_spacing_ios", "adhkar_autonext_ios", "tasbeeh_title", "haptics_ios", "tasbeeh_keep_awake"]
         case .homeLayout: ["en_home_today_times", "day_title", "dua_title", "extra_times_show"]
         case .silence: ["silence_prayers_ios", "silence_now_ios"]
         case .timer: ["alarm_title", "timer_before_adhan", "timer_before_iqama"]
-        case .reminders: ["ramadan_title", "suhoor_title", "kahf_reminder", "adhkar_reminders", "qiyam_reminder", "sleep_reminder_title", "weekly_setting_title"]
-        case .companion: ["goal_title", "log_setting", "log_check_setting", "companion_focus", "day_hasanat_title"]
+        case .reminders: ["ramadan_title", "suhoor_title", "kahf_reminder", "adhkar_reminders", "qiyam_reminder", "sleep_reminder_title", "weekly_setting_title", "wird_reminder_title", "fasting_reminders", "sunrise_reminder", "duha_reminder", "taraweeh_title", "after_prayer_card_title", "log_check_setting"]
+        case .companion: ["goal_title", "log_setting", "companion_focus", "day_hasanat_title", "qada_plan_title", "dua_setting", "haptics_ios"]
         case .appearance: ["accent_ios", "appearance.theme", "digits_title", "large_display_title", "appearance.hour24"]
         case .data: ["backup_title", "backup_restore_title", "backup_protect"]
-        case .reading: ["tajweed_title", "mushaf_view", "mushaf_auto_title", "reading_colors_title", "mushaf_text_size", "mushaf_memorize", "line_spacing_ios"]
+        case .reading: ["tajweed_title", "mushaf_view", "mushaf_auto_title", "reading_colors_title", "mushaf_text_size", "mushaf_memorize", "line_spacing_ios", "read_dwell_ios"]
         case .widgets: ["widget_transparency_label", "widget_glass_header", "widget_day_settings"]
+        case .khatma: ["day_wird_title"]
+        case .connections: ["link_siri_title", "link_shortcuts_title", "link_focus_title", "link_control_title", "link_watch_title"]
         default: []
         }
     }
@@ -61,6 +63,7 @@ struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     @StateObject private var health = HealthModel()
     @State private var query = ""
+    @Environment(\.scenePhase) private var phase
     @Environment(\.horizontalSizeClass) private var width
 
     private static let groups: [(String, String, [SettingsPage])] = [
@@ -112,6 +115,8 @@ struct SettingsView: View {
             .navigationDestination(for: SettingsPage.self) { SettingsPageView(page: $0) }
             .task(id: model.notificationsAllowed) { await model.refreshPermission(); await health.check(model.prefs) }
             .onChange(of: model.prefs) { _, p in Task { await health.check(p) } }
+            // Back from iPhone's settings, where an issue may have been put right.
+            .onChange(of: phase) { _, s in if s == .active { Task { await health.check(model.prefs) } } }
         }
     }
     /// Turning an alert on asks for the permission it needs.
@@ -838,7 +843,7 @@ struct CompanionView: View {
         .navigationTitle(T("companion_title"))
         .animation(.snappy, value: model.prefs)
         .confirmationDialog(T("companion_delete"), isPresented: $confirm, titleVisibility: .visible) {
-            Button(T("companion_delete_confirm"), role: .destructive) { model.record { $0.records = [:]; $0.quran.undo = nil } }
+            Button(T("companion_delete_confirm"), role: .destructive) { model.record { $0.records = [:]; $0.quran.undo = nil }; WorshipFile.forgetCopies() }
         } message: { Text(t: "companion_delete_help") }
         .confirmationDialog(T("delete_everything_ios"), isPresented: $confirmAll, titleVisibility: .visible) {
             Button(T("companion_delete_confirm"), role: .destructive) { model.eraseWorship() }
@@ -958,6 +963,13 @@ struct ConnectionsView: View {
 
 // MARK: Data, privacy, about
 
+/// What this version brought.
+struct WhatsNewView: View {
+    var body: some View {
+        Form { Section { Text(t: "whats_new_body_ios") } }.navigationTitle(T("whats_new_title")).navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct InfoView: View {
     enum Kind { case privacy, about }
     let kind: Kind
@@ -977,6 +989,7 @@ struct InfoView: View {
                     Link(T("settings.website"), destination: URL(string: "https://taroq4-2.github.io/Najwa/")!)
                     Link("os73.com", destination: URL(string: "https://os73.com/")!)
                     NavigationLink(T("contact_title_ios")) { ContactView() }
+                    NavigationLink(T("whats_new_title")) { WhatsNewView() }
                     Text(t: "about_made_by").font(.footnote).foregroundStyle(.secondary)
                 }
             }

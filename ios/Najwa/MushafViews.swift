@@ -12,6 +12,8 @@ struct MushafHub: View {
     @State private var showPlan = false
     @State private var askPage = false
     @State private var pageText = ""
+    /// Pages to add by hand, waiting for a yes.
+    @State private var outside: Int?
 
     var body: some View {
         NavigationStack {
@@ -28,6 +30,13 @@ struct MushafHub: View {
                 TextField(T("quran_page_label"), text: $pageText).keyboardType(.numberPad)
                 Button(T("action_save")) { if let n = Int(NajwaFormat.normalizedNumber(pageText)), (0...604).contains(n) { let d = model.day; model.record { $0.movePage(n, d) } } }
                 Button(T("action_cancel"), role: .cancel) {}
+            }
+        }
+        .background {
+            // Apart from the page's other questions: one view asks one thing.
+            Color.clear.alert(T("quran_recent_mushaf", T("quran_pages", model.number(model.recentMushaf))), isPresented: Binding(get: { outside != nil }, set: { if !$0 { outside = nil } })) {
+                Button(T("quran_add_anyway")) { if let n = outside { outside = nil; add(n, sure: true) } }
+                Button(T("action_cancel"), role: .cancel) { outside = nil }
             }
         }
         .onAppear(perform: openRequested)
@@ -147,7 +156,8 @@ struct MushafHub: View {
         guard let u = model.worship.quran.undo else { return false }
         return (model.worship.records[model.day.description] ?? []).contains { $0.id == u.id }
     }
-    private func add(_ n: Int) {
+    private func add(_ n: Int, sure: Bool = false) {
+        if !sure, model.recentMushaf > 0 { outside = n; return }
         let day = model.day
         if model.record({ $0.addPages(n, day) }) { model.khatmaMoment = true }
         Haptic.tap(model.prefs.haptics)
@@ -206,6 +216,7 @@ struct MushafHub: View {
                     HStack { Image(systemName: "bookmark.fill").foregroundStyle(Madar.coral); Text(m.surah(on: b.page).name).font(.custom(MushafFont.name, size: 20)); Spacer(); Text(model.number(b.page)).foregroundStyle(.secondary) }
                 }
             }.buttonStyle(.plain)
+            .contextMenu { Button(role: .destructive) { model.record { $0.quran.bookmarks.removeAll { $0.page == b.page } } } label: { Label(T("mushaf_mark_remove"), systemImage: "bookmark.slash") } }
         }
         ForEach(q.verses.sorted().filter { m.verses.indices.contains($0) }, id: \.self) { v in verseRow(m, v, color: nil) }
         ForEach(q.highlights.keys.sorted().filter { m.verses.indices.contains($0) }, id: \.self) { v in verseRow(m, v, color: q.highlights[v]) }
@@ -231,7 +242,8 @@ struct MushafHub: View {
         ForEach(found, id: \.self) { verseRow(m, $0, color: nil) }
     }
     private func verseRow(_ m: Mushaf, _ index: Int, color: Int?) -> some View {
-        let v = m.verses[index]
+        let v = m.verses[index], q = model.worship.quran
+        let plain = v.text + " ﴿" + Mushaf.arabicDigits(v.aya) + "﴾\n" + m.surahs[v.sura - 1].name
         return Button { model.reader = ReaderTarget(page: m.page(ofVerse: index), verse: index) } label: {
             GlassCard(radius: 20, padding: 14, tint: color.flatMap { MushafPageView.marks.indices.contains($0) ? Color(hex: MushafPageView.marks[$0]) : nil }, interactive: true) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -240,6 +252,15 @@ struct MushafHub: View {
                 }
             }
         }.buttonStyle(.plain)
+        .contextMenu {
+            Button { UIPasteboard.general.string = plain } label: { Label(T("mushaf_copy"), systemImage: "doc.on.doc") }
+            ShareLink(item: plain) { Label(T("share_link_ios"), systemImage: "square.and.arrow.up") }
+            if color != nil || q.verses.contains(index) {
+                Button(role: .destructive) {
+                    model.record { s in if color != nil { s.quran.highlights[index] = nil } else { s.quran.verses.remove(index) } }
+                } label: { Label(T("mushaf_mark_remove"), systemImage: "bookmark.slash") }
+            }
+        }
     }
 }
 
@@ -454,6 +475,12 @@ struct MushafReader: View {
                 Text(memorise ? T("mushaf_memorize_help") : T("quran_today", model.number(s.pages), model.number(s.goal))).font(.caption.weight(.medium)).lineLimit(memorise ? 2 : 1).minimumScaleFactor(0.7)
                 ProgressView(value: min(Double(s.pages) / Double(max(s.goal, 1)), 1)).tint(Madar.green)
             }
+            // The page's reading time: when the ring is full, turning the page records it.
+            if model.prefs.autoRecord && !read && !memorise && current < Mushaf.pages {
+                TimelineView(.periodic(from: entered, by: 1)) { c in
+                    Ring(value: min(max(c.date.timeIntervalSince(entered), 0) / Double(max(model.prefs.readDwell, 1)), 1), color: Madar.green, width: 3)
+                }.frame(width: 22, height: 22).accessibilityHidden(true)
+            }
             Button {
                 if read { let p = current; model.record { $0.undoRead(page: p, day) } } else { model.readPage(current); Haptic.done(model.prefs.haptics) }
             } label: {
@@ -474,7 +501,7 @@ struct VerseSheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let index: Int
-    @State private var rendered: Image?
+    @State private var rendered: UIImage?
     var body: some View {
         if let m = model.mushaf, m.verses.indices.contains(index) {
             let v = m.verses[index], name = m.surahs[v.sura - 1].name
@@ -500,7 +527,7 @@ struct VerseSheet: View {
                 HStack(spacing: 12) {
                     Button { UIPasteboard.general.string = plain; dismiss() } label: { Label(T("mushaf_copy"), systemImage: "doc.on.doc") }.buttonStyle(.glass)
                     ShareLink(item: plain) { Label(T("share_link_ios"), systemImage: "square.and.arrow.up") }.buttonStyle(.glass)
-                    if let image = rendered { ShareLink(item: image, preview: SharePreview(name, image: image)) { Label(T("mushaf_share_image"), systemImage: "photo") }.buttonStyle(.glassProminent) }
+                    if let image = rendered { ShareImage(image: image) { Label(T("mushaf_share_image"), systemImage: "photo") }.buttonStyle(.glassProminent) }
                 }
                 .font(.subheadline)
             }
@@ -510,7 +537,7 @@ struct VerseSheet: View {
         }
     }
     /// A calm card with the verse, to share as an image.
-    @MainActor private func card(_ v: Mushaf.Verse, _ name: String) -> Image? {
+    @MainActor private func card(_ v: Mushaf.Verse, _ name: String) -> UIImage? {
         let view = VStack(spacing: 26) {
             NajwaMark().fill(Madar.mint).frame(width: 34, height: 40)
             Text(v.text + " " + MushafPageLayout.verseMark(v.aya)).font(.custom(MushafFont.name, size: v.text.count > 260 ? 30 : 42)).lineSpacing(16).multilineTextAlignment(.center).foregroundStyle(Madar.ivory)
@@ -520,7 +547,7 @@ struct VerseSheet: View {
         .padding(60).frame(width: 1080 / 1.5).background(Madar.heroGradient)
         let r = ImageRenderer(content: view)
         r.scale = 1.5
-        return r.uiImage.map { Image(uiImage: $0) }
+        return r.uiImage
     }
 }
 
@@ -573,7 +600,7 @@ struct ReadingStyleSheet: View {
                 Toggle(T("mushaf_auto_title"), isOn: $model.prefs.autoRecord)
                 if model.prefs.autoRecord { Picker(T("read_dwell_ios"), selection: $model.prefs.readDwell) { ForEach([5, 10, 20, 30, 45, 60], id: \.self) { Text(T("seconds_ios", model.number($0))).tag($0) } } }
                 Toggle(T("tasbeeh_keep_awake"), isOn: $model.prefs.mushafAwake)
-            } header: { Text(t: "mushaf_auto_title") } footer: { Text(t: "mushaf_auto_text") }
+            } header: { Text(t: "mushaf_auto_title") } footer: { Text(T("mushaf_auto_text_ios", model.number(model.prefs.readDwell))) }
             Section {
                 Picker(T("memorise_by_ios"), selection: $model.prefs.memoriseByVerse) {
                     Text(t: "memorise_word_ios").tag(false)

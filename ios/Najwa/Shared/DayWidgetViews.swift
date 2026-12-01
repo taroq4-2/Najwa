@@ -98,7 +98,7 @@ struct DayWidgetView: View {
                     Text(entry.n(s.hasanat)).font(.system(size: 19, weight: .bold, design: .rounded)).foregroundStyle(gold).contentTransition(.numericText(value: Double(s.hasanat))).widgetAccentable()
                 }
                 StageBar(value: s.progress, color: gold, track: palette.secondary.opacity(0.22), height: 4, dot: false).widgetAccentable()
-                Text(s.target > s.hasanat ? T("day_goal_remaining", entry.n(s.target - s.hasanat), entry.n(s.target)) : T("day_goal_reached")).font(.system(size: 9.5)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+                Text(s.target > s.hasanat ? T("day_goal_remaining", entry.n(s.target - s.hasanat), entry.n(s.target)) : T(s.personal?.kind == .hasanat ? "day_goal_reached" : "day_reward_note")).font(.system(size: 9.5)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 0) {
                     part(palette, "day_src_quran", s.sources.quran)
                     part(palette, "day_src_adhkar", s.sources.adhkar)
@@ -182,7 +182,7 @@ struct HasanatWidgetView: View {
                         source(palette, "day_src_quran", s.sources.quran, s.hasanat)
                         source(palette, "day_src_adhkar", s.sources.adhkar, s.hasanat)
                         source(palette, "day_src_prayers", s.sources.prayers, s.hasanat)
-                        Text(s.target > s.hasanat ? T("widget_hasanat_left", entry.n(s.target - s.hasanat)) : T("day_goal_reached")).font(.system(size: 10)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(s.target > s.hasanat ? T("widget_hasanat_left", entry.n(s.target - s.hasanat)) : T(s.personal?.kind == .hasanat ? "day_goal_reached" : "day_reward_note")).font(.system(size: 10)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6)
                     }
                 }
             default:

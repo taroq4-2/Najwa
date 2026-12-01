@@ -72,8 +72,10 @@ public func stageBoundaries(from now: Date, prefs: Preferences, horizon: TimeInt
     for event in calculator.around(now, prefs).flatMap(\.events) where event.prayer == .sunrise { points.append(event.time) }
     var hour = now.addingTimeInterval(1800)
     while hour < end { points.append(hour); hour = hour.addingTimeInterval(1800) }
-    let today = CivilDate(now, in: prefs.city.timeZone)
-    points.append(today.adding(days: 1).utcStart.addingTimeInterval(-TimeInterval(prefs.city.timeZone.secondsFromGMT(for: now))))
+    // The coming midnight of the city, right on the days its clocks change.
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = prefs.city.timeZone
+    if let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) { points.append(midnight) }
     return Array(Set(points.filter { $0 > now && $0 <= end })).sorted()
 }
 

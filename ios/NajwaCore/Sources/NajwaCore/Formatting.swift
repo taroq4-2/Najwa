@@ -19,13 +19,16 @@ public enum NajwaFormat {
     }
     /// Rewrites every digit in the chosen style.
     public static func render(_ text: String, _ digits: Digits, locale: Locale = .current) -> String {
-        if arabicDigits(digits, locale: locale) { return Mushaf.arabicText(text) }
+        // Any script's digits first become 0–9 (Bengali times too), then the chosen ones.
+        func western() -> String {
+            String(String.UnicodeScalarView(text.unicodeScalars.map { s in
+                guard s.value > 0x7F, s.properties.numericType == .decimal, let v = s.properties.numericValue, (0...9).contains(v) else { return s }
+                return UnicodeScalar(UInt8(48 + Int(v)))
+            }))
+        }
+        if arabicDigits(digits, locale: locale) { return Mushaf.arabicText(western()) }
         guard digits == .latin || locale.language.languageCode?.identifier == "ar" else { return text }
-        return String(String.UnicodeScalarView(text.unicodeScalars.map { s in
-            if (0x0660...0x0669).contains(s.value) { return UnicodeScalar(s.value - 0x0660 + 48)! }
-            if (0x06F0...0x06F9).contains(s.value) { return UnicodeScalar(s.value - 0x06F0 + 48)! }
-            return s
-        }))
+        return western()
     }
     /// A locale whose timers and numbers use those digits.
     public static func digitLocale(_ digits: Digits, locale: Locale = .current) -> Locale {

@@ -423,6 +423,9 @@
 "info_guide_body" = "Pilih kota dan metode di \"Waktu shalat\" pada Pengaturan, lalu cocokkan dengan kalender kotamu. Atur iqamah di \"Masjid dan iqamah\", senyap di \"Senyap saat shalat\", dan widget di \"Widget\". Mushaf dan zikir ada di bilah bawah.";
 "info_location" = "Untuk kota saat diminta, dan utara sejati saat halaman kiblat terbuka.";
 "intent_jamaah" = "Berjamaah";
+"intent_mark_cleared" = "Catatan %1$@ dihapus.";
+"intent_mark_done" = "%1$@ dicatat. Semoga Allah menerima.";
+"intent_mark_early" = "Waktu %1$@ belum masuk.";
 "intent_mark_help" = "Mencatat salah satu salat hari ini.";
 "intent_mark_title" = "Catat salat";
 "intent_next_dialog" = "%1$@ pukul %2$@";
@@ -529,6 +532,7 @@
 "log_milestones" = "Pencapaian";
 "log_options" = "Opsi catatan";
 "log_privacy" = "Catatan tidak dikirim ke mana pun dan tidak termasuk cadangan.";
+"log_privacy_ios" = "Catatan tetap di perangkat Anda. Catatan termasuk dalam berkas cadangan yang Anda simpan, dan mungkin dalam cadangan iCloud perangkat.";
 "log_qada_help" = "Penghitung sederhana salat qada";
 "log_qada_title" = "Salat qada";
 "log_setting" = "Pakai catatan salat";
@@ -614,6 +618,7 @@
 "mushaf_again" = "Baca lagi";
 "mushaf_auto_recorded" = "Halaman %1$@ tercatat";
 "mushaf_auto_text" = "Halaman tercatat jika kamu di sana minimal 20 detik lalu lanjut. Membalik cepat tidak dicatat.";
+"mushaf_auto_text_ios" = "Halaman dicatat bila Anda membacanya minimal %1$@ detik lalu pindah ke halaman berikutnya. Membalik cepat tidak dicatat.";
 "mushaf_auto_title" = "Catat otomatis";
 "mushaf_back" = "Kembali ke bacaan Qur'an";
 "mushaf_confirm" = "Saya selesai halaman ini";
@@ -1240,6 +1245,7 @@
 "weekly_setting_title" = "Ringkasan Jumat";
 "weekly_text" = "Shalat tercatat %1$@ dari %2$@ · %3$@ · zikir pagi-petang %4$@ hari · khatam %5$@%%";
 "weekly_title" = "Pekanmu";
+"whats_new_body_ios" = "• Pulau yang hidup: langit dan siluet masjid untuk tiap tahap.\n• Kartu pengingat menampilkan azan, ikamah, dan sisa waktu.\n• Setelah \"Sudah salat\", satu ketukan ke zikir.\n• Lanjut membaca dari ikon aplikasi dan Siri.";
 "whats_new_heading" = "Baru di Najwa %1$@";
 "whats_new_ok" = "Bagus";
 "whats_new_summary" = "Fitur versi %1$@";
@@ -1318,4 +1324,5 @@
 "worship_daily_help" = "Doa harian dan catatan salat";
 "worship_daily_title" = "Setiap hari";
 "worship_intro" = "Pengingat lembut di sekitar salat, semuanya opsional";
+"worship_not_saved_ios" = "Catatan Anda tidak tersimpan. Pastikan iPhone memiliki ruang kosong.";
 "worship_preview_badge" = "Uji coba · belum semua disetujui";

@@ -2482,5 +2482,68 @@
 "সতর্কতা এভাবে আসে। চেপে ধরলে কার্ড খোলে: লাইভ গণনা, নামাজের ধাপ ও দিনের সময়।",
 "सूचना ऐसे आती है। दबाए रखें तो कार्ड खुलेगा: लाइव गिनती, नमाज़ के चरण और दिन के समय।",
 "Uyarı böyle gelir. Basılı tutunca kart açılır: canlı sayaç, namazın aşamaları ve günün vakitleri."
+],
+"intent_mark_done": [
+"سُجّلت صلاة %1$@. تقبّل الله منك.",
+"%1$@ recorded. May Allah accept it.",
+"%1$@ dicatat. Semoga Allah menerima.",
+"%1$@ درج ہو گئی۔ اللہ قبول فرمائے۔",
+"%1$@ নথিভুক্ত হয়েছে। আল্লাহ কবুল করুন।",
+"%1$@ दर्ज हुई। अल्लाह क़बूल करे।",
+"%1$@ kaydedildi. Allah kabul etsin."
+],
+"intent_mark_early": [
+"لم يدخل وقت صلاة %1$@ بعد.",
+"%1$@ has not started yet.",
+"Waktu %1$@ belum masuk.",
+"%1$@ کا وقت ابھی شروع نہیں ہوا۔",
+"%1$@ এর সময় এখনো শুরু হয়নি।",
+"%1$@ का समय अभी शुरू नहीं हुआ।",
+"%1$@ vakti henüz girmedi."
+],
+"intent_mark_cleared": [
+"مُسح تسجيل صلاة %1$@.",
+"%1$@ record cleared.",
+"Catatan %1$@ dihapus.",
+"%1$@ کا اندراج مٹا دیا گیا۔",
+"%1$@ এর নথি মুছে ফেলা হয়েছে।",
+"%1$@ का रिकॉर्ड मिटाया गया।",
+"%1$@ kaydı silindi."
+],
+"mushaf_auto_text_ios": [
+"تُسجَّل الصفحة إذا بقيت عليها %1$@ ثانية على الأقل ثم انتقلت إلى التالية. التقليب السريع لا يُسجَّل.",
+"A page is recorded when you stay on it at least %1$@ seconds and then move to the next. Quick flicking records nothing.",
+"Halaman dicatat bila Anda membacanya minimal %1$@ detik lalu pindah ke halaman berikutnya. Membalik cepat tidak dicatat.",
+"صفحہ تب درج ہوتا ہے جب آپ اس پر کم از کم %1$@ سیکنڈ ٹھہریں پھر اگلے پر جائیں۔ تیز پلٹنا درج نہیں ہوتا۔",
+"কমপক্ষে %1$@ সেকেন্ড থেকে পরের পৃষ্ঠায় গেলে পৃষ্ঠা নথিভুক্ত হয়। দ্রুত উল্টালে হয় না।",
+"कम से कम %1$@ सेकंड रुककर अगले पन्ने पर जाने पर पन्ना दर्ज होता है। तेज़ी से पलटना दर्ज नहीं होता।",
+"Sayfada en az %1$@ saniye kalıp sonrakine geçince sayfa kaydedilir. Hızlı çevirme kaydedilmez."
+],
+"log_privacy_ios": [
+"السجل يبقى على جهازك. ويدخل في ملف النسخة الاحتياطية الذي تحفظه، وقد يكون ضمن نسخة iCloud لجهازك.",
+"The log stays on your device. It is included in a backup file you save, and may be in your device's iCloud backup.",
+"Catatan tetap di perangkat Anda. Catatan termasuk dalam berkas cadangan yang Anda simpan, dan mungkin dalam cadangan iCloud perangkat.",
+"ریکارڈ آپ کے آلے پر رہتا ہے۔ یہ آپ کی محفوظ کردہ بیک اپ فائل میں شامل ہے، اور آلے کے iCloud بیک اپ میں ہو سکتا ہے۔",
+"লগ আপনার ডিভাইসেই থাকে। এটি আপনার সংরক্ষিত ব্যাকআপ ফাইলে থাকে এবং ডিভাইসের iCloud ব্যাকআপেও থাকতে পারে।",
+"लॉग आपके डिवाइस पर रहता है। यह आपकी सहेजी बैकअप फ़ाइल में शामिल होता है और डिवाइस के iCloud बैकअप में भी हो सकता है।",
+"Kayıt cihazınızda kalır. Kaydettiğiniz yedek dosyasına dahildir ve cihazınızın iCloud yedeğinde bulunabilir."
+],
+"worship_not_saved_ios": [
+"لم يُحفظ ما سجّلته. تأكد من وجود مساحة فارغة في iPhone.",
+"What you recorded was not saved. Make sure iPhone has free space.",
+"Catatan Anda tidak tersimpan. Pastikan iPhone memiliki ruang kosong.",
+"آپ کا اندراج محفوظ نہیں ہوا۔ یقینی بنائیں کہ آئی فون میں جگہ خالی ہے۔",
+"আপনার নথি সংরক্ষিত হয়নি। আইফোনে খালি জায়গা আছে কিনা দেখুন।",
+"आपका रिकॉर्ड सहेजा नहीं गया। देखें कि iPhone में खाली जगह है।",
+"Kaydınız saklanamadı. iPhone'da boş alan olduğundan emin olun."
+],
+"whats_new_body_ios": [
+"• جزيرة حيّة: سماء وأفق مسجد لكل مرحلة، يضيء مع مرور الوقت.\n• بطاقة التنبيه تعرض الأذان والإقامة والوقت المتبقي.\n• بعد «صلّيت» تنتقل إلى أذكار ما بعد الصلاة بضغطة.\n• متابعة القراءة من أيقونة التطبيق وSiri.",
+"• A living island: a sky and a mosque skyline for each stage, lit as time passes.\n• The alert card shows the adhan, the iqama and the time left.\n• After \"Prayed\", one tap takes you to the adhkar.\n• Continue reading from the app icon and Siri.",
+"• Pulau yang hidup: langit dan siluet masjid untuk tiap tahap.\n• Kartu pengingat menampilkan azan, ikamah, dan sisa waktu.\n• Setelah \"Sudah salat\", satu ketukan ke zikir.\n• Lanjut membaca dari ikon aplikasi dan Siri.",
+"• زندہ آئی لینڈ: ہر مرحلے کے لیے آسمان اور مسجد کا منظر۔\n• الرٹ کارڈ اذان، اقامت اور باقی وقت دکھاتا ہے۔\n• نماز درج کرنے کے بعد ایک ٹیپ پر اذکار۔\n• ایپ آئیکن اور Siri سے تلاوت جاری رکھیں۔",
+"• জীবন্ত আইল্যান্ড: প্রতি ধাপে আকাশ ও মসজিদের দৃশ্য।\n• সতর্কতা কার্ডে আজান, ইকামত ও বাকি সময়।\n• নামাজ নথিভুক্তির পর এক ট্যাপে যিকির।\n• অ্যাপ আইকন ও Siri থেকে পড়া চালিয়ে যান।",
+"• जीवंत आइलैंड: हर चरण के लिए आसमान और मस्जिद का दृश्य।\n• सूचना कार्ड में अज़ान, इक़ामत और बचा समय।\n• नमाज़ दर्ज करने के बाद एक टैप में अज़कार।\n• ऐप आइकन और Siri से पढ़ना जारी रखें।",
+"• Canlı ada: her aşama için bir gökyüzü ve cami silueti.\n• Uyarı kartı ezanı, kameti ve kalan süreyi gösterir.\n• Namazı kaydedince tek dokunuşla zikirler.\n• Uygulama simgesinden ve Siri'den okumaya devam."
 ]
 }

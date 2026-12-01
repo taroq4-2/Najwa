@@ -292,7 +292,12 @@ public struct Preferences: Codable, Equatable, Sendable {
         p.preAdhanMinutes = c(p.preAdhanMinutes, 1...60); p.suhoorMinutes = c(p.suhoorMinutes, 10...180); p.taraweehMinutes = c(p.taraweehMinutes, 0...120)
         p.sunriseLeadMinutes = c(p.sunriseLeadMinutes, 5...60); p.sleepReminderMinutes = c(p.sleepReminderMinutes, 15...300)
         p.timerAdhanLead = c(p.timerAdhanLead, 1...30); p.timerIqamaLead = c(p.timerIqamaLead, 0...60)
-        p.mosques = Array(p.mosques.filter(\.isValid).prefix(50))
+        // Names from a file stay short: iOS refuses a timer whose content is too large.
+        func short(_ s: String, _ n: Int) -> String { String(String.UnicodeScalarView(s.unicodeScalars.prefix(n))) }
+        p.city.name = short(p.city.name, 80)
+        if let s = p.secondCity { p.secondCity?.name = short(s.name, 80) }
+        if let s = p.homeCity { p.homeCity?.name = short(s.name, 80) }
+        p.mosques = Array(p.mosques.filter(\.isValid).prefix(50)).map { var m = $0; m.name = short(m.name, 60); return m }
         if !p.mosques.contains(where: { $0.id == p.activeMosque }) { p.activeMosque = nil }
         p.goalValue = c(p.goalValue, 0...1_000_000_000); p.hasanatGoal = c(p.hasanatGoal, 0...1_000_000_000)
         p.widgetOpacity = c(p.widgetOpacity, 0...100); p.readDwell = c(p.readDwell, 3...300)
@@ -303,22 +308,33 @@ public struct Preferences: Codable, Equatable, Sendable {
         return p
     }
     /// Settings saved by an older version keep their values and new fields take defaults.
-    public static func decode(_ data: Data) -> Preferences? { Tolerant.decode(data, Preferences()) }
+    public static func decode(_ data: Data, limit: Int = .max) -> Preferences? {
+        guard var p = Tolerant.decode(data, Preferences(), limit: limit) else { return nil }
+        // A city kept without a country does not take the default city's.
+        if let c = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["city"] as? [String: Any], c["countryCode"] == nil { p.city.countryCode = nil }
+        return p
+    }
 }
 
 /// Reads saved JSON over its defaults: fields added by a newer version take defaults, and one unreadable value never loses the rest.
 public enum Tolerant {
-    public static func decode<T: Codable>(_ data: Data, _ defaults: T) -> T? { read(data, defaults)?.value }
+    /// `limit`: how many readings a file from elsewhere may take before it is refused.
+    public static func decode<T: Codable>(_ data: Data, _ defaults: T, limit: Int = .max) -> T? { read(data, defaults, limit: limit)?.value }
     /// `whole` is false when something in the file could not be read and was left out.
-    public static func read<T: Codable>(_ data: Data, _ defaults: T) -> (value: T, whole: Bool)? {
+    public static func read<T: Codable>(_ data: Data, _ defaults: T, limit: Int = .max) -> (value: T, whole: Bool)? {
+        // What this version wrote itself needs no mending.
+        if let v = try? JSONDecoder().decode(T.self, from: data) { return (v, true) }
+        var readings = 0
         guard let stored = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let base = try? JSONEncoder().encode(defaults), let start = (try? JSONSerialization.jsonObject(with: base)) as? [String: Any] else { return nil }
         func attempt(_ value: Any) -> T? {
+            readings += 1
+            guard readings <= limit else { return nil }
             guard JSONSerialization.isValidJSONObject(value), let d = try? JSONSerialization.data(withJSONObject: value) else { return nil }
             return try? JSONDecoder().decode(T.self, from: d)
         }
         if let whole = attempt(merge(start, stored)) { return (whole, true) }
-        guard let kept = prune(stored, start, { attempt($0) != nil }) else { return nil }
+        guard let kept = prune(stored, start, { attempt($0) != nil }), readings < limit else { return nil }
         return attempt(kept).map { ($0, false) }
     }
     /// The largest part of a value that still reads: objects key by key, lists item by item.

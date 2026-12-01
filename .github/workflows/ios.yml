@@ -2,7 +2,7 @@ name: iOS verification
 on:
   push:
     branches: [ios]
-    paths: ['ios/**', 'core/src/main/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', 'core/src/main/**', 'app/src/main/assets/**', 'app/src/main/res/raw/**', 'app/src/main/res/font/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +31,10 @@ jobs:
         run: |
           xcodebuild -version
           swift ios/scripts/make_sounds.swift app/src/main/res/raw ios/Sounds
-          which xcodegen || brew install xcodegen
+          curl -fsSLo "$RUNNER_TEMP/xg.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip
+          echo "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53  $RUNNER_TEMP/xg.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xg.zip" -d "$RUNNER_TEMP/xg"
+          export PATH="$RUNNER_TEMP/xg/xcodegen/bin:$PATH"
           bash ios/scripts/archive.sh "${{ github.run_number }}"
           cd ios
           otool -L Najwa.xcarchive/Products/Applications/Najwa.app/PlugIns/NajwaNotify.appex/NajwaNotify | grep UserNotificationsUI
@@ -58,7 +61,10 @@ jobs:
       - name: Build for the simulator
         run: |
           swift ios/scripts/make_sounds.swift app/src/main/res/raw ios/Sounds
-          which xcodegen || brew install xcodegen
+          curl -fsSLo "$RUNNER_TEMP/xg.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip
+          echo "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53  $RUNNER_TEMP/xg.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xg.zip" -d "$RUNNER_TEMP/xg"
+          export PATH="$RUNNER_TEMP/xg/xcodegen/bin:$PATH"
           cd ios && xcodegen generate
           xcodebuild build-for-testing -project Najwa.xcodeproj -scheme Najwa -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual AD_HOC_CODE_SIGNING_ALLOWED=YES ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > build.log 2>&1 || true
@@ -91,7 +97,7 @@ jobs:
           fi
           xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult $ONLY > test.log 2>&1 || touch failed
           grep -E "error:|Test Case.*(passed|failed|skipped)|TEST (EXECUTE )?(SUCCEEDED|FAILED)" test.log | cut -c1-400 | head -90
-          if [[ "${{ matrix.set }}" == island ]]; then xcrun simctl spawn "$ID" log show --last 6m --style compact --predicate '(process == "SpringBoard" OR process == "usernotificationsd" OR process == "Najwa" OR process == "NajwaNotify") AND (eventMessage CONTAINS[c] "attachment" OR eventMessage CONTAINS[c] "thumbnail" OR eventMessage CONTAINS[c] "long look")' 2>/dev/null | grep -v "attributedBody is empty" | tail -400 > alerts.log || true; fi
+          if [[ "${{ matrix.set }}" == island ]]; then xcrun simctl spawn "$ID" log show --last 12m --style compact --predicate '(process == "SpringBoard" OR process == "usernotificationsd" OR process == "Najwa" OR process == "NajwaNotify") AND (eventMessage CONTAINS[c] "attachment" OR eventMessage CONTAINS[c] "thumbnail" OR eventMessage CONTAINS[c] "long look")' 2>/dev/null | grep -v "attributedBody is empty" | tail -400 > alerts.log || true; fi
           mkdir -p shots crashes; cp alerts.log shots/ 2>/dev/null || true; find ~/Library/Logs/DiagnosticReports -name "Najwa*" -exec cp {} crashes/ \; 2>/dev/null || true
           xcrun xcresulttool export attachments --path island.xcresult --output-path attachments || true
           if [ -d permission.xcresult ]; then mkdir -p shots/ask; xcrun xcresulttool export attachments --path permission.xcresult --output-path shots/ask || true; cp permission.log shots/ask/ || true; fi
@@ -105,7 +111,8 @@ jobs:
                   shutil.copy('attachments/' + a['exportedFileName'], 'shots/' + n + os.path.splitext(a['exportedFileName'])[1])
           P
           ls shots
-          if [ -f failed ] && [[ "${{ matrix.set }}" == features* ]]; then exit 1; fi
+          if [ -f failed ] && [ "${{ matrix.set }}" != widgets ]; then exit 1; fi
+          if ls crashes/Najwa* >/dev/null 2>&1; then echo "Najwa crashed"; exit 1; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

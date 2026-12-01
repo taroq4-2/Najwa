@@ -262,7 +262,7 @@ struct HeroCard: View {
         link("moon.fill", T("notify.silence_action"), model.prefs.silenceButton, .silence, palette, accent)
     }
     private func link(_ symbol: String, _ text: String, _ on: Bool, _ route: HomeRoute, _ palette: WidgetPalette, _ accent: Color) -> some View {
-        Button { model.homePath.append(route) } label: {
+        Button { if route != .silence || !model.offerSilence() { model.homePath.append(route) } } label: {
             HStack(spacing: 7) {
                 Image(systemName: symbol).foregroundStyle(on ? accent : palette.secondary)
                 Text(text).foregroundStyle(on ? palette.text : palette.secondary).lineLimit(1).minimumScaleFactor(0.75)

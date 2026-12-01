@@ -423,6 +423,9 @@
 "info_guide_body" = "Ayarlar'da \"Namaz vakitleri\"nden şehrini ve yöntemini seç, vakitleri şehrinin takvimiyle karşılaştır. Kameti \"Cami ve kamet\"ten, sessizi \"Namazda sessiz\"den, widget'ları \"Widget'lar\"dan ayarla. Mushaf ve zikirler alt çubuktadır.";
 "info_location" = "İstediğinizde şehir, kıble sayfası açıkken gerçek kuzey için.";
 "intent_jamaah" = "Cemaatle";
+"intent_mark_cleared" = "%1$@ kaydı silindi.";
+"intent_mark_done" = "%1$@ kaydedildi. Allah kabul etsin.";
+"intent_mark_early" = "%1$@ vakti henüz girmedi.";
 "intent_mark_help" = "Bugünün bir namazını kaydeder.";
 "intent_mark_title" = "Namaz kaydet";
 "intent_next_dialog" = "%1$@ %2$@";
@@ -529,6 +532,7 @@
 "log_milestones" = "Kilometre taşları";
 "log_options" = "Kayıt seçenekleri";
 "log_privacy" = "Kayıt hiçbir yere gönderilmez ve yedeğe dahil değildir.";
+"log_privacy_ios" = "Kayıt cihazınızda kalır. Kaydettiğiniz yedek dosyasına dahildir ve cihazınızın iCloud yedeğinde bulunabilir.";
 "log_qada_help" = "Kaza namazları için basit sayaç";
 "log_qada_title" = "Kaza namazları";
 "log_setting" = "Namaz kaydını kullan";
@@ -614,6 +618,7 @@
 "mushaf_again" = "Tekrar okudum";
 "mushaf_auto_recorded" = "%1$@. sayfa kaydedildi";
 "mushaf_auto_text" = "Bir sayfada en az 20 saniye kalıp sonrakine geçince kaydedilir. Hızlı çevirmek kaydedilmez.";
+"mushaf_auto_text_ios" = "Sayfada en az %1$@ saniye kalıp sonrakine geçince sayfa kaydedilir. Hızlı çevirme kaydedilmez.";
 "mushaf_auto_title" = "Otomatik kaydet";
 "mushaf_back" = "Kur'an okumaya dön";
 "mushaf_confirm" = "Bu sayfayı bitirdim";
@@ -1240,6 +1245,7 @@
 "weekly_setting_title" = "Cuma özeti";
 "weekly_text" = "Kaydedilen namaz %2$@ içinden %1$@ · %3$@ · sabah-akşam zikirleri %4$@ gün · hatim %%%5$@";
 "weekly_title" = "Haftan";
+"whats_new_body_ios" = "• Canlı ada: her aşama için bir gökyüzü ve cami silueti.\n• Uyarı kartı ezanı, kameti ve kalan süreyi gösterir.\n• Namazı kaydedince tek dokunuşla zikirler.\n• Uygulama simgesinden ve Siri'den okumaya devam.";
 "whats_new_heading" = "Najwa %1$@ yenilikleri";
 "whats_new_ok" = "Harika";
 "whats_new_summary" = "%1$@ sürümündeki yenilikler";
@@ -1318,4 +1324,5 @@
 "worship_daily_help" = "Günün duası ve namaz kaydınız";
 "worship_daily_title" = "Her gün";
 "worship_intro" = "Namazlarınız etrafında nazik hatırlatmalar, hepsi isteğe bağlı";
+"worship_not_saved_ios" = "Kaydınız saklanamadı. iPhone'da boş alan olduğundan emin olun.";
 "worship_preview_badge" = "Deneme · tümü onaylı değil";

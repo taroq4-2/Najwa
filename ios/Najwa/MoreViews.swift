@@ -21,7 +21,9 @@ final class HealthModel: ObservableObject {
     func check(_ p: Preferences) async {
         var list: [HealthIssue] = []
         let s = await UNUserNotificationCenter.current().notificationSettings()
-        let wants = p.adhanNotifications || p.iqamaNotifications || p.fridayReminder
+        let gentle = [p.preAdhanReminder, p.adhkarReminders, p.kahfReminder, p.fastingReminders, p.sunriseReminder, p.duhaReminder, p.qiyamReminder, p.sleepReminder, p.wirdReminder, p.weeklySummary,
+                      p.prayerLog && (p.afterPrayerCard || p.logCheckIn), p.ramadanMode && (p.suhoorReminder || p.taraweehReminder)].contains(true)
+        let wants = p.adhanNotifications || p.iqamaNotifications || p.fridayReminder || gentle
         if wants {
             if s.authorizationStatus != .authorized && s.authorizationStatus != .provisional {
                 list.append(HealthIssue(id: "n", text: T("status_needs_ios")) { Task { _ = await NotificationScheduler.request() } })
@@ -33,7 +35,15 @@ final class HealthModel: ObservableObject {
             }
         } else { list.append(HealthIssue(id: "off", text: T("status_off_ios"), fix: nil)) }
         if p.timerAdhan || p.timerIqama, !ActivityAuthorizationInfo().areActivitiesEnabled { list.append(HealthIssue(id: "l", text: T("timer_off_system"), fix: Self.settings)) }
-        if p.alarmAdhan || p.alarmIqama, !PrayerAlarms.authorized { list.append(HealthIssue(id: "a", text: T("alarm_denied"), fix: Self.settings)) }
+        if p.alarmAdhan || p.alarmIqama, !PrayerAlarms.authorized { 
+            list.append(HealthIssue(id: "a", text: T("alarm_denied")) {
+                // A restored phone was never asked; iOS shows the switch in Settings only after that.
+                if AlarmManager.shared.authorizationState == .notDetermined {
+                    Task { if await PrayerAlarms.request() { await Planner.shared.plan(SettingsStore.load()) } }
+                } else { Self.settings() }
+            })
+        }
+        if p.alarmAdhan || p.alarmIqama, PrayerAlarms.authorized, PrayerAlarms.failed { list.append(HealthIssue(id: "ar", text: T("health_refused_ios")) { Task { await Planner.shared.plan(SettingsStore.load()) } }) }
         if UIApplication.shared.backgroundRefreshStatus != .available { list.append(HealthIssue(id: "b", text: T("health_refresh_ios"), fix: Self.settings)) }
         issues = list
         ready = true
@@ -179,6 +189,27 @@ struct MosqueIncomingView: View {
     }
 }
 
+/// Shares a picture. Saving to Photos is left out: it needs a permission Najwa does not ask for, and iOS closes an app that tries without it.
+struct ShareImage<Content: View>: View {
+    let image: UIImage
+    @ViewBuilder let label: Content
+    @State private var open = false
+    var body: some View {
+        Button { open = true } label: { label }
+            .sheet(isPresented: $open) { ShareSheet(image: image).presentationDetents([.medium, .large]).ignoresSafeArea() }
+    }
+}
+
+private struct ShareSheet: UIViewControllerRepresentable {
+    let image: UIImage
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let c = UIActivityViewController(activityItems: [image], applicationActivities: nil)
+        c.excludedActivityTypes = [.saveToCameraRoll, .assignToContact]
+        return c
+    }
+    func updateUIViewController(_ c: UIActivityViewController, context: Context) {}
+}
+
 enum QRCode {
     static func image(_ text: String) -> UIImage? {
         let f = CIFilter.qrCodeGenerator()
@@ -208,7 +239,7 @@ struct QRSheet: View {
             }
             HStack {
                 ShareLink(item: text) { Label(T("share_link"), systemImage: "link") }.buttonStyle(.glassProminent)
-                if let q = QRCode.image(url) { ShareLink(item: Image(uiImage: q), preview: SharePreview(title, image: Image(uiImage: q))) { Label(T("share_qr"), systemImage: "qrcode") }.buttonStyle(.glass) }
+                if let q = QRCode.image(url) { ShareImage(image: q) { Label(T("share_qr"), systemImage: "qrcode") }.buttonStyle(.glass) }
             }
             if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
         }
@@ -284,8 +315,8 @@ enum Backup {
             return try open(plain, password: nil, current: current, worship: worship)
         }
         if o["najwaBackup"] != nil { return try AndroidBackup.read(o, current: current, worship: worship) }
-        guard let pd = o["prefs"], let wd = o["worship"], let p = Preferences.decode(try JSONSerialization.data(withJSONObject: pd)), p.city.isValid,
-              let w = Tolerant.decode(try JSONSerialization.data(withJSONObject: wd), WorshipState()) else { throw Failure.invalid }
+        guard let pd = o["prefs"], let wd = o["worship"], let p = Preferences.decode(try JSONSerialization.data(withJSONObject: pd), limit: 4_000), p.city.isValid,
+              let w = Tolerant.decode(try JSONSerialization.data(withJSONObject: wd), WorshipState(), limit: 4_000) else { throw Failure.invalid }
         return Archive(version: 2, prefs: settle(p, current), worship: clean(w))
     }
     /// Ranges kept, the sound really here, and the Shortcut the silence button runs never changed by a file.
@@ -311,6 +342,12 @@ enum Backup {
         w.tasbeeh.days = w.tasbeeh.days.mapValues { c($0, 1_000_000) }
         w.quran.days = w.quran.days.mapValues { c($0, 6040) }
         w.quran.khatmaLog = Array(w.quran.khatmaLog.prefix(60))
+        // A point to go back to, a plan and a khatma's start that the app itself could have kept; anything else goes.
+        if let u = w.quran.undo, !((0...603).contains(u.page) && (0...10_000).contains(u.khatmas) && (1...604).contains(u.count)) { w.quran.undo = nil }
+        if let s = w.quran.planEnd, CivilDate(iso: s) == nil { w.quran.planEnd = nil }
+        if let s = w.quran.khatmaStart, CivilDate(iso: s) == nil { w.quran.khatmaStart = nil }
+        w.quran.khatmaLog = w.quran.khatmaLog.filter { CivilDate(iso: $0.date) != nil && (0...100_000).contains($0.days) }
+        w.adhkar = w.adhkar.mapValues { var a = $0; a.session = c(a.session, 100_000); a.remaining = a.remaining.map { c($0, 10_000) }; return a }
         w.sequence = c(w.sequence, 1_000_000_000)
         w.qadaDays = w.qadaDays.mapValues { c($0, 100_000) }
         w.records = w.records.mapValues { $0.filter { (1...10_000).contains($0.count) || $0.action != WorshipRecord.range && (1...1_000_000).contains($0.count) }.filter { $0.action != WorshipRecord.range || $0.count <= 604 && (1...604).contains($0.from) } }
@@ -398,6 +435,13 @@ enum AndroidBackup {
         if !rec.isEmpty { w.sequence = max(w.sequence, min(max(rec["seq"] as? Int ?? 0, 0), 1_000_000_000) + 1) }
         let plan = set("plan")
         if !plan.isEmpty { w.afterDone = Set(plan["afterDone"] as? [String] ?? []); w.qadaPerDay = plan["qadaPerDay"] as? Int ?? 0; w.qadaDays = days(plan["qadaDays"]) }
+        if !plan.isEmpty {
+            p.homeCity = nil
+            if let c = object(plan["homeCity"]), let n = c["name"] as? String, let a = num(c["lat"]), let b = num(c["lon"]), let z = c["zone"] as? String {
+                let home = City(name: n, latitude: a, longitude: b, zone: z, countryCode: text(c["country"]), catalogId: text(c["catalogId"]))
+                if home.isValid { p.homeCity = home }
+            }
+        }
         let ws = set("worship_settings")
         if let on = ws["enabled"] as? Bool { p.companion = on }
         if let on = ws["summary"] as? Bool { p.companionSummary = on }
@@ -421,8 +465,8 @@ enum AndroidBackup {
             p.activeMosque = text(o["activeMosque"])
         }
         // The same choices under Android's names.
-        if let on = o["showLockScreenDetails"] as? Bool { p.hideDetails = !on }
-        if let on = o["autoSilent"] as? Bool { p.silenceButton = on }
+        // Android's lock-screen switch hides far less than the iPhone's, so that one stays as it is here.
+        if let on = (o["auto"] ?? o["autoSilent"]) as? Bool { p.silenceButton = on }
         if let on = o["liveIqama"] as? Bool { p.timerIqama = on }
         if let s = prayers("enabled") { p.silencePrayers = s }
         p.soundFor = [:]
@@ -433,7 +477,6 @@ enum AndroidBackup {
         if let v = (reading["custom_page"] as? NSNumber)?.int64Value { p.readingBackground = UInt32(truncatingIfNeeded: v) & 0xFFFFFF }
         if let v = (reading["custom_ink"] as? NSNumber)?.int64Value { p.readingText = UInt32(truncatingIfNeeded: v) & 0xFFFFFF }
         if let v = t["haptics"] as? Bool { p.tasbeehHaptics = v }
-        if let v = t["keepAwake"] as? Bool { p.adhkarAwake = v }
         if let v = num(a["textScale"]) { p.adhkarScale = v }
         if let v = ws["widgetReward"] as? Bool { p.widgetReward = v }
         if let v = ws["widgetExpiation"] as? Bool { p.widgetExpiation = v }
