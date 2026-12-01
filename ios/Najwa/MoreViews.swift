@@ -99,14 +99,16 @@ struct MosquesView: View {
                 Section {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
-                            HStack { Text(m.name).font(.headline); if m.id == model.prefs.activeMosque { Text(t: "mosque_active").font(.caption2.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 3).background(Madar.green, in: Capsule()) } }
+                            HStack { Text(m.name).font(.headline); if m.id == model.prefs.activeMosque { Text(t: "mosque_active").font(.caption2.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 3).background(Color(hex: AccentStyle.current.light), in: Capsule()) } }
                             Text(Prayer.daily.map { "\($0.name) \(model.number(m.minutes($0)))" }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     if m.id != model.prefs.activeMosque { Button { model.prefs.use(m) } label: { Label(T("mosque_use"), systemImage: "checkmark.circle") } }
                     Button { qr = m } label: { Label(T("mosque_share"), systemImage: "qrcode") }
                     Button { edit = m } label: { Label(T("mosque_edit"), systemImage: "pencil") }
+                        .contextMenu { Button(role: .destructive) { remove(m) } label: { Label(T("mosque_delete"), systemImage: "trash") } }
                 }
+                // On the rows themselves as well: a section's own may not reach them.
                 .swipeActions { Button(role: .destructive) { remove(m) } label: { Label(T("mosque_delete"), systemImage: "trash") } }
             }
             Section { Button { edit = MosqueProfile(name: "", iqama: Dictionary(uniqueKeysWithValues: Prayer.daily.map { ($0, model.prefs.iqama($0)) })) } label: { Label(T("mosque_add"), systemImage: "plus") } } footer: { Text(t: "mosque_intro") }
@@ -231,7 +233,7 @@ struct QRSheet: View {
     let title: String, text: String, url: String
     var note = ""
     var body: some View {
-        VStack(spacing: 20) {
+        ScrollView { VStack(spacing: 20) {
             Text(title).font(.title2.weight(.bold)).multilineTextAlignment(.center)
             if let q = QRCode.image(url) {
                 Image(uiImage: q).interpolation(.none).resizable().scaledToFit().frame(width: 220, height: 220).padding(18).background(.white, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
@@ -243,8 +245,9 @@ struct QRSheet: View {
             }
             if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
         }
-        .padding(26)
-        .presentationDetents([.medium, .large])
+        .padding(26).frame(maxWidth: .infinity) }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.large])
     }
 }
 

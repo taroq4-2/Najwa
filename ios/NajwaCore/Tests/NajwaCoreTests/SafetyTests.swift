@@ -291,4 +291,12 @@ final class SafetyTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(list.filter { $0.kind == .adhan }.count, 34)
         XCTAssertLessThanOrEqual(list.count, 64)
     }
+    func testCountedWordsAgree() {
+        XCTAssertEqual(NajwaFormat.agree("الإقامة بعد 10 دقيقة"), "الإقامة بعد 10 دقائق")
+        XCTAssertEqual(NajwaFormat.agree("٢٠ دقيقة"), "٢٠ دقيقة")
+        XCTAssertEqual(NajwaFormat.agree("بقي 20 صفحات"), "بقي 20 صفحة")
+        XCTAssertEqual(NajwaFormat.agree("٤ أيام · 30 أيام"), "٤ أيام · 30 يومًا")
+        XCTAssertEqual(NajwaFormat.agree("1 pages, 2 pages"), "1 page, 2 pages")
+        XCTAssertEqual(NajwaFormat.agree("5 دقيقتين"), "5 دقيقتين")
+    }
 }

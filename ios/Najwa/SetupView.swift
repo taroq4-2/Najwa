@@ -148,7 +148,7 @@ struct SetupView: View {
                         HStack(spacing: 8) {
                             ForEach([0, 30, 60], id: \.self) { d in
                                 let on = plan == d
-                                Button { plan = d } label: { Text(d == 0 ? T("settings_off") : T("mushaf_plan_\(d)")).font(.subheadline.weight(on ? .semibold : .regular)).foregroundStyle(on ? .white : .primary).padding(.horizontal, 14).padding(.vertical, 9).background(on ? AnyShapeStyle(Madar.green) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule()) }
+                                Button { plan = d } label: { Text(d == 0 ? T("settings_off") : T("mushaf_plan_\(d)")).font(.subheadline.weight(on ? .semibold : .regular)).foregroundStyle(on ? .white : .primary).padding(.horizontal, 14).padding(.vertical, 9).background(on ? AnyShapeStyle(Color(hex: AccentStyle.current.light)) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule()) }
                                     .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                             }
                         }

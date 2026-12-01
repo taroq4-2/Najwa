@@ -17,6 +17,25 @@ public enum NajwaFormat {
     public static func arabicDigits(_ digits: Digits, locale: Locale = .current) -> Bool {
         digits == .arabic || (digits == .auto && locale.language.languageCode?.identifier == "ar")
     }
+    private static let counted = try? NSRegularExpression(pattern: "([0-9\u{0660}-\u{0669}]+) (دقيقة|دقائق|صفحات|صفحة|أيام|يومًا|يوم|pages|minutes|days)(?![\\p{L}\\p{M}])")
+    /// A counted word that agrees with its number: 5 دقائق, 20 دقيقة, 1 page.
+    public static func agree(_ text: String) -> String {
+        guard let counted else { return text }
+        var out = text
+        for m in counted.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let number = Range(m.range(at: 1), in: out), let word = Range(m.range(at: 2), in: out),
+                  let n = Int(render(String(out[number]), .latin, locale: Locale(identifier: "ar"))) else { continue }
+            let few = (3...10).contains(n % 100), new: String
+            switch String(out[word]) {
+            case "دقيقة", "دقائق": new = few ? "دقائق" : "دقيقة"
+            case "صفحات", "صفحة": new = few ? "صفحات" : "صفحة"
+            case "أيام", "يومًا", "يوم": new = few ? "أيام" : n % 100 < 3 ? "يوم" : "يومًا"
+            case let w: new = n == 1 ? String(w.dropLast()) : w
+            }
+            out.replaceSubrange(word, with: new)
+        }
+        return out
+    }
     /// Rewrites every digit in the chosen style.
     public static func render(_ text: String, _ digits: Digits, locale: Locale = .current) -> String {
         // Any script's digits first become 0–9 (Bengali times too), then the chosen ones.

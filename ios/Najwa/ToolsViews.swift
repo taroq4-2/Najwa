@@ -211,7 +211,8 @@ struct TasbeehView: View {
                 .animation(.snappy, value: t.count)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(T("tasbeeh_tap", t.count))
+            .accessibilityLabel(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : T("tasbeeh_title"))
+            .accessibilityValue(model.number(t.count) + " " + T("tasbeeh_of", t.currentTarget > 0 ? model.number(t.currentTarget) : "∞"))
             if let note { Text(note).font(.subheadline.weight(.medium)).foregroundStyle(Madar.green).transition(.opacity) }
             if t.sequence {
                 HStack(spacing: 8) {
@@ -248,7 +249,8 @@ struct TasbeehView: View {
                     Button(T("tasbeeh_reset_all"), role: .destructive) { confirm = true }
                 }
             }
-            .onChange(of: model.prefs.adhkarAwake, initial: true) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
+            .onAppear { UIApplication.shared.isIdleTimerDisabled = model.prefs.adhkarAwake }
+            .onChange(of: model.prefs.adhkarAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
             .confirmationDialog(T("tasbeeh_reset_all"), isPresented: $confirm, titleVisibility: .visible) {
                 Button(T("tasbeeh_reset_all"), role: .destructive) { model.record { $0.tasbeeh.count = 0; $0.tasbeeh.step = 0; $0.tasbeeh.total = 0; $0.tasbeeh.rounds = 0; $0.tasbeeh.days = [:] } }
@@ -308,7 +310,7 @@ struct QiblaView: View {
             if location.heading == nil {
                 Text(location.hasCompass ? T("qibla_calibrate") : T("qibla_no_compass", Int(bearing.rounded()))).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
             } else {
-                Text(aligned ? T("qibla_aligned") : T(turn > 0 ? "qibla_turn_right" : "qibla_turn_left", Int(abs(turn).rounded()))).font(.title3.weight(.semibold)).foregroundStyle(aligned ? Madar.green : .primary)
+                Text(aligned ? T("qibla_aligned") : T(turn > 0 ? "qibla_turn_right" : "qibla_turn_left", Int(abs(turn).rounded()))).font(.title3.weight(.semibold)).foregroundStyle(aligned ? Ui.mint : .primary)
             }
             GlassCard {
                 VStack(alignment: .leading, spacing: 10) {
@@ -440,7 +442,7 @@ struct TimetableGrid: View {
                     ForEach(Array(r.times.enumerated()), id: \.offset) { _, t in Text(t).lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity) }
                 }
                 .font(.system(size: size).monospacedDigit())
-                .foregroundStyle(r.date == today ? AnyShapeStyle(Madar.green) : r.date.isoWeekday == 5 ? AnyShapeStyle(Color(hex: 0xC8893A)) : AnyShapeStyle(.primary))
+                .foregroundStyle(r.date == today ? AnyShapeStyle(Ui.mint) : r.date.isoWeekday == 5 ? AnyShapeStyle(Color(hex: 0xC8893A)) : AnyShapeStyle(.primary))
             }
         }
     }

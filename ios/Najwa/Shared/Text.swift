@@ -4,7 +4,8 @@ import NajwaCore
 /// A localized string by key, with printf arguments (`%1$@`, `%1$ld`). Keys shared with Android keep its names.
 func T(_ key: String, _ args: CVarArg...) -> String {
     let format = NSLocalizedString(key, comment: "")
-    return NajwaFormat.render(args.isEmpty ? format : String(format: format, locale: nil, arguments: args), DigitStyle.current)
+    if args.isEmpty { return NajwaFormat.render(format, DigitStyle.current) }
+    return NajwaFormat.render(NajwaFormat.agree(String(format: format, locale: nil, arguments: args)), DigitStyle.current)
 }
 
 /// The chosen digits, kept at hand for every text (the app refreshes it when the setting changes).

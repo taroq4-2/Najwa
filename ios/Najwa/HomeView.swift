@@ -217,13 +217,13 @@ struct HomeView: View {
 struct HeroCard: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceMotion) private var still
     let countdown: Countdown
     var body: some View {
         let c = countdown, stage = c.stage(at: model.now), light = scheme == .light, palette = WidgetPalette(light: light), accent = palette.accent(stage)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Circle().fill(accent).frame(width: 7, height: 7).phaseAnimator([1.0, 0.45]) { v, o in v.opacity(o) } animation: { _ in .easeInOut(duration: 1.2) }
+                Circle().fill(accent).frame(width: 7, height: 7).phaseAnimator(still ? [1.0] : [1.0, 0.45]) { v, o in v.opacity(o) } animation: { _ in .easeInOut(duration: 1.2) }
                 Text(t: c.phase == .iqama ? "en_home_until_iqama" : c.phase == .prayer ? "widget_prayer_now" : "en_home_next_prayer").font(.footnote).foregroundStyle(accent)
             }
             Text(model.prefs.prayerName(c)).font(.system(size: 38, weight: .bold)).foregroundStyle(palette.text).padding(.top, 6).contentTransition(.opacity).accessibilityAddTraits(.isHeader)
@@ -350,7 +350,7 @@ struct TimeRow: View {
             Haptic.done(model.prefs.haptics && status?.prayed != true)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(T("log_mark", p.name)).accessibilityAddTraits(status?.prayed == true ? .isSelected : [])
+        .accessibilityLabel(T("log_mark", p.name)).accessibilityValue(T("log_status_" + (status?.rawValue.lowercased() ?? "none"))).accessibilityAddTraits(status?.prayed == true ? .isSelected : [])
     }
 }
 

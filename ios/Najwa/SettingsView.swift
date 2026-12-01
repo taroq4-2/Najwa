@@ -64,6 +64,7 @@ struct SettingsView: View {
     @StateObject private var health = HealthModel()
     @State private var query = ""
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.horizontalSizeClass) private var width
 
     private static let groups: [(String, String, [SettingsPage])] = [
@@ -82,7 +83,8 @@ struct SettingsView: View {
                         Text(t: "settings_subtitle").font(.subheadline).foregroundStyle(Ui.secondary)
                         HealthCard(health: health)
                         GlassEffectContainer(spacing: 10) {
-                            HStack(spacing: 10) {
+                            let row = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+                            row {
                                 quick("alerts.adhan", "bell.fill", model.prefs.adhanNotifications) { model.prefs.adhanNotifications.toggle(); ask(model.prefs.adhanNotifications) }
                                 quick("alerts.iqama", "person.3.fill", model.prefs.iqamaNotifications) { model.prefs.iqamaNotifications.toggle(); ask(model.prefs.iqamaNotifications) }
                                 quick("timer_title", "timer", model.prefs.timerAdhan || model.prefs.timerIqama) {
@@ -135,7 +137,7 @@ struct SettingsView: View {
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
     private func grid(_ pages: [SettingsPage]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: width == .regular ? 3 : 2), spacing: 12) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: type.isAccessibilitySize ? 1 : width == .regular ? 3 : 2), spacing: 12) {
             ForEach(pages) { p in
                 if p == .language {
                     Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: { tile(p) }.buttonStyle(.plain).accessibilityIdentifier("page." + p.rawValue)
@@ -147,7 +149,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             IconBadge(symbol: p.symbol, color: p.color, size: 38)
             VStack(alignment: .leading, spacing: 3) {
-                Text(t: p.key).font(.subheadline.weight(.semibold)).foregroundStyle(Ui.text).lineLimit(2).minimumScaleFactor(0.8)
+                Text(t: p.key).font(.subheadline.weight(.semibold)).foregroundStyle(Ui.text).lineLimit(type.isAccessibilitySize ? nil : 2).minimumScaleFactor(0.8)
                 Text(summary(p) ?? " ").font(.caption).foregroundStyle(Ui.secondary).lineLimit(1)
             }
         }
@@ -266,7 +268,7 @@ struct TimerSettingsView: View {
             HStack {
                 Text(t: "timer_lead")
                 Spacer()
-                Text(T("minutes_ios", model.number(value.wrappedValue))).font(.headline).foregroundStyle(Madar.green).contentTransition(.numericText())
+                Text(T("minutes_ios", model.number(value.wrappedValue))).font(.headline).foregroundStyle(Ui.mint).contentTransition(.numericText())
             }
             Slider(value: Binding(get: { Double(value.wrappedValue) }, set: { value.wrappedValue = Int($0.rounded()) }), in: Double(range.lowerBound)...Double(range.upperBound), step: 1)
             HStack(spacing: 8) {
@@ -316,14 +318,16 @@ struct IslandPreview: View {
 
 struct PrayerChips: View {
     @Binding var selection: Set<Prayer>
+    @Environment(\.dynamicTypeSize) private var type
     var body: some View {
-        HStack(spacing: 6) {
+        let row = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 6))
+        row {
             ForEach(Prayer.daily, id: \.self) { p in
                 let on = selection.contains(p)
                 Button { selection.formSymmetricDifference([p]) } label: {
                     Text(p.title).font(.footnote.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(on ? .white : .primary)
                         .frame(maxWidth: .infinity).padding(.vertical, 8)
-                        .background(on ? AnyShapeStyle(Madar.green.gradient) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule())
+                        .background(on ? AnyShapeStyle(Color(hex: AccentStyle.current.light)) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule())
                 }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
@@ -990,7 +994,7 @@ struct InfoView: View {
                     Link("os73.com", destination: URL(string: "https://os73.com/")!)
                     NavigationLink(T("contact_title_ios")) { ContactView() }
                     NavigationLink(T("whats_new_title")) { WhatsNewView() }
-                    Text(t: "about_made_by").font(.footnote).foregroundStyle(.secondary)
+                    Text(verbatim: NSLocalizedString("about_made_by", comment: "")).font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }

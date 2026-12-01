@@ -10,6 +10,8 @@ struct PrayerEntry: TimelineEntry {
     var spot = Spot()
     var stage: Stage { countdown?.stage(at: date) ?? .adhan }
     var name: String { countdown.map { prefs.prayerName($0) } ?? T("system_unavailable") }
+    /// The adhan of the prayer shown, whatever is counted down to now.
+    var adhan: Date? { countdown.map { $0.phase == .adhan ? $0.target : today.time($0.prayer) ?? $0.target } }
 
     static func make(at date: Date, prefs: Preferences, spot: Spot = Spot()) -> PrayerEntry {
         DigitStyle.refresh(prefs)
@@ -126,6 +128,7 @@ struct WidgetRow: View {
 }
 
 struct NajwaWidgetView: View {
+    @Environment(\.layoutDirection) private var direction
     @Environment(\.widgetFamily) private var environmentFamily
     @Environment(\.colorScheme) private var scheme
     private var palette: WidgetPalette { WidgetPalette.resolve(entry.prefs.widgetTheme, scheme) }
@@ -140,13 +143,13 @@ struct NajwaWidgetView: View {
     @ViewBuilder private var content: some View {
         switch family {
         case .accessoryInline:
-            if let c = entry.countdown { Text("\(entry.name) \(NajwaFormat.time(c.target, entry.prefs))") }
+            if let at = entry.adhan { Text("\(entry.name) \(NajwaFormat.time(at, entry.prefs))") }
         case .accessoryCircular:
             if let c = entry.countdown, let start = c.start {
                 ProgressView(timerInterval: start...max(c.target, start), countsDown: false) { Text(entry.name) } currentValueLabel: {
                     VStack(spacing: -1) {
                         Text(entry.name).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
-                        Text(NajwaFormat.time(c.target, entry.prefs)).font(.system(size: 8)).lineLimit(1).minimumScaleFactor(0.5)
+                        Text(NajwaFormat.time(entry.adhan ?? c.target, entry.prefs)).font(.system(size: 8)).lineLimit(1).minimumScaleFactor(0.5)
                     }
                 }.progressViewStyle(.circular)
             }
@@ -157,7 +160,7 @@ struct NajwaWidgetView: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(entry.name).font(.headline).widgetAccentable()
                         Spacer()
-                        Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true).font(.system(size: 17, weight: .semibold, design: .rounded).monospacedDigit()).timerDigits().multilineTextAlignment(.trailing)
+                        Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true).font(.system(size: 17, weight: .semibold, design: .rounded).monospacedDigit()).multilineTextAlignment(direction == .rightToLeft ? .leading : .trailing).timerDigits()
                     }
                     if let start = c.start { ProgressView(timerInterval: start...max(c.target, start), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }.progressViewStyle(.linear) }
                 }
@@ -235,14 +238,15 @@ struct ListWidgetView: View {
 
 /// The next prayer alone, on the wallpaper.
 struct ClearWidgetView: View {
+    @Environment(\.layoutDirection) private var direction
     let entry: PrayerEntry
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(entry.stage.heading).font(.system(size: 11, weight: .medium)).opacity(0.85)
             Text(entry.name).font(.system(size: 26, weight: .bold))
             if let c = entry.countdown {
-                Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true).font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit()).timerDigits().lineLimit(1).minimumScaleFactor(0.5)
-                Text(NajwaFormat.time(c.target, entry.prefs) + " · " + entry.prefs.city.name).font(.system(size: 11)).opacity(0.9).lineLimit(1).minimumScaleFactor(0.6)
+                Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true).font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit()).multilineTextAlignment(direction == .rightToLeft ? .trailing : .leading).timerDigits().lineLimit(1).minimumScaleFactor(0.5)
+                Text(c.detail(entry.prefs) + " · " + entry.prefs.city.name).font(.system(size: 11)).opacity(0.9).lineLimit(1).minimumScaleFactor(0.6)
             }
         }
         .foregroundStyle(.white).shadow(color: .black.opacity(0.45), radius: 4, y: 1)
