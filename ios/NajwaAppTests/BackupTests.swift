@@ -79,7 +79,7 @@ final class BackupTests: XCTestCase {
     func testHarmfulWorshipIsBroughtBack() throws {
         var w = WorshipState()
         w.quran.planEnd = "9223372036854775807-01-01"; w.quran.khatmaStart = "0-99-99"
-        w.quran.undo = .init(id: "x", page: Int.max, khatmas: -1, count: Int.min, planEnd: nil, khatmaStart: nil, finished: nil)
+        w.quran.undo = try JSONDecoder().decode(QuranState.UndoPoint.self, from: Data(#"{"id":"x","page":9223372036854775807,"khatmas":-1,"count":-9}"#.utf8))
         w.adhkar["after"] = AdhkarProgress(date: "2026-11-29", remaining: [Int.max], session: Int.max)
         let c = Backup.clean(w)
         XCTAssertNil(c.quran.planEnd); XCTAssertNil(c.quran.khatmaStart); XCTAssertNil(c.quran.undo)
