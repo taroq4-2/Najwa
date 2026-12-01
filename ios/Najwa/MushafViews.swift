@@ -420,7 +420,8 @@ struct MushafReader: View {
 
     @ViewBuilder private func pageView(_ m: Mushaf, _ p: Int) -> some View {
         if model.prefs.mushafFlow {
-            FlowText(text: m.flow(page: p, size: 24 * (zoom ?? model.prefs.mushafScale), palette: palette, tajweed: model.prefs.tajweed, highlights: model.worship.quran.highlights, ribbons: model.worship.quran.verses, selected: verse?.id ?? flash, spacing: model.prefs.mushafSpacing), target: flash, onTap: { chrome.toggle() }, onVerse: { openVerse($0) })
+            MushafFlow(mushaf: m, page: p, size: 24 * (zoom ?? model.prefs.mushafScale), palette: palette, tajweed: model.prefs.tajweed, highlights: model.worship.quran.highlights, ribbons: model.worship.quran.verses, selected: verse?.id ?? flash, spacing: model.prefs.mushafSpacing, target: flash, onTap: { chrome.toggle() }, onVerse: { openVerse($0) })
+                .frame(maxWidth: 820)
                 .padding(.top, 54)
         } else {
             VStack(spacing: 6) {
@@ -612,8 +613,8 @@ struct ReadingStyleSheet: View {
     /// The first verses in the chosen colours, size and rules.
     @ViewBuilder private func sample(_ palette: ReadingPalette) -> some View {
         if let m = model.mushaf {
-            let s = NSMutableAttributedString(attributedString: m.flow(page: 1, size: 24 * model.prefs.mushafScale, palette: palette, tajweed: model.prefs.tajweed, highlights: [:], spacing: model.prefs.mushafSpacing))
-            SampleText(text: s, page: palette.page).frame(height: 190)
+            MushafFlow(mushaf: m, page: 1, size: 24 * model.prefs.mushafScale, palette: palette, tajweed: model.prefs.tajweed, spacing: model.prefs.mushafSpacing, edges: UIEdgeInsets(top: 12, left: 14, bottom: 14, right: 14))
+                .background(Color(palette.page)).frame(height: 190)
         } else { ProgressView().frame(maxWidth: .infinity, minHeight: 120) }
     }
     private func swatches(_ key: String, _ values: [UInt32], _ selection: Binding<UInt32>) -> some View {
@@ -631,17 +632,6 @@ struct ReadingStyleSheet: View {
             }
         }
     }
-}
-
-struct SampleText: UIViewRepresentable {
-    let text: NSAttributedString, page: UIColor
-    func makeUIView(context: Context) -> UITextView {
-        let v = UITextView()
-        v.isEditable = false; v.isSelectable = false
-        v.textContainerInset = UIEdgeInsets(top: 14, left: 12, bottom: 14, right: 12)
-        return v
-    }
-    func updateUIView(_ v: UITextView, context: Context) { v.attributedText = text; v.backgroundColor = page }
 }
 
 extension UIColor {

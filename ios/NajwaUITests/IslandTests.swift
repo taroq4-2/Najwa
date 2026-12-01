@@ -15,9 +15,9 @@ final class IslandTests: XCTestCase {
         for stage in ["adhan", "now", "iqama", "pray"] {
             app.launchArguments = ["-NajwaReset", "-NajwaDemo", "-NajwaTimer", "-NajwaStage", stage, "-AppleLanguages", "(ar)", "-AppleLocale", "ar"]
             app.launch()
-            sleep(7)
+            sleep(9)
             XCUIDevice.shared.press(.home)
-            sleep(3)
+            sleep(6)
             if stage == "adhan" {
                 // The first timer asks once, on the lock screen, whether Najwa may show Live Activities.
                 springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.8)))
@@ -50,7 +50,7 @@ final class IslandTests: XCTestCase {
             app.launch()
             guard app.wait(for: .runningForeground, timeout: 30) else { continue }
             if allow.waitForExistence(timeout: 10) { allow.tap() }
-            sleep(6)
+            sleep(14)
             XCUIDevice.shared.press(.home)
             if row.waitForExistence(timeout: 20) { return row }
         }

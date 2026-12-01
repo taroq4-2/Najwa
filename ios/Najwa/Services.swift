@@ -390,10 +390,21 @@ actor Planner {
 
 /// iOS does not let apps change the ringer, so Najwa runs the person's own Shortcut (Set Focus for N minutes).
 enum PrayerSilence {
+    /// The shortcut as its owner shares it from iPhone (Share → Copy iCloud Link): with it, adding the silence is one tap.
+    /// Only a link on Apple's own icloud.com/shortcuts belongs here.
+    static let link: URL? = nil
+    private static let untilKey = "najwa.silence.until", readyKey = "najwa.silence.ready"
+    /// The shortcut ran once: the settings page says so.
+    static var ready: Bool {
+        get { SettingsStore.defaults.bool(forKey: readyKey) }
+        set { SettingsStore.defaults.set(newValue, forKey: readyKey) }
+    }
     @MainActor static func run(_ prefs: Preferences, minutes: Int) {
-        var c = URLComponents(string: "shortcuts://run-shortcut")
-        c?.queryItems = [URLQueryItem(name: "name", value: prefs.silenceShortcutName), URLQueryItem(name: "input", value: "text"),
-                         URLQueryItem(name: "text", value: String(minutes))]
+        // For the shortcut's step «End of prayer silence»: until when this time.
+        SettingsStore.defaults.set([Date().timeIntervalSince1970, Date().addingTimeInterval(Double(minutes) * 60).timeIntervalSince1970], forKey: untilKey)
+        var c = URLComponents(string: "shortcuts://x-callback-url/run-shortcut")
+        c?.queryItems = [URLQueryItem(name: "name", value: prefs.silenceShortcutName), URLQueryItem(name: "input", value: "text"), URLQueryItem(name: "text", value: String(minutes)),
+                         URLQueryItem(name: "x-success", value: "najwa://silenced"), URLQueryItem(name: "x-error", value: "najwa://silence-missing")]
         if let url = c?.url { UIApplication.shared.open(url) }
     }
 }

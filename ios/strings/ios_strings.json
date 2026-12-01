@@ -2250,7 +2250,7 @@
 "Şimdi sessize al"
 ],
 "silence_now_help_ios": [
-"يشغّل اختصار «صمت نجوى» الذي أنشأته، للمدة التي تختارها.",
+"يشغّل اختصار «صمت نجوى» للمدة التي تختارها.",
 "Runs the Najwa silence shortcut you made, for the time you choose.",
 "Menjalankan pintasan senyap Najwa buatanmu.",
 "آپ کا بنایا ہوا نجویٰ خاموشی شارٹ کٹ چلاتا ہے۔",
@@ -2545,5 +2545,167 @@
 "• জীবন্ত আইল্যান্ড: প্রতি ধাপে আকাশ ও মসজিদের দৃশ্য।\n• সতর্কতা কার্ডে আজান, ইকামত ও বাকি সময়।\n• নামাজ নথিভুক্তির পর এক ট্যাপে যিকির।\n• অ্যাপ আইকন ও Siri থেকে পড়া চালিয়ে যান।",
 "• जीवंत आइलैंड: हर चरण के लिए आसमान और मस्जिद का दृश्य।\n• सूचना कार्ड में अज़ान, इक़ामत और बचा समय।\n• नमाज़ दर्ज करने के बाद एक टैप में अज़कार।\n• ऐप आइकन और Siri से पढ़ना जारी रखें।",
 "• Canlı ada: her aşama için bir gökyüzü ve cami silueti.\n• Uyarı kartı ezanı, kameti ve kalan süreyi gösterir.\n• Namazı kaydedince tek dokunuşla zikirler.\n• Uygulama simgesinden ve Siri'den okumaya devam."
+],
+"silence_setup_ios": [
+"إعداد صمت الصلاة",
+"Set up prayer silence",
+"Siapkan senyap salat",
+"نماز کی خاموشی ترتیب دیں",
+"নামাজের নীরবতা সেট করুন",
+"नमाज़ की ख़ामोशी सेट करें",
+"Namaz sessizliğini kur"
+],
+"silence_setup_help_ios": [
+"iPhone لا يسمح لأي تطبيق بإسكاته مباشرة، فيستعمل نجوى «عدم الإزعاج» الموجود في هاتفك عبر اختصار تضيفه مرة واحدة.",
+"iPhone lets no app silence it directly, so Najwa uses your phone's own Do Not Disturb through a shortcut you add once.",
+"iPhone tidak mengizinkan aplikasi menyenyapkannya langsung, jadi Najwa memakai Jangan Ganggu lewat pintasan yang Anda tambahkan sekali.",
+"آئی فون کسی ایپ کو براہ راست خاموش نہیں کرنے دیتا، اس لیے نجویٰ آپ کے ڈو ناٹ ڈسٹرب کو ایک شارٹ کٹ سے چلاتا ہے جو ایک بار شامل کرنا ہے۔",
+"আইফোন কোনো অ্যাপকে সরাসরি নীরব করতে দেয় না, তাই নাজওয়া একবার যোগ করা শর্টকাট দিয়ে Do Not Disturb চালায়।",
+"iPhone किसी ऐप को सीधे ख़ामोश नहीं करने देता, इसलिए नजवा एक बार जोड़े गए शॉर्टकट से Do Not Disturb चलाता है।",
+"iPhone hiçbir uygulamanın onu doğrudan susturmasına izin vermez; Najwa bir kez eklediğiniz kestirmeyle Rahatsız Etme'yi kullanır."
+],
+"silence_ready_ios": [
+"الصمت جاهز",
+"Silence is ready",
+"Senyap siap",
+"خاموشی تیار ہے",
+"নীরবতা প্রস্তুত",
+"ख़ामोशी तैयार है",
+"Sessizlik hazır"
+],
+"silence_ready_help_ios": [
+"اضغط «صمت» في إشعار الأذان أو المؤقت، فيصمت هاتفك حتى نهاية الصلاة ثم يعود وحده.",
+"Tap Silence in the adhan alert or the timer: your phone stays silent until the prayer ends, then returns by itself.",
+"Ketuk Senyap di pengingat azan atau pengatur waktu: ponsel senyap sampai salat selesai.",
+"اذان کے الرٹ یا ٹائمر میں خاموش پر ٹیپ کریں: نماز ختم ہونے تک فون خاموش رہے گا۔",
+"আজানের সতর্কতা বা টাইমারে নীরব চাপুন: নামাজ শেষ হওয়া পর্যন্ত ফোন নীরব থাকবে।",
+"अज़ान की सूचना या टाइमर में ख़ामोश दबाएँ: नमाज़ ख़त्म होने तक फ़ोन ख़ामोश रहेगा।",
+"Ezan uyarısında veya sayaçta Sessiz'e dokunun: namaz bitene kadar telefon sessiz kalır."
+],
+"silence_add_ios": [
+"أضف الصمت بضغطة",
+"Add silence in one tap",
+"Tambahkan senyap",
+"ایک ٹیپ میں شامل کریں",
+"এক ট্যাপে যোগ করুন",
+"एक टैप में जोड़ें",
+"Tek dokunuşla ekle"
+],
+"silence_quick_title_ios": [
+"مرة واحدة فقط",
+"Only once",
+"Cukup sekali",
+"صرف ایک بار",
+"শুধু একবার",
+"सिर्फ़ एक बार",
+"Yalnızca bir kez"
+],
+"silence_quick1_ios": [
+"اضغط الزر أدناه: يُنسخ الاسم ويُفتح اختصار جديد.",
+"Tap the button below: the name is copied and a new shortcut opens.",
+"Ketuk tombol di bawah: nama disalin dan pintasan baru terbuka.",
+"نیچے کا بٹن دبائیں: نام کاپی ہو گا اور نیا شارٹ کٹ کھلے گا۔",
+"নিচের বোতাম চাপুন: নাম কপি হবে ও নতুন শর্টকাট খুলবে।",
+"नीचे का बटन दबाएँ: नाम कॉपी होगा और नया शॉर्टकट खुलेगा।",
+"Aşağıdaki düğmeye dokunun: ad kopyalanır, yeni kestirme açılır."
+],
+"silence_quick2_ios": [
+"ابحث عن «نجوى» وأضف «نهاية صمت الصلاة».",
+"Search for Najwa and add \"End of prayer silence\".",
+"Cari Najwa lalu tambahkan \"Akhir senyap salat\".",
+"Najwa تلاش کریں اور «نماز کی خاموشی کا اختتام» شامل کریں۔",
+"Najwa খুঁজে «নামাজের নীরবতার শেষ» যোগ করুন।",
+"Najwa खोजें और «नमाज़ की ख़ामोशी का अंत» जोड़ें।",
+"Najwa'yı arayıp namaz sessizliğinin sonunu ekleyin."
+],
+"silence_quick3_ios": [
+"ابحث عن «ضبط التركيز» وأضفه: شغّل «عدم الإزعاج» حتى «وقت»، واختر نتيجة الخطوة السابقة.",
+"Search for \"Set Focus\" and add it: turn Do Not Disturb on until Time, and choose the previous step's result.",
+"Cari \"Atur Fokus\": nyalakan Jangan Ganggu sampai Waktu, pilih hasil langkah sebelumnya.",
+"«Set Focus» شامل کریں: Do Not Disturb آن، Time تک، پچھلے قدم کا نتیجہ منتخب کریں۔",
+"«Set Focus» যোগ করুন: Do Not Disturb চালু, Time পর্যন্ত, আগের ধাপের ফল বাছুন।",
+"«Set Focus» जोड़ें: Do Not Disturb चालू, Time तक, पिछले चरण का परिणाम चुनें।",
+"\"Odak Ayarla\"yı ekleyin: Rahatsız Etme açık, Saat'e kadar, önceki adımın sonucunu seçin."
+],
+"silence_quick4_ios": [
+"الصق الاسم المنسوخ عنوانًا للاختصار، ثم «تم»، وعُد واضغط «تجربة».",
+"Paste the copied name as the shortcut's title, tap Done, then come back and tap Test.",
+"Tempel nama sebagai judul pintasan, ketuk Selesai, lalu kembali dan ketuk Uji.",
+"کاپی شدہ نام شارٹ کٹ کا عنوان بنائیں، Done دبائیں، پھر واپس آ کر آزمائیں۔",
+"কপি করা নামটি শিরোনাম দিন, Done চাপুন, তারপর ফিরে পরীক্ষা করুন।",
+"कॉपी किया नाम शीर्षक बनाएँ, Done दबाएँ, फिर लौटकर आज़माएँ।",
+"Kopyalanan adı başlık olarak yapıştırın, Bitti'ye dokunun, dönüp deneyin."
+],
+"silence_quick_help_ios": [
+"لا حاجة إلى إنشاء تركيز جديد.",
+"No new Focus is needed.",
+"Tidak perlu membuat Fokus baru.",
+"نیا فوکس بنانے کی ضرورت نہیں۔",
+"নতুন ফোকাস তৈরির দরকার নেই।",
+"नया फ़ोकस बनाने की ज़रूरत नहीं।",
+"Yeni bir Odak gerekmez."
+],
+"silence_open_new_ios": [
+"انسخ الاسم وافتح اختصارًا جديدًا",
+"Copy the name and open a new shortcut",
+"Salin nama dan buka pintasan baru",
+"نام کاپی کریں اور نیا شارٹ کٹ کھولیں",
+"নাম কপি করে নতুন শর্টকাট খুলুন",
+"नाम कॉपी करें और नया शॉर्टकट खोलें",
+"Adı kopyala ve yeni kestirme aç"
+],
+"silence_advanced_ios": [
+"تشغيله وحده مع كل صلاة (اختياري)",
+"Run it by itself at each prayer (optional)",
+"Jalankan otomatis tiap salat (opsional)",
+"ہر نماز پر خود چلے (اختیاری)",
+"প্রতি নামাজে নিজে চলুক (ঐচ্ছিক)",
+"हर नमाज़ पर अपने आप (वैकल्पिक)",
+"Her namazda kendiliğinden çalışsın (isteğe bağlı)"
+],
+"silence_every1_ios": [
+"الاختصارات ← الأتمتة ← + ← «وقت من اليوم»، واحدة لكل صلاة.",
+"Shortcuts → Automation → + → Time of Day, one for each prayer.",
+"Pintasan → Otomatisasi → + → Waktu, satu untuk tiap salat.",
+"Shortcuts ← Automation ← + ← Time of Day، ہر نماز کے لیے ایک۔",
+"Shortcuts → Automation → + → Time of Day, প্রতি নামাজে একটি।",
+"Shortcuts → Automation → + → Time of Day, हर नमाज़ के लिए एक।",
+"Kestirmeler → Otomasyon → + → Günün Saati, her namaz için bir tane."
+],
+"silence_every2_ios": [
+"اختر «التشغيل فورًا» دون سؤال.",
+"Choose Run Immediately.",
+"Pilih Jalankan Segera.",
+"Run Immediately منتخب کریں۔",
+"Run Immediately বাছুন।",
+"Run Immediately चुनें।",
+"Hemen Çalıştır'ı seçin."
+],
+"silence_every3_ios": [
+"اختر اختصار «صمت نجوى» نفسه.",
+"Choose the same Najwa silence shortcut.",
+"Pilih pintasan senyap Najwa yang sama.",
+"وہی نجویٰ خاموشی شارٹ کٹ منتخب کریں۔",
+"একই নাজওয়া শর্টকাট বাছুন।",
+"वही नजवा शॉर्टकट चुनें।",
+"Aynı Najwa kestirmesini seçin."
+],
+"silence_done_ios": [
+"تم. هاتفك صامت الآن ويعود وحده في الوقت المحدد.",
+"Done. Your phone is silent now and returns by itself on time.",
+"Selesai. Ponsel senyap sekarang dan kembali sendiri.",
+"ہو گیا۔ فون اب خاموش ہے اور وقت پر خود واپس آ جائے گا۔",
+"হয়েছে। ফোন এখন নীরব, সময়মতো নিজেই ফিরবে।",
+"हो गया। फ़ोन अब ख़ामोश है और समय पर अपने आप लौटेगा।",
+"Tamam. Telefon şimdi sessiz ve zamanında kendisi döner."
+],
+"silence_missing_ios": [
+"لم يعمل اختصار «%1$@». أضِفه بالخطوات هنا ثم جرّب.",
+"The shortcut \"%1$@\" did not run. Add it with the steps here, then try.",
+"Pintasan \"%1$@\" tidak berjalan. Tambahkan dengan langkah di sini lalu coba.",
+"شارٹ کٹ «%1$@» نہیں چلا۔ یہاں کے اقدامات سے شامل کر کے آزمائیں۔",
+"শর্টকাট «%1$@» চলেনি। এখানকার ধাপে যোগ করে চেষ্টা করুন।",
+"शॉर्टकट «%1$@» नहीं चला। यहाँ के चरणों से जोड़कर आज़माएँ।",
+"\"%1$@\" kestirmesi çalışmadı. Buradaki adımlarla ekleyip deneyin."
 ]
 }

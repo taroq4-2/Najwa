@@ -703,9 +703,43 @@ extension String { var nonEmpty: String? { isEmpty ? nil : self } }
 
 struct SilenceView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var advanced = false
+    @State private var copied = false
     var body: some View {
         Form {
-            Section { Text(t: "silence_explain_ios") }
+            Section {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 14) {
+                        Image(systemName: PrayerSilence.ready ? "moon.zzz.fill" : "moon.fill").font(.title).foregroundStyle(.white).frame(width: 58, height: 58)
+                            .background(LinearGradient(colors: [Color(hex: 0x8F7BE8), Color(hex: 0x4B3DA6)], startPoint: .top, endPoint: .bottom), in: Circle())
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(t: PrayerSilence.ready ? "silence_ready_ios" : "silence_setup_ios").font(.headline)
+                            Text(t: PrayerSilence.ready ? "silence_ready_help_ios" : "silence_setup_help_ios").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    if let link = PrayerSilence.link {
+                        Link(destination: link) { Label(T("silence_add_ios"), systemImage: "plus.circle.fill").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }.buttonStyle(.glassProminent)
+                    }
+                    Button { PrayerSilence.run(model.prefs, minutes: 1) } label: { Label("silence.test", systemImage: "play.circle").frame(maxWidth: .infinity).padding(.vertical, 4) }.buttonStyle(.glass)
+                }
+                .padding(.vertical, 6)
+            }
+            if PrayerSilence.link == nil && !PrayerSilence.ready {
+                Section {
+                    ForEach(1...4, id: \.self) { i in step(i, "silence_quick\(i)_ios") }
+                    Button {
+                        UIPasteboard.general.string = model.prefs.silenceShortcutName
+                        copied = true
+                        if let url = URL(string: "shortcuts://create-shortcut") { UIApplication.shared.open(url) }
+                    } label: { Label(T("silence_open_new_ios"), systemImage: copied ? "checkmark" : "doc.on.doc").font(.headline) }
+                } header: { Text(t: "silence_quick_title_ios") } footer: { Text(t: "silence_quick_help_ios") }
+            }
+            Section {
+                Toggle("silence.button", isOn: $model.prefs.silenceButton)
+            } footer: { Text("silence.button_footer") }
+            Section {
+                HStack(spacing: 8) { ForEach([15, 30, 60], id: \.self) { m in Button(T("minutes_ios", model.number(m))) { PrayerSilence.run(model.prefs, minutes: m) }.buttonStyle(.bordered).frame(maxWidth: .infinity) } }
+            } header: { Text(t: "silence_now_ios") } footer: { Text(t: "silence_now_help_ios") }
             Section {
                 PrayerChips(selection: $model.prefs.silencePrayers)
                 let today = model.days.first { $0.date == CivilDate(model.now, in: model.prefs.city.timeZone) }
@@ -715,23 +749,12 @@ struct SilenceView: View {
                 PageLink(.iqama) { Text("alerts.prayer_window") }
             } header: { Text(t: "silence_prayers_ios") } footer: { Text(t: "silence_prayers_help_ios") }
             Section {
-                HStack(spacing: 8) { ForEach([15, 30, 60], id: \.self) { m in Button(T("minutes_ios", model.number(m))) { PrayerSilence.run(model.prefs, minutes: m) }.buttonStyle(.bordered).frame(maxWidth: .infinity) } }
-            } header: { Text(t: "silence_now_ios") } footer: { Text(t: "silence_now_help_ios") }
-            Section(T("silence_focus_title_ios")) {
-                ForEach(1...4, id: \.self) { i in step(i, "silence_focus_step\(i)") }
-            }
-            Section {
-                ForEach(1...4, id: \.self) { i in step(i, "silence_auto_step\(i)") }
-                Link(destination: URL(string: "shortcuts://")!) { Label(T("silence_open_shortcuts"), systemImage: "square.2.layers.3d") }
-            } header: { Text(t: "silence_auto_title") } footer: { Text(t: "silence_auto_footer") }
-            Section {
-                ForEach(1...3, id: \.self) { i in step(i, "silence_shortcut_step\(i)") }
-            } header: { Text(t: "silence_shortcut_title") }
-            Section {
-                Toggle("silence.button", isOn: $model.prefs.silenceButton)
-                LabeledContent("silence.shortcut_name") { TextField("silence.shortcut_name", text: $model.prefs.silenceShortcutName).multilineTextAlignment(.trailing) }
-                Button("silence.test") { PrayerSilence.run(model.prefs, minutes: 1) }
-            } footer: { Text("silence.button_footer") }
+                DisclosureGroup(T("silence_advanced_ios"), isExpanded: $advanced) {
+                    ForEach(1...3, id: \.self) { i in step(i, "silence_every\(i)_ios") }
+                    Link(destination: URL(string: "shortcuts://")!) { Label(T("silence_open_shortcuts"), systemImage: "square.2.layers.3d") }
+                    LabeledContent("silence.shortcut_name") { TextField("silence.shortcut_name", text: $model.prefs.silenceShortcutName).multilineTextAlignment(.trailing) }
+                }
+            } footer: { Text(t: "silence_auto_footer") }
         }
         .navigationTitle("settings.silence")
     }

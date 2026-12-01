@@ -118,6 +118,12 @@ struct SilenceMinutesIntent: AppIntent {
     static let description = IntentDescription("intent_silence_help")
     func perform() async throws -> some IntentResult & ReturnsValue<Date> {
         let prefs = SettingsStore.load(), now = Date()
+        // Asked for from Najwa a moment ago, for so many minutes.
+        if let asked = SettingsStore.defaults.array(forKey: "najwa.silence.until") as? [Double], asked.count == 2 {
+            SettingsStore.defaults.removeObject(forKey: "najwa.silence.until")
+            let until = Date(timeIntervalSince1970: asked[1])
+            if abs(now.timeIntervalSince1970 - asked[0]) < 120, until > now, until < now.addingTimeInterval(6 * 3600) { return .result(value: until) }
+        }
         let events = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer && prefs.silencePrayers.contains($0.prayer) }
         // An automation that runs at a prayer kept out of silence ends at once.
         let left = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer && !prefs.silencePrayers.contains($0.prayer) }

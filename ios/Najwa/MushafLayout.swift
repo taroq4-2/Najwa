@@ -97,10 +97,11 @@ struct MushafPageLayout {
         return out
     }
 
-    static func make(_ m: Mushaf, page: Int, size: CGSize) -> MushafPageLayout {
-        struct Segment { let surah: Int, opens: Bool; var words: [(String, Int, Bool)] }
+    private struct Segment { let surah: Int, opens: Bool; var words: [(String, Int, Bool)] }
+    /// The page's words, parted where a surah opens.
+    private static func segments(_ m: Mushaf, _ page: Int) -> [Segment] {
         var segments: [Segment] = []
-        let base = m.firstIndex(page), compact = page <= 2
+        let base = m.firstIndex(page)
         for (n, v) in m.page(page).enumerated() {
             var t = tokens(v.text)
             if !t.isEmpty { t[t.count - 1] += " " + verseMark(v.aya) }
@@ -108,12 +109,34 @@ struct MushafPageLayout {
             if segments.isEmpty || v.aya == 1 { segments.append(Segment(surah: v.sura, opens: v.aya == 1, words: words)) }
             else { segments[segments.count - 1].words += words }
         }
+        return segments
+    }
+    private static let reference: CGFloat = 40
+    private static func width(_ s: String, _ font: UIFont) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
+
+    /// The same page in larger letters: as many lines as it takes, each filled to the full width.
+    static func enlarged(_ m: Mushaf, page: Int, width block: CGFloat, fontSize: CGFloat) -> MushafPageLayout {
+        let segments = segments(m, page), font = MushafFont.font(reference), space = width(" ", font) * 1.1
+        let widths = segments.map { $0.words.map { width($0.0, font) } }
+        // The longest word still fits on a line.
+        let widest = widths.flatMap { $0 }.max() ?? 1
+        let scale = min(fontSize / reference, block / max(widest, 1)), cap = block / scale
+        var rows: [Row] = []
+        for (i, s) in segments.enumerated() {
+            if s.opens { rows.append(.heading(s.surah)); if s.surah != 1 && s.surah != 9 { rows.append(.basmalah) } }
+            let natural = widths[i].reduce(0, +) + space * CGFloat(max(s.words.count - 1, 0))
+            var lines = min(max(Int(ceil(natural / cap)), 1), max(s.words.count, 1)), broken: [Range<Int>]?
+            while broken == nil && lines <= s.words.count { broken = breakLines(widths[i], space, lines, cap + 0.5); lines += 1 }
+            for r in broken ?? [] { rows.append(.line(r.map { k in Word(text: s.words[k].0, verse: s.words[k].1, isLast: s.words[k].2, width: widths[i][k] * scale) })) }
+        }
+        return MushafPageLayout(rows: rows, fontSize: reference * scale, space: space * scale)
+    }
+
+    static func make(_ m: Mushaf, page: Int, size: CGSize) -> MushafPageLayout {
+        let segments = segments(m, page), compact = page <= 2
         func furniture(_ s: Segment) -> Int { !s.opens ? 0 : (s.surah == 1 || s.surah == 9) ? 1 : 2 }
-        let reference: CGFloat = 40
-        let font = MushafFont.font(reference)
-        func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
-        let space = width(" ") * 1.1
-        let widths = segments.map { $0.words.map { width($0.0) } }
+        let font = MushafFont.font(reference), space = width(" ", font) * 1.1
+        let widths = segments.map { $0.words.map { width($0.0, font) } }
         let natural = zip(segments, widths).map { s, w in w.reduce(0, +) + space * CGFloat(max(s.words.count - 1, 0)) }
         let used = segments.reduce(0) { $0 + furniture($1) }
         let block = compact ? size.width * 0.84 : size.width
@@ -205,6 +228,9 @@ final class MushafPageView: UIView {
     private var drawn = 0
     var onVerse: ((Int) -> Void)?
     var onTap: (() -> Void)?
+    /// Some rows of the enlarged page, instead of a whole page.
+    struct Slice { let layout: MushafPageLayout, rows: Range<Int>, rowHeight: CGFloat }
+    var slice: Slice? { didSet { setNeedsDisplay() } }
     private var layoutCache: (CGSize, MushafPageLayout)?
     private var boxes: [(CGRect, Int)] = []
     private var nextWord: [String?] = []
@@ -245,6 +271,7 @@ final class MushafPageView: UIView {
     }
 
     override func draw(_ rect: CGRect) {
+        if let slice { drawSlice(slice); return }
         guard mushaf != nil, bounds.width > 40, bounds.height > 80 else { return }
         let area = bounds
         let layout: MushafPageLayout
@@ -272,6 +299,28 @@ final class MushafPageView: UIView {
         }
     }
 
+    private func drawSlice(_ s: Slice) {
+        guard mushaf != nil else { return }
+        let font = MushafFont.font(s.layout.fontSize)
+        boxes = []
+        drawn = 0; wordCount = 0
+        var y: CGFloat = 0
+        for index in s.rows {
+            following = nil
+            if index + 1 < s.layout.rows.count, case .line(let w) = s.layout.rows[index + 1] { following = w.first?.text }
+            let r = CGRect(x: 0, y: y, width: bounds.width, height: s.rowHeight)
+            switch s.layout.rows[index] {
+            case .heading(let n): drawHeading(mushaf.surahs[n - 1], in: r.insetBy(dx: 0, dy: max((r.height - 84) / 2, 0)))
+            case .basmalah:
+                // On one line, whatever the size.
+                let wide = (mushaf.basmalah as NSString).size(withAttributes: [.font: font]).width
+                drawCentered(mushaf.basmalah, font: wide > r.width ? MushafFont.font(s.layout.fontSize * r.width / wide) : font, color: palette.ink, in: r)
+            case .line(let words): drawLine(words, layout: s.layout, font: font, in: r, width: bounds.width, fill: 0.4)
+            }
+            y += s.rowHeight
+        }
+    }
+
     private func drawCentered(_ text: String, font: UIFont, color: UIColor, in r: CGRect) {
         let s = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
         let size = s.size()
@@ -293,12 +342,12 @@ final class MushafPageView: UIView {
         drawCentered("سُورَةُ " + s.name, font: MushafFont.font(box.height * 0.46), color: palette.marker, in: box)
     }
 
-    private func drawLine(_ words: [MushafPageLayout.Word], layout: MushafPageLayout, font: UIFont, in r: CGRect, width: CGFloat) {
+    private func drawLine(_ words: [MushafPageLayout.Word], layout: MushafPageLayout, font: UIFont, in r: CGRect, width: CGFloat, fill: CGFloat = 0.72) {
         let text = words.reduce(0) { $0 + $1.width }
         let gaps = CGFloat(max(words.count - 1, 0))
         let natural = text + layout.space * gaps
         // A short closing line is centred; the others fill the width.
-        let stretch = natural > width * 0.72 && words.count > 1
+        let stretch = natural > width * fill && words.count > 1
         let gap = stretch ? max((width - text) / gaps, layout.space * 0.5) : layout.space
         var x = r.midX + (stretch ? width : natural) / 2
         for (i, w) in words.enumerated() {
@@ -360,79 +409,98 @@ struct MushafPageCanvas: UIViewRepresentable {
     }
 }
 
-extension Mushaf {
-    /// Verses as one flowing attributed text (the enlarged, reflowing view).
-    func flow(page: Int, size: CGFloat, palette: ReadingPalette, tajweed: Bool, highlights: [Int: Int], ribbons: Set<Int> = [], selected: Int? = nil, spacing: CGFloat = 1) -> NSAttributedString {
-        let out = NSMutableAttributedString()
-        let font = MushafFont.font(size)
-        let p = NSMutableParagraphStyle()
-        p.alignment = .center
-        p.baseWritingDirection = .rightToLeft
-        p.lineSpacing = size * 0.28 * spacing
-        let base = firstIndex(page)
-        for (n, v) in self.page(page).enumerated() {
-            if v.aya == 1 {
-                out.append(NSAttributedString(string: (out.length > 0 ? "\n" : "") + "سُورَةُ " + surahs[v.sura - 1].name + "\n", attributes: [.font: MushafFont.font(size * 0.85), .foregroundColor: palette.marker, .paragraphStyle: p]))
-                if v.sura != 1 && v.sura != 9 { out.append(NSAttributedString(string: basmalah + "\n", attributes: [.font: font, .foregroundColor: palette.ink, .paragraphStyle: p])) }
-            }
-            let body = NSMutableAttributedString(string: v.text, attributes: [.font: font, .foregroundColor: palette.ink, .paragraphStyle: p])
-            if tajweed { for s in Tajweed.spans(v.text, verseEnd: true) where !palette.off.contains(s.rule.rawValue) { body.addAttribute(.foregroundColor, value: palette.color(s.rule), range: s.range) } }
-            if let h = highlights[base + n], MushafPageView.marks.indices.contains(h) {
-                body.addAttribute(.backgroundColor, value: UIColor(hex: MushafPageView.marks[h]).withAlphaComponent(0.26), range: NSRange(location: 0, length: body.length))
-            }
-            if selected == base + n { body.addAttribute(.backgroundColor, value: palette.marker.withAlphaComponent(0.20), range: NSRange(location: 0, length: body.length)) }
-            body.append(NSAttributedString(string: " " + MushafPageLayout.verseMark(v.aya) + " ", attributes: [.font: font, .foregroundColor: ribbons.contains(base + n) ? UIColor(hex: 0xFF9E6D) : palette.marker, .paragraphStyle: p]))
-            body.addAttribute(.najwaVerse, value: base + n, range: NSRange(location: 0, length: body.length))
-            out.append(body)
+/// The enlarged page: the same equal lines in larger letters, scrolled. Only the lines near the screen are held.
+final class MushafScroll: UIScrollView {
+    var mushaf: Mushaf!
+    var page = 1, fontSize: CGFloat = 24, spacing: CGFloat = 1
+    var palette = ReadingPalette.paper, tajweed = false, highlights: [Int: Int] = [:], ribbons: Set<Int> = [], selected: Int?
+    var edges = UIEdgeInsets(top: 20, left: 16, bottom: 120, right: 16)
+    var onVerse: ((Int) -> Void)?
+    var onTap: (() -> Void)?
+    private struct Made: Equatable { let page: Int, width: CGFloat, font: CGFloat, spacing: CGFloat }
+    private var made: Made?
+    private var flow = MushafPageLayout(rows: [], fontSize: 24, space: 6)
+    private var rowHeight: CGFloat = 40
+    private var slices: [Int: MushafPageView] = [:]
+    private var reached: Int?
+    private static let each = 5
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        alwaysBounceVertical = true
+        contentInsetAdjustmentBehavior = .never
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func row(of verse: Int) -> Int? { flow.rows.firstIndex { if case .line(let w) = $0 { w.contains { $0.verse == verse } } else { false } } }
+    /// The verse at the top of the screen, so it stays there when the letters change size.
+    private var topVerse: Int? {
+        let first = max(Int((contentOffset.y - edges.top) / max(rowHeight, 1)), 0)
+        for r in flow.rows.dropFirst(first) { if case .line(let w) = r, let v = w.first?.verse { return v } }
+        return nil
+    }
+    func show(target: Int?) {
+        guard mushaf != nil, bounds.width > 80 else { return }
+        let width = bounds.width - edges.left - edges.right
+        let wish = Made(page: page, width: width, font: fontSize, spacing: spacing)
+        if made != wish {
+            let keep = made?.page == page && contentOffset.y > edges.top ? topVerse : nil
+            flow = MushafPageLayout.enlarged(mushaf, page: page, width: width, fontSize: fontSize)
+            rowHeight = flow.fontSize * (1.66 + 0.28 * spacing)
+            made = wish
+            for v in slices.values { v.removeFromSuperview() }
+            slices = [:]
+            contentSize = CGSize(width: bounds.width, height: edges.top + rowHeight * CGFloat(flow.rows.count) + edges.bottom)
+            if let keep, let r = row(of: keep) { contentOffset.y = min(edges.top + rowHeight * CGFloat(r), max(contentSize.height - bounds.height, 0)) } else if keep == nil { contentOffset.y = 0 }
         }
-        return out
+        if let target, reached != target, let r = row(of: target) {
+            reached = target
+            contentOffset.y = min(max(edges.top + rowHeight * CGFloat(r) - bounds.height * 0.3, 0), max(contentSize.height - bounds.height, 0))
+        }
+        place()
+        for (n, v) in slices { dress(v, n) }
+    }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if let made, mushaf != nil, made.width != bounds.width - edges.left - edges.right { show(target: nil) } else if made == nil { show(target: nil) } else { place() }
+    }
+    private func place() {
+        guard !flow.rows.isEmpty else { return }
+        let height = rowHeight * CGFloat(Self.each), last = (flow.rows.count - 1) / Self.each
+        let from = min(max(Int((contentOffset.y - edges.top - bounds.height * 0.5) / height), 0), last)
+        let to = min(max(Int((contentOffset.y - edges.top + bounds.height * 1.5) / height), from), last)
+        for (n, v) in slices where n < from || n > to { v.removeFromSuperview(); slices[n] = nil }
+        for n in from...to where slices[n] == nil {
+            let rows = n * Self.each..<min((n + 1) * Self.each, flow.rows.count)
+            let v = MushafPageView(frame: CGRect(x: edges.left, y: edges.top + height * CGFloat(n), width: bounds.width - edges.left - edges.right, height: rowHeight * CGFloat(rows.count)))
+            v.mushaf = mushaf
+            v.slice = MushafPageView.Slice(layout: flow, rows: rows, rowHeight: rowHeight)
+            v.accessibilityLabel = rows.map { if case .line(let w) = flow.rows[$0] { w.map(\.text).joined(separator: " ") } else { "" } }.joined(separator: " ")
+            dress(v, n)
+            addSubview(v)
+            slices[n] = v
+        }
+    }
+    private func dress(_ v: MushafPageView, _ n: Int) {
+        v.palette = palette; v.tajweed = tajweed; v.highlights = highlights; v.ribbons = ribbons; v.selected = selected
+        v.onVerse = onVerse; v.onTap = onTap
     }
 }
 
-extension NSAttributedString.Key { static let najwaVerse = NSAttributedString.Key("najwa.verse") }
-
-struct FlowText: UIViewRepresentable {
-    let text: NSAttributedString
+struct MushafFlow: UIViewRepresentable {
+    let mushaf: Mushaf, page: Int, size: CGFloat, palette: ReadingPalette, tajweed: Bool
+    var highlights: [Int: Int] = [:], ribbons: Set<Int> = [], selected: Int?, spacing: CGFloat = 1
     /// A verse to bring into view.
     var target: Int?
+    var edges = UIEdgeInsets(top: 20, left: 16, bottom: 120, right: 16)
     var onTap: () -> Void = {}
     var onVerse: (Int) -> Void = { _ in }
-    final class Coordinator: NSObject {
-        var onTap: () -> Void = {}
-        var onVerse: (Int) -> Void = { _ in }
-        var shown: NSAttributedString?
-        var reached: Int?
-        @objc func tap() { onTap() }
-        @objc func press(_ g: UILongPressGestureRecognizer) {
-            guard g.state == .began, let v = g.view as? UITextView else { return }
-            let p = g.location(in: v)
-            guard let at = v.closestPosition(to: p) else { return }
-            let i = min(v.offset(from: v.beginningOfDocument, to: at), max(v.attributedText.length - 1, 0))
-            guard i >= 0, i < v.attributedText.length, let n = v.attributedText.attribute(.najwaVerse, at: i, effectiveRange: nil) as? Int else { return }
-            onVerse(n)
-        }
-    }
-    func makeCoordinator() -> Coordinator { Coordinator() }
-    func makeUIView(context: Context) -> UITextView {
-        let v = UITextView()
-        v.isEditable = false
-        v.isSelectable = false
-        v.backgroundColor = .clear
-        v.textContainerInset = UIEdgeInsets(top: 20, left: 16, bottom: 120, right: 16)
-        v.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap)))
-        v.addGestureRecognizer(UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.press)))
-        return v
-    }
-    func updateUIView(_ v: UITextView, context: Context) {
-        let c = context.coordinator
-        c.onTap = onTap
-        c.onVerse = onVerse
-        // Compared with what was given: the view itself may add attributes of its own.
-        if c.shown?.isEqual(to: text) != true { c.shown = text; v.attributedText = text }
-        if let target, c.reached != target {
-            text.enumerateAttribute(.najwaVerse, in: NSRange(location: 0, length: text.length)) { value, range, stop in
-                if value as? Int == target { c.reached = target; stop.pointee = true; DispatchQueue.main.async { v.scrollRangeToVisible(range) } }
-            }
-        }
+    func makeUIView(context: Context) -> MushafScroll { MushafScroll() }
+    func updateUIView(_ v: MushafScroll, context: Context) {
+        v.mushaf = mushaf; v.page = page; v.fontSize = size; v.spacing = spacing
+        v.palette = palette; v.tajweed = tajweed; v.highlights = highlights; v.ribbons = ribbons; v.selected = selected
+        v.edges = edges; v.onTap = onTap; v.onVerse = onVerse
+        v.show(target: target)
     }
 }

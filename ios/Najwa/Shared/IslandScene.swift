@@ -24,7 +24,7 @@ extension TimerModel {
     var night: Bool { attributes.prayer == "ISHA" || attributes.prayer == "FAJR" }
     /// "Prayed" under the bar takes a taller line.
     var tall: Bool { !attributes.isDemo && (phase != .toAdhan || state.prayed) }
-    var sceneBase: CGFloat { attributes.hidden ? (tall ? 54 : 46) : tall ? 69 : 60 }
+    var sceneBase: CGFloat { attributes.hidden ? (tall ? 54 : 46) : tall ? 71 : 62 }
     /// The quiet look keeps the plain black island.
     var living: Bool { attributes.look != .minimal }
 }
@@ -52,10 +52,12 @@ struct Skyline: Shape {
             half.append((max(from, 66), Self.roofs[i].h)); half.append((to, Self.roofs[i].h))
         }
         var p = Path()
-        func at(_ d: (CGFloat, CGFloat), _ side: CGFloat) -> CGPoint { CGPoint(x: c + side * d.0, y: y - d.1) }
+        // The mosque a little smaller than drawn, so the names beside it have their room.
+        let k: CGFloat = 0.86
+        func at(_ d: (CGFloat, CGFloat), _ side: CGFloat) -> CGPoint { d.0 < 60 ? CGPoint(x: c + side * d.0 * k, y: y - (d.1 - 10) * k - 10) : CGPoint(x: c + side * d.0, y: y - d.1) }
         p.move(to: at(half[half.count - 1], -1))
         for d in half.dropLast().reversed() { p.addLine(to: at(d, -1)) }
-        func q(_ x: CGFloat, _ h: CGFloat) -> CGPoint { CGPoint(x: c + x, y: y - h) }
+        func q(_ x: CGFloat, _ h: CGFloat) -> CGPoint { CGPoint(x: c + x * k, y: y - (h - 10) * k - 10) }
         p.addLine(to: q(-30, 10)); p.addLine(to: q(-30, 17))
         p.addQuadCurve(to: q(-22, 26), control: q(-30, 25))
         p.addQuadCurve(to: q(-15, 18), control: q(-16, 25))
@@ -92,7 +94,7 @@ struct StageScene: View {
                         ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: v - r, width: r * 2, height: r * 2)), with: .color(.white.opacity(0.25 + Double(next()) * 0.6)))
                     }
                 }
-                let sun = CGPoint(x: c, y: y - 24)
+                let sun = CGPoint(x: c, y: y - 22)
                 if !night {
                     for i in 0..<11 {
                         let a = Double.pi * (1 + Double(i) / 11), b = a + 0.09, l = s.width * 0.6
@@ -112,12 +114,12 @@ struct StageScene: View {
                 }
                 if night {
                     var moon = Path()
-                    moon.addEllipse(in: CGRect(x: c - 13, y: y - 64, width: 26, height: 26))
+                    moon.addEllipse(in: CGRect(x: c - 10, y: y - 56, width: 21, height: 21))
                     var bite = Path()
-                    bite.addEllipse(in: CGRect(x: c - 6, y: y - 68, width: 24, height: 24))
+                    bite.addEllipse(in: CGRect(x: c - 4, y: y - 59, width: 19, height: 19))
                     ctx.fill(moon.subtracting(bite), with: .color(tones.glow))
                 } else {
-                    ctx.fill(Path(ellipseIn: CGRect(x: c - 25, y: sun.y - 25, width: 50, height: 50)), with: .radialGradient(Gradient(colors: [.white, tones.glow, tones.horizon]), center: sun, startRadius: 0, endRadius: 25))
+                    ctx.fill(Path(ellipseIn: CGRect(x: c - 22, y: sun.y - 22, width: 44, height: 44)), with: .radialGradient(Gradient(colors: [.white, tones.glow, tones.horizon]), center: sun, startRadius: 0, endRadius: 22))
                 }
             }
             Skyline(base: base).fill(LinearGradient(stops: [.init(color: tones.mid, location: 0), .init(color: tones.mid.mix(with: tones.top, by: 0.7), location: 0.55), .init(color: tones.mid.mix(with: tones.top, by: 0.55), location: 1)], startPoint: UnitPoint(x: 0.5, y: 0.4), endPoint: .bottom))
@@ -162,14 +164,14 @@ struct IslandStage: View {
     let model: TimerModel
     var body: some View {
         TimerPanel(model: model)
-            .padding(.horizontal, 18).padding(.bottom, 15)
+            .padding(.horizontal, 24).padding(.bottom, 17)
             .overlay(alignment: .top) {
                 HStack(alignment: .center, spacing: 0) {
-                    TimerTitle(model: model, seal: 38, name: 22)
+                    TimerTitle(model: model, seal: 36, name: 21)
                     Spacer(minLength: 6)
                     TimerCounter(model: model, size: 32).frame(maxWidth: 136, alignment: .trailing)
                 }
-                .padding(.horizontal, 22).padding(.top, 12)
+                .padding(.horizontal, 24).padding(.top, 12)
                 .frame(height: Self.top)
                 .offset(y: -Self.top)
             }

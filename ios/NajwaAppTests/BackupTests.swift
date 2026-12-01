@@ -99,6 +99,22 @@ final class BackupTests: XCTestCase {
         let h = try c()
         XCTAssertEqual(h.body, T("system_private_alert")); XCTAssertEqual(h.subtitle, ""); XCTAssertEqual(h.categoryIdentifier, ""); XCTAssertTrue(h.attachments.isEmpty)
     }
+    /// Enlarged pages keep equal lines: no word is lost and none runs past the edge.
+    func testEnlargedPagesKeepEqualLines() throws {
+        let m = try XCTUnwrap(Mushaf.shared())
+        for page in [1, 2, 3, 50, 293, 604] {
+            let words = m.page(page).reduce(0) { $0 + MushafPageLayout.tokens($1.text).count }
+            for size in [20, 34, 60] as [CGFloat] {
+                let l = MushafPageLayout.enlarged(m, page: page, width: 360, fontSize: size)
+                var seen = 0
+                for case .line(let w) in l.rows {
+                    seen += w.count
+                    XCTAssertLessThanOrEqual(w.reduce(0) { $0 + $1.width } + l.space * CGFloat(w.count - 1), 362, "page \(page) at \(size)")
+                }
+                XCTAssertEqual(seen, words, "page \(page) at \(size)")
+            }
+        }
+    }
     func testRubbishIsRefused() {
         for s in ["", "{}", "[]", "hello", "{\"najwaBackup\":1}"] {
             XCTAssertThrowsError(try Backup.open(Data(s.utf8), password: nil, current: Preferences(), worship: WorshipState()), s)

@@ -243,6 +243,8 @@ final class AppModel: ObservableObject {
             let event = calculator.around(Date(), prefs).flatMap(\.events).last { $0.prayer.rawValue == (parts.last ?? "") && $0.time <= Date() }
             let end = event.map { $0.time.addingTimeInterval(TimeInterval(prefs.window($0) * 60)) }
             pendingSilence = max(Int((end?.timeIntervalSinceNow ?? 1800) / 60), 1)
+        case "silenced": PrayerSilence.ready = true; notice = T("silence_done_ios")
+        case "silence-missing": PrayerSilence.ready = false; reader = nil; tab = .settings; settingsPath = [.silence]; notice = T("silence_missing_ios", prefs.silenceShortcutName)
         default: openPath(url.host ?? "", parts.first)
         }
     }
