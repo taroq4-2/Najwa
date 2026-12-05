@@ -262,6 +262,8 @@ final class MushafPageView: UIView {
         addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(press)))
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap)))
         isAccessibilityElement = true
+        // VoiceOver turned on with the page open: its verses are drawn again with their elements.
+        NotificationCenter.default.addObserver(forName: UIAccessibility.voiceOverStatusDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.setNeedsDisplay() }
     }
     required init?(coder: NSCoder) { fatalError() }
     private func invalidate() {
@@ -321,7 +323,8 @@ final class MushafPageView: UIView {
 
     /// VoiceOver reads the page verse by verse; activating one opens its actions, as a long press does.
     private func verseElements() {
-        guard mushaf != nil, !memorise else { accessibilityElements = nil; isAccessibilityElement = true; return }
+        // Built only for VoiceOver: hundreds of elements would slow every other reader of the page.
+        guard mushaf != nil, !memorise, UIAccessibility.isVoiceOverRunning else { accessibilityElements = nil; isAccessibilityElement = true; return }
         var order: [Int] = [], frames: [Int: CGRect] = [:]
         for (r, v) in boxes { if frames[v] == nil { order.append(v) }; frames[v] = frames[v].map { $0.union(r) } ?? r }
         accessibilityElements = order.compactMap { v -> UIAccessibilityElement? in
