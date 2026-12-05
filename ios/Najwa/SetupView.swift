@@ -1,3 +1,4 @@
+import ActivityKit
 import SwiftUI
 import NajwaCore
 
@@ -8,7 +9,10 @@ struct SetupView: View {
     @State private var step = 0
     @State private var showCity = false
     @State private var adhan = true
-    @State private var iqama = true
+    // The iqama alert is offered, not on by default: the adhan and the timers already say a lot each day.
+    @State private var iqama = false
+    @State private var adhkar = false
+    @State private var restore = false
     @State private var friday = true
     @State private var timer = true
     @State private var plan = 0
@@ -46,7 +50,19 @@ struct SetupView: View {
         }
         .animation(.smooth, value: step)
         .sheet(isPresented: $showCity) { CityPickerView() }
-        .task { await model.refreshPermission() }
+        .task {
+            await model.refreshPermission()
+            // A first guess from the phone's own time zone, instead of a city far away.
+            if step == 0, model.prefs.city == .jeddah, TimeZone.current.identifier != City.jeddah.zone, let catalog = model.catalog {
+                let zone = TimeZone.current.identifier
+                if let guess = await Task.detached(operation: { catalog.guess(zone: zone) }).value { model.chooseCity(guess) }
+            }
+        }
+        .sheet(isPresented: $restore, onDismiss: {
+            // What a restored file chose is what this setup now shows.
+            adhan = model.prefs.adhanNotifications; iqama = model.prefs.iqamaNotifications; friday = model.prefs.fridayReminder
+            timer = model.prefs.timerAdhan || model.prefs.timerIqama; adhkar = model.prefs.adhkarReminders
+        }) { NavigationStack { BackupView() } }
         .onChange(of: location.location) { _, l in
             guard let l, let catalog = model.catalog else { return }
             Task {
@@ -57,12 +73,18 @@ struct SetupView: View {
     }
 
     private func next() {
+        // Leaving the alerts' step: iPhone asks now, right after the explanation.
+        if step == 2, adhan || iqama || friday || adhkar, !model.notificationsAllowed {
+            Task { _ = await model.requestNotifications(); withAnimation { step += 1 } }
+            return
+        }
         guard step == 3 else { withAnimation { step += 1 }; return }
         model.prefs.adhanNotifications = adhan
         model.prefs.iqamaNotifications = iqama
         model.prefs.fridayReminder = friday
         model.prefs.timerAdhan = timer
         model.prefs.timerIqama = timer
+        model.prefs.adhkarReminders = adhkar
         if plan > 0 { model.record { $0.setPlan(days: plan, from: model.day) } }
         withAnimation { model.setupDone = true }
     }
@@ -80,14 +102,17 @@ struct SetupView: View {
                         IconBadge(symbol: "mappin.and.ellipse")
                         VStack(alignment: .leading) {
                             Text(model.prefs.city.name).font(.title3.weight(.semibold))
-                            Text(model.prefs.city.zone).font(.caption).foregroundStyle(.secondary)
+                            Text(model.prefs.city.countryCode.flatMap { Locale.current.localizedString(forRegionCode: $0) } ?? model.prefs.city.zone).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button("setup.change") { showCity = true }.buttonStyle(.glass)
                     }
                     Button { location.locate() } label: { if location.busy { ProgressView() } else { Label(T("locate_my_location"), systemImage: "location") } }.font(.subheadline)
-                    if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(.orange) }
-                    if location.failed { Text(t: "locate_failed").font(.footnote).foregroundStyle(.orange) }
+                    if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(Ui.amber) }
+                    if location.failed { Text(t: "locate_failed").font(.footnote).foregroundStyle(Ui.amber) }
+                    // Coming from Najwa on Android, or another iPhone: everything at once.
+                    Button { restore = true } label: { Label(T("backup_restore"), systemImage: "arrow.down.doc") }.font(.subheadline)
+                    Text(t: "backup_android_ios").font(.caption).foregroundStyle(.secondary)
                     Divider()
                     LabeledContent("settings.method") { Picker("settings.method", selection: $model.prefs.method) { ForEach(NajwaCore.Method.allCases, id: \.self) { Text(T("method." + $0.rawValue)).tag($0) } }.labelsHidden() }
                     LabeledContent("settings.asr") { Picker("settings.asr", selection: $model.prefs.hanafi) { Text("asr.standard").tag(false); Text("asr.hanafi").tag(true) }.labelsHidden() }
@@ -105,6 +130,7 @@ struct SetupView: View {
                     feature("person.3.fill", Color(hex: 0xC8893A), T("alerts.iqama"), T("alerts.iqama_help"), $iqama)
                     feature("calendar", Color(hex: 0x2F7BD6), T("alerts.friday"), T("alerts.friday_help"), $friday)
                     feature("timer", Color(hex: 0xE08A2B), T("timer_title"), T("timer_setup_help"), $timer)
+                    feature("sun.horizon.fill", Color(hex: 0xC8893A), T("adhkar_reminders"), T("adhkar_reminders_help"), $adhkar)
                 }
             }
         }
@@ -138,7 +164,8 @@ struct SetupView: View {
                     if adhan { summaryRow(model.notificationsAllowed, T("alerts.adhan")) }
                     if iqama { summaryRow(model.notificationsAllowed, T("alerts.iqama")) }
                     if friday { summaryRow(model.notificationsAllowed, T("alerts.friday")) }
-                    if timer { summaryRow(true, T("timer_title")) }
+                    if timer { summaryRow(ActivityAuthorizationInfo().areActivitiesEnabled, T("timer_title")) }
+                    if adhkar { summaryRow(model.notificationsAllowed, T("adhkar_reminders")) }
                 }
             }
             GlassCard {

@@ -258,6 +258,7 @@ struct AdhkarView: View {
                     }
                 }
                 .frame(width: 118, height: 118).padding(6)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .glassEffect(.regular.interactive(), in: .circle)
                 .animation(.snappy, value: left)
             }
@@ -296,7 +297,11 @@ struct AdhkarView: View {
                         ShareLink(item: d.text + "\n\n" + d.source) { Label(T("share_link_ios"), systemImage: "square.and.arrow.up") }
                     }
                 }
-                if allDone { banner }
+                if allDone {
+                    banner
+                    // And what comes next today, a tap away.
+                    if model.summary.next.kind != .done { NextStepCard(step: model.summary.next) }
+                }
                 Text(t: "adhkar_source_note").font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
             }
             .padding(18)

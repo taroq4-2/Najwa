@@ -1,7 +1,7 @@
 import SwiftUI
 import NajwaCore
 
-struct ReaderTarget: Identifiable { let page: Int; var verse: Int?; let id = UUID() }
+struct ReaderTarget: Identifiable { let page: Int; var verse: Int?; var memorise = false; let id = UUID() }
 
 /// The mushaf tab: where you stopped, the khatma, the day's portion and the index.
 struct MushafHub: View {
@@ -101,7 +101,7 @@ struct MushafHub: View {
                             Text(model.number(q.page * 100 / 604) + NajwaFormat.render("%", model.prefs.digits)).font(.headline)
                             Text(t: "quran_of_khatma").font(.system(size: 9)).foregroundStyle(.secondary)
                         }
-                    }.frame(width: 84, height: 84)
+                    }.frame(width: 84, height: 84).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(m.surah(on: lastPage).name).font(.custom(MushafFont.name, size: 25))
                         Text(T("mushaf_last_ios", model.number(lastPage), model.number(m.juz(of: lastPage)))).font(.subheadline).foregroundStyle(.secondary)
@@ -277,6 +277,8 @@ struct MushafHub: View {
         .contextMenu {
             Button { UIPasteboard.general.string = plain } label: { Label(T("mushaf_copy"), systemImage: "doc.on.doc") }
             ShareLink(item: plain) { Label(T("share_link_ios"), systemImage: "square.and.arrow.up") }
+            // Revise it by heart: the page opens with its words covered.
+            Button { model.reader = ReaderTarget(page: m.page(ofVerse: index), verse: index, memorise: true) } label: { Label(T("mushaf_memorize"), systemImage: "eye.slash") }
             if color != nil || q.verses.contains(index) {
                 Button(role: .destructive) {
                     model.record { s in if color != nil { s.quran.highlights[index] = nil } else { s.quran.verses.remove(index) } }
@@ -337,6 +339,8 @@ struct MushafReader: View {
     @State private var memorise = false
     @State private var flash: Int?
     @State private var toast: Int?
+    /// The day's portion just completed, said for a moment.
+    @State private var wirdDone = false
     /// The size while two fingers are on the page.
     @GestureState private var pinch: CGFloat?
     private var zoom: Double? { pinch.map { p in (min(max(model.prefs.mushafScale * Double(p), 0.7), 2.8) * 20).rounded() / 20 } }
@@ -346,7 +350,7 @@ struct MushafReader: View {
 
     struct VerseTarget: Identifiable { let id: Int }
 
-    init(start: Int, verse: Int? = nil) { self.start = start; target = verse; _page = State(initialValue: start) }
+    init(start: Int, verse: Int? = nil, memorise: Bool = false) { self.start = start; target = verse; _page = State(initialValue: start); _memorise = State(initialValue: memorise) }
 
     private var current: Int { page ?? start }
     private var palette: ReadingPalette { ReadingPalette.resolve(model.prefs, scheme) }
@@ -414,6 +418,22 @@ struct MushafReader: View {
             }
         }
         .animation(.snappy, value: toast)
+        .overlay(alignment: .top) {
+            if wirdDone {
+                Label(T("day_wird_done"), systemImage: "checkmark.seal.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Madar.gold)
+                    .padding(.horizontal, 18).padding(.vertical, 12).glassEffect(.regular, in: .capsule).padding(.top, chrome ? 64 : 20)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: wirdDone)
+        .onChange(of: model.summary.pages) { old, new in
+            let goal = model.summary.goal
+            guard old < goal, new >= goal else { return }
+            Haptic.done(model.prefs.haptics)
+            UIAccessibility.post(notification: .announcement, argument: T("day_wird_done"))
+            wirdDone = true
+            Task { try? await Task.sleep(for: .seconds(3)); wirdDone = false }
+        }
         .sheet(isPresented: $showStyle) { ReadingStyleSheet().presentationDetents([.medium, .large]).presentationBackgroundInteraction(.enabled(upThrough: .medium)) }
         .sheet(item: $verse) { v in VerseSheet(index: v.id) }
     }
@@ -434,6 +454,7 @@ struct MushafReader: View {
             model.readPage(old)
             Haptic.tap(model.prefs.haptics)
             toast = old
+            UIAccessibility.post(notification: .announcement, argument: T("mushaf_auto_recorded", model.number(old)))
             Task { try? await Task.sleep(for: .seconds(4)); if toast == old { toast = nil } }
         }
         entered = Date()
@@ -603,7 +624,7 @@ struct ReadingStyleSheet: View {
                 if model.prefs.readingMode == .custom {
                     swatches("reading_background", ReadingPalette.pages, $model.prefs.readingBackground)
                     swatches("reading_text_colour", ReadingPalette.inks, $model.prefs.readingText)
-                    if UIColor.contrast(palette.page, palette.ink) < 4.5 { Label(T("reading_low_contrast"), systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.orange) }
+                    if UIColor.contrast(palette.page, palette.ink) < 4.5 { Label(T("reading_low_contrast"), systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Ui.amber) }
                 }
             } header: { Text(t: "reading_colors_title") }
             Section {

@@ -216,11 +216,29 @@ struct HasanatWidgetView: View {
 /// The khatma bookmark and the day's portion; opens the mushaf where you stopped.
 struct QuranWidgetView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetFamily) private var family
     let entry: DayEntry
+    /// Where you stopped reading, as the app's own "continue".
+    private var resume: Int { let q = entry.state.quran; return q.viewed > 0 ? q.viewed : min(q.page + 1, Mushaf.pages) }
     var body: some View {
+        switch family {
+        case .accessoryCircular:
+            Gauge(value: Double(min(entry.summary.pages, max(entry.summary.goal, 1))), in: 0...Double(max(entry.summary.goal, 1))) { Image(systemName: "book.fill") } currentValueLabel: { Text(entry.n(entry.summary.pages)) }
+                .gaugeStyle(.accessoryCircularCapacity).widgetURL(URL(string: "najwa://page/\(resume)"))
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Label(T("day_wird_title"), systemImage: "book.fill").font(.caption2.weight(.semibold))
+                Text(entry.summary.pages >= entry.summary.goal ? T("day_wird_done") : T("day_of_five", entry.n(entry.summary.pages), entry.n(entry.summary.goal))).font(.headline).widgetAccentable()
+                Gauge(value: Double(min(entry.summary.pages, max(entry.summary.goal, 1))), in: 0...Double(max(entry.summary.goal, 1))) { EmptyView() }.gaugeStyle(.accessoryLinearCapacity)
+            }
+            .widgetURL(URL(string: "najwa://page/\(resume)"))
+        default: home
+        }
+    }
+    private var home: some View {
         let palette = WidgetPalette.resolve(entry.prefs.widgetTheme, scheme)
         let q = entry.state.quran, page = min(q.page + 1, Mushaf.pages), left = max(entry.summary.goal - entry.summary.pages, 0)
-        VStack(alignment: .leading, spacing: 5) {
+        return VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Image(systemName: "book.fill").foregroundStyle(palette.mark)
                 Spacer()
@@ -235,7 +253,7 @@ struct QuranWidgetView: View {
             StageBar(value: min(Double(entry.summary.pages) / Double(max(entry.summary.goal, 1)), 1), color: palette.accent(.adhan), track: palette.secondary.opacity(0.22), height: 4, dot: false)
         }
         .onGlass(entry.prefs, light: palette.light)
-        .widgetURL(URL(string: "najwa://page/\(page)"))
+        .widgetURL(URL(string: "najwa://page/\(resume)"))
     }
 }
 

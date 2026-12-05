@@ -156,10 +156,22 @@ struct OrbitBands: View {
 
 extension View {
     /// Text over strong glass stays readable on any wallpaper.
-    func onGlass(_ prefs: Preferences, light: Bool) -> some View {
-        let clear = 1 - Double(min(max(prefs.widgetOpacity, 0), 100)) / 100
-        return shadow(color: (light ? Color.white : .black).opacity(clear * 0.55), radius: 2 + clear * 3, y: clear)
+    func onGlass(_ prefs: Preferences, light: Bool) -> some View { modifier(GlassText(prefs: prefs, light: light)) }
+}
+
+/// The soft shadow that keeps words readable on see-through glass; none where iOS tints the widget itself.
+private struct GlassText: ViewModifier {
+    @Environment(\.widgetRenderingMode) private var mode
+    @Environment(\.widgetFamily) private var family
+    let prefs: Preferences, light: Bool
+    func body(content: Content) -> some View {
+        let tinted = mode != .fullColor || [.accessoryInline, .accessoryCircular, .accessoryRectangular].contains(family)
+        let clear = tinted ? 0 : 1 - Double(min(max(prefs.widgetOpacity, 0), 100)) / 100
+        return content.shadow(color: (light ? Color.white : .black).opacity(clear * 0.55), radius: tinted ? 0 : 2 + clear * 3, y: clear)
     }
+}
+
+extension View {
     /// A small pane inside the glass.
     func pane(_ palette: WidgetPalette, radius: CGFloat) -> some View {
         background {

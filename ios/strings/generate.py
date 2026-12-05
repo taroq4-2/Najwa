@@ -46,6 +46,7 @@ for lang, folder in LANGS.items():
     own = {k: v for k, v in parse(path).items() if '.' in k or ' ' in k}  # iOS-only keys
     for k, v in base_en.items():
         if '.' in k and k not in own and not k.startswith('method.'):
+            if lang != 'en': print('  %s: %s is in English' % (lang, k))
             own[k] = v
     a = {**en, **android(folder)}
     for m, key in METHODS.items():

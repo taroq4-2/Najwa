@@ -238,7 +238,7 @@ struct TimerSettingsView: View {
                     Text(t: "timer_look_minimal").tag(TimerLook.minimal)
                 }.pickerStyle(.segmented)
                 Button { Task { demo = await PrayerTimers.demo(model.prefs) } } label: { Label(T("timer_try"), systemImage: "play.circle") }
-                if demo == false { Text(t: "timer_off_system").font(.footnote).foregroundStyle(.orange) }
+                if demo == false { Text(t: "timer_off_system").font(.footnote).foregroundStyle(Ui.amber) }
             } footer: { Text(t: "timer_help") }
             Section {
                 Toggle(isOn: p.timerAdhan) { Label(T("timer_before_adhan"), systemImage: "bell") }
@@ -256,7 +256,7 @@ struct TimerSettingsView: View {
                 Toggle(isOn: alarm(p.alarmAdhan)) { Label(T("alarm_at_adhan"), systemImage: "alarm") }
                 Toggle(isOn: alarm(p.alarmIqama)) { Label(T("alarm_at_iqama"), systemImage: "alarm.waves.left.and.right") }
                 if model.prefs.alarmAdhan || model.prefs.alarmIqama { PrayerChips(selection: p.alarmPrayers) }
-                if alarmDenied { Text(t: "alarm_denied").font(.footnote).foregroundStyle(.orange) }
+                if alarmDenied { Text(t: "alarm_denied").font(.footnote).foregroundStyle(Ui.amber) }
             } header: { Text(t: "alarm_title") } footer: { Text(t: "alarm_help") }
             Section { LabeledContent(T("timer_scheduled"), value: model.number(PrayerTimers.scheduled)) } footer: { Text(t: "timer_daily_help") }
         }
@@ -349,8 +349,8 @@ struct CalculationView: View {
             Section("settings.city") {
                 Button { showCity = true } label: { LabeledContent(model.prefs.city.name, value: model.prefs.city.zone) }.foregroundStyle(.primary)
                 Button { location.locate() } label: { if location.busy { ProgressView() } else { Label(T("locate_my_location"), systemImage: "location") } }
-                if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(.orange) }
-                if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(.orange) }
+                if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(Ui.amber) }
+                if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(Ui.amber) }
             }
             Section {
                 Button { showSecond = true } label: { LabeledContent(T("second_city_title"), value: model.prefs.secondCity?.name ?? T("second_city_none")) }.foregroundStyle(.primary)
@@ -562,7 +562,7 @@ struct SoundsView: View {
                     HStack { Label(SoundName.text(.custom, model.prefs), systemImage: "waveform"); Spacer(); play(.custom) }
                     Button(T("sound_remove_ios"), role: .destructive) { remove() }
                 }
-                if let problem { Text(problem).font(.footnote).foregroundStyle(.orange) }
+                if let problem { Text(problem).font(.footnote).foregroundStyle(Ui.amber) }
             } header: { Text(t: "sound_custom_ios") } footer: { Text(t: "sound_custom_help_ios") }
             Section { row(T("iqama_sound_ios"), $model.prefs.iqamaSound) } header: { Text(t: "system_iqama") }
             Section { PageLink(.timer) { Label(T("alarm_title"), systemImage: "alarm") } } footer: { Text(t: "alarm_help") }
@@ -934,7 +934,7 @@ struct WidgetsView: View {
                 Toggle(T("widget_glass_title"), isOn: $model.prefs.widgetGlass).disabled(!known)
                 PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) { Label(T(known ? "widget_glass_change" : "widget_glass_choose"), systemImage: "photo.on.rectangle") }
                 if known { Button(T("widget_glass_remove"), role: .destructive) { Wallpaper.remove(); known = false; model.prefs.widgetGlass = false } }
-                if failed { Text(t: "backup_save_failed").font(.footnote).foregroundStyle(.orange) }
+                if failed { Text(t: "backup_save_failed").font(.footnote).foregroundStyle(Ui.amber) }
             } header: { Text(t: "widget_glass_header") } footer: { Text(t: "widget_glass_help") } }
             Section {
                 Picker(T("widget_preview_ios"), selection: $wallpaper) { ForEach(0..<3, id: \.self) { Text(t: "widget_preview_\($0)").tag($0) } }.pickerStyle(.segmented)
@@ -1043,8 +1043,8 @@ struct CityPickerView: View {
                 if !second {
                     Section {
                         Button { location.locate() } label: { if location.busy { ProgressView() } else { Label(T("locate_button"), systemImage: "location.fill") } }
-                        if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(.orange) }
-                        if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(.orange) }
+                        if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(Ui.amber) }
+                        if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(Ui.amber) }
                     }
                 }
                 if let country {

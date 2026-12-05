@@ -33,6 +33,7 @@ struct ToolPage<Content: View>: View {
 struct LogView: View {
     @EnvironmentObject private var model: AppModel
     @State private var offset = 0
+    @Environment(\.dynamicTypeSize) private var type
     /// Missed prayers already added to those to make up, this time the page is open.
     @State private var addedQada: Set<String> = []
     var body: some View {
@@ -87,9 +88,23 @@ struct LogView: View {
                         Text(t: "log_qada_help").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button { model.record { $0.changeQada(-1, model.day) } } label: { Image(systemName: "minus") }.buttonStyle(.glass).accessibilityLabel("−1")
+                    Button { model.record { $0.changeQada(-1, model.day) } } label: { Image(systemName: "minus") }.buttonStyle(.glass).accessibilityLabel(T("log_qada_made_up_ios"))
                     Text(model.number(log.qada)).font(.title3.weight(.semibold).monospacedDigit()).frame(minWidth: 40)
-                    Button { model.record { $0.changeQada(1, model.day) } } label: { Image(systemName: "plus") }.buttonStyle(.glass).accessibilityLabel("+1")
+                    Button { model.record { $0.changeQada(1, model.day) } } label: { Image(systemName: "plus") }.buttonStyle(.glass).accessibilityLabel(T("log_qada_add_ios"))
+                }
+                // The daily plan, where the prayers are made up.
+                Stepper(value: Binding(get: { model.worship.qadaPerDay }, set: { v in model.record { $0.qadaPerDay = v } }), in: 0...20) {
+                    LabeledContent(T("qada_plan_title"), value: model.worship.qadaPerDay == 0 ? T("settings_off") : T("next_left", model.number(model.worship.qadaLeft(model.day))))
+                }.font(.subheadline)
+            }
+            if offset == 0 {
+                let w = WeekSummary.build(model.worship, model.day)
+                let text = T("weekly_text", model.number(w.prayed), model.number(35), T("quran_pages", model.number(w.pages)), model.number(w.adhkarDays), model.number(w.khatmaPercent))
+                GlassCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack { Text(t: "weekly_title").font(.headline); Spacer(); ShareLink(item: text) { Image(systemName: "square.and.arrow.up") }.accessibilityLabel(T("share_link_ios")) }
+                        Text(text).font(.subheadline).foregroundStyle(.secondary)
+                    }
                 }
             }
             Text(t: "log_privacy_ios").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -130,7 +145,8 @@ struct LogView: View {
                 Spacer()
                 if let t { Text(model.time(t)).font(.subheadline).foregroundStyle(.secondary) }
             }
-            HStack(spacing: 6) {
+            let chips = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
+            chips {
                 ForEach(PrayerStatus.allCases, id: \.self) { s in
                     let on = status == s
                     Button {
@@ -201,7 +217,14 @@ struct TasbeehView: View {
             Button {
                 let d = model.day
                 let result = model.record { $0.tapTasbeeh(d) }
-                if result == .counted { Haptic.tap(model.prefs.tasbeehHaptics); note = nil } else {
+                let now = model.worship.tasbeeh
+                if result == .counted {
+                    // With no target, the ring turns every 33: a firmer pulse there.
+                    if now.currentTarget == 0 && now.count % 33 == 0 { Haptic.step(model.prefs.tasbeehHaptics) } else { Haptic.tap(model.prefs.tasbeehHaptics) }
+                    note = nil
+                } else if result == .round && t.sequence {
+                    Haptic.step(model.prefs.tasbeehHaptics); note = nil
+                } else {
                     Haptic.done(model.prefs.tasbeehHaptics)
                     note = result == .sequence ? T("tasbeeh_sequence_done") : t.sequence ? nil : T("tasbeeh_round_done", model.number(model.worship.tasbeeh.rounds))
                 }
@@ -224,7 +247,8 @@ struct TasbeehView: View {
             .accessibilityLabel(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : T("tasbeeh_title"))
             .accessibilityValue(model.number(t.count) + " " + T("tasbeeh_of", t.currentTarget > 0 ? model.number(t.currentTarget) : "∞"))
             .accessibilityIdentifier("tasbeeh.counter")
-            if let note { Text(note).font(.subheadline.weight(.medium)).foregroundStyle(Madar.green).transition(.opacity) }
+            if let note { Text(note).font(.subheadline.weight(.medium)).foregroundStyle(Ui.mint).transition(.opacity) }
+            if note == T("tasbeeh_sequence_done"), model.summary.next.kind != .done { NextStepCard(step: model.summary.next) }
             if t.sequence {
                 HStack(spacing: 8) {
                     ForEach(0..<3, id: \.self) { i in
@@ -331,14 +355,14 @@ struct QiblaView: View {
                     Label(T("qibla_degrees", Int(bearing.rounded())), systemImage: "safari")
                     Label(T("qibla_distance_ios", model.number(Int(Qibla.distanceKm(latitude: lat, longitude: lon).rounded()))), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                     Label(location.location == nil ? model.prefs.city.name : T("qibla_here"), systemImage: "mappin")
-                    if location.heading != nil && location.accuracy > 25 { Label(T("qibla_interference"), systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
+                    if location.heading != nil && location.accuracy > 25 { Label(T("qibla_interference"), systemImage: "exclamationmark.triangle").foregroundStyle(Ui.amber) }
                 }.font(.subheadline)
             }
             Button { location.locate() } label: {
                 if location.busy { ProgressView() } else { Label(T("qibla_use_location"), systemImage: "location") }
             }.buttonStyle(.glassProminent)
-            if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(.orange) }
-            if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(.orange) }
+            if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(Ui.amber) }
+            if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(Ui.amber) }
             if location.heading != nil && location.magnetic { Text(t: "qibla_magnetic_ios").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
             if Qibla.distanceKm(latitude: lat, longitude: lon) < 250 && location.location == nil { Text(t: "qibla_near_ios").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
             Text(t: "qibla_location_note").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -494,12 +518,13 @@ struct HasanatView: View {
                 }.padding(30)
             }
             .frame(width: 230, height: 230).padding(18)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .glassEffect(.regular, in: .circle)
             GlassCard {
                 VStack(spacing: 14) {
-                    bar("day_src_quran", s.sources.quran, s.hasanat, "book.fill", Color(hex: 0x2F8F6F))
-                    bar("day_src_adhkar", s.sources.adhkar, s.hasanat, "circle.dotted.circle", Color(hex: 0x8A6BD1))
-                    bar("day_src_prayers", s.sources.prayers, s.hasanat, "figure.stand", Color(hex: 0x2F7BD6))
+                    Button { model.open(.reading) } label: { bar("day_src_quran", s.sources.quran, s.hasanat, "book.fill", Color(hex: 0x2F8F6F)) }.buttonStyle(.plain)
+                    Button { model.open(.adhkar) } label: { bar("day_src_adhkar", s.sources.adhkar, s.hasanat, "circle.dotted.circle", Color(hex: 0x8A6BD1)) }.buttonStyle(.plain)
+                    Button { model.homePath = [.log] } label: { bar("day_src_prayers", s.sources.prayers, s.hasanat, "figure.stand", Color(hex: 0x2F7BD6)) }.buttonStyle(.plain)
                 }
             }
             GlassCard(tint: Madar.gold) { Text(t: "reward_disclaimer").font(.footnote).foregroundStyle(.secondary) }

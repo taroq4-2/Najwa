@@ -534,7 +534,9 @@
 "log_options" = "Log options";
 "log_privacy" = "The log is never sent anywhere and isn't part of the settings backup.";
 "log_privacy_ios" = "The log stays on your device. It is included in a backup file you save, and may be in your device's iCloud backup.";
+"log_qada_add_ios" = "Add an owed prayer";
 "log_qada_help" = "A simple counter of prayers to make up";
+"log_qada_made_up_ios" = "Made one up";
 "log_qada_title" = "Prayers to make up";
 "log_setting" = "Use the prayer log";
 "log_setting_help" = "An “I prayed” button and marks on the home screen";

@@ -1,4 +1,5 @@
 import AppIntents
+import SwiftUI
 import ActivityKit
 import WidgetKit
 import NajwaCore
@@ -113,13 +114,15 @@ struct TasbeehIntent: AppIntent {
 struct NextPrayerIntent: AppIntent {
     static let title: LocalizedStringResource = "intent_next_title"
     static let description = IntentDescription("intent_next_help")
-    func perform() async throws -> some IntentResult & ReturnsValue<Date?> & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ReturnsValue<Date?> & ProvidesDialog & ShowsSnippetView {
         let prefs = SettingsStore.load()
         guard let c = prayerCountdown(PrayerCalculator().around(Date(), prefs).flatMap(\.events), now: Date(), prefs: prefs) else {
-            return .result(value: nil, dialog: IntentDialog(stringLiteral: T("intent_next_none")))
+            return .result(value: nil, dialog: IntentDialog(stringLiteral: T("intent_next_none")), view: EmptyView().eraseToAnyView())
         }
         let text = T(c.phase == .iqama ? "intent_next_iqama" : "intent_next_dialog", prefs.prayerName(c), NajwaFormat.time(c.target, prefs))
-        return .result(value: c.target, dialog: IntentDialog(stringLiteral: text))
+        // Najwa's own card with the countdown running, under Siri's answer.
+        let card = NajwaWidgetView(entry: PrayerEntry.make(at: Date(), prefs: prefs), family: .systemMedium).padding(14).background(WidgetPalette(light: false).background)
+        return .result(value: c.target, dialog: IntentDialog(stringLiteral: text), view: card.eraseToAnyView())
     }
 }
 
@@ -209,6 +212,8 @@ struct OpenPageIntent: AppIntent {
         return .result()
     }
 }
+
+extension View { func eraseToAnyView() -> AnyView { AnyView(self) } }
 
 extension Notification.Name { static let najwaOpenPage = Notification.Name("najwa.open.page") }
 

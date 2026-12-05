@@ -534,7 +534,9 @@
 "log_options" = "Opsi catatan";
 "log_privacy" = "Catatan tidak dikirim ke mana pun dan tidak termasuk cadangan.";
 "log_privacy_ios" = "Catatan tetap di perangkat Anda. Catatan termasuk dalam berkas cadangan yang Anda simpan, dan mungkin dalam cadangan iCloud perangkat.";
+"log_qada_add_ios" = "Tambah salat terutang";
 "log_qada_help" = "Penghitung sederhana salat qada";
+"log_qada_made_up_ios" = "Sudah mengqada satu";
 "log_qada_title" = "Salat qada";
 "log_setting" = "Pakai catatan salat";
 "log_setting_help" = "Tombol “Sudah salat” dan tanda di beranda";

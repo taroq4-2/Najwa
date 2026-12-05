@@ -8,6 +8,12 @@ struct PrayerEntry: TimelineEntry {
     let countdown: Countdown?
     let today: PrayerDay
     var spot = Spot()
+    /// The Smart Stack brings Najwa forward from ten minutes before the adhan until the prayer ends.
+    var relevance: TimelineEntryRelevance? {
+        guard let c = countdown else { return nil }
+        let near = c.phase != .adhan || c.target.timeIntervalSince(date) <= 600
+        return TimelineEntryRelevance(score: near ? 100 : 5, duration: near ? max(c.target.timeIntervalSince(date), 60) : 0)
+    }
     var stage: Stage { countdown?.stage(at: date) ?? .adhan }
     var name: String { countdown.map { prefs.prayerName($0) } ?? T("system_unavailable") }
     /// On the lock screen, hidden details show only that a prayer is near.
@@ -146,6 +152,7 @@ struct NajwaWidgetView: View {
         switch family {
         case .accessoryInline:
             if let at = entry.adhan { Text("\(entry.lockName) \(NajwaFormat.time(at, entry.prefs))").privacySensitive(entry.prefs.hideDetails) }
+            else { Text(entry.name) }
         case .accessoryCircular:
             if let c = entry.countdown, let start = c.start {
                 ProgressView(timerInterval: start...max(c.target, start), countsDown: false) { Text(entry.lockName) } currentValueLabel: {
@@ -154,6 +161,9 @@ struct NajwaWidgetView: View {
                         Text(NajwaFormat.time(entry.adhan ?? c.target, entry.prefs)).font(.system(size: 8)).lineLimit(1).minimumScaleFactor(0.5)
                     }
                 }.progressViewStyle(.circular)
+            } else {
+                // A day without this time (far north): the mark, not an empty slot.
+                ZStack { AccessoryWidgetBackground(); NajwaMark().frame(width: 16, height: 19) }
             }
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {

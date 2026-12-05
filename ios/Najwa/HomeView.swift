@@ -422,10 +422,17 @@ struct TravelCard: View {
                 }
                 Text(kind == .home ? T("travel_home_text") : T("travel_text", model.prefs.city.name, TimeZone.current.identifier)).font(.subheadline)
                 if kind == .away { Text(t: "travel_rukhsa").font(.caption).foregroundStyle(.secondary) }
-                Button {
-                    if kind == .home, let home = model.prefs.homeCity { model.prefs.city = home; model.prefs.homeCity = nil; model.prefs.travelSeen = nil }
-                    else { choose() }
-                } label: { Text(kind == .home ? (model.prefs.homeCity?.name ?? "") : T("second_city_choose")).frame(maxWidth: .infinity) }.buttonStyle(.glassProminent)
+                // The second city, when the phone's clock is already in it (Makkah on Umrah, say): one tap.
+                let now = Date()
+                if kind == .away, let s = model.prefs.secondCity, s.timeZone.secondsFromGMT(for: now) == TimeZone.current.secondsFromGMT(for: now) {
+                    Button { model.chooseCity(s) } label: { Text(s.name).frame(maxWidth: .infinity) }.buttonStyle(.glassProminent)
+                    Button { choose() } label: { Text(t: "second_city_choose").frame(maxWidth: .infinity) }.buttonStyle(.glass)
+                } else {
+                    Button {
+                        if kind == .home, let home = model.prefs.homeCity { model.prefs.city = home; model.prefs.homeCity = nil; model.prefs.travelSeen = nil }
+                        else { choose() }
+                    } label: { Text(kind == .home ? (model.prefs.homeCity?.name ?? "") : T("second_city_choose")).frame(maxWidth: .infinity) }.buttonStyle(.glassProminent)
+                }
             }
         }
     }
@@ -570,8 +577,14 @@ struct NextStepCard: View {
                 if step.left > 0 { Text(T("next_left", model.number(step.left))).font(.caption).foregroundStyle(Ui.secondary) }
             }
             Spacer(minLength: 4)
-            if let action {
-                Button(action: action) { Text(t: step.kind == .prayer ? "action_prayed" : "next_open").font(.subheadline.weight(.semibold)) }.buttonStyle(.glassProminent)
+            if step.kind == .prayer, let p = step.prayer, let action {
+                // A tap records it on time; holding chooses in congregation or late.
+                Menu {
+                    ForEach(PrayerStatus.allCases, id: \.self) { s in Button(T("log_status_" + s.rawValue.lowercased())) { model.setPrayer(p, s); Haptic.done(model.prefs.haptics) } }
+                } label: { Text(t: "action_prayed").font(.subheadline.weight(.semibold)) } primaryAction: { action() }
+                .buttonStyle(.glassProminent)
+            } else if let action {
+                Button(action: action) { Text(t: "next_open").font(.subheadline.weight(.semibold)) }.buttonStyle(.glassProminent)
             }
         }
         .padding(13)

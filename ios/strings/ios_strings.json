@@ -2761,5 +2761,32 @@
 "অ্যান্ড্রয়েড স্থানান্তর আমদানি রপ্তানি কপি",
 "एंड्रॉयड स्थानांतरण आयात निर्यात कॉपी",
 "Android aktarım içe dışa kopya"
+],
+"log_qada_made_up_ios": [
+"قضيتُ صلاة",
+"Made one up",
+"Sudah mengqada satu",
+"ایک قضا ادا کی",
+"একটি কাজা আদায় করেছি",
+"एक क़ज़ा अदा की",
+"Bir kaza kıldım"
+],
+"log_qada_add_ios": [
+"أضف صلاة فائتة",
+"Add an owed prayer",
+"Tambah salat terutang",
+"ایک قضا شامل کریں",
+"একটি কাজা যোগ করুন",
+"एक क़ज़ा जोड़ें",
+"Borçlu namaz ekle"
+],
+"widget_prayer_now": [
+"قد قامت الصلاة",
+"The prayer has begun",
+"Salat telah ditegakkan",
+"قد قامت الصلوٰۃ",
+"সালাত শুরু হয়েছে",
+"नमाज़ क़ायम हो गई",
+"Namaz başladı"
 ]
 }

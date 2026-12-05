@@ -117,7 +117,7 @@ struct MosquesView: View {
                 Button(T("mosque_continue")) {
                     if let m = Mosque.decode(code) { model.pendingMosque = model.profile(m); code = ""; invalid = false } else { invalid = true }
                 }.disabled(code.isEmpty)
-                if invalid { Text(t: "mosque_import_invalid").font(.footnote).foregroundStyle(.orange) }
+                if invalid { Text(t: "mosque_import_invalid").font(.footnote).foregroundStyle(Ui.amber) }
             } header: { Text(t: "mosque_import") } footer: { Text(T("mosque_import_help") + "\n" + T("mosque_note")) }
         }
         .navigationTitle(T("mosque_title"))
@@ -535,7 +535,7 @@ struct BackupView: View {
                 if protect {
                     SecureField(T("backup_password"), text: $password)
                     SecureField(T("backup_password_again"), text: $again)
-                    if !password.isEmpty && !valid { Text(t: "backup_password_mismatch").font(.footnote).foregroundStyle(.orange) }
+                    if !password.isEmpty && !valid { Text(t: "backup_password_mismatch").font(.footnote).foregroundStyle(Ui.amber) }
                 }
                 Button { save() } label: { if busy { ProgressView() } else { Label(T("backup_save"), systemImage: "square.and.arrow.up") } }.disabled(protect && !valid || busy)
             } header: { Text(t: "backup_save_title") } footer: { Text(T("backup_worship_note") + (protect ? "\n" + T("backup_protect_help") : "")) }

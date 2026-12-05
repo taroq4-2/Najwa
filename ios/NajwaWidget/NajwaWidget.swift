@@ -94,7 +94,7 @@ struct QuranWidget: Widget {
         }
         .configurationDisplayName("widget_quran_label")
         .description("widget_desc_quran")
-        .supportedFamilies([.systemSmall])
+        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
     }
 }
 
@@ -194,9 +194,9 @@ struct TasbeehControl: ControlWidget {
 struct MushafControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "NajwaMushafControl") {
-            ControlWidgetButton(action: OpenPageIntent(.mushaf)) { Label { Text(t: "tab_mushaf") } icon: { Image(systemName: "book") } }
+            ControlWidgetButton(action: OpenPageIntent(.reading)) { Label { Text(t: "mushaf_continue") } icon: { Image(systemName: "book") } }
         }
-        .displayName("tab_mushaf")
+        .displayName("mushaf_continue")
     }
 }
 

@@ -521,5 +521,7 @@ final class AdhanPreview: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
 enum Haptic {
     @MainActor static func tap(_ on: Bool) { if on { UIImpactFeedbackGenerator(style: .light).impactOccurred() } }
+    /// A step along the way: firmer than a tap, quieter than done.
+    @MainActor static func step(_ on: Bool) { if on { UIImpactFeedbackGenerator(style: .medium).impactOccurred() } }
     @MainActor static func done(_ on: Bool) { if on { UINotificationFeedbackGenerator().notificationOccurred(.success) } }
 }

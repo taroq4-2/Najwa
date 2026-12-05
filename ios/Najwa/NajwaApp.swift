@@ -275,7 +275,7 @@ final class AppModel: ObservableObject {
     /// "adhkar/evening", "page/293", "log"…
     func openPath(_ host: String, _ detail: String?) {
         if host == "adhkar", let c = detail.flatMap(AdhkarCategory.init(rawValue:)) { reader = nil; tab = .adhkar; adhkarCategory = c; return }
-        if host == "page", let p = detail.flatMap(Int.init), (1...604).contains(p) { tab = .mushaf; openPage = p; return }
+        if host == "page", let p = detail.flatMap(Int.init), (1...604).contains(p) { reader = nil; tab = .mushaf; openPage = p; return }
         if let page = NajwaPage(rawValue: host) { open(page) }
     }
     func takePendingPage() {
@@ -461,7 +461,7 @@ struct MainTabs: View {
             Tab(T("tab.settings"), systemImage: "gearshape", value: AppTab.settings) { SettingsView() }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .fullScreenCover(item: $model.reader) { MushafReader(start: $0.page, verse: $0.verse) }
+        .fullScreenCover(item: $model.reader) { MushafReader(start: $0.page, verse: $0.verse, memorise: $0.memorise) }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory(isEnabled: model.tab != .home) { NextPrayerBar() }
     }
@@ -498,7 +498,7 @@ struct NextPrayerBar: View {
 /// The app icon's quick actions.
 enum QuickActions {
     @MainActor static var items: [UIApplicationShortcutItem] {
-        [("reading", "mushaf_continue", "book"), ("adhkar", "tab_adhkar", "circle.dotted.circle"), ("log", "log_title", "checklist"), ("qibla", "qibla_title", "location.north.line")].map { type, key, symbol in
+        [("reading", "mushaf_continue", "book"), ("adhkar", "tab_adhkar", "circle.dotted.circle"), ("log", "log_title", "checklist"), ("qibla", "qibla_title", "location.north.line.fill")].map { type, key, symbol in
             UIApplicationShortcutItem(type: type, localizedTitle: T(key), localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: symbol))
         }
     }

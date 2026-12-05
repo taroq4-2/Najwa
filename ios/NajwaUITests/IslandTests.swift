@@ -53,7 +53,11 @@ final class IslandTests: XCTestCase {
             if allow.waitForExistence(timeout: 10) { allow.tap() }
             sleep(14)
             XCUIDevice.shared.press(.home)
-            if row.waitForExistence(timeout: 20) { return row }
+            if row.waitForExistence(timeout: 30) { return row }
+            // Sometimes it went straight to the list: look there before trying again.
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.004)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
+            if row.waitForExistence(timeout: 6) { return row }
+            XCUIDevice.shared.press(.home)
         }
         return nil
     }

@@ -534,7 +534,9 @@
 "log_options" = "Kayıt seçenekleri";
 "log_privacy" = "Kayıt hiçbir yere gönderilmez ve yedeğe dahil değildir.";
 "log_privacy_ios" = "Kayıt cihazınızda kalır. Kaydettiğiniz yedek dosyasına dahildir ve cihazınızın iCloud yedeğinde bulunabilir.";
+"log_qada_add_ios" = "Borçlu namaz ekle";
 "log_qada_help" = "Kaza namazları için basit sayaç";
+"log_qada_made_up_ios" = "Bir kaza kıldım";
 "log_qada_title" = "Kaza namazları";
 "log_setting" = "Namaz kaydını kullan";
 "log_setting_help" = "Bildirimde “Kıldım” düğmesi ve ana sayfada işaret";
@@ -1318,7 +1320,7 @@
 "widget_place_help" = "Camı bu yerdeki duvar kâğıdına uydurur.";
 "widget_place_title" = "Aracın yeri";
 "widget_prayer_ends" = "Bitişe kalan";
-"widget_prayer_now" = "Kad kâmeti's-salâh";
+"widget_prayer_now" = "Namaz başladı";
 "widget_prayer_until" = "Bitiş %1$@";
 "widget_preview_0" = "Gece";
 "widget_preview_1" = "Açık";

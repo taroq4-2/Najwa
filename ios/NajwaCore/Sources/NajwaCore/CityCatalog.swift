@@ -68,6 +68,28 @@ public struct CityCatalog: Sendable {
         return countries.first { $0.code == code } ?? Self.arabCountries[0]
     }
 
+    /// The main city of the phone's time zone, before any location is known: Cairo for Africa/Cairo.
+    public func guess(zone: String) -> City? {
+        let zones = (try? String(contentsOf: root.appendingPathComponent("cities-world/zones.tsv"), encoding: .utf8)) ?? ""
+        guard let code = zones.split(separator: "\n").first(where: { $0.hasPrefix(zone + "\u{09}") }).map({ String($0.split(separator: "\u{09}").last ?? "").trimmingCharacters(in: .whitespaces) }),
+              let country = countries().first(where: { $0.code == code }) else { return nil }
+        let folder = country.arabicName != nil ? "cities" : "cities-world"
+        guard let text = try? String(contentsOf: root.appendingPathComponent(folder).appendingPathComponent("\(code).tsv"), encoding: .utf8) else { return nil }
+        // The files list the largest places first.
+        var found: CatalogPlace?
+        text.enumerateLines { line, stop in
+            let f = line.split(separator: "\u{09}", maxSplits: 6, omittingEmptySubsequences: false)
+            guard f.count == 7, let lat = Double(f[3]), let lon = Double(f[4]) else { return }
+            if String(f[5]) == zone || Self.catalogZone(code, String(f[5])) == zone || found == nil {
+                let p = CatalogPlace(id: String(f[0]), name: String(f[1]), latitude: lat, longitude: lon, zone: String(f[5]), region: String(f[6]))
+                let exact = String(f[5]) == zone || Self.catalogZone(code, String(f[5])) == zone
+                if found == nil || exact { found = p }
+                if exact { stop = true }
+            }
+        }
+        return found?.city(in: country)
+    }
+
     /// The catalog place nearest to a location, in the country its time zone belongs to.
     public func nearest(latitude: Double, longitude: Double, zone: String) -> City? {
         let all = countries()
