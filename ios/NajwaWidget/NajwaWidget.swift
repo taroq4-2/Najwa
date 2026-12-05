@@ -138,7 +138,7 @@ struct PrayerTimerActivity: Widget {
             } compactLeading: {
                 TimerCompact(model: model).islandGlow(model, leading: true)
             } compactTrailing: {
-                TimerText(model: model, size: 15).frame(maxWidth: 50).islandGlow(model, leading: false)
+                TimerText(model: model, size: 15).lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: 56).islandGlow(model, leading: false)
             } minimal: {
                 Seal(accent: model.attributes.accent, size: 25, color: model.accent, range: model.range)
             }
@@ -187,7 +187,7 @@ struct MushafControl: ControlWidget {
 struct SilenceControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "NajwaSilenceControl") {
-            ControlWidgetButton(action: OpenPageIntent(.silence)) { Label { Text("notify.silence_action") } icon: { Image(systemName: "moon.fill") } }
+            ControlWidgetButton(action: SilenceNowIntent()) { Label { Text(t: "notify.silence_action") } icon: { Image(systemName: "moon.fill") } }
         }
         .displayName("notify.silence_action")
     }

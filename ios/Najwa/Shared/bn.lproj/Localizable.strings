@@ -404,7 +404,7 @@
 "health_sound_ios" = "নাজওয়ার বিজ্ঞপ্তির শব্দ বন্ধ।";
 "health_summary_ios" = "নাজওয়া নির্ধারিত সারাংশে আছে, সতর্কতা দেরিতে আসবে।";
 "health_time_sensitive_ios" = "সময়-সংবেদনশীল বিজ্ঞপ্তি বন্ধ; ফোকাস আজান নীরব করতে পারে।";
-"hide_details_help_ios" = "সতর্কতা, টাইমার ও অ্যালার্ম নামাজ বা শহরের নাম দেখায় না।";
+"hide_details_help_ios" = "সতর্কতা, টাইমার ও অ্যালার্ম নামাজ বা শহরের নাম দেখায় না। সতর্কতা থেকে «নামাজ পড়েছি» ও «নীরব» বোতামও সরে যায়।";
 "hide_details_ios" = "বিবরণ লুকান";
 "high.ANGLE" = "গোধূলির কোণ";
 "high.MIDDLE" = "মধ্যরাত";
@@ -968,7 +968,7 @@
 "setup_permissions_title" = "ফোনের অনুমতি";
 "setup_plan_help" = "কত দিনে খতম করতে চান? যেকোনো সময় ইবাদতের পরিকল্পনায় বদলান।";
 "setup_plan_title" = "আপনার কুরআন অংশ";
-"setup_silence_note_ios" = "নামাজে নীরবতার জন্য iPhone ফোকাস ব্যবহার করে; সেটিংস → নীরবতা।";
+"setup_silence_note_ios" = "নামাজে ফোন নীরব করতে পরে সেটিংস → নামাজের সময় নীরবতা থেকে একটি শর্টকাট যোগ করুন। ফোকাস বানাতে হবে না।";
 "setup_start" = "নাজওয়া ব্যবহার শুরু করুন";
 "setup_step" = "ধাপ %1$ld / %2$ld";
 "setup_tagline" = "সঠিক সময়, আপনার বাছাই করা অ্যালার্ট, আর নামাজে নীরবতা।";
@@ -981,14 +981,12 @@
 "share_link_ios" = "শেয়ার";
 "share_qr" = "কোড শেয়ার";
 "silence.button" = "আজানের নোটিফিকেশনে «নামাজের জন্য নীরবতা» বোতাম";
-"silence.button_footer" = "নীরবতা প্রতিটি নামাজের «নামাজের সময়কাল» পর্যন্ত থাকে, যা সতর্কতা পাতায় আছে।";
+"silence.button_footer" = "Silence lasts each prayer’s “Prayer duration”, set on the “Iqama and prayer length” page.";
 "silence.explain" = "iOS কোনো অ্যাপকে নীরব মোড চালু করতে দেয় না। নাজওয়া আজানের নোটিফিকেশনে «নামাজের জন্য নীরবতা» বোতাম যোগ করে, যা আপনার একবার তৈরি শর্টকাট চালিয়ে নামাজের সময় «বিরক্ত করবেন না» চালু করে।";
 "silence.focus_steps" = "সেটিংস → ফোকাস → + → কাস্টম «নামাজ», তারপর প্রতিটি নামাজের জন্য সময়সূচি যোগ করুন।";
 "silence.focus_title" = "শর্টকাট ছাড়া";
 "silence.setup_title" = "একবার শর্টকাট তৈরি করুন";
 "silence.shortcut_name" = "শর্টকাটের নাম";
-"silence.shortcut_steps" = "Shortcuts → Automation → Time of Day, then “Set Focus” on at each prayer and off after its duration.";
-"silence.shortcut_title" = "Shortcuts";
 "silence.step1" = "শর্টকাট অ্যাপ খুলে + চেপে «صمت نجوى» নামে নতুন শর্টকাট তৈরি করুন।";
 "silence.step2" = "«তারিখ সমন্বয়» যোগ করুন: «বর্তমান তারিখ»-এ «শর্টকাট ইনপুট» মিনিট যোগ করুন।";
 "silence.step3" = "«ফোকাস সেট করুন» যোগ করুন: «সমন্বিত তারিখ» পর্যন্ত «বিরক্ত করবেন না» চালু করুন।";
@@ -997,7 +995,7 @@
 "silence.test" = "শর্টকাট পরীক্ষা (এক মিনিট)";
 "silence_add_ios" = "এক ট্যাপে যোগ করুন";
 "silence_advanced_ios" = "প্রতি নামাজে নিজে চলুক (ঐচ্ছিক)";
-"silence_auto_footer" = "ফোকাস নিজে শেষ হয়। সময় বদলায় বলে মাঝে মাঝে অটোমেশন হালনাগাদ করুন, বা নীরব বোতাম ব্যবহার করুন।";
+"silence_auto_footer" = "Do Not Disturb নামাজের সময়ের সাথে নিজেই শেষ হয়। সময় বদলায় বলে মাঝে মাঝে অটোমেশনের সময় হালনাগাদ করুন, বা আজানের সতর্কতায় নীরব বোতাম ব্যবহার করুন।";
 "silence_auto_step1" = "শর্টকাট → অটোমেশন → + → দিনের সময়, প্রতি নামাজে একটি।";
 "silence_auto_step2" = "নাজওয়ার অ্যাকশন যোগ করুন: নামাজের নীরবতার শেষ।";
 "silence_auto_step3" = "Set Focus যোগ করুন: নামাজ «সময়» পর্যন্ত, নাজওয়ার ফল বেছে নিন।";
@@ -1006,6 +1004,7 @@
 "silence_confirm_text" = "অন্য একটি অ্যাপ নাজওয়াকে ফোন নীরব করতে বলেছে। আপনি রাজি না হলে কিছু বদলাবে না।";
 "silence_confirm_title" = "এখন ফোন নীরব করবেন?";
 "silence_confirm_yes" = "এখন নীরব করুন";
+"silence_dnd_ios" = "বিরক্ত করবেন না নীরব";
 "silence_done_ios" = "হয়েছে। ফোন এখন নীরব, সময়মতো নিজেই ফিরবে।";
 "silence_every1_ios" = "Shortcuts → Automation → + → Time of Day, প্রতি নামাজে একটি।";
 "silence_every2_ios" = "Run Immediately বাছুন।";
@@ -1029,7 +1028,7 @@
 "silence_prayers_ios" = "নীরব নামাজ ও আজকের সময়";
 "silence_quick1_ios" = "নিচের বোতাম চাপুন: নাম কপি হবে ও নতুন শর্টকাট খুলবে।";
 "silence_quick2_ios" = "Najwa খুঁজে «নামাজের নীরবতার শেষ» যোগ করুন।";
-"silence_quick3_ios" = "«Set Focus» যোগ করুন: Do Not Disturb চালু, Time পর্যন্ত, আগের ধাপের ফল বাছুন।";
+"silence_quick3_ios" = "«Focus» খুঁজে «Set Focus» যোগ করুন: Do Not Disturb ও On বাছুন, «until Turned Off» চেপে Time বাছুন, তারপর নীল «নামাজের নীরবতার শেষ» বাছুন।";
 "silence_quick4_ios" = "কপি করা নামটি শিরোনাম দিন, Done চাপুন, তারপর ফিরে পরীক্ষা করুন।";
 "silence_quick_help_ios" = "নতুন ফোকাস তৈরির দরকার নেই।";
 "silence_quick_title_ios" = "শুধু একবার";
@@ -1041,6 +1040,7 @@
 "silence_shortcut_step2" = "Adjust Date যোগ করুন: বর্তমান তারিখ + Shortcut Input মিনিট।";
 "silence_shortcut_step3" = "Set Focus যোগ করুন: «নামাজ» Adjusted Date পর্যন্ত চালু।";
 "silence_shortcut_title" = "3 · বোতামের জন্য «নাজওয়া নীরবতা» শর্টকাট";
+"silence_test_ios" = "পরীক্ষা শেষ: এক মিনিটে Do Not Disturb বন্ধ হওয়া উচিত। না হলে শর্টকাট খুলে «until» Time-এ দিন ও «নামাজের নীরবতার শেষ» বাছুন।";
 "sleep_adhkar_title" = "ঘুমের যিকর";
 "sleep_reminder_help" = "এশার পরে আপনার বাছাই করা সময়ে; শেষ হলে পাঠানো হয় না।";
 "sleep_reminder_title" = "ঘুমের যিকরের রিমাইন্ডার";
@@ -1259,6 +1259,7 @@
 "virtue_quran_letters" = "কুরআন পাঠ: প্রতি অক্ষরে একটি নেকি, আর নেকি দশ গুণ";
 "virtue_routine_after_prayer_100" = "নামাজের পর তাসবিহ, তাহমিদ, তাকবির ও একশ পূর্ণ: গুনাহ মাফ যদিও সমুদ্রের ফেনার মতো";
 "watch_note" = "স্মার্টওয়াচ: নাজওয়ার অ্যালার্ট বোতামসহ Galaxy Watch ও Wear OS-এ নিজেই যায়।";
+"weekly_open_ios" = "নাজওয়ায় আপনার সপ্তাহ: নামাজ, পড়া ও যিকির দেখতে লগ খুলুন।";
 "weekly_setting_help" = "জুমার দুই ঘণ্টা পরে: সপ্তাহের নামাজ, পৃষ্ঠা ও যিকর।";
 "weekly_setting_title" = "শুক্রবারের সারাংশ";
 "weekly_text" = "লেখা নামাজ %2$@ এর মধ্যে %1$@ · %3$@ · সকাল-সন্ধ্যার যিকর %4$@ দিন · খতম %5$@%%";

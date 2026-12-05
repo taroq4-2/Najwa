@@ -235,6 +235,7 @@ final class WorshipTests: XCTestCase {
         XCTAssertEqual(s.pagesToday(day), 1)
         s.setPlan(days: 30, from: day)
         XCTAssertEqual(s.goal(day), 21)
+        s.movePage(603, day)
         XCTAssertTrue(s.readPage(604, day))
         XCTAssertEqual(s.quran.khatmas, 1)
     }

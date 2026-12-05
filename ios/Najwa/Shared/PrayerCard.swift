@@ -24,6 +24,8 @@ struct Seal: View {
                 if RunningBar.live {
                     ProgressView(timerInterval: range, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
                         .progressViewStyle(.circular).tint(color)
+                        // Clockwise from the top in every language, as the app's own rings.
+                        .environment(\.layoutDirection, .leftToRight)
                 } else {
                     let total = range.upperBound.timeIntervalSince(range.lowerBound)
                     Ring(value: total > 0 ? Date().timeIntervalSince(range.lowerBound) / total : 0, color: color, width: size * 0.07)
@@ -109,7 +111,7 @@ struct AlertCardModel {
     func label(_ now: Date) -> String {
         switch phase(now) { case .toAdhan: T("timer_to_adhan"); case .toIqama: T("timer_to_iqama"); case .praying: T("timer_praying"); case .passed: T("system_adhan") }
     }
-    func color(_ now: Date) -> Color { switch phase(now) { case .toAdhan, .passed: prefs.accent.bright; case .toIqama: Madar.gold; case .praying: Madar.sky } }
+    func color(_ now: Date) -> Color { switch phase(now) { case .toAdhan, .passed: [.gold, .sky].contains(prefs.accent) ? Madar.mint : prefs.accent.bright; case .toIqama: Madar.gold; case .praying: Madar.sky } }
     func step(_ now: Date) -> Int { switch phase(now) { case .toAdhan: 0; case .toIqama: 1; case .praying, .passed: 2 } }
     func range(_ now: Date) -> ClosedRange<Date>? {
         switch phase(now) { case .toAdhan: min(now, adhan)...adhan; case .toIqama: adhan...iqama; case .praying: iqama...end; case .passed: nil }

@@ -404,7 +404,7 @@
 "health_sound_ios" = "Suara notifikasi Najwa mati.";
 "health_summary_ios" = "Najwa masuk ringkasan terjadwal, notifikasi bisa terlambat.";
 "health_time_sensitive_ios" = "Notifikasi mendesak mati; Fokus bisa membisukan azan.";
-"hide_details_help_ios" = "Pengingat, pengatur waktu, dan alarm tanpa nama salat atau kota.";
+"hide_details_help_ios" = "Pengingat, pengatur waktu, dan alarm tanpa nama salat atau kota. Tombol Sudah salat dan Senyap juga hilang dari pengingat.";
 "hide_details_ios" = "Sembunyikan detail";
 "high.ANGLE" = "Sudut senja";
 "high.MIDDLE" = "Tengah malam";
@@ -968,7 +968,7 @@
 "setup_permissions_title" = "Izin ponsel";
 "setup_plan_help" = "Berapa hari untuk satu khatam? Bisa diubah kapan saja di Rencana ibadah.";
 "setup_plan_title" = "Wirid Qur'anmu";
-"setup_silence_note_ios" = "Untuk senyap saat salat iPhone memakai Fokus; langkahnya di Pengaturan → Senyap.";
+"setup_silence_note_ios" = "Untuk menyenyapkan ponsel saat salat, tambahkan satu pintasan nanti di Pengaturan → Senyap saat salat. Tanpa membuat Fokus.";
 "setup_start" = "Mulai gunakan Najwa";
 "setup_step" = "Langkah %1$ld dari %2$ld";
 "setup_tagline" = "Waktu akurat, pengingat pilihan Anda, dan tenang saat salat.";
@@ -981,14 +981,12 @@
 "share_link_ios" = "Bagikan";
 "share_qr" = "Bagikan kode";
 "silence.button" = "Tombol “Senyap untuk salat” pada notifikasi azan";
-"silence.button_footer" = "Senyap berlangsung selama “Durasi salat” setiap salat dari halaman pengingat.";
+"silence.button_footer" = "Silence lasts each prayer’s “Prayer duration”, set on the “Iqama and prayer length” page.";
 "silence.explain" = "iOS tidak mengizinkan aplikasi menyalakan mode senyap. Najwa menambahkan tombol “Senyap untuk salat” pada notifikasi azan; tombol ini menjalankan pintasan yang Anda buat sekali untuk menyalakan Jangan Ganggu selama salat.";
 "silence.focus_steps" = "Pengaturan → Fokus → + → Khusus “Salat”, lalu tambahkan jadwal untuk setiap salat.";
 "silence.focus_title" = "Tanpa pintasan";
 "silence.setup_title" = "Buat pintasan sekali";
 "silence.shortcut_name" = "Nama pintasan";
-"silence.shortcut_steps" = "Shortcuts → Automation → Time of Day, then “Set Focus” on at each prayer and off after its duration.";
-"silence.shortcut_title" = "Shortcuts";
 "silence.step1" = "Buka Pintasan dan ketuk + untuk membuat pintasan baru bernama “صمت نجوى”.";
 "silence.step2" = "Tambahkan “Sesuaikan Tanggal”: tambahkan menit “Input Pintasan” ke “Tanggal Saat Ini”.";
 "silence.step3" = "Tambahkan “Atur Fokus”: nyalakan Jangan Ganggu hingga “Tanggal yang Disesuaikan”.";
@@ -997,7 +995,7 @@
 "silence.test" = "Uji pintasan (satu menit)";
 "silence_add_ios" = "Tambahkan senyap";
 "silence_advanced_ios" = "Jalankan otomatis tiap salat (opsional)";
-"silence_auto_footer" = "Fokus berakhir sendiri. Karena waktu bergeser, perbarui otomatisasi sesekali atau gunakan tombol Senyap.";
+"silence_auto_footer" = "Jangan Ganggu berakhir sendiri bersama waktu salat. Karena waktu bergeser beberapa menit, perbarui waktu otomatisasi sesekali, atau pakai tombol Senyap di pengingat azan.";
 "silence_auto_step1" = "Pintasan → Otomatisasi → + → Waktu, satu per salat.";
 "silence_auto_step2" = "Tambahkan tindakan Najwa: akhir senyap salat.";
 "silence_auto_step3" = "Tambahkan Atur Fokus: nyalakan Salat hingga Waktu, pilih hasil tindakan Najwa.";
@@ -1006,6 +1004,7 @@
 "silence_confirm_text" = "Aplikasi lain meminta Najwa menyenyapkan ponselmu. Ponsel tetap seperti semula kecuali kamu setuju.";
 "silence_confirm_title" = "Senyapkan ponsel sekarang?";
 "silence_confirm_yes" = "Senyapkan sekarang";
+"silence_dnd_ios" = "Jangan Ganggu senyap";
 "silence_done_ios" = "Selesai. Ponsel senyap sekarang dan kembali sendiri.";
 "silence_every1_ios" = "Pintasan → Otomatisasi → + → Waktu, satu untuk tiap salat.";
 "silence_every2_ios" = "Pilih Jalankan Segera.";
@@ -1029,7 +1028,7 @@
 "silence_prayers_ios" = "Salat senyap dan waktunya";
 "silence_quick1_ios" = "Ketuk tombol di bawah: nama disalin dan pintasan baru terbuka.";
 "silence_quick2_ios" = "Cari Najwa lalu tambahkan \"Akhir senyap salat\".";
-"silence_quick3_ios" = "Cari \"Atur Fokus\": nyalakan Jangan Ganggu sampai Waktu, pilih hasil langkah sebelumnya.";
+"silence_quick3_ios" = "Cari “Fokus” dan tambahkan “Atur Fokus”: pilih Jangan Ganggu dan Nyala, ketuk “sampai Dimatikan” lalu Waktu, lalu ketuk waktu dan pilih variabel biru “Akhir senyap salat”.";
 "silence_quick4_ios" = "Tempel nama sebagai judul pintasan, ketuk Selesai, lalu kembali dan ketuk Uji.";
 "silence_quick_help_ios" = "Tidak perlu membuat Fokus baru.";
 "silence_quick_title_ios" = "Cukup sekali";
@@ -1041,6 +1040,7 @@
 "silence_shortcut_step2" = "Tambahkan Sesuaikan Tanggal: Tanggal Saat Ini + Masukan Pintasan menit.";
 "silence_shortcut_step3" = "Tambahkan Atur Fokus: nyalakan Salat hingga Tanggal yang Disesuaikan.";
 "silence_shortcut_title" = "3 · Pintasan “senyap Najwa” untuk tombol";
+"silence_test_ios" = "Uji selesai: Jangan Ganggu harus mati dalam semenit. Jika tetap menyala, buka pintasan, atur “sampai” ke Waktu dan pilih “Akhir senyap salat”.";
 "sleep_adhkar_title" = "Zikir sebelum tidur";
 "sleep_reminder_help" = "Waktu pilihanmu setelah Isya; tidak dikirim jika sudah selesai.";
 "sleep_reminder_title" = "Pengingat zikir tidur";
@@ -1259,6 +1259,7 @@
 "virtue_quran_letters" = "Membaca Qur'an: satu kebaikan tiap huruf, dan kebaikan dilipatkan sepuluh";
 "virtue_routine_after_prayer_100" = "Tasbih, tahmid dan takbir setelah salat hingga seratus: dosa diampuni walau sebanyak buih lautan";
 "watch_note" = "Jam pintar: pengingat Najwa otomatis sampai ke Galaxy Watch dan Wear OS beserta tombolnya.";
+"weekly_open_ios" = "Pekan Anda di Najwa: buka catatan untuk melihat salat, bacaan, dan zikir.";
 "weekly_setting_help" = "Dua jam setelah Jumat: shalat, halaman dan zikir sepekan.";
 "weekly_setting_title" = "Ringkasan Jumat";
 "weekly_text" = "Shalat tercatat %1$@ dari %2$@ · %3$@ · zikir pagi-petang %4$@ hari · khatam %5$@%%";

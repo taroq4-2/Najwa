@@ -15,8 +15,8 @@ struct NajwaShortcuts: AppShortcutsProvider {
                     shortTitle: "intent_open_title", systemImageName: "book")
         AppShortcut(intent: PrepareTimersIntent(), phrases: ["Prepare timers in \(.applicationName)", "جهّز مؤقتات \(.applicationName)"],
                     shortTitle: "intent_timers_title", systemImageName: "timer")
-        AppShortcut(intent: SilenceMinutesIntent(), phrases: ["Prayer silence in \(.applicationName)", "صمت الصلاة في \(.applicationName)"],
-                    shortTitle: "intent_silence_title", systemImageName: "moon.fill")
+        AppShortcut(intent: SilenceNowIntent(), phrases: ["Prayer silence in \(.applicationName)", "صمت الصلاة في \(.applicationName)"],
+                    shortTitle: "notify.silence_action", systemImageName: "moon.fill")
     }
 }
 

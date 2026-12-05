@@ -96,7 +96,8 @@ struct HomeView: View {
         switch b {
         case .tools: QuickTools()
         case .ramadan: if model.prefs.ramadanMode, let today { RamadanCard(civil: civil, today: today, tomorrow: days.first { $0.date == civil.adding(days: 1) }) }
-        case .kahf: if civil.isoWeekday == 5 { kahf }
+        // Friday as the worship day counts it, the day the pages are recorded for.
+        case .kahf: if model.day.isoWeekday == 5 { kahf }
         case .day: if model.prefs.companion && model.prefs.companionSummary { MyDayCard() }
         case .times: if let today { times(today, countdown) }
         case .extras: if model.prefs.showExtraTimes, let today, let extra = extraTimes(today, days.first { $0.date == civil.adding(days: 1) }) { extras(extra) }

@@ -30,7 +30,7 @@ final class HealthModel: ObservableObject {
             } else {
                 if NotificationScheduler.failed { list.append(HealthIssue(id: "r", text: T("health_refused_ios")) { Task { await Planner.shared.plan(SettingsStore.load()) } }) }
                 if s.soundSetting == .disabled { list.append(HealthIssue(id: "s", text: T("health_sound_ios"), fix: Self.settings)) }
-                if s.timeSensitiveSetting == .disabled { list.append(HealthIssue(id: "t", text: T("health_time_sensitive_ios"), fix: Self.settings)) }
+                if p.timeSensitive, p.adhanNotifications, s.timeSensitiveSetting == .disabled { list.append(HealthIssue(id: "t", text: T("health_time_sensitive_ios"), fix: Self.settings)) }
                 if s.scheduledDeliverySetting == .enabled { list.append(HealthIssue(id: "d", text: T("health_summary_ios"), fix: Self.settings)) }
             }
         } else { list.append(HealthIssue(id: "off", text: T("status_off_ios"), fix: nil)) }

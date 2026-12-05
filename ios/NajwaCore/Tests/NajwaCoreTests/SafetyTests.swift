@@ -299,4 +299,54 @@ final class SafetyTests: XCTestCase {
         XCTAssertEqual(NajwaFormat.agree("1 pages, 2 pages"), "1 page, 2 pages")
         XCTAssertEqual(NajwaFormat.agree("5 دقيقتين"), "5 دقيقتين")
     }
+    func testReadingFarAheadDoesNotMoveTheKhatma() {
+        var s = WorshipState()
+        s.movePage(50, day)
+        XCTAssertFalse(s.readPage(293, day)); XCTAssertEqual(s.quran.page, 50)
+        XCTAssertFalse(s.readPage(604, day)); XCTAssertEqual(s.quran.khatmas, 0)
+        XCTAssertEqual(s.pagesToday(day), 2)
+        s.readPage(51, day); XCTAssertEqual(s.quran.page, 51)
+        // Completing, reading page 1, then taking the last page back restores the place.
+        s.movePage(603, day)
+        XCTAssertTrue(s.readPage(604, day))
+        s.readPage(1, day)
+        s.undoRead(page: 604, day)
+        XCTAssertEqual(s.quran.khatmas, 0); XCTAssertEqual(s.quran.page, 603)
+    }
+    func testTheFinishingTasbeehCanBeTakenBack() {
+        var s = WorshipState()
+        s.tasbeeh.target = 33
+        for _ in 0..<33 { s.tapTasbeeh(day) }
+        XCTAssertEqual(s.tasbeeh.count, 0); XCTAssertEqual(s.tasbeeh.rounds, 1)
+        s.undoTasbeeh(day)
+        XCTAssertEqual(s.tasbeeh.count, 32); XCTAssertEqual(s.tasbeeh.rounds, 0)
+        XCTAssertFalse((s.records[day.description] ?? []).contains { $0.id.hasPrefix("t:") })
+    }
+    func testAfterPrayerProgressStaysWithItsPrayerAndTheDayKeepsItsCount() {
+        var s = WorshipState()
+        var r = s.remaining(.after, day)
+        r[0] = 0
+        s.setRemaining(.after, r, day, current: .dhuhr)
+        s.setRemaining(.after, r.map { _ in 0 }, day, current: .asr)
+        XCTAssertTrue(s.afterDone.contains("\(day):DHUHR")); XCTAssertFalse(s.afterDone.contains("\(day):ASR"))
+        let n = s.done(.after, day)
+        s.restart(.after, day)
+        XCTAssertEqual(s.done(.after, day), n)
+    }
+    func testNoIqamaAlertDuringTheKhutbah() {
+        var p = Preferences()
+        p.iqamaNotifications = true; p.adhanNotifications = true; p.jumuah = true
+        let list = upcomingAlerts(from: Date(timeIntervalSince1970: 1_796_000_000), prefs: p)
+        XCTAssertFalse(list.contains { $0.kind == .iqama && p.isJumuah($0.event) })
+    }
+    func testTonightsIqamaComesBeforeRemindersDaysAhead() {
+        var p = Preferences()
+        p.adhanNotifications = true; p.iqamaNotifications = true; p.preAdhanReminder = true
+        p.adhkarReminders = true; p.wirdReminder = true; p.sleepReminder = true
+        let now = Date(timeIntervalSince1970: 1_796_000_000)
+        let list = upcomingAlerts(from: now, prefs: p)
+        let lastIqama = list.filter { $0.kind == .iqama }.map(\.at).max() ?? now
+        XCTAssertTrue(list.filter { $0.kind.essential == false && ![.weekly, .kahf, .fasting, .ramadan, .renew].contains($0.kind) }.allSatisfy { $0.at <= lastIqama.addingTimeInterval(86_400) })
+        XCTAssertGreaterThan(lastIqama.timeIntervalSince(now), 86_400)
+    }
 }

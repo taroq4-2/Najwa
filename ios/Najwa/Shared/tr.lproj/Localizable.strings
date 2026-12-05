@@ -404,7 +404,7 @@
 "health_sound_ios" = "Necva bildirim sesi kapalı.";
 "health_summary_ios" = "Necva planlı özette; uyarılar geç gelir.";
 "health_time_sensitive_ios" = "Zamana duyarlı uyarılar kapalı; Odak ezanı susturabilir.";
-"hide_details_help_ios" = "Uyarı, zamanlayıcı ve alarm namaz ya da şehir adı göstermez.";
+"hide_details_help_ios" = "Uyarı, zamanlayıcı ve alarm namaz ya da şehir adı göstermez. Kıldım ve Sessiz düğmeleri de uyarıdan kalkar.";
 "hide_details_ios" = "Ayrıntıları gizle";
 "high.ANGLE" = "Şafak açısı";
 "high.MIDDLE" = "Gece yarısı";
@@ -968,7 +968,7 @@
 "setup_permissions_title" = "Telefon izinleri";
 "setup_plan_help" = "Hatmi kaç günde bitirmek istersin? İbadet planından her zaman değiştir.";
 "setup_plan_title" = "Kur'an virdin";
-"setup_silence_note_ios" = "Namazda sessizlik için iPhone Odak kullanır; Ayarlar → Sessizlik.";
+"setup_silence_note_ios" = "Namazda telefonu susturmak için daha sonra Ayarlar → Namazda sessizlik'ten bir kestirme ekleyin. Odak oluşturmak gerekmez.";
 "setup_start" = "Najwa'yı kullanmaya başla";
 "setup_step" = "Adım %1$ld / %2$ld";
 "setup_tagline" = "Doğru vakitler, seçtiğiniz uyarılar ve namazda sessizlik.";
@@ -981,14 +981,12 @@
 "share_link_ios" = "Paylaş";
 "share_qr" = "Kodu paylaş";
 "silence.button" = "Ezan bildiriminde “Namaz için sessizlik” düğmesi";
-"silence.button_footer" = "Sessizlik, uyarılar sayfasındaki her namazın “Namaz süresi” boyunca sürer.";
+"silence.button_footer" = "Silence lasts each prayer’s “Prayer duration”, set on the “Iqama and prayer length” page.";
 "silence.explain" = "iOS hiçbir uygulamanın sessiz modu açmasına izin vermez. Najwa, ezan bildirimine “Namaz için sessizlik” düğmesi ekler; bu düğme bir kez oluşturduğunuz kestirmeyi çalıştırarak namaz süresince Rahatsız Etme'yi açar.";
 "silence.focus_steps" = "Ayarlar → Odak → + → Özel “Namaz”, sonra her namaz için bir zamanlama ekleyin.";
 "silence.focus_title" = "Kestirme olmadan";
 "silence.setup_title" = "Kestirmeyi bir kez oluşturun";
 "silence.shortcut_name" = "Kestirme adı";
-"silence.shortcut_steps" = "Shortcuts → Automation → Time of Day, then “Set Focus” on at each prayer and off after its duration.";
-"silence.shortcut_title" = "Shortcuts";
 "silence.step1" = "Kestirmeler'i açın ve + ile “صمت نجوى” adlı yeni bir kestirme oluşturun.";
 "silence.step2" = "“Tarihi Ayarla” ekleyin: “Geçerli Tarih”e “Kestirme Girdisi” kadar dakika ekleyin.";
 "silence.step3" = "“Odağı Ayarla” ekleyin: Rahatsız Etme'yi “Ayarlanan Tarih”e kadar açın.";
@@ -997,7 +995,7 @@
 "silence.test" = "Kestirmeyi dene (bir dakika)";
 "silence_add_ios" = "Tek dokunuşla ekle";
 "silence_advanced_ios" = "Her namazda kendiliğinden çalışsın (isteğe bağlı)";
-"silence_auto_footer" = "Odak kendiliğinden biter. Vakitler kaydığından otomasyonu ara sıra güncelleyin veya Sessiz düğmesini kullanın.";
+"silence_auto_footer" = "Rahatsız Etme namaz vaktiyle kendiliğinden biter. Vakitler değiştiği için otomasyonun saatini ara sıra güncelleyin ya da ezan uyarısındaki Sessiz düğmesini kullanın.";
 "silence_auto_step1" = "Kestirmeler → Otomasyon → + → Günün Saati, her namaza bir tane.";
 "silence_auto_step2" = "Necva eylemini ekleyin: namaz sessizliğinin sonu.";
 "silence_auto_step3" = "Odağı Ayarla: Namaz'ı Saate kadar açın, Necva sonucunu seçin.";
@@ -1006,6 +1004,7 @@
 "silence_confirm_text" = "Başka bir uygulama Najwa'dan telefonunu susturmasını istedi. Sen onaylamadıkça değişmez.";
 "silence_confirm_title" = "Telefon şimdi susturulsun mu?";
 "silence_confirm_yes" = "Şimdi sustur";
+"silence_dnd_ios" = "Rahatsız Etme sessiz";
 "silence_done_ios" = "Tamam. Telefon şimdi sessiz ve zamanında kendisi döner.";
 "silence_every1_ios" = "Kestirmeler → Otomasyon → + → Günün Saati, her namaz için bir tane.";
 "silence_every2_ios" = "Hemen Çalıştır'ı seçin.";
@@ -1029,7 +1028,7 @@
 "silence_prayers_ios" = "Sessiz namazlar ve bugünkü süreler";
 "silence_quick1_ios" = "Aşağıdaki düğmeye dokunun: ad kopyalanır, yeni kestirme açılır.";
 "silence_quick2_ios" = "Najwa'yı arayıp namaz sessizliğinin sonunu ekleyin.";
-"silence_quick3_ios" = "\"Odak Ayarla\"yı ekleyin: Rahatsız Etme açık, Saat'e kadar, önceki adımın sonucunu seçin.";
+"silence_quick3_ios" = "“Odak” arayıp “Odağı Ayarla”yı ekleyin: Rahatsız Etme ve Açık'ı seçin, “Kapatılana kadar”a dokunup Saat'i seçin, sonra mavi “Namaz sessizliğinin sonu”nu seçin.";
 "silence_quick4_ios" = "Kopyalanan adı başlık olarak yapıştırın, Bitti'ye dokunun, dönüp deneyin.";
 "silence_quick_help_ios" = "Yeni bir Odak gerekmez.";
 "silence_quick_title_ios" = "Yalnızca bir kez";
@@ -1041,6 +1040,7 @@
 "silence_shortcut_step2" = "Tarihi Ayarla ekleyin: Geçerli Tarih + Kestirme Girişi dakika.";
 "silence_shortcut_step3" = "Odağı Ayarla ekleyin: Namaz'ı Ayarlanan Tarihe kadar açın.";
 "silence_shortcut_title" = "3 · Düğme için “Necva sessizlik” kestirmesi";
+"silence_test_ios" = "Deneme bitti: Rahatsız Etme bir dakika içinde kapanmalı. Kapanmazsa kestirmeyi açıp “kadar”ı Saat yapın ve “Namaz sessizliğinin sonu”nu seçin.";
 "sleep_adhkar_title" = "Uyku zikirleri";
 "sleep_reminder_help" = "Yatsıdan sonra seçtiğin vakitte; bitince gönderilmez.";
 "sleep_reminder_title" = "Uyku zikri hatırlatması";
@@ -1259,6 +1259,7 @@
 "virtue_quran_letters" = "Kur'an okumak: her harfe bir sevap, her sevap on katı";
 "virtue_routine_after_prayer_100" = "Namazdan sonra tesbih, tahmid, tekbir ve yüze tamamlama: günahlar deniz köpüğü kadar olsa da bağışlanır";
 "watch_note" = "Akıllı saatler: Najwa uyarıları düğmeleriyle Galaxy Watch ve Wear OS saatlere kendiliğinden ulaşır.";
+"weekly_open_ios" = "Najwa'da haftanız: namaz, okuma ve zikirlerinizi görmek için kaydı açın.";
 "weekly_setting_help" = "Cumadan iki saat sonra: haftanın namazları, sayfaları ve zikirleri.";
 "weekly_setting_title" = "Cuma özeti";
 "weekly_text" = "Kaydedilen namaz %2$@ içinden %1$@ · %3$@ · sabah-akşam zikirleri %4$@ gün · hatim %%%5$@";

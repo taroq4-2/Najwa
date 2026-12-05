@@ -213,6 +213,7 @@ struct TasbeehView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : T("tasbeeh_title"))
             .accessibilityValue(model.number(t.count) + " " + T("tasbeeh_of", t.currentTarget > 0 ? model.number(t.currentTarget) : "∞"))
+            .accessibilityIdentifier("tasbeeh.counter")
             if let note { Text(note).font(.subheadline.weight(.medium)).foregroundStyle(Madar.green).transition(.opacity) }
             if t.sequence {
                 HStack(spacing: 8) {
@@ -225,26 +226,26 @@ struct TasbeehView: View {
                     HStack(spacing: 8) {
                         ForEach(Adhkar.tasbeeh.indices, id: \.self) { i in
                             let on = t.phrase == i
-                            Button { model.record { $0.tasbeeh.phrase = i; $0.tasbeeh.count = 0 } } label: {
+                            Button { guard !on else { return }; model.record { $0.tasbeeh.phrase = i; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } } label: {
                                 Text(Adhkar.tasbeeh[i]).font(.subheadline).lineLimit(1).padding(.horizontal, 14).padding(.vertical, 9)
                                     .background(on ? Madar.green.opacity(0.22) : Color.primary.opacity(0.06), in: Capsule())
                             }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }.padding(.horizontal, 2)
                 }
-                Picker(T("tasbeeh_title"), selection: Binding(get: { t.target }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0 } })) {
+                Picker(T("tasbeeh_title"), selection: Binding(get: { t.target }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } })) {
                     ForEach(Array(Set([33, 99, 100, 0, t.target])).sorted { ($0 == 0 ? Int.max : $0) < ($1 == 0 ? Int.max : $1) }, id: \.self) { Text($0 == 0 ? "∞" : model.number($0)).tag($0) }
                 }.pickerStyle(.segmented)
             }
             HStack {
-                Button { model.record { $0.undoTasbeeh(model.day) } } label: { Label(T("undo"), systemImage: "arrow.uturn.backward") }.buttonStyle(.glass).disabled(t.count == 0)
-                Button { model.record { $0.tasbeeh.count = 0; $0.tasbeeh.step = 0 } } label: { Label(T("tasbeeh_reset"), systemImage: "arrow.counterclockwise") }.buttonStyle(.glass)
+                Button { model.record { $0.undoTasbeeh(model.day) } } label: { Label(T("undo"), systemImage: "arrow.uturn.backward") }.buttonStyle(.glass).disabled(t.count == 0 && t.last == nil)
+                Button { model.record { $0.tasbeeh.count = 0; $0.tasbeeh.step = 0; $0.tasbeeh.last = nil } } label: { Label(T("tasbeeh_reset"), systemImage: "arrow.counterclockwise") }.buttonStyle(.glass)
             }
             let week = (0..<7).reduce(0) { $0 + (t.days[model.day.adding(days: -$1).description] ?? 0) }
             Text(T("tasbeeh_stats", model.number(t.days[model.day.description] ?? 0), model.number(week), model.number(t.total))).font(.footnote).foregroundStyle(.secondary)
             GlassCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    if !t.sequence { Stepper(value: Binding(get: { max(t.target, 1) }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0 } }), in: 1...10_000) { LabeledContent(T("tasbeeh_target_ios"), value: t.target == 0 ? "∞" : model.number(t.target)) } }
+                    if !t.sequence { Stepper(value: Binding(get: { max(t.target, 1) }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } }), in: 1...10_000) { LabeledContent(T("tasbeeh_target_ios"), value: t.target == 0 ? "∞" : model.number(t.target)) } }
                     Toggle(isOn: $model.prefs.adhkarAwake) { VStack(alignment: .leading, spacing: 2) { Text(t: "tasbeeh_keep_awake"); Text(t: "tasbeeh_keep_awake_help").font(.caption).foregroundStyle(.secondary) } }
                     Button(T("tasbeeh_reset_all"), role: .destructive) { confirm = true }
                 }
@@ -253,7 +254,7 @@ struct TasbeehView: View {
             .onChange(of: model.prefs.adhkarAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
             .confirmationDialog(T("tasbeeh_reset_all"), isPresented: $confirm, titleVisibility: .visible) {
-                Button(T("tasbeeh_reset_all"), role: .destructive) { model.record { $0.tasbeeh.count = 0; $0.tasbeeh.step = 0; $0.tasbeeh.total = 0; $0.tasbeeh.rounds = 0; $0.tasbeeh.days = [:] } }
+                Button(T("tasbeeh_reset_all"), role: .destructive) { model.record { $0.tasbeeh.count = 0; $0.tasbeeh.step = 0; $0.tasbeeh.total = 0; $0.tasbeeh.rounds = 0; $0.tasbeeh.days = [:]; $0.tasbeeh.last = nil } }
             } message: { Text(t: "tasbeeh_reset_all_confirm") }
         }
     }

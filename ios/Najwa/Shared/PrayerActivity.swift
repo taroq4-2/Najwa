@@ -51,13 +51,16 @@ struct TimerModel {
             if !stale && state.adhan > now { return .toAdhan }
             guard attributes.continuous else { return .adhan }
             if state.iqama > now { return .toIqama }
-            return state.end > state.iqama ? .praying : .adhan
+            // After the iqama the adhan is past, whether or not the prayer itself is shown.
+            return .praying
         }
         return stale || state.iqama <= now ? .praying : .toIqama
     }
     var accent: Color {
-        switch phase { case .toAdhan: attributes.accent.bright; case .adhan: Madar.coral; case .toIqama: Madar.gold; case .praying: Madar.sky }
+        switch phase { case .toAdhan: waitColour; case .adhan: Madar.coral; case .toIqama: Madar.gold; case .praying: Madar.sky }
     }
+    /// The wait for the adhan: the chosen accent, unless it is the very colour of a later stage.
+    var waitColour: Color { [.gold, .sky].contains(attributes.accent) ? Madar.mint : attributes.accent.bright }
     var label: String {
         switch phase {
         case .toAdhan: T("timer_to_adhan")
@@ -120,20 +123,6 @@ struct TimerNext: View {
             .background(model.living ? Color.black.opacity(0.36) : n.color.opacity(0.16), in: Capsule())
         }
     }
-}
-
-/// The compact island: Najwa's mark inside the running ring.
-struct TimerRing: View {
-    let model: TimerModel
-    var body: some View {
-        if RunningBar.live {
-            ProgressView(timerInterval: model.range, countsDown: false) { EmptyView() } currentValueLabel: { mark }
-                .progressViewStyle(.circular).tint(model.accent)
-        } else {
-            ZStack { Ring(value: model.share, color: model.accent, width: 2.6); mark }
-        }
-    }
-    private var mark: some View { NajwaMark().fill(model.accent).frame(width: 9, height: 11) }
 }
 
 /// The compact island's leading side: Najwa's seal, and the prayer's name when the person wants it.
@@ -275,7 +264,7 @@ struct TimerSmallView: View {
                 Spacer()
                 TimerText(model: model, size: 22)
             }
-            RunningBar(range: model.range, color: model.accent)
+            RunningBar(range: model.range, color: model.accent, drains: model.phase == .toAdhan)
         }
         .padding(10)
     }

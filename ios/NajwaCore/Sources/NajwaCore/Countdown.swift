@@ -133,14 +133,15 @@ public func liveTimers(from now: Date, prefs: Preferences, calculator: PrayerCal
 }
 
 /// Moments for the system alarm, soonest first.
-public func alarmMoments(from now: Date, prefs: Preferences, limit: Int = 28, calculator: PrayerCalculator = PrayerCalculator()) -> [TimerWindow] {
+/// `prayed`: an iqama already prayed rings no alarm.
+public func alarmMoments(from now: Date, prefs: Preferences, limit: Int = 28, calculator: PrayerCalculator = PrayerCalculator(), prayed: (Prayer, Date) -> Bool = { _, _ in false }) -> [TimerWindow] {
     guard prefs.alarmAdhan || prefs.alarmIqama else { return [] }
     var out: [TimerWindow] = []
     let today = CivilDate(now, in: prefs.city.timeZone)
     for event in (-1...7).flatMap({ calculator.calculate(today.adding(days: $0), prefs).events }) where event.prayer.isPrayer && prefs.alarmPrayers.contains(event.prayer) {
         let iqama = event.time.addingTimeInterval(TimeInterval(prefs.iqama(event.prayer) * 60))
         if prefs.alarmAdhan && event.time > now { out.append(TimerWindow(kind: .adhan, prayer: event.prayer, adhan: event.time, iqama: iqama, end: iqama, showFrom: event.time)) }
-        if prefs.alarmIqama && iqama > now { out.append(TimerWindow(kind: .iqama, prayer: event.prayer, adhan: event.time, iqama: iqama, end: iqama, showFrom: iqama)) }
+        if prefs.alarmIqama && iqama > now && !prefs.isJumuah(event) && !prayed(event.prayer, event.time) { out.append(TimerWindow(kind: .iqama, prayer: event.prayer, adhan: event.time, iqama: iqama, end: iqama, showFrom: iqama)) }
     }
     return Array(out.sorted { $0.target < $1.target }.prefix(limit))
 }

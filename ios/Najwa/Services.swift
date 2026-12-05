@@ -176,9 +176,10 @@ enum NotificationScheduler {
             c.categoryIdentifier = checkCategory
             page("log")
         case .weekly:
-            let w = WeekSummary.build(state, today)
+            // The week that ends on the Friday it arrives; counted now only when that Friday is today.
+            let w = WeekSummary.build(state, day)
             c.title = T("weekly_title")
-            c.body = T("weekly_text", NajwaFormat.number(w.prayed, p), NajwaFormat.number(35, p), T("quran_pages", NajwaFormat.number(w.pages, p)), NajwaFormat.number(w.adhkarDays, p), NajwaFormat.number(w.khatmaPercent, p))
+            c.body = !soonToday ? T("weekly_open_ios") : T("weekly_text", NajwaFormat.number(w.prayed, p), NajwaFormat.number(35, p), T("quran_pages", NajwaFormat.number(w.pages, p)), NajwaFormat.number(w.adhkarDays, p), NajwaFormat.number(w.khatmaPercent, p))
             page("log")
         case .ramadan:
             c.title = T("ramadan_prompt_title"); c.body = T("ramadan_prompt_text")
@@ -324,7 +325,8 @@ enum PrayerAlarms {
     static func sync(_ p: Preferences, now: Date = Date()) async {
         let stored = SettingsStore.defaults.dictionary(forKey: key) as? [String: String] ?? [:]
         var wanted: [String: TimerWindow] = [:]
-        if authorized { for w in alarmMoments(from: now, prefs: p) { wanted[w.alarmKey(p.sound(w.prayer)) + (p.hideDetails ? ":h" : "") + (p.sound(w.prayer) == .custom ? ":" + p.customSoundName : "")
+        let log = WorshipFile.load().log
+        if authorized { for w in alarmMoments(from: now, prefs: p, prayed: { q, at in log.prayed(WorshipDay.of(q, at: at, p), q) }) { wanted[w.alarmKey(p.sound(w.prayer)) + (p.hideDetails ? ":h" : "") + (p.sound(w.prayer) == .custom ? ":" + p.customSoundName : "")
             + (p.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)) ? ":j" : "") + ":" + p.accent.rawValue + ":" + (Locale.current.language.languageCode?.identifier ?? "")] = w } }
         var kept: [String: String] = [:], refused = false
         // Only alarms the system still holds count (a restored phone or a withdrawn permission has none).
@@ -399,12 +401,23 @@ enum PrayerSilence {
         get { SettingsStore.defaults.bool(forKey: readyKey) }
         set { SettingsStore.defaults.set(newValue, forKey: readyKey) }
     }
+    private static let answerKey = "najwa.silence.answer"
+    /// The shortcut's answer carries the token Najwa sent a moment ago.
+    static func answered(_ url: URL) -> Bool {
+        let t = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "t" }?.value
+        guard let saved = SettingsStore.defaults.array(forKey: answerKey) as? [Any], saved.count == 2, let token = saved[0] as? String, let at = saved[1] as? Double,
+              t == token, Date().timeIntervalSince1970 - at < 600 else { return false }
+        SettingsStore.defaults.removeObject(forKey: answerKey)
+        return true
+    }
     @MainActor static func run(_ prefs: Preferences, minutes: Int) {
+        let token = UUID().uuidString
+        SettingsStore.defaults.set([token, Date().timeIntervalSince1970], forKey: answerKey)
         // For the shortcut's step «End of prayer silence»: until when this time.
         SettingsStore.defaults.set([Date().timeIntervalSince1970, Date().addingTimeInterval(Double(minutes) * 60).timeIntervalSince1970], forKey: untilKey)
         var c = URLComponents(string: "shortcuts://x-callback-url/run-shortcut")
         c?.queryItems = [URLQueryItem(name: "name", value: prefs.silenceShortcutName), URLQueryItem(name: "input", value: "text"), URLQueryItem(name: "text", value: String(minutes)),
-                         URLQueryItem(name: "x-success", value: "najwa://silenced"), URLQueryItem(name: "x-error", value: "najwa://silence-missing")]
+                         URLQueryItem(name: "x-success", value: "najwa://silenced?t=\(token)&m=\(minutes)"), URLQueryItem(name: "x-error", value: "najwa://silence-missing?t=\(token)")]
         if let url = c?.url { UIApplication.shared.open(url) }
     }
 }

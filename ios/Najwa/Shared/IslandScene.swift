@@ -14,7 +14,7 @@ extension TimerModel {
         func t(_ a: UInt32, _ b: UInt32, _ c: UInt32, _ d: UInt32) -> StageTones { StageTones(top: Color(hex: a), mid: Color(hex: b), horizon: Color(hex: c), glow: Color(hex: d)) }
         let a = attributes.accent
         return switch phase {
-        case .toAdhan: t(a.nightEnd, a.nightStart, a.fill, a.dark)
+        case .toAdhan: [.gold, .sky].contains(a) ? t(0x081C19, 0x1E4B3C, 0x3EB28C, 0xA5E8C4) : t(a.nightEnd, a.nightStart, a.fill, a.dark)
         case .adhan: t(0x26090D, 0x8C3426, 0xFF9E6D, 0xFFD2B0)
         case .toIqama: t(0x1F1304, 0x7C4F14, 0xE2AE62, 0xFFE6B5)
         case .praying: t(0x04121F, 0x1A5679, 0x7FC6E2, 0xD4F1FB)

@@ -31,7 +31,8 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
         func add(_ kind: AlertKind, _ q: Prayer, _ at: Date) { alerts.append(ScheduledAlert(kind: kind, event: event(q), at: at)) }
         for e in day.prayers {
             if p.adhanNotifications && p.adhanPrayers.contains(e.prayer) { add(.adhan, e.prayer, e.time) }
-            if p.iqamaNotifications && p.iqamaPrayers.contains(e.prayer) { add(.iqama, e.prayer, e.time.addingTimeInterval(TimeInterval(p.iqama(e.prayer) * 60))) }
+            // On Friday the khutbah comes after the adhan: no iqama alert in its middle.
+            if p.iqamaNotifications && p.iqamaPrayers.contains(e.prayer) && !p.isJumuah(e) { add(.iqama, e.prayer, e.time.addingTimeInterval(TimeInterval(p.iqama(e.prayer) * 60))) }
             if p.preAdhanReminder && p.adhanPrayers.contains(e.prayer) { add(.preAdhan, e.prayer, e.time.addingTimeInterval(-TimeInterval(p.preAdhanMinutes * 60))) }
             if p.prayerLog && p.logCheckIn, let end = checkEnd(e.prayer, day, list[i + 1]) {
                 let at = end.addingTimeInterval(e.prayer == .isha ? -1800 : -1200)
@@ -69,19 +70,16 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
         guard let last = future.last(where: { $0.kind.essential }) ?? future.last else { return [] }
         return (future + [ScheduledAlert(kind: .renew, event: last.event, at: last.at.addingTimeInterval(60))]).sorted { $0.at < $1.at }
     }
-    // Every adhan of the week first, then iqama, the alert before adhan and the reminders, each as far as they fit.
-    // Reminders keep a share, and the last place asks to open Najwa before the alerts run out.
+    // The last place asks to open Najwa before the alerts run out.
     let room = limit - 1
-    var kept: [ScheduledAlert] = []
-    let reminders = future.filter { $0.kind.tier == 3 }
-    let share = min(reminders.count, room / 4)
-    for tier in 0...2 {
-        let left = room - share - kept.count
-        if left > 0 { kept += future.filter { $0.kind.tier == tier }.prefix(left) }
-    }
-    // What comes once a week or a month is not pushed out by what comes every day.
-    let rare = reminders.filter { [.weekly, .kahf, .fasting, .ramadan].contains($0.kind) }, daily = reminders.filter { ![.weekly, .kahf, .fasting, .ramadan].contains($0.kind) }
-    kept += (rare.prefix(5) + daily + rare.dropFirst(5)).prefix(room - kept.count)
+    // Every adhan of the week first. Then the iqama and the alert before the adhan share what is left with the
+    // reminders by time, so tonight's iqama never gives way to a reminder days ahead. A few rare reminders keep a place.
+    var kept = Array(future.filter { $0.kind.tier == 0 }.prefix(room))
+    let isRare: (ScheduledAlert) -> Bool = { [.weekly, .kahf, .fasting, .ramadan].contains($0.kind) }
+    let rare = future.filter { $0.kind.tier == 3 && isRare($0) }
+    let rareKept = Array(rare.prefix(min(5, max(room - kept.count, 0) / 4)))
+    let rest = future.filter { ($0.kind.tier == 1 || $0.kind.tier == 2 || $0.kind.tier == 3) && !rareKept.contains($0) }
+    kept += rareKept + rest.prefix(max(room - kept.count - rareKept.count, 0))
     kept.sort { $0.at < $1.at }
     // Alerts of a kind that had to be cut end here: say so a little before.
     let cut = (0...2).compactMap { tier -> Date? in

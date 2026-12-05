@@ -78,6 +78,8 @@ struct AdhkarView: View {
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         // The next worship day starts afresh, even with this page left open.
         .onChange(of: model.day) { _, _ in pick(category) }
+        // The next prayer has come with this page open: its own adhkar after it.
+        .onChange(of: model.currentPrayer) { _, _ in if category == .after { pick(.after) } }
         // Reset or restored elsewhere: never the old counts over the new.
         .onChange(of: model.worship.remaining(category, model.day)) { _, v in
             if v != remaining { remaining = v; history = []; index = v.firstIndex { $0 > 0 } ?? 0 }

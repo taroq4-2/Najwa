@@ -112,21 +112,32 @@ struct MushafPageLayout {
         return segments
     }
     private static let reference: CGFloat = 40
+    /// Words and their widths at the reference size, which do not change with the zoom.
+    nonisolated(unsafe) private static var measured: [Int: ([Segment], [[CGFloat]], CGFloat)] = [:]
+    private static func measure(_ m: Mushaf, _ page: Int) -> ([Segment], [[CGFloat]], CGFloat) {
+        if let c = measured[page] { return c }
+        let font = MushafFont.font(reference), segments = segments(m, page)
+        let c = (segments, segments.map { $0.words.map { width($0.0, font) } }, width(" ", font) * 1.1)
+        if measured.count > 12 { measured = [:] }
+        measured[page] = c
+        return c
+    }
+    /// The same letter size on every page at the largest zoom: three ordinary words still fit on a line.
+    private static let threeWords: CGFloat = width("بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ", MushafFont.font(reference)) * 1.18
     private static func width(_ s: String, _ font: UIFont) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
 
     /// The same page in larger letters: as many lines as it takes, each filled to the full width.
     static func enlarged(_ m: Mushaf, page: Int, width block: CGFloat, fontSize: CGFloat) -> MushafPageLayout {
-        let segments = segments(m, page), font = MushafFont.font(reference), space = width(" ", font) * 1.1
-        let widths = segments.map { $0.words.map { width($0.0, font) } }
-        // The longest word still fits on a line.
+        let (segments, widths, space) = measure(m, page)
+        // The longest word still fits on a line, and a line holds three words at least, the same on every page.
         let widest = widths.flatMap { $0 }.max() ?? 1
-        let scale = min(fontSize / reference, block / max(widest, 1)), cap = block / scale
+        let scale = min(fontSize / reference, block / max(widest, 1), block / max(threeWords, 1)), cap = block / scale
         var rows: [Row] = []
         for (i, s) in segments.enumerated() {
             if s.opens { rows.append(.heading(s.surah)); if s.surah != 1 && s.surah != 9 { rows.append(.basmalah) } }
             let natural = widths[i].reduce(0, +) + space * CGFloat(max(s.words.count - 1, 0))
             var lines = min(max(Int(ceil(natural / cap)), 1), max(s.words.count, 1)), broken: [Range<Int>]?
-            while broken == nil && lines <= s.words.count { broken = breakLines(widths[i], space, lines, cap + 0.5); lines += 1 }
+            while broken == nil && lines <= s.words.count { broken = breakLines(widths[i], space, lines, cap + 0.5, lone: true); lines += 1 }
             for r in broken ?? [] { rows.append(.line(r.map { k in Word(text: s.words[k].0, verse: s.words[k].1, isLast: s.words[k].2, width: widths[i][k] * scale) })) }
         }
         return MushafPageLayout(rows: rows, fontSize: reference * scale, space: space * scale)
@@ -181,7 +192,8 @@ struct MushafPageLayout {
     }
 
     /// Splits words into exactly `lines` lines no wider than `cap`, as evenly as possible (least squares of the slack).
-    static func breakLines(_ widths: [CGFloat], _ space: CGFloat, _ lines: Int, _ cap: CGFloat) -> [Range<Int>]? {
+    /// `lone`: a line of one word is avoided while there are more words than lines (it cannot be stretched).
+    static func breakLines(_ widths: [CGFloat], _ space: CGFloat, _ lines: Int, _ cap: CGFloat, lone: Bool = false) -> [Range<Int>]? {
         let n = widths.count, l = min(max(lines, 1), n)
         guard n > 0 else { return [] }
         var prefix = [CGFloat](repeating: 0, count: n + 1)
@@ -196,7 +208,7 @@ struct MushafPageLayout {
                     let w = prefix[j] - prefix[i] + space * CGFloat(j - i - 1)
                     if w > cap { break }
                     if cost[k - 1][i] < .infinity {
-                        let c = cost[k - 1][i] + (cap - w) * (cap - w)
+                        let c = cost[k - 1][i] + (cap - w) * (cap - w) + (lone && j - i == 1 && n > l ? cap * cap : 0)
                         if c < cost[k][j] { cost[k][j] = c; from[k][j] = i }
                     }
                     i -= 1
@@ -229,7 +241,7 @@ final class MushafPageView: UIView {
     var onVerse: ((Int) -> Void)?
     var onTap: (() -> Void)?
     /// Some rows of the enlarged page, instead of a whole page.
-    struct Slice { let layout: MushafPageLayout, rows: Range<Int>, rowHeight: CGFloat }
+    struct Slice { let layout: MushafPageLayout, rows: Range<Int>, rowHeight: CGFloat; var bleed: CGFloat = 0 }
     var slice: Slice? { didSet { setNeedsDisplay() } }
     private var layoutCache: (CGSize, MushafPageLayout)?
     private var boxes: [(CGRect, Int)] = []
@@ -255,7 +267,8 @@ final class MushafPageView: UIView {
     @objc private func press(_ g: UILongPressGestureRecognizer) {
         guard g.state == .began else { return }
         let p = g.location(in: self)
-        guard let hit = boxes.first(where: { $0.0.insetBy(dx: -4, dy: -6).contains(p) }) else { return }
+        // Within its own line, and across half the gap to its neighbours.
+        guard let hit = boxes.first(where: { $0.0.insetBy(dx: -10, dy: 0).contains(p) }) else { return }
         if memorise { opened.insert(hit.1); setNeedsDisplay() } else { onVerse?(hit.1) }
     }
     @objc private func tap() {
@@ -304,7 +317,8 @@ final class MushafPageView: UIView {
         let font = MushafFont.font(s.layout.fontSize)
         boxes = []
         drawn = 0; wordCount = 0
-        var y: CGFloat = 0
+        // The marks above and below a line may reach past it: the slice has room for them.
+        var y: CGFloat = s.bleed
         for index in s.rows {
             following = nil
             if index + 1 < s.layout.rows.count, case .line(let w) = s.layout.rows[index + 1] { following = w.first?.text }
@@ -315,7 +329,11 @@ final class MushafPageView: UIView {
                 // On one line, whatever the size.
                 let wide = (mushaf.basmalah as NSString).size(withAttributes: [.font: font]).width
                 drawCentered(mushaf.basmalah, font: wide > r.width ? MushafFont.font(s.layout.fontSize * r.width / wide) : font, color: palette.ink, in: r)
-            case .line(let words): drawLine(words, layout: s.layout, font: font, in: r, width: bounds.width, fill: 0.4)
+            case .line(let words):
+                // The last line of a surah's part is stretched only when it nearly fills the line already.
+                var closing = index + 1 >= s.layout.rows.count
+                if !closing, case .line = s.layout.rows[index + 1] {} else { closing = true }
+                drawLine(words, layout: s.layout, font: font, in: r, width: bounds.width, fill: closing ? 0.75 : 0.4)
             }
             y += s.rowHeight
         }
@@ -423,38 +441,49 @@ final class MushafScroll: UIScrollView {
     private var rowHeight: CGFloat = 40
     private var slices: [Int: MushafPageView] = [:]
     private var reached: Int?
+    private var pending: Int?
     private static let each = 5
+
+    @objc private func tapped() { onTap?() }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
         alwaysBounceVertical = true
         contentInsetAdjustmentBehavior = .never
+        // A tap anywhere, margins included, shows or hides the controls.
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
     }
     required init?(coder: NSCoder) { fatalError() }
 
     private func row(of verse: Int) -> Int? { flow.rows.firstIndex { if case .line(let w) = $0 { w.contains { $0.verse == verse } } else { false } } }
-    /// The verse at the top of the screen, so it stays there when the letters change size.
-    private var topVerse: Int? {
+    /// How many words come before the line at the top of the screen, so the same words stay there when the size changes.
+    private var topWord: Int {
         let first = max(Int((contentOffset.y - edges.top) / max(rowHeight, 1)), 0)
-        for r in flow.rows.dropFirst(first) { if case .line(let w) = r, let v = w.first?.verse { return v } }
-        return nil
+        return flow.rows.prefix(first).reduce(0) { if case .line(let w) = $1 { $0 + w.count } else { $0 } }
+    }
+    private func row(ofWord n: Int) -> Int {
+        var seen = 0
+        for (i, r) in flow.rows.enumerated() { if case .line(let w) = r { seen += w.count; if seen > n { return i } } }
+        return max(flow.rows.count - 1, 0)
     }
     func show(target: Int?) {
+        // Kept until the view has its size: the first call comes before it does.
+        if let target { pending = target }
         guard mushaf != nil, bounds.width > 80 else { return }
         let width = bounds.width - edges.left - edges.right
         let wish = Made(page: page, width: width, font: fontSize, spacing: spacing)
         if made != wish {
-            let keep = made?.page == page && contentOffset.y > edges.top ? topVerse : nil
+            let keep = made?.page == page && contentOffset.y > edges.top ? topWord : nil
             flow = MushafPageLayout.enlarged(mushaf, page: page, width: width, fontSize: fontSize)
             rowHeight = flow.fontSize * (1.66 + 0.28 * spacing)
             made = wish
             for v in slices.values { v.removeFromSuperview() }
             slices = [:]
             contentSize = CGSize(width: bounds.width, height: edges.top + rowHeight * CGFloat(flow.rows.count) + edges.bottom)
-            if let keep, let r = row(of: keep) { contentOffset.y = min(edges.top + rowHeight * CGFloat(r), max(contentSize.height - bounds.height, 0)) } else if keep == nil { contentOffset.y = 0 }
+            if let keep { contentOffset.y = min(edges.top + rowHeight * CGFloat(row(ofWord: keep)), max(contentSize.height - bounds.height, 0)) } else { contentOffset.y = 0 }
         }
-        if let target, reached != target, let r = row(of: target) {
+        if let target = pending, reached != target, let r = row(of: target) {
             reached = target
             contentOffset.y = min(max(edges.top + rowHeight * CGFloat(r) - bounds.height * 0.3, 0), max(contentSize.height - bounds.height, 0))
         }
@@ -463,7 +492,7 @@ final class MushafScroll: UIScrollView {
     }
     override func layoutSubviews() {
         super.layoutSubviews()
-        if let made, mushaf != nil, made.width != bounds.width - edges.left - edges.right { show(target: nil) } else if made == nil { show(target: nil) } else { place() }
+        if let made, mushaf != nil, made.width != bounds.width - edges.left - edges.right { show(target: nil) } else if made == nil || pending != reached { show(target: nil) } else { place() }
     }
     private func place() {
         guard !flow.rows.isEmpty else { return }
@@ -473,10 +502,16 @@ final class MushafScroll: UIScrollView {
         for (n, v) in slices where n < from || n > to { v.removeFromSuperview(); slices[n] = nil }
         for n in from...to where slices[n] == nil {
             let rows = n * Self.each..<min((n + 1) * Self.each, flow.rows.count)
-            let v = MushafPageView(frame: CGRect(x: edges.left, y: edges.top + height * CGFloat(n), width: bounds.width - edges.left - edges.right, height: rowHeight * CGFloat(rows.count)))
+            let bleed = rowHeight * 0.45
+            let v = MushafPageView(frame: CGRect(x: edges.left, y: edges.top + height * CGFloat(n) - bleed, width: bounds.width - edges.left - edges.right, height: rowHeight * CGFloat(rows.count) + bleed * 2))
             v.mushaf = mushaf
-            v.slice = MushafPageView.Slice(layout: flow, rows: rows, rowHeight: rowHeight)
-            v.accessibilityLabel = rows.map { if case .line(let w) = flow.rows[$0] { w.map(\.text).joined(separator: " ") } else { "" } }.joined(separator: " ")
+            v.slice = MushafPageView.Slice(layout: flow, rows: rows, rowHeight: rowHeight, bleed: bleed)
+            // Taps go to the scroll view; the slice keeps its long press for the verse.
+            v.gestureRecognizers?.filter { $0 is UITapGestureRecognizer }.forEach { $0.isEnabled = false }
+            let m = mushaf!
+            v.accessibilityLabel = rows.map {
+                switch flow.rows[$0] { case .line(let w): w.map(\.text).joined(separator: " "); case .heading(let s): "سُورَةُ " + m.surahs[s - 1].name; case .basmalah: m.basmalah }
+            }.joined(separator: " ")
             dress(v, n)
             addSubview(v)
             slices[n] = v

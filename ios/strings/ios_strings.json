@@ -720,13 +720,13 @@
 "Hemen Çalıştır'ı seçin."
 ],
 "silence_auto_footer": [
-"ينتهي التركيز وحده مع نهاية مدة الصلاة. ولأن المواقيت تتغير دقائق مع الأيام، حدّث وقت الأتمتة كل فترة، أو استخدم زر «صمت» في إشعار الأذان والجزيرة التفاعلية.",
-"The Focus ends by itself with the prayer window. Because times shift by minutes over the days, update the automation's time now and then, or use the Silence button in the adhan alert and the Dynamic Island.",
-"Fokus berakhir sendiri. Karena waktu bergeser, perbarui otomatisasi sesekali atau gunakan tombol Senyap.",
-"فوکس خود ختم ہوتا ہے۔ اوقات بدلتے ہیں، لہٰذا آٹومیشن کبھی کبھار تازہ کریں یا خاموشی بٹن استعمال کریں۔",
-"ফোকাস নিজে শেষ হয়। সময় বদলায় বলে মাঝে মাঝে অটোমেশন হালনাগাদ করুন, বা নীরব বোতাম ব্যবহার করুন।",
-"फ़ोकस अपने आप समाप्त होता है। समय बदलता है, इसलिए ऑटोमेशन अद्यतन करें या मौन बटन उपयोग करें।",
-"Odak kendiliğinden biter. Vakitler kaydığından otomasyonu ara sıra güncelleyin veya Sessiz düğmesini kullanın."
+"ينتهي «عدم الإزعاج» وحده مع نهاية مدة الصلاة. ولأن المواقيت تتغير دقائق مع الأيام، حدّث وقت الأتمتة كل فترة، أو استخدم زر «صمت» في إشعار الأذان.",
+"Do Not Disturb ends by itself with the prayer's time. Because times shift by minutes over the days, update the automation's time now and then, or use the Silence button in the adhan alert.",
+"Jangan Ganggu berakhir sendiri bersama waktu salat. Karena waktu bergeser beberapa menit, perbarui waktu otomatisasi sesekali, atau pakai tombol Senyap di pengingat azan.",
+"ڈو ناٹ ڈسٹرب نماز کے وقت کے ساتھ خود ختم ہو جاتا ہے۔ اوقات بدلتے رہتے ہیں، اس لیے آٹومیشن کا وقت کبھی کبھار بدلیں یا اذان کے الرٹ میں خاموش کا بٹن استعمال کریں۔",
+"Do Not Disturb নামাজের সময়ের সাথে নিজেই শেষ হয়। সময় বদলায় বলে মাঝে মাঝে অটোমেশনের সময় হালনাগাদ করুন, বা আজানের সতর্কতায় নীরব বোতাম ব্যবহার করুন।",
+"Do Not Disturb नमाज़ के समय के साथ अपने आप ख़त्म होता है। समय बदलते रहते हैं, इसलिए ऑटोमेशन का समय कभी-कभी बदलें, या अज़ान की सूचना में ख़ामोश बटन इस्तेमाल करें।",
+"Rahatsız Etme namaz vaktiyle kendiliğinden biter. Vakitler değiştiği için otomasyonun saatini ara sıra güncelleyin ya da ezan uyarısındaki Sessiz düğmesini kullanın."
 ],
 "silence_open_shortcuts": [
 "فتح تطبيق الاختصارات",
@@ -900,13 +900,13 @@
 "iPhone ilk zamanlayıcıda Canlı Etkinlikler için bir kez sorar."
 ],
 "setup_silence_note_ios": [
-"للصمت أثناء الصلاة يستخدم iPhone «التركيز»؛ الخطوات في الإعدادات ← الصمت.",
-"For silence during prayer iPhone uses Focus; the steps are in Settings → Silence.",
-"Untuk senyap saat salat iPhone memakai Fokus; langkahnya di Pengaturan → Senyap.",
-"نماز میں خاموشی کے لیے iPhone فوکس استعمال کرتا ہے؛ ترتیبات ← خاموشی۔",
-"নামাজে নীরবতার জন্য iPhone ফোকাস ব্যবহার করে; সেটিংস → নীরবতা।",
-"नमाज़ में मौन के लिए iPhone फ़ोकस उपयोग करता है; सेटिंग्स → मौन।",
-"Namazda sessizlik için iPhone Odak kullanır; Ayarlar → Sessizlik."
+"لإسكات هاتفك أثناء الصلاة أضف اختصارًا واحدًا لاحقًا من الإعدادات ← «الصمت أثناء الصلاة»، دون إنشاء تركيز.",
+"To silence your phone at prayer, add one shortcut later in Settings → Silence during prayer. No Focus to make.",
+"Untuk menyenyapkan ponsel saat salat, tambahkan satu pintasan nanti di Pengaturan → Senyap saat salat. Tanpa membuat Fokus.",
+"نماز میں فون خاموش کرنے کے لیے بعد میں ترتیبات ← نماز کے دوران خاموشی سے ایک شارٹ کٹ شامل کریں۔ فوکس بنانے کی ضرورت نہیں۔",
+"নামাজে ফোন নীরব করতে পরে সেটিংস → নামাজের সময় নীরবতা থেকে একটি শর্টকাট যোগ করুন। ফোকাস বানাতে হবে না।",
+"नमाज़ में फ़ोन ख़ामोश करने के लिए बाद में सेटिंग्स → नमाज़ के दौरान ख़ामोशी से एक शॉर्टकट जोड़ें। फ़ोकस बनाना ज़रूरी नहीं।",
+"Namazda telefonu susturmak için daha sonra Ayarlar → Namazda sessizlik'ten bir kestirme ekleyin. Odak oluşturmak gerekmez."
 ],
 "setup_done_help_ios": [
 "هذا ما اخترته، وشكل مؤقت الصلاة على جهازك.",
@@ -2061,13 +2061,13 @@
 "Ayrıntıları gizle"
 ],
 "hide_details_help_ios": [
-"الإشعارات والمؤقت والمنبّه تقول «لديك تنبيه للصلاة» فقط، بلا اسم الصلاة أو المدينة.",
-"Alerts, the timer and the alarm say only that there is a prayer alert, without its name or your city.",
-"Pengingat, pengatur waktu, dan alarm tanpa nama salat atau kota.",
-"الرٹ، ٹائمر اور الارم نماز یا شہر کا نام نہیں بتاتے۔",
-"সতর্কতা, টাইমার ও অ্যালার্ম নামাজ বা শহরের নাম দেখায় না।",
-"सूचना, टाइमर और अलार्म में नमाज़ या शहर का नाम नहीं।",
-"Uyarı, zamanlayıcı ve alarm namaz ya da şehir adı göstermez."
+"الإشعارات والمؤقت والمنبّه تقول «لديك تنبيه للصلاة» فقط، بلا اسم الصلاة أو المدينة. وتختفي من الإشعار أزرار «صلّيت» و«صمت».",
+"Alerts, the timer and the alarm say only that there is a prayer alert, without its name or your city. The Prayed and Silence buttons also leave the alert.",
+"Pengingat, pengatur waktu, dan alarm tanpa nama salat atau kota. Tombol Sudah salat dan Senyap juga hilang dari pengingat.",
+"الرٹ، ٹائمر اور الارم نماز یا شہر کا نام نہیں بتاتے۔ الرٹ سے «نماز پڑھ لی» اور «خاموش» بٹن بھی ہٹ جاتے ہیں۔",
+"সতর্কতা, টাইমার ও অ্যালার্ম নামাজ বা শহরের নাম দেখায় না। সতর্কতা থেকে «নামাজ পড়েছি» ও «নীরব» বোতামও সরে যায়।",
+"सूचना, टाइमर और अलार्म में नमाज़ या शहर का नाम नहीं। सूचना से «नमाज़ पढ़ ली» और «ख़ामोश» बटन भी हट जाते हैं।",
+"Uyarı, zamanlayıcı ve alarm namaz ya da şehir adı göstermez. Kıldım ve Sessiz düğmeleri de uyarıdan kalkar."
 ],
 "lock_privacy_ios": [
 "التركيز والخصوصية",
@@ -2619,13 +2619,13 @@
 "Najwa'yı arayıp namaz sessizliğinin sonunu ekleyin."
 ],
 "silence_quick3_ios": [
-"ابحث عن «ضبط التركيز» وأضفه: شغّل «عدم الإزعاج» حتى «وقت»، واختر نتيجة الخطوة السابقة.",
-"Search for \"Set Focus\" and add it: turn Do Not Disturb on until Time, and choose the previous step's result.",
-"Cari \"Atur Fokus\": nyalakan Jangan Ganggu sampai Waktu, pilih hasil langkah sebelumnya.",
-"«Set Focus» شامل کریں: Do Not Disturb آن، Time تک، پچھلے قدم کا نتیجہ منتخب کریں۔",
-"«Set Focus» যোগ করুন: Do Not Disturb চালু, Time পর্যন্ত, আগের ধাপের ফল বাছুন।",
-"«Set Focus» जोड़ें: Do Not Disturb चालू, Time तक, पिछले चरण का परिणाम चुनें।",
-"\"Odak Ayarla\"yı ekleyin: Rahatsız Etme açık, Saat'e kadar, önceki adımın sonucunu seçin."
+"ابحث عن «التركيز» وأضف «تعيين التركيز» (Set Focus): اختر «عدم الإزعاج» و«تشغيل»، ثم اضغط «حتى إيقافه» واختر «وقت»، ثم اضغط الوقت واختر المتغير الأزرق «نهاية صمت الصلاة».",
+"Search for “Focus” and add “Set Focus”: choose Do Not Disturb and On, tap “until Turned Off” and pick Time, then tap the time and choose the blue “End of prayer silence”.",
+"Cari “Fokus” dan tambahkan “Atur Fokus”: pilih Jangan Ganggu dan Nyala, ketuk “sampai Dimatikan” lalu Waktu, lalu ketuk waktu dan pilih variabel biru “Akhir senyap salat”.",
+"«Focus» تلاش کر کے «Set Focus» شامل کریں: Do Not Disturb اور On چنیں، «until Turned Off» پر ٹیپ کر کے Time چنیں، پھر نیلا «نماز کی خاموشی کا اختتام» منتخب کریں۔",
+"«Focus» খুঁজে «Set Focus» যোগ করুন: Do Not Disturb ও On বাছুন, «until Turned Off» চেপে Time বাছুন, তারপর নীল «নামাজের নীরবতার শেষ» বাছুন।",
+"«Focus» खोजकर «Set Focus» जोड़ें: Do Not Disturb और On चुनें, «until Turned Off» दबाकर Time चुनें, फिर नीला «नमाज़ की ख़ामोशी का अंत» चुनें।",
+"“Odak” arayıp “Odağı Ayarla”yı ekleyin: Rahatsız Etme ve Açık'ı seçin, “Kapatılana kadar”a dokunup Saat'i seçin, sonra mavi “Namaz sessizliğinin sonu”nu seçin."
 ],
 "silence_quick4_ios": [
 "الصق الاسم المنسوخ عنوانًا للاختصار، ثم «تم»، وعُد واضغط «تجربة».",
@@ -2707,5 +2707,32 @@
 "শর্টকাট «%1$@» চলেনি। এখানকার ধাপে যোগ করে চেষ্টা করুন।",
 "शॉर्टकट «%1$@» नहीं चला। यहाँ के चरणों से जोड़कर आज़माएँ।",
 "\"%1$@\" kestirmesi çalışmadı. Buradaki adımlarla ekleyip deneyin."
+],
+"silence_test_ios": [
+"تمّت التجربة: يجب أن يتوقف «عدم الإزعاج» خلال دقيقة. إن بقي، افتح الاختصار واجعل «حتى» على «وقت» ثم اختر «نهاية صمت الصلاة».",
+"Test done: Do Not Disturb should switch off within a minute. If it stays on, open the shortcut, set “until” to Time and choose “End of prayer silence”.",
+"Uji selesai: Jangan Ganggu harus mati dalam semenit. Jika tetap menyala, buka pintasan, atur “sampai” ke Waktu dan pilih “Akhir senyap salat”.",
+"آزمائش مکمل: ڈو ناٹ ڈسٹرب ایک منٹ میں بند ہونا چاہیے۔ اگر نہ ہو تو شارٹ کٹ کھولیں، «until» کو Time پر رکھیں اور «نماز کی خاموشی کا اختتام» چنیں۔",
+"পরীক্ষা শেষ: এক মিনিটে Do Not Disturb বন্ধ হওয়া উচিত। না হলে শর্টকাট খুলে «until» Time-এ দিন ও «নামাজের নীরবতার শেষ» বাছুন।",
+"परीक्षण पूरा: एक मिनट में Do Not Disturb बंद होना चाहिए। न हो तो शॉर्टकट खोलकर «until» को Time पर रखें और «नमाज़ की ख़ामोशी का अंत» चुनें।",
+"Deneme bitti: Rahatsız Etme bir dakika içinde kapanmalı. Kapanmazsa kestirmeyi açıp “kadar”ı Saat yapın ve “Namaz sessizliğinin sonu”nu seçin."
+],
+"silence_dnd_ios": [
+"عدم الإزعاج صامت",
+"Do Not Disturb silent mute",
+"Jangan Ganggu senyap",
+"ڈو ناٹ ڈسٹرب خاموش",
+"বিরক্ত করবেন না নীরব",
+"परेशान न करें ख़ामोश",
+"Rahatsız Etme sessiz"
+],
+"weekly_open_ios": [
+"أسبوعك في نجوى: افتح السجل لترى صلواتك وقراءتك وأذكارك.",
+"Your week in Najwa: open the log to see your prayers, reading and adhkar.",
+"Pekan Anda di Najwa: buka catatan untuk melihat salat, bacaan, dan zikir.",
+"نجویٰ میں آپ کا ہفتہ: نمازیں، تلاوت اور اذکار دیکھنے کے لیے ریکارڈ کھولیں۔",
+"নাজওয়ায় আপনার সপ্তাহ: নামাজ, পড়া ও যিকির দেখতে লগ খুলুন।",
+"नजवा में आपका सप्ताह: नमाज़, तिलावत और अज़कार देखने के लिए रिकॉर्ड खोलें।",
+"Najwa'da haftanız: namaz, okuma ve zikirlerinizi görmek için kaydı açın."
 ]
 }

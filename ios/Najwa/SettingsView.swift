@@ -44,7 +44,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .sounds: ["sound_title", "section_adhan", "fajr_adhan_title", "sound_custom_ios", "iqama_sound_ios"]
         case .adhkar: ["adhkar_title", "arabic_font_ios", "line_spacing_ios", "adhkar_autonext_ios", "tasbeeh_title", "haptics_ios", "tasbeeh_keep_awake"]
         case .homeLayout: ["en_home_today_times", "day_title", "dua_title", "extra_times_show"]
-        case .silence: ["silence_prayers_ios", "silence_now_ios"]
+        case .silence: ["silence_prayers_ios", "silence_now_ios", "silence.button", "silence.shortcut_name", "silence_setup_ios", "silence.test", "notify.silence_action", "silence_dnd_ios"]
         case .timer: ["alarm_title", "timer_before_adhan", "timer_before_iqama"]
         case .reminders: ["ramadan_title", "suhoor_title", "kahf_reminder", "adhkar_reminders", "qiyam_reminder", "sleep_reminder_title", "weekly_setting_title", "wird_reminder_title", "fasting_reminders", "sunrise_reminder", "duha_reminder", "taraweeh_title", "after_prayer_card_title", "log_check_setting"]
         case .companion: ["goal_title", "log_setting", "companion_focus", "day_hasanat_title", "qada_plan_title", "dua_setting", "haptics_ios"]
@@ -298,7 +298,7 @@ struct IslandPreview: View {
     let look: TimerLook
     var body: some View {
         let now = model.now
-        let m = TimerModel(attributes: .init(prayer: "ASR", city: model.prefs.city.name, key: "preview", kind: .adhan, continuous: true, look: look, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits), accent: model.prefs.accent),
+        let m = TimerModel(attributes: .init(prayer: "ASR", city: model.prefs.city.name, key: "preview", kind: .adhan, continuous: true, look: look, arabicDigits: NajwaFormat.arabicDigits(model.prefs.digits), accent: model.prefs.accent, hidden: model.prefs.hideDetails),
                            state: .init(adhan: now.addingTimeInterval(287), iqama: now.addingTimeInterval(1187), end: now.addingTimeInterval(2000), from: now.addingTimeInterval(-13)), stale: false)
         VStack(spacing: 14) {
             HStack(spacing: 0) {

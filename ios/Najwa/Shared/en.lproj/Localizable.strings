@@ -404,7 +404,7 @@
 "health_sound_ios" = "Notification sounds are off for Najwa.";
 "health_summary_ios" = "Najwa is in the scheduled summary, so alerts arrive late.";
 "health_time_sensitive_ios" = "Time-sensitive alerts are off, so a Focus may silence the adhan.";
-"hide_details_help_ios" = "Alerts, the timer and the alarm say only that there is a prayer alert, without its name or your city.";
+"hide_details_help_ios" = "Alerts, the timer and the alarm say only that there is a prayer alert, without its name or your city. The Prayed and Silence buttons also leave the alert.";
 "hide_details_ios" = "Hide details";
 "high.ANGLE" = "Twilight angle";
 "high.MIDDLE" = "Middle of the night";
@@ -968,7 +968,7 @@
 "setup_permissions_title" = "Phone permissions";
 "setup_plan_help" = "How many days would you like a khatma to take? Change it any time in Worship plan.";
 "setup_plan_title" = "Your Quran portion";
-"setup_silence_note_ios" = "For silence during prayer iPhone uses Focus; the steps are in Settings → Silence.";
+"setup_silence_note_ios" = "To silence your phone at prayer, add one shortcut later in Settings → Silence during prayer. No Focus to make.";
 "setup_start" = "Start using Najwa";
 "setup_step" = "Step %1$ld of %2$ld";
 "setup_tagline" = "Accurate times, alerts you choose, and quiet during prayer.";
@@ -981,14 +981,12 @@
 "share_link_ios" = "Share";
 "share_qr" = "Share code";
 "silence.button" = "“Silence for prayer” button on adhan alerts";
-"silence.button_footer" = "The silence lasts for each prayer's “Prayer duration” from the alerts page.";
+"silence.button_footer" = "Silence lasts each prayer’s “Prayer duration”, set on the “Iqama and prayer length” page.";
 "silence.explain" = "iOS doesn't let apps turn on silent mode. Najwa adds a “Silence for prayer” button to the adhan notification; it runs a shortcut you create once that turns on Do Not Disturb for the prayer's duration.";
 "silence.focus_steps" = "Settings → Focus → + → Custom “Prayer”, then add a schedule for each prayer.";
 "silence.focus_title" = "Without a shortcut";
 "silence.setup_title" = "Create the shortcut once";
 "silence.shortcut_name" = "Shortcut name";
-"silence.shortcut_steps" = "Shortcuts → Automation → Time of Day, then “Set Focus” on at each prayer and off after its duration.";
-"silence.shortcut_title" = "Shortcuts";
 "silence.step1" = "Open Shortcuts and tap + to create a new shortcut named “صمت نجوى”.";
 "silence.step2" = "Add “Adjust Date”: add “Shortcut Input” minutes to “Current Date”.";
 "silence.step3" = "Add “Set Focus”: turn Do Not Disturb on until “Adjusted Date”.";
@@ -997,7 +995,7 @@
 "silence.test" = "Test the shortcut (one minute)";
 "silence_add_ios" = "Add silence in one tap";
 "silence_advanced_ios" = "Run it by itself at each prayer (optional)";
-"silence_auto_footer" = "The Focus ends by itself with the prayer window. Because times shift by minutes over the days, update the automation's time now and then, or use the Silence button in the adhan alert and the Dynamic Island.";
+"silence_auto_footer" = "Do Not Disturb ends by itself with the prayer's time. Because times shift by minutes over the days, update the automation's time now and then, or use the Silence button in the adhan alert.";
 "silence_auto_step1" = "Shortcuts → Automation → + → Time of Day, one for each prayer.";
 "silence_auto_step2" = "Add Najwa's action: End of prayer silence.";
 "silence_auto_step3" = "Add Set Focus: turn Prayer on until Time, and choose the result of Najwa's action.";
@@ -1006,6 +1004,7 @@
 "silence_confirm_text" = "Another app asked Najwa to silence your phone. It stays as it is unless you agree.";
 "silence_confirm_title" = "Silence the phone now?";
 "silence_confirm_yes" = "Silence now";
+"silence_dnd_ios" = "Do Not Disturb silent mute";
 "silence_done_ios" = "Done. Your phone is silent now and returns by itself on time.";
 "silence_every1_ios" = "Shortcuts → Automation → + → Time of Day, one for each prayer.";
 "silence_every2_ios" = "Choose Run Immediately.";
@@ -1029,7 +1028,7 @@
 "silence_prayers_ios" = "Silent prayers and today's times";
 "silence_quick1_ios" = "Tap the button below: the name is copied and a new shortcut opens.";
 "silence_quick2_ios" = "Search for Najwa and add \"End of prayer silence\".";
-"silence_quick3_ios" = "Search for \"Set Focus\" and add it: turn Do Not Disturb on until Time, and choose the previous step's result.";
+"silence_quick3_ios" = "Search for “Focus” and add “Set Focus”: choose Do Not Disturb and On, tap “until Turned Off” and pick Time, then tap the time and choose the blue “End of prayer silence”.";
 "silence_quick4_ios" = "Paste the copied name as the shortcut's title, tap Done, then come back and tap Test.";
 "silence_quick_help_ios" = "No new Focus is needed.";
 "silence_quick_title_ios" = "Only once";
@@ -1041,6 +1040,7 @@
 "silence_shortcut_step2" = "Add Adjust Date: Current Date + Shortcut Input minutes.";
 "silence_shortcut_step3" = "Add Set Focus: turn Prayer on until Adjusted Date.";
 "silence_shortcut_title" = "3 · A “Najwa silence” shortcut for the button";
+"silence_test_ios" = "Test done: Do Not Disturb should switch off within a minute. If it stays on, open the shortcut, set “until” to Time and choose “End of prayer silence”.";
 "sleep_adhkar_title" = "Sleep adhkar";
 "sleep_reminder_help" = "The time you choose after Isha; not sent once they are done.";
 "sleep_reminder_title" = "Sleep adhkar reminder";
@@ -1259,6 +1259,7 @@
 "virtue_quran_letters" = "Reading the Quran: a good deed for each letter, and each good deed is tenfold";
 "virtue_routine_after_prayer_100" = "Tasbih, tahmid and takbir after prayer, completed to a hundred: sins are forgiven even if like the foam of the sea";
 "watch_note" = "Smartwatches: Najwa's alerts reach Galaxy Watch and Wear OS watches automatically, with their buttons.";
+"weekly_open_ios" = "Your week in Najwa: open the log to see your prayers, reading and adhkar.";
 "weekly_setting_help" = "Two hours after Jumu'ah: your prayers, pages and adhkar over the week.";
 "weekly_setting_title" = "Friday summary";
 "weekly_text" = "Prayers recorded %1$@ of %2$@ · %3$@ · morning and evening adhkar %4$@ days · khatma %5$@%%";

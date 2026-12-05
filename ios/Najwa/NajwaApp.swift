@@ -149,8 +149,10 @@ final class AppModel: ObservableObject {
         guard !demo, setupDone else { return }
         planTask?.cancel(); saveTask?.cancel()
         var id = UIBackgroundTaskIdentifier.invalid
-        id = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(id); id = .invalid }
-        Task {
+        var work: Task<Void, Never>?
+        // When iOS takes the time back, the plan stops rather than being frozen halfway.
+        id = UIApplication.shared.beginBackgroundTask { work?.cancel(); UIApplication.shared.endBackgroundTask(id); id = .invalid }
+        work = Task {
             await Planner.shared.plan(prefs, foreground: false)
             WidgetCenter.shared.reloadAllTimelines()
             if id != .invalid { UIApplication.shared.endBackgroundTask(id) }
@@ -239,12 +241,21 @@ final class AppModel: ObservableObject {
             // Never applied without asking: a link may come from anywhere.
             if let m = Mosque.decode(url.absoluteString) { pendingMosque = profile(m) } else { notice = T("mosque_import_invalid") }
         case "silence":
+            guard prefs.silenceButton else { return }
             reader = nil
             let event = calculator.around(Date(), prefs).flatMap(\.events).last { $0.prayer.rawValue == (parts.last ?? "") && $0.time <= Date() }
             let end = event.map { $0.time.addingTimeInterval(TimeInterval(prefs.window($0) * 60)) }
             pendingSilence = max(Int((end?.timeIntervalSinceNow ?? 1800) / 60), 1)
-        case "silenced": PrayerSilence.ready = true; notice = T("silence_done_ios")
-        case "silence-missing": PrayerSilence.ready = false; reader = nil; tab = .settings; settingsPath = [.silence]; notice = T("silence_missing_ios", prefs.silenceShortcutName)
+        case "silenced":
+            // Only the answer to Najwa's own request counts, never a link from elsewhere.
+            guard PrayerSilence.answered(url) else { return }
+            // The first time it works, the button appears in the alerts and the timer.
+            if !PrayerSilence.ready { prefs.silenceButton = true }
+            PrayerSilence.ready = true
+            notice = T(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "m" }?.value == "1" ? "silence_test_ios" : "silence_done_ios")
+        case "silence-missing":
+            guard PrayerSilence.answered(url) else { return }
+            PrayerSilence.ready = false; reader = nil; tab = .settings; settingsPath = [.silence]; notice = T("silence_missing_ios", prefs.silenceShortcutName)
         default: openPath(url.host ?? "", parts.first)
         }
     }
@@ -304,7 +315,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         // Soon after the running prayer ends, so its timer does not linger; otherwise within a few hours.
         let prefs = SettingsStore.load(), now = Date()
         let end = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer }.map { $0.time.addingTimeInterval(Double(prefs.timerPrayer ? prefs.window($0) : prefs.iqama($0.prayer)) * 60 + 60) }.first { $0 > now }
-        request.earliestBeginDate = min(end ?? .distantFuture, now.addingTimeInterval(3 * 3600))
+        // A timer that ends on its own time (an adhan alone) is ended then, not at the end of the prayer.
+        let due = Activity<PrayerTimerAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
+            .map { $0.attributes.kind == .adhan && !$0.attributes.continuous ? $0.content.state.adhan.addingTimeInterval(60) : $0.content.state.end }.min()
+        request.earliestBeginDate = [end, due, now.addingTimeInterval(3 * 3600)].compactMap { $0 }.filter { $0 > now }.min() ?? now.addingTimeInterval(3 * 3600)
         try? BGTaskScheduler.shared.submit(request)
     }
 
@@ -329,10 +343,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             NotificationScheduler.prayed(prayer, day, prefs)
             await PrayerTimers.mark(prayer, at)
             reloadNajwaWidgets()
+            // Its iqama alarm, if one is set, no longer rings.
+            if prefs.alarmIqama { await Planner.shared.plan(prefs, foreground: false) }
         case NotificationScheduler.snoozeAction:
             NotificationScheduler.snooze(content)
         case NotificationScheduler.silenceAction:
-            SettingsStore.defaults.set(max(Int((until?.timeIntervalSinceNow ?? 1800) / 60), 1), forKey: "najwa.silence.minutes")
+            // Answered after the prayer's time: there is nothing left to silence.
+            guard let until, until.timeIntervalSinceNow > 60 else { break }
+            SettingsStore.defaults.set(Int(until.timeIntervalSinceNow / 60), forKey: "najwa.silence.minutes")
         case NotificationScheduler.ramadanAction:
             SettingsStore.defaults.set(true, forKey: "najwa.ramadan.on")
         case NotificationScheduler.afterAction:
