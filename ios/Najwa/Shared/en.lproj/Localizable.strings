@@ -1234,9 +1234,11 @@
 "travel_text" = "Your phone's time zone (%2$@) differs from %1$@. Tap to choose your current city so prayer times stay right.";
 "travel_title" = "Are you traveling?";
 "trial_description" = "Adhan in 30 seconds, silence or vibration 20 seconds later, iqama after a minute, and ringer restoration five minutes after adhan.";
+"trial_description_ios" = "An adhan alert arrives in 30 seconds and the timer starts in the island, then the iqama alert a minute later. Nothing is recorded. If silence is set up, try the Silence button on the adhan alert.";
 "trial_existing_schedule" = "A quiet session or test is running, or a prayer is due soon. Wait for it to finish and try again.";
 "trial_permissions_required" = "Allow exact alarms and ringer control, and enable the adhan and iqama notification channels before testing.";
 "trial_scheduled" = "Test scheduled. You can lock your screen now. The adhan starts in 30 seconds.";
+"trial_scheduled_ios" = "Scheduled. Leave the app or lock the screen to see the alerts as they arrive.";
 "trial_start" = "Schedule a test";
 "trial_title" = "Adhan and silence test";
 "undo" = "Undo";

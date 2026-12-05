@@ -575,6 +575,8 @@ struct NextStepCard: View {
                 Text(t: "next_title").font(.caption.weight(.semibold)).foregroundStyle(Ui.mint)
                 Text(title).font(.headline).foregroundStyle(Ui.text)
                 if step.left > 0 { Text(T("next_left", model.number(step.left))).font(.caption).foregroundStyle(Ui.secondary) }
+                // The prayer due now: a tap records it, holding chooses how.
+                if step.kind == .prayer { Text(t: "next_prayer_detail").font(.caption).foregroundStyle(Ui.secondary).lineLimit(2) }
             }
             Spacer(minLength: 4)
             if step.kind == .prayer, let p = step.prayer, let action {

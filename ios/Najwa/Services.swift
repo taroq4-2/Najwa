@@ -109,6 +109,17 @@ enum NotificationScheduler {
               let c = content(ScheduledAlert(kind: kind, event: e, at: Date()), p, WorshipState(), WorshipDay.today(Date(), p), test: true) else { return false }
         return (try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "test:\(kind.rawValue)", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false)))) != nil
     }
+    /// The whole moment in two minutes: the adhan in 30 seconds, the iqama a minute later, with the timer between them.
+    /// It records nothing: a "Prayed" on these alerts is ignored.
+    static func trial(_ p: Preferences) async -> Bool {
+        guard await allowed(), let e = PrayerCalculator().around(Date(), p).flatMap(\.events).first(where: { $0.prayer.isPrayer && $0.time > Date() }) else { return false }
+        let now = Date(), adhan = PrayerEvent(prayer: e.prayer, time: now.addingTimeInterval(30)), center = UNUserNotificationCenter.current()
+        for (kind, delay) in [(AlertKind.adhan, 30.0), (.iqama, 90.0)] {
+            guard let c = content(ScheduledAlert(kind: kind, event: adhan, at: now.addingTimeInterval(delay)), p, WorshipState(), WorshipDay.today(now, p), test: true) else { continue }
+            try? await center.add(UNNotificationRequest(identifier: "test:trial-\(kind.rawValue)", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)))
+        }
+        return true
+    }
     static func snooze(_ content: UNNotificationContent) {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "snooze:" + UUID().uuidString, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)))
     }

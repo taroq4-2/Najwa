@@ -1234,9 +1234,11 @@
 "travel_text" = "Zona waktu ponsel (%2$@) berbeda dari %1$@. Ketuk untuk memilih kota saat ini agar waktu salat tetap tepat.";
 "travel_title" = "Sedang bepergian?";
 "trial_description" = "Azan dalam 30 detik. Mode senyap atau getar aktif 20 detik setelah azan, iqamah setelah 1 menit, dan mode dering kembali setelah 5 menit.";
+"trial_description_ios" = "Pengingat azan datang 30 detik lagi dan pengatur waktu mulai di pulau, lalu pengingat ikamah semenit kemudian. Tidak ada yang dicatat. Jika senyap sudah disiapkan, coba tombol Senyap di pengingat azan.";
 "trial_existing_schedule" = "Saat sesi yang tenang atau ujian berjalan, atau doa akan segera dimulai.";
 "trial_permissions_required" = "Memungkinkan alarm yang tepat dan kontrol lonceng, dan mengaktifkan saluran pemberitahuan azan dan iqamah sebelum pengujian.";
 "trial_scheduled" = "Uji coba dijadwalkan. Kunci layar jika diinginkan. Azan dimulai dalam 30 detik.";
+"trial_scheduled_ios" = "Terjadwal. Keluar dari aplikasi atau kunci layar untuk melihat pengingatnya.";
 "trial_start" = "Jadwalkan uji coba";
 "trial_title" = "Uji azan dan mode senyap";
 "undo" = "Urungkan";

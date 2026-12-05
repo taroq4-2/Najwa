@@ -87,11 +87,17 @@ public enum NajwaFormat {
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)
         f.timeZone = zone
-        f.locale = locale
+        f.locale = latinDigits(locale)
         f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
         return render(f.string(from: date), digits, locale: locale)
     }
 
+    /// The language's words with Western digits; the chosen digits are put in after.
+    static func latinDigits(_ locale: Locale) -> Locale {
+        var c = Locale.Components(locale: locale)
+        c.numberingSystem = "latn"
+        return Locale(components: c)
+    }
     /// A duration in words, for VoiceOver.
     public static func spoken(_ seconds: Int) -> String {
         let f = DateComponentsFormatter()
@@ -107,7 +113,7 @@ public enum NajwaFormat {
         let f = DateFormatter()
         f.calendar = calendar
         f.timeZone = zone
-        f.locale = locale
+        f.locale = latinDigits(locale)
         f.setLocalizedDateFormatFromTemplate("dMMMMyG")
         let text = f.string(from: date.addingTimeInterval(TimeInterval(offset) * 86_400))
         return render(text, digits, locale: locale)

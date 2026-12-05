@@ -443,8 +443,8 @@ struct RootView: View {
         }
         .sheet(isPresented: Binding(get: { model.khatmaMoment && !model.reading }, set: { model.khatmaMoment = $0 })) { KhatmaMomentView() }
         .sheet(item: $model.pendingMosque) { m in MosqueIncomingView(mosque: m) }
-        .confirmationDialog(T("notify.silence_action"), isPresented: Binding(get: { model.pendingSilence != nil }, set: { if !$0 { model.pendingSilence = nil } }), titleVisibility: .visible) {
-            Button(T("notify.silence_action")) { if let m = model.pendingSilence { PrayerSilence.run(model.prefs, minutes: m) }; model.pendingSilence = nil }
+        .confirmationDialog(T("silence_confirm_title"), isPresented: Binding(get: { model.pendingSilence != nil }, set: { if !$0 { model.pendingSilence = nil } }), titleVisibility: .visible) {
+            Button(T("silence_confirm_yes")) { if let m = model.pendingSilence { PrayerSilence.run(model.prefs, minutes: m) }; model.pendingSilence = nil }
             Button(T("action_cancel"), role: .cancel) { model.pendingSilence = nil }
         } message: { Text(T("minutes_ios", model.number(model.pendingSilence ?? 0))) }
         .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) { Button(T("close")) {} }

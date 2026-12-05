@@ -98,7 +98,7 @@ struct DayWidgetView: View {
                     Text(entry.n(s.hasanat)).font(.system(size: 19, weight: .bold, design: .rounded)).foregroundStyle(gold).contentTransition(.numericText(value: Double(s.hasanat))).widgetAccentable()
                 }
                 StageBar(value: s.progress, color: gold, track: palette.secondary.opacity(0.22), height: 4, dot: false).widgetAccentable()
-                Text(s.target > s.hasanat ? T("day_goal_remaining", entry.n(s.target - s.hasanat), entry.n(s.target)) : T(s.personal?.kind == .hasanat ? "day_goal_reached" : "day_reward_note")).font(.system(size: 9.5)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+                Text(goalLine(s)).font(.system(size: 9.5)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 0) {
                     part(palette, "day_src_quran", s.sources.quran)
                     part(palette, "day_src_adhkar", s.sources.adhkar)
@@ -161,7 +161,8 @@ struct HasanatWidgetView: View {
         Group {
             switch forced ?? environmentFamily {
             case .accessoryCircular:
-                Gauge(value: s.progress) { Image(systemName: "sparkles") } currentValueLabel: { Image(systemName: "sparkles") }.gaugeStyle(.accessoryCircularCapacity)
+                Gauge(value: s.progress) { Text(t: "day_hasanat_title") } currentValueLabel: { Image(systemName: "sparkles") }.gaugeStyle(.accessoryCircularCapacity)
+                    .accessibilityLabel(T("day_hasanat_title")).accessibilityValue(entry.n(s.hasanat))
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 1) {
                     Text(t: "day_hasanat_title").font(.caption2)
@@ -182,7 +183,7 @@ struct HasanatWidgetView: View {
                         source(palette, "day_src_quran", s.sources.quran, s.hasanat)
                         source(palette, "day_src_adhkar", s.sources.adhkar, s.hasanat)
                         source(palette, "day_src_prayers", s.sources.prayers, s.hasanat)
-                        Text(s.target > s.hasanat ? T("widget_hasanat_left", entry.n(s.target - s.hasanat)) : T(s.personal?.kind == .hasanat ? "day_goal_reached" : "day_reward_note")).font(.system(size: 10)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(goalLine(s, short: true)).font(.system(size: 10)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6)
                     }
                 }
             default:
@@ -283,6 +284,17 @@ struct LogWidgetView: View {
 }
 
 /// A tasbeeh counter on the home screen.
+/// The day's goal in one line, the same as at home: the person's own goal (pages, adhkar or hasanat) when there is one.
+func goalLine(_ s: DaySummary, short: Bool = false) -> String {
+    let p = SettingsStore.load(), n = { NajwaFormat.number($0, p) }
+    if let g = s.personal, g.kind != .hasanat {
+        let unit = g.kind == .pages ? "day_unit_pages" : "day_unit_adhkar"
+        return g.value >= g.target ? T("day_goal_reached") : T(unit, n(g.value)) + " · " + T("day_of_five", n(g.value), n(g.target))
+    }
+    if s.target > s.hasanat { return short ? T("widget_hasanat_left", n(s.target - s.hasanat)) : T("day_goal_remaining", n(s.target - s.hasanat), n(s.target)) }
+    return T(s.personal?.kind == .hasanat ? "day_goal_reached" : "day_reward_note")
+}
+
 struct TasbeehWidgetView: View {
     @Environment(\.colorScheme) private var scheme
     let entry: DayEntry
@@ -300,6 +312,8 @@ struct TasbeehWidgetView: View {
                 }
                 .widgetAccentable().padding(4).contentShape(Circle())
             }
+            .accessibilityLabel(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : T("tasbeeh_title"))
+            .accessibilityValue(entry.n(t.count) + (t.currentTarget > 0 ? " " + T("tasbeeh_of", entry.n(t.currentTarget)) : ""))
             .buttonStyle(.plain)
             Text(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : "").font(.system(size: 12)).foregroundStyle(palette.secondary).lineLimit(1).minimumScaleFactor(0.6)
         }

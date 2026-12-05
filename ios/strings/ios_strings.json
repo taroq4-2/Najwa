@@ -2788,5 +2788,23 @@
 "সালাত শুরু হয়েছে",
 "नमाज़ क़ायम हो गई",
 "Namaz başladı"
+],
+"trial_description_ios": [
+"يصل تنبيه أذان بعد ٣٠ ثانية ويبدأ المؤقت في الجزيرة، ثم تنبيه الإقامة بعد دقيقة. لا يُسجَّل شيء. وإن أعددت الصمت فجرّب زر «صمت» في تنبيه الأذان.",
+"An adhan alert arrives in 30 seconds and the timer starts in the island, then the iqama alert a minute later. Nothing is recorded. If silence is set up, try the Silence button on the adhan alert.",
+"Pengingat azan datang 30 detik lagi dan pengatur waktu mulai di pulau, lalu pengingat ikamah semenit kemudian. Tidak ada yang dicatat. Jika senyap sudah disiapkan, coba tombol Senyap di pengingat azan.",
+"۳۰ سیکنڈ میں اذان کا الرٹ آئے گا اور آئی لینڈ میں ٹائمر شروع ہو گا، پھر ایک منٹ بعد اقامت کا الرٹ۔ کچھ درج نہیں ہوتا۔ اگر خاموشی ترتیب دی ہے تو اذان کے الرٹ پر خاموش آزمائیں۔",
+"৩০ সেকেন্ডে আজানের সতর্কতা আসবে ও আইল্যান্ডে টাইমার শুরু হবে, তারপর এক মিনিট পরে ইকামতের সতর্কতা। কিছু নথিভুক্ত হয় না। নীরবতা সেট থাকলে আজানের সতর্কতায় নীরব চেপে দেখুন।",
+"30 सेकंड में अज़ान की सूचना आएगी और आइलैंड में टाइमर शुरू होगा, फिर एक मिनट बाद इक़ामत की सूचना। कुछ दर्ज नहीं होता। ख़ामोशी सेट है तो अज़ान की सूचना पर ख़ामोश आज़माएँ।",
+"Ezan uyarısı 30 saniye sonra gelir ve adada sayaç başlar, bir dakika sonra kamet uyarısı gelir. Hiçbir şey kaydedilmez. Sessizlik kuruluysa ezan uyarısındaki Sessiz'i deneyin."
+],
+"trial_scheduled_ios": [
+"تمّت الجدولة. اخرج من التطبيق أو اقفل الشاشة لترى التنبيهين كما يصلان.",
+"Scheduled. Leave the app or lock the screen to see the alerts as they arrive.",
+"Terjadwal. Keluar dari aplikasi atau kunci layar untuk melihat pengingatnya.",
+"شیڈول ہو گیا۔ الرٹ دیکھنے کے لیے ایپ سے باہر جائیں یا اسکرین لاک کریں۔",
+"নির্ধারিত হয়েছে। সতর্কতা দেখতে অ্যাপ থেকে বের হন বা স্ক্রিন লক করুন।",
+"शेड्यूल हो गया। सूचनाएँ देखने के लिए ऐप से बाहर जाएँ या स्क्रीन लॉक करें।",
+"Planlandı. Uyarıları görmek için uygulamadan çıkın veya ekranı kilitleyin."
 ]
 }

@@ -222,7 +222,7 @@ struct QiblaControl: ControlWidget {
 struct AdhkarControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "NajwaAdhkarControl") {
-            ControlWidgetButton(action: OpenPageIntent(.adhkar)) { Label { Text(t: "tab_adhkar") } icon: { Image(systemName: "sparkles") } }
+            ControlWidgetButton(action: OpenPageIntent(.adhkar)) { Label { Text(t: "tab_adhkar") } icon: { Image(systemName: "hands.and.sparkles.fill") } }
         }
         .displayName("tab_adhkar")
     }

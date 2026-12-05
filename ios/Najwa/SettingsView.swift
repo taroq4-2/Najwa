@@ -408,6 +408,7 @@ struct CalculationView: View {
 
 struct AlertsView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var trial: String?
     var body: some View {
         Form {
             Section {
@@ -440,6 +441,16 @@ struct AlertsView: View {
                 Toggle(isOn: $model.prefs.hideDetails) { VStack(alignment: .leading, spacing: 2) { Text(t: "hide_details_ios"); Text(t: "hide_details_help_ios").font(.caption).foregroundStyle(.secondary) } }
             } header: { Text(t: "lock_privacy_ios") }
             AlertStatusSection()
+            Section {
+                Button {
+                    Task {
+                        let ok = await NotificationScheduler.trial(model.prefs)
+                        if model.prefs.timerAdhan || model.prefs.timerIqama { _ = await PrayerTimers.demo(model.prefs, minutes: 0.5) }
+                        trial = ok ? T("trial_scheduled_ios") : T("status_needs_ios")
+                    }
+                } label: { Label(T("trial_start"), systemImage: "play.circle.fill") }
+                if let trial { Text(trial).font(.footnote).foregroundStyle(.secondary) }
+            } header: { Text(t: "trial_title") } footer: { Text(t: "trial_description_ios") }
             Section {} footer: { Text("alerts.footer") }
         }
         .navigationTitle("settings.alerts")
@@ -836,7 +847,8 @@ struct CompanionView: View {
                 }
                 Toggle(T("log_setting"), isOn: $model.prefs.prayerLog)
                 Toggle(T("dua_setting"), isOn: $model.prefs.dailyDua)
-                Toggle(T("haptics_ios"), isOn: $model.prefs.haptics)
+                // The haptics switch lives on the adhkar page, where they are felt.
+                PageLink(.adhkar) { Text(t: "haptics_ios") }
             } footer: { Text(T("companion_enable_help") + "\n" + T("companion_focus_help")) }
             Section {
                 Picker(T("goal_title"), selection: Binding(get: { model.prefs.goalKind }, set: { k in model.prefs.goalKind = k; model.prefs.hasanatGoal = 0; if k != .off { model.prefs.goalValue = k == .pages ? 5 : k == .adhkar ? 20 : 10_000 } })) {

@@ -1234,9 +1234,11 @@
 "travel_text" = "Telefonunuzun saat dilimi (%2$@), %1$@ şehrinden farklı. Vakitlerin doğru kalması için bulunduğunuz şehri seçin.";
 "travel_title" = "Seyahatte misiniz?";
 "trial_description" = "Ezan 30 saniye sonra okunur. Ezandan 20 saniye sonra sessiz veya titreşim modu, 1 dakika sonra kamet ve 5 dakika sonra önceki zil ayarı devreye girer.";
+"trial_description_ios" = "Ezan uyarısı 30 saniye sonra gelir ve adada sayaç başlar, bir dakika sonra kamet uyarısı gelir. Hiçbir şey kaydedilmez. Sessizlik kuruluysa ezan uyarısındaki Sessiz'i deneyin.";
 "trial_existing_schedule" = "Sessiz bir toplantı, sınav ya da dua yakında yapılacak.";
 "trial_permissions_required" = "Tam alarmları ve çeneler kontrolünü etkinleştirin ve testden önce ezan ve kamet bildirim kanallarını etkinleştirin.";
 "trial_scheduled" = "Test planlandı. İsterseniz ekranı kilitleyin. Ezan 30 saniye sonra başlar.";
+"trial_scheduled_ios" = "Planlandı. Uyarıları görmek için uygulamadan çıkın veya ekranı kilitleyin.";
 "trial_start" = "Testi planla";
 "trial_title" = "Ezan ve sessiz mod testi";
 "undo" = "Geri al";
