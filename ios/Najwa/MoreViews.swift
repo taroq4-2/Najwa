@@ -271,7 +271,8 @@ struct KhatmaMomentView: View {
                     Text(m.verses[i].text).font(.custom(MushafFont.name, size: 24)).foregroundStyle(Madar.mint).multilineTextAlignment(.center).lineSpacing(10).environment(\.layoutDirection, .rightToLeft)
                 }
                 Spacer()
-                Button { dismiss() } label: { Text(t: "khatma_next").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.buttonStyle(.glassProminent)
+                // The next khatma begins with its plan.
+                Button { dismiss(); Task { try? await Task.sleep(for: .milliseconds(600)); model.tab = .mushaf; model.planRequested = true } } label: { Text(t: "khatma_next").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.buttonStyle(.glassProminent)
             }
             .padding(28)
         }
@@ -318,14 +319,16 @@ enum Backup {
             return try open(plain, password: nil, current: current, worship: worship)
         }
         if o["najwaBackup"] != nil { return try AndroidBackup.read(o, current: current, worship: worship) }
-        guard let pd = o["prefs"], let wd = o["worship"], let p = Preferences.decode(try JSONSerialization.data(withJSONObject: pd), limit: 4_000), p.city.isValid,
-              let w = Tolerant.decode(try JSONSerialization.data(withJSONObject: wd), WorshipState(), limit: 4_000) else { throw Failure.invalid }
+        guard let pd = o["prefs"], let wd = o["worship"], let p = Preferences.decode(try JSONSerialization.data(withJSONObject: pd), limit: 64 << 20), p.city.isValid,
+              let w = Tolerant.decode(try JSONSerialization.data(withJSONObject: wd), WorshipState(), limit: 64 << 20) else { throw Failure.invalid }
         return Archive(version: 2, prefs: settle(p, current), worship: clean(w))
     }
     /// Ranges kept, the sound really here, and the Shortcut the silence button runs never changed by a file.
     static func settle(_ p: Preferences, _ current: Preferences) -> Preferences {
         var p = AdhanFiles.heal(p.sanitized())
         p.silenceShortcutName = current.silenceShortcutName
+        // A file never turns hidden details back on show.
+        p.hideDetails = current.hideDetails || p.hideDetails
         return p
     }
     /// Values outside what the app itself could record are brought back inside.
@@ -357,6 +360,15 @@ enum Backup {
         w.tasbeeh.total = min(max(w.tasbeeh.total, 0), 1_000_000_000)
         w.log.qada = min(max(w.log.qada, 0), 100_000)
         w.qadaPerDay = min(max(w.qadaPerDay, 0), 20)
+        // Only the days the app itself keeps, under real dates, so no file can grow past what the widgets can read.
+        let oldest = CivilDate(Date(), in: .current).adding(days: -400).description
+        func recent<V>(_ d: [String: V]) -> [String: V] { d.filter { CivilDate(iso: $0.key) != nil && $0.key > oldest } }
+        w.log.detail = recent(w.log.detail); w.log.sunnah = recent(w.log.sunnah); w.records = recent(w.records)
+        w.quran.days = recent(w.quran.days); w.tasbeeh.days = recent(w.tasbeeh.days); w.qadaDays = recent(w.qadaDays)
+        w.adhkar = w.adhkar.filter { AdhkarCategory(rawValue: $0.key) != nil }
+        w.adhkarDone = w.adhkarDone.filter { AdhkarCategory(rawValue: $0.key) != nil }.mapValues { Set($0.filter { CivilDate(iso: $0) != nil && $0 > oldest }) }
+        w.afterDone = Set(w.afterDone.filter { String($0.prefix(10)) > oldest }.prefix(64))
+        w.records = w.records.mapValues { Array($0.prefix(500)) }
         return w
     }
 }

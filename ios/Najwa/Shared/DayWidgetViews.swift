@@ -226,7 +226,7 @@ struct QuranWidgetView: View {
                 Spacer()
                 ZStack {
                     Ring(value: Double(q.page) / Double(Mushaf.pages), color: palette.accent(.adhan), width: 5)
-                    Text(entry.n(q.page * 100 / Mushaf.pages) + "%").font(.system(size: 10, weight: .semibold)).foregroundStyle(palette.text)
+                    Text(entry.n(q.page * 100 / Mushaf.pages) + (NajwaFormat.arabicDigits(entry.prefs.digits) ? "٪" : "%")).font(.system(size: 10, weight: .semibold)).foregroundStyle(palette.text)
                 }.frame(width: 42, height: 42).widgetAccentable()
             }
             Spacer(minLength: 0)

@@ -59,9 +59,18 @@ struct TimerModel {
     var accent: Color {
         switch phase { case .toAdhan: waitColour; case .adhan: Madar.coral; case .toIqama: Madar.gold; case .praying: Madar.sky }
     }
+    private var ramadanLabel: String? {
+        let p = SettingsStore.load()
+        guard p.ramadanMode, Hijri.isRamadan(CivilDate(state.adhan, in: p.city.timeZone), p) else { return nil }
+        let at = NajwaFormat.time(state.adhan, p)
+        return attributes.prayer == "MAGHRIB" ? T("ramadan_iftar", at) : attributes.prayer == "FAJR" ? T("ramadan_suhoor", at) : nil
+    }
     /// The wait for the adhan: the chosen accent, unless it is the very colour of a later stage.
     var waitColour: Color { [.gold, .sky].contains(attributes.accent) ? Madar.mint : attributes.accent.bright }
     var label: String {
+        if state.prayed { return T("timer_prayed") }
+        // In Ramadan the wait for Maghrib is the wait for iftar, and for Fajr the end of suhoor.
+        if phase == .toAdhan, !attributes.hidden, let r = ramadanLabel { return r }
         switch phase {
         case .toAdhan: T("timer_to_adhan")
         case .adhan: T("timer_adhan_now")
@@ -158,8 +167,13 @@ struct TimerCounter: View {
     var size: CGFloat = 36
     var body: some View {
         VStack(alignment: .trailing, spacing: 1) {
-            if RunningBar.live { TimerText(model: model, size: size).lineLimit(1) } else { TimerText(model: model, size: size).lineLimit(1).minimumScaleFactor(0.6) }
-            TimerNext(model: model)
+            if model.state.prayed {
+                // Recorded: nothing left to count down.
+                Image(systemName: "checkmark.circle.fill").font(.system(size: size * 0.85, weight: .semibold)).foregroundStyle(model.attributes.accent.bright)
+            } else {
+                if RunningBar.live { TimerText(model: model, size: size).lineLimit(1) } else { TimerText(model: model, size: size).lineLimit(1).minimumScaleFactor(0.6) }
+                TimerNext(model: model)
+            }
         }
     }
 }
@@ -205,7 +219,8 @@ extension TimerModel {
     /// Where, and the Hijri date.
     var place: String {
         let p = SettingsStore.load()
-        return attributes.city + " · " + NajwaFormat.hijri(state.adhan, zone: p.city.timeZone, offset: p.hijriOffset, digits: p.digits)
+        // The chosen mosque, when the iqama times are its own.
+        return (p.mosque.map { T("home_mosque", $0.name) } ?? attributes.city) + " · " + NajwaFormat.hijri(state.adhan, zone: p.city.timeZone, offset: p.hijriOffset, digits: p.digits)
     }
 }
 
@@ -226,7 +241,8 @@ struct TimerFooter: View {
                         Link(destination: url) { Label { Text(t: "action_after_adhkar") } icon: { Image(systemName: "circle.dotted.circle") } }.font(.caption2.weight(.semibold)).foregroundStyle(model.attributes.accent.bright)
                     }
                 }
-                else if model.phase != .toAdhan, let p = Prayer(rawValue: model.attributes.prayer) {
+                // With details hidden, nobody holding the locked phone can write to the log.
+                else if model.phase != .toAdhan, !model.attributes.hidden, let p = Prayer(rawValue: model.attributes.prayer) {
                     Button(intent: PrayedFromTimerIntent(p, at: model.state.adhan)) { Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark") } }
                         .font(.caption2.weight(.semibold)).tint(model.accent).buttonStyle(.bordered).controlSize(.mini)
                 }

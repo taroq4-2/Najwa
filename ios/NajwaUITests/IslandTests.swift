@@ -29,6 +29,7 @@ final class IslandTests: XCTestCase {
                 XCUIDevice.shared.press(.home)
                 sleep(3)
             }
+            XCTAssertTrue(springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'نجوى' OR identifier CONTAINS 'Najwa' OR label CONTAINS 'العصر' OR label CONTAINS 'المغرب' OR label CONTAINS 'الظهر' OR label CONTAINS 'العشاء'")).firstMatch.waitForExistence(timeout: 8), "the timer is shown: " + stage)
             shot("island-compact-" + stage)
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.028)).press(forDuration: 1.5)
             sleep(2)
@@ -65,6 +66,7 @@ final class IslandTests: XCTestCase {
         if row.exists { row.press(forDuration: 2) }
         sleep(20); shot("island-alert-card")
         sleep(20); shot("island-alert-card2")
+        XCUIDevice.shared.press(.home); sleep(2)
     }
 
     /// An alert of nothing but a title and a picture, to compare.

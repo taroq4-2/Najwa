@@ -240,7 +240,7 @@ final class FeatureTests: FeatureBase {
     func test04Tasbeeh() {
         start()
         tap("Tasbeeh"); sleep(1)
-        let circle = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Dhikr, count'")).firstMatch
+        let circle = app.buttons["tasbeeh.counter"]
         XCTAssertTrue(circle.waitForExistence(timeout: 5))
         for _ in 0..<3 { circle.tap(); usleep(400_000) }
         expect("tasbeeh", "3")

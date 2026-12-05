@@ -193,11 +193,17 @@ public struct Mosque: Equatable, Sendable {
         guard let data = Data(base64Encoded: code), let raw = String(data: data, encoding: .utf8) else { return nil }
         let parts = raw.split(separator: "|", omittingEmptySubsequences: false)
         guard parts.count >= 3, parts[0] == "N1" else { return nil }
-        let name = parts[1].trimmingCharacters(in: .whitespaces)
+        let name = clean(String(parts[1]))
         let minutes = parts[2].split(separator: ",").compactMap { Int($0) }
         guard !name.isEmpty, minutes.count == 5, minutes.allSatisfy({ (1...120).contains($0) }) else { return nil }
         let friday = parts.count > 3 ? Int(parts[3]).flatMap { (5...120).contains($0) ? $0 : nil } : nil
         return Mosque(name: String(String(String.UnicodeScalarView(name.unicodeScalars.prefix(120))).prefix(60)), iqama: Dictionary(uniqueKeysWithValues: zip(Prayer.daily, minutes)), jumuah: friday)
+    }
+    /// A name from a link or file without hidden characters: no line breaks, no marks that turn the text around.
+    public static func clean(_ s: String) -> String {
+        let hidden = CharacterSet.controlCharacters.union(CharacterSet(charactersIn: "\u{200B}"..."\u{200F}")).union(CharacterSet(charactersIn: "\u{202A}"..."\u{202E}"))
+            .union(CharacterSet(charactersIn: "\u{2066}"..."\u{2069}")).union(CharacterSet(charactersIn: "\u{FEFF}"))
+        return String(String.UnicodeScalarView(s.unicodeScalars.filter { !hidden.contains($0) })).trimmingCharacters(in: .whitespaces)
     }
     public static func link(_ name: String, _ p: Preferences) -> URL? { link(name, Prayer.daily.map { p.iqama($0) }, nil) }
     public static func link(_ m: MosqueProfile) -> URL? { link(m.name, Prayer.daily.map { m.minutes($0) }, m.jumuah) }

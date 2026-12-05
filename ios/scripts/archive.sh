@@ -15,8 +15,10 @@ grep -q "ARCHIVE SUCCEEDED" device.log
 test -d "$APP/PlugIns/NajwaWidget.appex"
 test -f "$APP/adhan1.caf" && test -f "$APP/adhan2.caf"
 test -d "$APP/PlugIns/NajwaNotify.appex"
+test -f "$APP/PrivacyInfo.xcprivacy"
 codesign --force --sign - --entitlements NajwaNotify/NajwaNotify.entitlements "$APP/PlugIns/NajwaNotify.appex"
 codesign --force --sign - --entitlements NajwaWidget/NajwaWidget.entitlements "$APP/PlugIns/NajwaWidget.appex"
 codesign --force --sign - --entitlements Najwa/Najwa.entitlements "$APP"
 codesign -d --entitlements - "$APP" 2>/dev/null | head -20
+for x in "$APP/PlugIns/"*.appex; do codesign -d --entitlements - "$x" 2>/dev/null | grep -q "group.org.najwa.app" || { echo "no app group in $x"; exit 1; }; done
 /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' -c 'Print :CFBundleVersion' -c 'Print :MinimumOSVersion' -c 'Print :DTXcode' "$APP/Info.plist"

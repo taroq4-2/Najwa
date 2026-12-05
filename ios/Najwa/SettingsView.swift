@@ -39,7 +39,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
     var words: [String] {
         switch self {
         case .times: ["settings.city", "settings.method", "settings.asr", "offsets_title", "hijri_title", "elevation_title", "second_city_title", "extra_times_show"]
-        case .alerts: ["alerts.adhan", "alerts.iqama", "alerts.friday", "pre_adhan_title", "alerts_status_title", "hide_details_ios", "time_sensitive_ios"]
+        case .alerts: ["alerts.adhan", "alerts.iqama", "alerts.friday", "pre_adhan_title", "alerts_status_title", "hide_details_ios", "time_sensitive_ios", "setup.notifications", "status_needs_ios"]
         case .iqama: ["alerts.iqama_times", "alerts.prayer_window", "jumuah_title", "mosque_title"]
         case .sounds: ["sound_title", "section_adhan", "fajr_adhan_title", "sound_custom_ios", "iqama_sound_ios"]
         case .adhkar: ["adhkar_title", "arabic_font_ios", "line_spacing_ios", "adhkar_autonext_ios", "tasbeeh_title", "haptics_ios", "tasbeeh_keep_awake"]
@@ -49,7 +49,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .reminders: ["ramadan_title", "suhoor_title", "kahf_reminder", "adhkar_reminders", "qiyam_reminder", "sleep_reminder_title", "weekly_setting_title", "wird_reminder_title", "fasting_reminders", "sunrise_reminder", "duha_reminder", "taraweeh_title", "after_prayer_card_title", "log_check_setting"]
         case .companion: ["goal_title", "log_setting", "companion_focus", "day_hasanat_title", "qada_plan_title", "dua_setting", "haptics_ios"]
         case .appearance: ["accent_ios", "appearance.theme", "digits_title", "large_display_title", "appearance.hour24"]
-        case .data: ["backup_title", "backup_restore_title", "backup_protect"]
+        case .data: ["backup_title", "backup_restore_title", "backup_protect", "backup_android_ios", "backup_restore", "search_data_words_ios"]
         case .reading: ["tajweed_title", "mushaf_view", "mushaf_auto_title", "reading_colors_title", "mushaf_text_size", "mushaf_memorize", "line_spacing_ios", "read_dwell_ios"]
         case .widgets: ["widget_transparency_label", "widget_glass_header", "widget_day_settings"]
         case .khatma: ["day_wird_title"]
@@ -856,11 +856,8 @@ struct CompanionView: View {
                     LabeledContent(T("qada_plan_title"), value: model.number(model.worship.qadaPerDay))
                 }
             } header: { Text(t: "goal_title") } footer: { Text(T("goal_help") + "\n" + T("goal_note")) }
-            Section {
-                Toggle(T("widget_day_goal"), isOn: $model.prefs.widgetReward)
-                Toggle(T("widget_day_adhkar"), isOn: $model.prefs.widgetAdhkar)
-                Toggle(T("widget_day_forgiveness"), isOn: $model.prefs.widgetExpiation)
-            } header: { Text(t: "widget_day_settings") }
+            // The widget's own rows live on the widgets page; one way there instead of a second copy.
+            Section { PageLink(.widgets) { Text(t: "widget_day_settings") } }
             Section { Text(t: "reward_disclaimer").font(.footnote); Text(t: "companion_review_help").font(.footnote).foregroundStyle(.secondary) } header: { Text(t: "companion_review_title") }
             Section {
                 Button(T("companion_delete"), role: .destructive) { confirm = true }

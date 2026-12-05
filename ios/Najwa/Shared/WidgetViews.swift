@@ -10,6 +10,8 @@ struct PrayerEntry: TimelineEntry {
     var spot = Spot()
     var stage: Stage { countdown?.stage(at: date) ?? .adhan }
     var name: String { countdown.map { prefs.prayerName($0) } ?? T("system_unavailable") }
+    /// On the lock screen, hidden details show only that a prayer is near.
+    var lockName: String { prefs.hideDetails ? T("system_brand") : name }
     /// The adhan of the prayer shown, whatever is counted down to now.
     var adhan: Date? { countdown.map { $0.phase == .adhan ? $0.target : today.time($0.prayer) ?? $0.target } }
 
@@ -143,12 +145,12 @@ struct NajwaWidgetView: View {
     @ViewBuilder private var content: some View {
         switch family {
         case .accessoryInline:
-            if let at = entry.adhan { Text("\(entry.name) \(NajwaFormat.time(at, entry.prefs))") }
+            if let at = entry.adhan { Text("\(entry.lockName) \(NajwaFormat.time(at, entry.prefs))").privacySensitive(entry.prefs.hideDetails) }
         case .accessoryCircular:
             if let c = entry.countdown, let start = c.start {
-                ProgressView(timerInterval: start...max(c.target, start), countsDown: false) { Text(entry.name) } currentValueLabel: {
+                ProgressView(timerInterval: start...max(c.target, start), countsDown: false) { Text(entry.lockName) } currentValueLabel: {
                     VStack(spacing: -1) {
-                        Text(entry.name).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(entry.lockName).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
                         Text(NajwaFormat.time(entry.adhan ?? c.target, entry.prefs)).font(.system(size: 8)).lineLimit(1).minimumScaleFactor(0.5)
                     }
                 }.progressViewStyle(.circular)
@@ -158,7 +160,7 @@ struct NajwaWidgetView: View {
                 HStack(spacing: 4) { NajwaMark().frame(width: 9, height: 11); Text(entry.stage.heading).font(.caption2.weight(.semibold)) }
                 if let c = entry.countdown {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(entry.name).font(.headline).widgetAccentable()
+                        Text(entry.lockName).font(.headline).widgetAccentable().privacySensitive(entry.prefs.hideDetails)
                         Spacer()
                         Text(timerInterval: entry.date...max(c.target, entry.date), countsDown: true).font(.system(size: 17, weight: .semibold, design: .rounded).monospacedDigit()).multilineTextAlignment(direction == .rightToLeft ? .leading : .trailing).timerDigits()
                     }

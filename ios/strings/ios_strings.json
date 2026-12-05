@@ -2734,5 +2734,32 @@
 "নাজওয়ায় আপনার সপ্তাহ: নামাজ, পড়া ও যিকির দেখতে লগ খুলুন।",
 "नजवा में आपका सप्ताह: नमाज़, तिलावत और अज़कार देखने के लिए रिकॉर्ड खोलें।",
 "Najwa'da haftanız: namaz, okuma ve zikirlerinizi görmek için kaydı açın."
+],
+"log_missed_add_qada": [
+"أضِفها إلى صلوات القضاء",
+"Add to prayers to make up",
+"Tambahkan ke salat qada",
+"قضا نمازوں میں شامل کریں",
+"কাজা নামাজে যোগ করুন",
+"क़ज़ा नमाज़ों में जोड़ें",
+"Kaza namazlarına ekle"
+],
+"plan_passed_ios": [
+"مضى موعد خطتك، فاختر موعدًا جديدًا",
+"Your plan's date has passed. Choose a new one.",
+"Tanggal rencana Anda sudah lewat. Pilih yang baru.",
+"آپ کے منصوبے کی تاریخ گزر گئی۔ نئی تاریخ چنیں۔",
+"আপনার পরিকল্পনার তারিখ পেরিয়ে গেছে। নতুন তারিখ বাছুন।",
+"आपकी योजना की तारीख़ निकल गई। नई तारीख़ चुनें।",
+"Planınızın tarihi geçti. Yenisini seçin."
+],
+"search_data_words_ios": [
+"أندرويد نقل استيراد تصدير نسخة",
+"Android transfer import export copy",
+"Android pindah impor ekspor salinan",
+"اینڈرائیڈ منتقلی درآمد برآمد کاپی",
+"অ্যান্ড্রয়েড স্থানান্তর আমদানি রপ্তানি কপি",
+"एंड्रॉयड स्थानांतरण आयात निर्यात कॉपी",
+"Android aktarım içe dışa kopya"
 ]
 }

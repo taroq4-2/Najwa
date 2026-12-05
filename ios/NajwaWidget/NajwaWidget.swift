@@ -126,7 +126,7 @@ struct PrayerTimerActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PrayerTimerAttributes.self) { context in
             TimerActivityContent(model: TimerModel(attributes: context.attributes, state: context.state, stale: context.isStale))
-                .widgetURL(URL(string: context.state.prayed ? "najwa://adhkar/after" : "najwa://home"))
+                .widgetURL(URL(string: islandLink(TimerModel(attributes: context.attributes, state: context.state, stale: context.isStale))))
                 .activityBackgroundTint(Madar.night)
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
@@ -141,15 +141,22 @@ struct PrayerTimerActivity: Widget {
                 TimerText(model: model, size: 15).lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: 56).islandGlow(model, leading: false)
             } minimal: {
                 Seal(accent: model.attributes.accent, size: 25, color: model.accent, range: model.range)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(model.attributes.name(model.state) + ", " + model.label)
             }
             .contentMargins(.all, 0, for: .expanded)
             .contentMargins(.all, 0, for: .compactLeading)
             .contentMargins(.all, 0, for: .compactTrailing)
-            .widgetURL(URL(string: "najwa://home"))
+            .widgetURL(URL(string: islandLink(model)))
             .keylineTint(model.accent)
         }
         .supplementalActivityFamilies([.small])
     }
+}
+
+/// Where a tap on the timer leads: the dua after the adhan while it is heard, the adhkar after the prayer once prayed.
+func islandLink(_ m: TimerModel) -> String {
+    if m.state.prayed { return "najwa://adhkar/after" }
+    return m.attributes.hidden ? "najwa://home" : [.adhan, .toIqama].contains(m.phase) ? "najwa://adhkar/mosque" : "najwa://home"
 }
 
 /// The lock-screen card, or the small card on Apple Watch and CarPlay.
@@ -163,11 +170,21 @@ struct TimerActivityContent: View {
 
 // MARK: Control Center, lock-screen buttons and the Action button
 
+/// Today's dhikr and its count, so a press of the Action button shows where it is.
+struct TasbeehValue: ControlValueProvider {
+    var previewValue: String { "0" }
+    func currentValue() async throws -> String {
+        let t = WorshipFile.load().tasbeeh
+        let phrase = Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : T("tasbeeh_title")
+        return phrase + " · " + NajwaFormat.number(t.count, SettingsStore.load())
+    }
+}
+
 struct TasbeehControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "NajwaTasbeehControl") {
+        StaticControlConfiguration(kind: "NajwaTasbeehControl", provider: TasbeehValue()) { value in
             ControlWidgetButton(action: TasbeehIntent()) {
-                Label { Text(t: "tasbeeh_title") } icon: { Image(systemName: "circle.dotted.circle") }
+                Label { Text(value) } icon: { Image(systemName: "circle.dotted.circle") }
             }
         }
         .displayName("tasbeeh_title")

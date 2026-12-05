@@ -94,6 +94,8 @@ struct AdhkarView: View {
             let d = model.day
             model.record { $0.restart(.after, d) }
         }
+        // The mosque adhkar begin afresh with each adhan.
+        if c == .mosque, model.worship.left(.mosque, model.day) == 0 { let d = model.day; model.record { $0.restart(.mosque, d) } }
         remaining = model.worship.remaining(c, model.day)
         history = []
         index = remaining.firstIndex { $0 > 0 } ?? 0
@@ -277,7 +279,7 @@ struct AdhkarView: View {
                     Button { count(i) } label: {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(d.text).font(DhikrFont.font(model.prefs.arabicFont, 21 * model.prefs.adhkarScale)).foregroundStyle(ink).lineSpacing(9 * model.prefs.adhkarSpacing)
-                                .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, alignment: .leading)
+                                .frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, .rightToLeft)
                             HStack {
                                 if model.prefs.adhkarSource { Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption).foregroundStyle(.secondary) }
                                 Spacer()

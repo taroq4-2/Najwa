@@ -25,6 +25,8 @@ final class AppModel: ObservableObject {
     @Published var pendingMosque: MosqueProfile?
     /// An outside request for silence waiting for the person's yes.
     @Published var pendingSilence: Int?
+    /// The khatma plan sheet, asked for from outside the Quran page.
+    @Published var planRequested = false
     @Published var notice: String?
     /// The mushaf reader is open above everything.
     @Published var reading = false
@@ -174,6 +176,11 @@ final class AppModel: ObservableObject {
         NotificationScheduler.prayed(prayer, d, prefs)
         if status?.prayed == true, let at = calculator.calculate(d, prefs).time(prayer) { Task { await PrayerTimers.mark(prayer, at) } }
     }
+    /// The countdown shown in the app: once the running prayer is recorded, straight to the next adhan.
+    var countdown: Countdown? {
+        let p = prefs, log = worship.log
+        return prayerCountdown(days.flatMap(\.events), now: now, prefs: p, includePrayer: true) { e in p.prayerLog && log.prayed(WorshipDay.of(e.prayer, at: e.time, p), e.prayer) }
+    }
     var currentPrayer: Prayer? {
         DayEngine.currentPrayer(now, calculator.calculate(day, prefs), nextFajr: calculator.calculate(day.adding(days: 1), prefs).time(.fajr))
     }
@@ -213,7 +220,9 @@ final class AppModel: ObservableObject {
         case .mushaf: tab = .mushaf
         case .adhkar:
             // The adhkar of this moment, not the ones last open.
-            adhkarCategory = switch summary.next.kind { case .afterPrayer: .after; case .sleep: .sleep; default: summary.adhkarNow }
+            // While the iqama is awaited, the adhkar of the mosque; otherwise those of the moment.
+            if countdown?.phase == .iqama { adhkarCategory = .mosque }
+            else { adhkarCategory = switch summary.next.kind { case .afterPrayer: .after; case .sleep: .sleep; default: summary.adhkarNow } }
             tab = .adhkar
         case .tasbeeh: tab = .home; homePath = [.tasbeeh]
         case .log: tab = .home; homePath = [.log]
@@ -463,7 +472,7 @@ struct NextPrayerBar: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     var body: some View {
-        if let c = prayerCountdown(model.days.flatMap(\.events), now: model.now, prefs: model.prefs, includePrayer: true) {
+        if let c = model.countdown {
             let stage = c.stage(at: model.now)
             Button { model.open(.home) } label: {
                 HStack(spacing: 10) {

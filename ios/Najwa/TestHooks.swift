@@ -23,7 +23,7 @@ enum TestHooks {
             UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
             UNUserNotificationCenter.current().removeAllDeliveredNotifications()
             // Timers left by the test before this one.
-            Task { for a in Activity<PrayerTimerAttributes>.activities where !a.attributes.isDemo { await a.end(nil, dismissalPolicy: .immediate) } }
+            Task { for a in Activity<PrayerTimerAttributes>.activities where !a.attributes.isDemo || !args.contains("-NajwaDemo") { await a.end(nil, dismissalPolicy: .immediate) } }
         }
         guard args.contains("-NajwaReady") else { return }
         if args.contains("-NajwaReset") {

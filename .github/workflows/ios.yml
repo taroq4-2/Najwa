@@ -52,6 +52,7 @@ jobs:
     timeout-minutes: 100
     strategy:
       fail-fast: false
+      max-parallel: 6
       matrix:
         set: [home, worship, settings, ipad, island, features, features2, features3, widgets]
     steps:
@@ -96,6 +97,13 @@ jobs:
             done
           fi
           xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult $ONLY > test.log 2>&1 || touch failed
+          # A runner that died before any test began: once more on a fresh boot.
+          if ! grep -q "Test Case.*started" test.log; then
+            echo "no test started; trying again"; cp test.log test-first.log
+            xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b; sleep 60
+            rm -rf island.xcresult failed
+            xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult $ONLY > test.log 2>&1 || touch failed
+          fi
           grep -E "error:|Test Case.*(passed|failed|skipped)|TEST (EXECUTE )?(SUCCEEDED|FAILED)" test.log | cut -c1-400 | head -90
           if [[ "${{ matrix.set }}" == island ]]; then xcrun simctl spawn "$ID" log show --last 12m --style compact --predicate '(process == "SpringBoard" OR process == "usernotificationsd" OR process == "Najwa" OR process == "NajwaNotify") AND (eventMessage CONTAINS[c] "attachment" OR eventMessage CONTAINS[c] "thumbnail" OR eventMessage CONTAINS[c] "long look" OR process == "NajwaNotify" OR eventMessage CONTAINS "NajwaNotify")' 2>/dev/null | grep -v "attributedBody is empty" | tail -400 > alerts.log || true; fi
           mkdir -p shots crashes; cp alerts.log shots/ 2>/dev/null || true; find ~/Library/Logs/DiagnosticReports -name "Najwa*" -exec cp {} crashes/ \; 2>/dev/null || true
@@ -111,7 +119,8 @@ jobs:
                   shutil.copy('attachments/' + a['exportedFileName'], 'shots/' + n + os.path.splitext(a['exportedFileName'])[1])
           P
           ls shots
-          if [ -f failed ] && [ "${{ matrix.set }}" != widgets ]; then exit 1; fi
+          find attachments -name "*.ips" -exec cp {} crashes/ \; 2>/dev/null || true
+          if [ -f failed ]; then exit 1; fi
           if ls crashes/Najwa* >/dev/null 2>&1; then echo "Najwa crashed"; exit 1; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

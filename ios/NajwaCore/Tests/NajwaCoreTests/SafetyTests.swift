@@ -349,4 +349,10 @@ final class SafetyTests: XCTestCase {
         XCTAssertTrue(list.filter { $0.kind.essential == false && ![.weekly, .kahf, .fasting, .ramadan, .renew].contains($0.kind) }.allSatisfy { $0.at <= lastIqama.addingTimeInterval(86_400) })
         XCTAssertGreaterThan(lastIqama.timeIntervalSince(now), 86_400)
     }
+    func testMoreCountedWordsAndLatinNames() {
+        XCTAssertEqual(NajwaFormat.agree("٣٣ مرات · ١٠٠ مرات"), "٣٣ مرة · ١٠٠ مرة")
+        XCTAssertEqual(NajwaFormat.agree("10 ثانية"), "10 ثوانٍ")
+        XCTAssertEqual(NajwaFormat.agree("1 results, 1,001 pages"), "1 result, 1,001 pages")
+        XCTAssertEqual(NajwaFormat.render("iOS 26 · AES-256 · 5", .arabic), "iOS 26 · AES-256 · ٥")
+    }
 }

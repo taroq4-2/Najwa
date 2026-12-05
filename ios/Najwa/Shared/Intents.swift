@@ -8,6 +8,7 @@ import NajwaCore
 /// Only the widgets that show what changed, so the system's budget is kept for the prayer times.
 func reloadNajwaWidgets(_ kinds: [String] = ["NajwaDayWidget", "NajwaHasanatWidget", "NajwaLogWidget", "NajwaQuranWidget", "NajwaTasbeehWidget"]) {
     for k in kinds { WidgetCenter.shared.reloadTimelines(ofKind: k) }
+    ControlCenter.shared.reloadControls(ofKind: "NajwaTasbeehControl")
 }
 
 /// The obligatory prayers, for Siri and Shortcuts.
@@ -24,7 +25,8 @@ enum PrayerChoice: String, AppEnum {
 struct MarkPrayerIntent: LiveActivityIntent { // runs in the app, so its reminders and timer follow
     static let title: LocalizedStringResource = "intent_mark_title"
     static let description = IntentDescription("intent_mark_help")
-    @Parameter(title: "intent_prayer") var prayer: PrayerChoice
+    /// None: the prayer whose time it is now.
+    @Parameter(title: "intent_prayer") var prayer: PrayerChoice?
     @Parameter(title: "intent_jamaah", default: false) var jamaah: Bool
     /// Widgets: prayed, then in congregation, then cleared.
     @Parameter(title: "intent_toggle", default: false) var toggle: Bool
@@ -39,7 +41,11 @@ struct MarkPrayerIntent: LiveActivityIntent { // runs in the app, so its reminde
     }
     func perform() async throws -> some IntentResult & ProvidesDialog {
         func say(_ s: String) -> IntentDialog { IntentDialog(stringLiteral: s) }
-        let prefs = SettingsStore.load(), now = Date(), p = prayer.prayer
+        let prefs = SettingsStore.load(), now = Date()
+        let calc = PrayerCalculator(), today = WorshipDay.today(now, prefs)
+        guard let p = prayer?.prayer ?? DayEngine.currentPrayer(now, calc.calculate(today, prefs), nextFajr: calc.calculate(today.adding(days: 1), prefs).time(.fajr)) else {
+            throw $prayer.needsValueError()
+        }
         // Before Fajr, "Fajr" means the one coming, not yesterday's.
         let date = CivilDate(iso: day) ?? (p == .fajr ? CivilDate(now, in: prefs.city.timeZone) : WorshipDay.today(now, prefs))
         guard prefs.prayerLog else { return .result(dialog: say(T("widget_log_disabled"))) }
@@ -61,7 +67,8 @@ struct MarkPrayerIntent: LiveActivityIntent { // runs in the app, so its reminde
         reloadNajwaWidgets()
         // Cleared again: its timer comes back now, its reminders a moment later.
         if new == nil { await PrayerTimers.sync(prefs); Task { await PrayerTimers.prepareAll?(prefs) } }
-        return .result(dialog: say(T(new == nil ? "intent_mark_cleared" : "intent_mark_done", p.name)))
+        let name = prefs.prayerName(PrayerEvent(prayer: p, time: at))
+        return .result(dialog: say(T(new == nil ? "intent_mark_cleared" : "intent_mark_done", name)))
     }
 }
 
@@ -154,6 +161,27 @@ struct SilenceNowIntent: AppIntent {
         let prefs = SettingsStore.load(), d = SettingsStore.defaults
         if let until = silenceEnd(prefs), until.timeIntervalSinceNow > 60 { d.set(Int(until.timeIntervalSinceNow / 60), forKey: "najwa.silence.minutes") }
         else { d.set("silence", forKey: "najwa.open.page") }
+        NotificationCenter.default.post(name: .najwaOpenPage, object: nil)
+        return .result()
+    }
+}
+
+/// The adhkar by their name, for Siri, Spotlight and automations ("Morning adhkar in Najwa").
+enum AdhkarChoice: String, AppEnum {
+    case morning, evening, after, sleep, waking, mosque
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "tab_adhkar")
+    static let caseDisplayRepresentations: [AdhkarChoice: DisplayRepresentation] = [
+        .morning: "adhkar_morning", .evening: "adhkar_evening", .after: "adhkar_after_prayer", .sleep: "adhkar_sleep", .waking: "adhkar_waking", .mosque: "adhkar_mosque",
+    ]
+}
+
+struct OpenAdhkarIntent: AppIntent {
+    static let title: LocalizedStringResource = "tab_adhkar"
+    static let openAppWhenRun = true
+    @Parameter(title: "tab_adhkar") var category: AdhkarChoice
+    init() {}
+    @MainActor func perform() async throws -> some IntentResult {
+        SettingsStore.defaults.set("adhkar/" + category.rawValue, forKey: "najwa.open.page")
         NotificationCenter.default.post(name: .najwaOpenPage, object: nil)
         return .result()
     }

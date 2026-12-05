@@ -27,13 +27,14 @@ jobs:
           echo "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53  $RUNNER_TEMP/xg.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xg.zip" -d "$RUNNER_TEMP/xg"
           export PATH="$RUNNER_TEMP/xg/xcodegen/bin:$PATH"
-          bash ios/scripts/archive.sh "${{ github.run_number }}.${{ github.run_attempt }}"
+          # Above the builds made by the verification runs, so App Store Connect never sees a lower number.
+          bash ios/scripts/archive.sh "$(( 1000 + ${{ github.run_number }} )).${{ github.run_attempt }}"
           cd ios && zip -qry Najwa.xcarchive.zip Najwa.xcarchive
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: najwa-archive
           path: ios/Najwa.xcarchive.zip
-          retention-days: 3
+          retention-days: 1
   upload:
     needs: archive
     runs-on: xcode-27

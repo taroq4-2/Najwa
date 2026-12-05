@@ -297,7 +297,8 @@ public struct Preferences: Codable, Equatable, Sendable {
         p.city.name = short(p.city.name, 80)
         if let s = p.secondCity { p.secondCity?.name = short(s.name, 80) }
         if let s = p.homeCity { p.homeCity?.name = short(s.name, 80) }
-        p.mosques = Array(p.mosques.filter(\.isValid).prefix(50)).map { var m = $0; m.name = short(m.name, 60); return m }
+        p.mosques = Array(p.mosques.filter(\.isValid).prefix(50)).map { var m = $0; m.name = Mosque.clean(short(m.name, 60)); return m }
+        p.tajweedOff = Set(p.tajweedOff.prefix(64)); p.soundFor = p.soundFor.filter { Prayer(rawValue: $0.key) != nil }; p.homeOrder = Array(p.homeOrder.prefix(64))
         if !p.mosques.contains(where: { $0.id == p.activeMosque }) { p.activeMosque = nil }
         p.goalValue = c(p.goalValue, 0...1_000_000_000); p.hasanatGoal = c(p.hasanatGoal, 0...1_000_000_000)
         p.widgetOpacity = c(p.widgetOpacity, 0...100); p.readDwell = c(p.readDwell, 3...300)
@@ -318,7 +319,7 @@ public struct Preferences: Codable, Equatable, Sendable {
 
 /// Reads saved JSON over its defaults: fields added by a newer version take defaults, and one unreadable value never loses the rest.
 public enum Tolerant {
-    /// `limit`: how many readings a file from elsewhere may take before it is refused.
+    /// `limit`: how many bytes of readings a file from elsewhere may take before it is refused.
     public static func decode<T: Codable>(_ data: Data, _ defaults: T, limit: Int = .max) -> T? { read(data, defaults, limit: limit)?.value }
     /// `whole` is false when something in the file could not be read and was left out.
     public static func read<T: Codable>(_ data: Data, _ defaults: T, limit: Int = .max) -> (value: T, whole: Bool)? {
@@ -328,13 +329,13 @@ public enum Tolerant {
         guard let stored = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let base = try? JSONEncoder().encode(defaults), let start = (try? JSONSerialization.jsonObject(with: base)) as? [String: Any] else { return nil }
         func attempt(_ value: Any) -> T? {
-            readings += 1
+            guard readings <= limit, JSONSerialization.isValidJSONObject(value), let d = try? JSONSerialization.data(withJSONObject: value) else { return nil }
+            readings += d.count
             guard readings <= limit else { return nil }
-            guard JSONSerialization.isValidJSONObject(value), let d = try? JSONSerialization.data(withJSONObject: value) else { return nil }
             return try? JSONDecoder().decode(T.self, from: d)
         }
         if let whole = attempt(merge(start, stored)) { return (whole, true) }
-        guard let kept = prune(stored, start, { attempt($0) != nil }), readings < limit else { return nil }
+        guard let kept = prune(stored, start, { attempt($0) != nil }), readings <= limit else { return nil }
         return attempt(kept).map { ($0, false) }
     }
     /// The largest part of a value that still reads: objects key by key, lists item by item.

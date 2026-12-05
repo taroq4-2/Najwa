@@ -128,11 +128,12 @@ enum NotificationScheduler {
         let around = PrayerCalculator().around(a.event.time, p).flatMap(\.events)
         // The main facts of the prayer, in every prayer alert.
         let moments = T("alert_subtitle_ios", time, NajwaFormat.time(a.event.time.addingTimeInterval(TimeInterval(p.iqama(q) * 60)), p))
-        let place = p.city.name + " · " + NajwaFormat.hijri(a.event.time, zone: p.city.timeZone, offset: p.hijriOffset, digits: p.digits)
+        let place = (p.mosque.map { T("home_mosque", $0.name) } ?? p.city.name) + " · " + NajwaFormat.hijri(a.event.time, zone: p.city.timeZone, offset: p.hijriOffset, digits: p.digits)
         let following = around.first { $0.prayer.isPrayer && $0.time > a.event.time.addingTimeInterval(60) }.map { T("alert_next_ios", p.prayerName($0), NajwaFormat.time($0.time, p)) + " · " } ?? ""
         switch a.kind {
         case .adhan:
             c.title = T("alert_adhan_title_ios", prayer)
+            page("adhkar/mosque")
             c.subtitle = moments
             c.body = T("alert_iqama_left_ios", NajwaFormat.number(p.iqama(q), p)) + " · " + place
             c.relevanceScore = 1
@@ -155,7 +156,7 @@ enum NotificationScheduler {
         case .friday:
             c.title = T("notify.friday_title")
             c.subtitle = T("notify.friday_body %@ %@", time, p.city.name)
-            c.body = NajwaFormat.hijri(a.event.time, zone: p.city.timeZone, offset: p.hijriOffset, digits: p.digits)
+            c.body = T("system_friday_detail") + " · " + NajwaFormat.hijri(a.event.time, zone: p.city.timeZone, offset: p.hijriOffset, digits: p.digits)
             c.categoryIdentifier = infoCategory
         case .preAdhan:
             c.title = T("notify_pre_title", prayer)
@@ -187,8 +188,8 @@ enum NotificationScheduler {
         case .renew:
             c.title = T("notify_renew_title"); c.body = T("notify_renew_body")
             c.sound = nil
-        case .suhoor: c.title = T("reminder_suhoor_title"); c.body = T("notify_fajr_at", NajwaFormat.time(a.event.time, p))
-        case .taraweeh: c.title = T("reminder_taraweeh_title"); c.body = p.city.name
+        case .suhoor: c.title = T("reminder_suhoor_title"); c.subtitle = T("notify_fajr_at", NajwaFormat.time(a.event.time, p)); c.body = T("reminder_suhoor_text", p.suhoorMinutes)
+        case .taraweeh: c.title = T("reminder_taraweeh_title"); c.body = T("reminder_taraweeh_text") + " · " + p.city.name
         case .sunrise: c.title = T("reminder_sunrise_title", p.sunriseLeadMinutes); c.body = T("notify_sunrise_at", time)
         case .duha: c.title = T("reminder_duha_title"); c.body = T("reminder_duha_text")
         case .qiyam: c.title = T("reminder_qiyam_title"); c.body = T("reminder_qiyam_text")
@@ -201,7 +202,8 @@ enum NotificationScheduler {
             page("adhkar/" + k.rawValue)
         case .kahf:
             if soonToday && Set(293...304).isSubset(of: state.readPages(day)) { return nil }
-            c.title = T("reminder_kahf_title"); c.body = T("reminder_kahf_text"); page("page/293")
+            let next = (293...304).first { !(soonToday && state.readPages(day).contains($0)) } ?? 293
+            c.title = T("reminder_kahf_title"); c.body = T("reminder_kahf_text"); page("page/\(next)")
         case .fasting:
             c.title = T("reminder_fasting_title")
             c.body = fastingReason(day.adding(days: 1), p).map { T("fast_" + $0.rawValue) } ?? T("notify_fasting_body")

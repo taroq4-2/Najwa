@@ -8,7 +8,10 @@ public enum NajwaFormat {
         let arabic = locale.language.languageCode?.identifier == "ar"
         f.calendar = Calendar(identifier: .gregorian)
         // A plain identifier keeps the phone's own 12/24-hour switch from overriding Najwa's.
-        f.locale = prefs.hour24 ? Locale(identifier: "en_US_POSIX") : Locale(identifier: arabic ? "ar@numbers=latn" : locale.identifier)
+        // The language's words with Western digits: the chosen digits are applied after, the same with 12 or 24 hours.
+        var latin = Locale.Components(locale: arabic ? Locale(identifier: "ar") : locale)
+        latin.numberingSystem = "latn"
+        f.locale = prefs.hour24 ? Locale(identifier: "en_US_POSIX") : Locale(components: latin)
         f.dateFormat = prefs.hour24 ? "HH:mm" : "h:mm a"
         return render(f.string(from: date), prefs.digits, locale: locale)
     }
@@ -17,19 +20,23 @@ public enum NajwaFormat {
     public static func arabicDigits(_ digits: Digits, locale: Locale = .current) -> Bool {
         digits == .arabic || (digits == .auto && locale.language.languageCode?.identifier == "ar")
     }
-    private static let counted = try? NSRegularExpression(pattern: "([0-9\u{0660}-\u{0669}]+) (دقيقة|دقائق|صفحات|صفحة|أيام|يومًا|يوم|pages|minutes|days)(?![\\p{L}\\p{M}])")
+    private static let counted = try? NSRegularExpression(pattern: "([0-9\u{0660}-\u{0669}]+(?:[,\u{066C}][0-9\u{0660}-\u{0669}]{3})*) (دقيقة|دقائق|صفحات|صفحة|أيام|يومًا|يوم|مرات|مرة|ثوانٍ|ثوان|ثانية|نتائج|نتيجة|أذكار|ذكرًا|pages|minutes|days|results|times|seconds)(?![\\p{L}\\p{M}])")
     /// A counted word that agrees with its number: 5 دقائق, 20 دقيقة, 1 page.
     public static func agree(_ text: String) -> String {
         guard let counted else { return text }
         var out = text
         for m in counted.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
             guard let number = Range(m.range(at: 1), in: out), let word = Range(m.range(at: 2), in: out),
-                  let n = Int(render(String(out[number]), .latin, locale: Locale(identifier: "ar"))) else { continue }
+                  let n = Int(render(String(out[number]), .latin, locale: Locale(identifier: "ar")).filter(\.isNumber)) else { continue }
             let few = (3...10).contains(n % 100), new: String
             switch String(out[word]) {
             case "دقيقة", "دقائق": new = few ? "دقائق" : "دقيقة"
             case "صفحات", "صفحة": new = few ? "صفحات" : "صفحة"
             case "أيام", "يومًا", "يوم": new = few ? "أيام" : n % 100 < 3 ? "يوم" : "يومًا"
+            case "مرة", "مرات": new = few ? "مرات" : "مرة"
+            case "ثانية", "ثوانٍ", "ثوان": new = few ? "ثوانٍ" : "ثانية"
+            case "نتيجة", "نتائج": new = few ? "نتائج" : "نتيجة"
+            case "ذكرًا", "أذكار": new = few ? "أذكار" : n % 100 < 3 ? "ذكر" : "ذكرًا"
             case let w: new = n == 1 ? String(w.dropLast()) : w
             }
             out.replaceSubrange(word, with: new)
@@ -45,9 +52,21 @@ public enum NajwaFormat {
                 return UnicodeScalar(UInt8(48 + Int(v)))
             }))
         }
-        if arabicDigits(digits, locale: locale) { return Mushaf.arabicText(western()) }
+        if arabicDigits(digits, locale: locale) { return keepingLatinNames(western()) }
         guard digits == .latin || locale.language.languageCode?.identifier == "ar" else { return text }
         return western()
+    }
+    private static let latinName = try? NSRegularExpression(pattern: "[A-Za-z][A-Za-z.]*[ -]?[0-9][0-9.\\-]*")
+    /// Arabic-Indic digits everywhere except inside Latin names: "iOS 26", "AES-256", "Android 16" stay as they are.
+    static func keepingLatinNames(_ text: String) -> String {
+        guard let latinName, text.unicodeScalars.contains(where: { ("A"..."z").contains($0) }) else { return Mushaf.arabicText(text) }
+        var out = "", last = text.startIndex
+        for m in latinName.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            guard let r = Range(m.range, in: text) else { continue }
+            out += Mushaf.arabicText(String(text[last..<r.lowerBound])) + text[r]
+            last = r.upperBound
+        }
+        return out + Mushaf.arabicText(String(text[last...]))
     }
     /// A locale whose timers and numbers use those digits.
     public static func digitLocale(_ digits: Digits, locale: Locale = .current) -> Locale {

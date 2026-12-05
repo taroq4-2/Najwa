@@ -39,6 +39,7 @@ struct MushafHub: View {
                 Button(T("action_cancel"), role: .cancel) { outside = nil }
             }
         }
+        .onChange(of: model.planRequested, initial: true) { _, on in if on { model.planRequested = false; showPlan = true } }
         .onAppear(perform: openRequested)
         .onChange(of: model.openPage) { _, _ in openRequested() }
         .onChange(of: model.mushaf == nil) { _, _ in openRequested() }
@@ -148,7 +149,11 @@ struct MushafHub: View {
                     Spacer()
                     Text(T("mushaf_hasanat", model.number(s.sources.quran)))
                 }.font(.caption).foregroundStyle(.secondary)
-                if model.worship.quran.planEnd != nil { Text(t: "plan_adaptive_note").font(.caption2).foregroundStyle(.secondary) }
+                // A plan whose date has passed says so, instead of promising to finish on time.
+                if let raw = model.worship.quran.planEnd, let end = CivilDate(iso: raw) {
+                    if end >= model.day { Text(t: "plan_adaptive_note").font(.caption2).foregroundStyle(.secondary) }
+                    else { Button { showPlan = true } label: { Label(T("plan_passed_ios"), systemImage: "calendar.badge.exclamationmark").font(.caption.weight(.semibold)) }.buttonStyle(.glass) }
+                }
             }
         }
     }
@@ -232,6 +237,23 @@ struct MushafHub: View {
         }
     }
     @ViewBuilder private func results(_ m: Mushaf) -> some View {
+        // A number: a page, a surah, or surah:verse.
+        let digits = NajwaFormat.render(query.trimmingCharacters(in: .whitespaces), .latin, locale: Locale(identifier: "ar")).replacingOccurrences(of: "：", with: ":")
+        let pair = digits.split(separator: ":").compactMap { Int($0) }
+        if pair.count == 2, (1...114).contains(pair[0]), let i = m.verses.firstIndex(where: { $0.sura == pair[0] && $0.aya == pair[1] }) { verseRow(m, i, color: nil) }
+        if pair.count == 1, let n = pair.first {
+            if (1...114).contains(n) {
+                let s = m.surahs[n - 1]
+                Button { model.reader = ReaderTarget(page: s.page) } label: {
+                    GlassCard(radius: 20, padding: 14, interactive: true) { HStack { Text(s.name).font(.custom(MushafFont.name, size: 21)); Spacer(); Text(model.number(s.page)).foregroundStyle(.secondary) } }
+                }.buttonStyle(.plain)
+            }
+            if (1...604).contains(n) {
+                Button { model.reader = ReaderTarget(page: n) } label: {
+                    GlassCard(radius: 20, padding: 14, interactive: true) { HStack { Label(T("mushaf_resume", model.number(n)), systemImage: "book"); Spacer() } }
+                }.buttonStyle(.plain)
+            }
+        }
         let names = m.surahs.filter { $0.name.contains(query) || $0.latin.localizedCaseInsensitiveContains(query) || Mushaf.searchKey($0.name).contains(Mushaf.searchKey(query)) && query.count > 1 }
         ForEach(names.prefix(6)) { s in
             Button { model.reader = ReaderTarget(page: s.page) } label: {
@@ -243,11 +265,11 @@ struct MushafHub: View {
     }
     private func verseRow(_ m: Mushaf, _ index: Int, color: Int?) -> some View {
         let v = m.verses[index], q = model.worship.quran
-        let plain = v.text + " ﴿" + Mushaf.arabicDigits(v.aya) + "﴾\n" + m.surahs[v.sura - 1].name
+        let plain = v.text + "\n" + citation(m.surahs[v.sura - 1], v.aya)
         return Button { model.reader = ReaderTarget(page: m.page(ofVerse: index), verse: index) } label: {
             GlassCard(radius: 20, padding: 14, tint: color.flatMap { MushafPageView.marks.indices.contains($0) ? Color(hex: MushafPageView.marks[$0]) : nil }, interactive: true) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(v.text).font(.custom(MushafFont.name, size: 20)).lineLimit(2).environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(v.text).font(.custom(MushafFont.name, size: 20)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, .rightToLeft)
                     Text("\(m.surahs[v.sura - 1].name) · \(model.number(v.aya))").font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -497,6 +519,12 @@ struct MushafReader: View {
     }
 }
 
+/// Where a verse is, as it is cited: [الكهف: ١١٠], or Al-Kahf 18:110 in other languages.
+func citation(_ s: Mushaf.Surah, _ aya: Int) -> String {
+    let ar = "[" + s.name + ": " + Mushaf.arabicDigits(aya) + "]"
+    return Locale.current.language.languageCode?.identifier == "ar" ? ar : ar + " · " + s.latin + " \(s.number):\(aya)"
+}
+
 /// Copy, share, highlight a verse.
 struct VerseSheet: View {
     @EnvironmentObject private var model: AppModel
@@ -506,7 +534,7 @@ struct VerseSheet: View {
     var body: some View {
         if let m = model.mushaf, m.verses.indices.contains(index) {
             let v = m.verses[index], name = m.surahs[v.sura - 1].name
-            let plain = v.text + " ﴿" + Mushaf.arabicDigits(v.aya) + "﴾\n" + name
+            let plain = v.text + "\n" + citation(m.surahs[v.sura - 1], v.aya)
             VStack(spacing: 18) {
                 ScrollView {
                     Text(v.text + " " + MushafPageLayout.verseMark(v.aya)).font(.custom(MushafFont.name, size: 25)).lineSpacing(10).multilineTextAlignment(.center)
@@ -525,17 +553,22 @@ struct VerseSheet: View {
                         }.buttonStyle(.plain).accessibilityLabel(T("mushaf_highlight") + " " + model.number(i + 1)).accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
-                HStack(spacing: 12) {
-                    Button { UIPasteboard.general.string = plain; dismiss() } label: { Label(T("mushaf_copy"), systemImage: "doc.on.doc") }.buttonStyle(.glass)
-                    ShareLink(item: plain) { Label(T("share_link_ios"), systemImage: "square.and.arrow.up") }.buttonStyle(.glass)
-                    if let image = rendered { ShareImage(image: image) { Label(T("mushaf_share_image"), systemImage: "photo") }.buttonStyle(.glassProminent) }
+                // In a row when they fit, one under another on a narrow phone or with larger text.
+                ViewThatFits {
+                    HStack(spacing: 12) { verseActions(plain) }
+                    VStack(spacing: 10) { verseActions(plain) }
                 }
                 .font(.subheadline)
             }
             .padding(22)
             .task { rendered = card(v, name) }
-            .presentationDetents([.medium])
+            .presentationDetents([.medium, .large])
         }
+    }
+    @ViewBuilder private func verseActions(_ plain: String) -> some View {
+        Button { UIPasteboard.general.string = plain; dismiss() } label: { Label(T("mushaf_copy"), systemImage: "doc.on.doc") }.buttonStyle(.glass)
+        ShareLink(item: plain) { Label(T("share_link_ios"), systemImage: "square.and.arrow.up") }.buttonStyle(.glass)
+        if let image = rendered { ShareImage(image: image) { Label(T("mushaf_share_image"), systemImage: "photo") }.buttonStyle(.glassProminent) }
     }
     /// A calm card with the verse, to share as an image.
     @MainActor private func card(_ v: Mushaf.Verse, _ name: String) -> UIImage? {

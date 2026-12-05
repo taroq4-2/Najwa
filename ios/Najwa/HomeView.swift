@@ -59,11 +59,20 @@ struct HomeView: View {
             let days = model.days
             let civil = CivilDate(model.now, in: model.prefs.city.timeZone)
             let today = days.first { $0.date == civil }
-            let countdown = prayerCountdown(days.flatMap(\.events), now: model.now, prefs: model.prefs, includePrayer: true)
+            let countdown = model.countdown
             ScrollView {
                 VStack(spacing: 16) {
                     header(civil)
                     if let kind = model.travel { TravelCard(kind: kind) { showCity = true } }
+                    // Alerts are wanted but iPhone does not allow them: said where it matters, with the way to fix it.
+                    if model.setupDone, model.prefs.adhanNotifications || model.prefs.iqamaNotifications, !model.notificationsAllowed {
+                        Button { Task { _ = await model.requestNotifications() } } label: {
+                            GlassCard(tint: Madar.coral, interactive: true) {
+                                Label { Text(t: "status_needs_ios").font(.subheadline.weight(.semibold)) } icon: { Image(systemName: "bell.slash.fill").foregroundStyle(Madar.coral) }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }.buttonStyle(.plain)
+                    }
                     if let countdown { HeroCard(countdown: countdown) }
                     else { GlassCard { Label { Text(today?.warning.map(issue) ?? T("en_home_next_unavailable")) } icon: { Image(systemName: "sun.haze") } } }
                     ForEach(model.prefs.homeBlocks, id: \.self) { b in
@@ -148,14 +157,15 @@ struct HomeView: View {
     }
 
     private var kahf: some View {
-        let read = Set(293...304).isSubset(of: model.worship.readPages(model.day))
-        return Button { model.openPage = 293; model.tab = .mushaf } label: {
+        let done = Set(293...304).intersection(model.worship.readPages(model.day)), read = done.count == 12
+        let next = (293...304).first { !done.contains($0) } ?? 293
+        return Button { model.openPage = next; model.tab = .mushaf } label: {
             GlassCard(tint: Madar.gold, interactive: true) {
                 HStack(spacing: 12) {
                     IconBadge(symbol: read ? "checkmark" : "book.pages", color: Color(hex: 0xC8893A))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t: "kahf_card_title").font(.headline)
-                        Text(t: read ? "kahf_card_done" : "kahf_card_text").font(.caption).foregroundStyle(.secondary)
+                        Text(read ? T("kahf_card_done") : done.isEmpty ? T("kahf_card_text") : T("day_of_five", model.number(done.count), model.number(12)) + " · " + T("mushaf_resume", model.number(next))).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Image(systemName: "chevron.forward").foregroundStyle(.tertiary)
@@ -225,7 +235,7 @@ struct HeroCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Circle().fill(accent).frame(width: 7, height: 7).phaseAnimator(still ? [1.0] : [1.0, 0.45]) { v, o in v.opacity(o) } animation: { _ in .easeInOut(duration: 1.2) }
-                Text(t: c.phase == .iqama ? "en_home_until_iqama" : c.phase == .prayer ? "widget_prayer_now" : "en_home_next_prayer").font(.footnote).foregroundStyle(accent)
+                Text(t: c.phase == .iqama ? "system_to_iqama" : c.phase == .prayer ? "widget_prayer_now" : "en_home_next_prayer").font(.footnote).foregroundStyle(accent)
             }
             Text(model.prefs.prayerName(c)).font(.system(size: 38, weight: .bold)).foregroundStyle(palette.text).padding(.top, 6).contentTransition(.opacity).accessibilityAddTraits(.isHeader)
             Text(c.detail(model.prefs) + " · " + model.prefs.city.name).font(.footnote).foregroundStyle(palette.secondary).lineLimit(2).minimumScaleFactor(0.8)

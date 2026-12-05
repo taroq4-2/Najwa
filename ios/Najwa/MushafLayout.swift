@@ -222,6 +222,12 @@ struct MushafPageLayout {
     }
 }
 
+/// One verse for VoiceOver: activating it opens the verse's actions.
+final class VerseElement: UIAccessibilityElement {
+    var activate: (() -> Void)?
+    override func accessibilityActivate() -> Bool { activate?(); return activate != nil }
+}
+
 /// Draws one page and reports which verse was touched.
 final class MushafPageView: UIView {
     var mushaf: Mushaf!
@@ -310,7 +316,27 @@ final class MushafPageView: UIView {
             }
             y += rowHeight
         }
+        verseElements()
     }
+
+    /// VoiceOver reads the page verse by verse; activating one opens its actions, as a long press does.
+    private func verseElements() {
+        guard mushaf != nil, !memorise else { accessibilityElements = nil; isAccessibilityElement = true; return }
+        var order: [Int] = [], frames: [Int: CGRect] = [:]
+        for (r, v) in boxes { if frames[v] == nil { order.append(v) }; frames[v] = frames[v].map { $0.union(r) } ?? r }
+        accessibilityElements = order.compactMap { v -> UIAccessibilityElement? in
+            guard mushaf.verses.indices.contains(v), let f = frames[v] else { return nil }
+            let verse = mushaf.verses[v], e = VerseElement(accessibilityContainer: self)
+            e.activate = { [weak self] in self?.onVerse?(v) }
+            e.accessibilityLabel = verse.text + " " + MushafPageLayout.verseMark(verse.aya)
+            e.accessibilityLanguage = "ar"
+            e.accessibilityFrameInContainerSpace = f
+            e.accessibilityTraits = .button
+            return e
+        }
+        isAccessibilityElement = (accessibilityElements ?? []).isEmpty
+    }
+
 
     private func drawSlice(_ s: Slice) {
         guard mushaf != nil else { return }
@@ -337,6 +363,7 @@ final class MushafPageView: UIView {
             }
             y += s.rowHeight
         }
+        verseElements()
     }
 
     private func drawCentered(_ text: String, font: UIFont, color: UIColor, in r: CGRect) {

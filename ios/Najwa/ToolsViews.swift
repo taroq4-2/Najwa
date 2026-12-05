@@ -33,6 +33,8 @@ struct ToolPage<Content: View>: View {
 struct LogView: View {
     @EnvironmentObject private var model: AppModel
     @State private var offset = 0
+    /// Missed prayers already added to those to make up, this time the page is open.
+    @State private var addedQada: Set<String> = []
     var body: some View {
         let day = model.day.adding(days: -offset)
         let log = model.worship.log
@@ -124,7 +126,7 @@ struct LogView: View {
         let t = model.calculator.calculate(day, model.prefs).time(p), future = (t ?? .distantPast) > model.now
         return VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text(p.title).font(.headline)
+                Text(t.map { model.prefs.prayerName(PrayerEvent(prayer: p, time: $0)) } ?? p.name).font(.headline)
                 Spacer()
                 if let t { Text(model.time(t)).font(.subheadline).foregroundStyle(.secondary) }
             }
@@ -143,6 +145,13 @@ struct LogView: View {
                 }
             }
             .disabled(future).opacity(future ? 0.4 : 1)
+            if status == .missed, !addedQada.contains("\(day):\(p.rawValue)") {
+                Button {
+                    model.record { $0.changeQada(1, model.day) }
+                    addedQada.insert("\(day):\(p.rawValue)")
+                    Haptic.tap(model.prefs.haptics)
+                } label: { Label(T("log_missed_add_qada"), systemImage: "plus.circle").font(.caption.weight(.semibold)) }.buttonStyle(.glass)
+            }
         }
     }
     private func stat(_ key: String, _ value: String, _ symbol: String, _ color: Color) -> some View {
@@ -206,7 +215,8 @@ struct TasbeehView: View {
                         Text(T("tasbeeh_of", t.currentTarget > 0 ? model.number(t.currentTarget) : "∞")).foregroundStyle(.secondary)
                     }
                 }
-                .frame(width: 300, height: 300).padding(10)
+                .frame(maxWidth: 300, maxHeight: 300).aspectRatio(1, contentMode: .fit).padding(10)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .glassEffect(.regular.interactive(), in: .circle)
                 .animation(.snappy, value: t.count)
             }
@@ -304,9 +314,12 @@ struct QiblaView: View {
                 .rotationEffect(.degrees(bearing - heading))
                 NajwaMark().fill(Madar.green).frame(width: 22, height: 26)
             }
-            .frame(width: 310, height: 310).padding(.vertical, 10)
+            .frame(maxWidth: 310, maxHeight: 310).aspectRatio(1, contentMode: .fit).padding(.vertical, 10)
             .animation(.interactiveSpring(response: 0.35), value: heading)
             .accessibilityElement(children: .ignore).accessibilityLabel(T("qibla_degrees", Int(bearing.rounded())))
+            // Which way to turn, said as it changes.
+            .accessibilityValue(location.heading == nil ? "" : aligned ? T("qibla_aligned") : T(turn > 0 ? "qibla_turn_right" : "qibla_turn_left", Int(abs(turn).rounded())))
+            .accessibilityAddTraits(.updatesFrequently)
             .timerDigits()
             if location.heading == nil {
                 Text(location.hasCompass ? T("qibla_calibrate") : T("qibla_no_compass", Int(bearing.rounded()))).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)

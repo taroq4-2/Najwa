@@ -35,10 +35,11 @@ public struct Countdown: Equatable, Sendable {
 }
 
 /// Kotlin `prayerCountdown`. `includePrayer` enables the "prayer has begun" phase (widgets).
-public func prayerCountdown(_ events: [PrayerEvent], now: Date, prefs: Preferences, includePrayer: Bool = false) -> Countdown? {
+/// `skip`: a prayer already prayed has no iqama or prayer time to count down to.
+public func prayerCountdown(_ events: [PrayerEvent], now: Date, prefs: Preferences, includePrayer: Bool = false, skip: (PrayerEvent) -> Bool = { _ in false }) -> Countdown? {
     let prayers = events.filter { $0.prayer.isPrayer }.sorted { $0.time < $1.time }
     let previous = prayers.last { $0.time <= now }
-    if prefs.showIqamaCountdown, let previous {
+    if prefs.showIqamaCountdown, let previous, !skip(previous) {
         let iqama = previous.time.addingTimeInterval(TimeInterval(prefs.iqama(previous.prayer) * 60))
         if now < iqama {
             return Countdown(prayer: previous.prayer, target: iqama, phase: .iqama, start: previous.time, upcomingIqama: nil)
