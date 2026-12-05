@@ -121,7 +121,8 @@ jobs:
           ls shots
           find attachments -name "*.ips" -exec cp {} crashes/ \; 2>/dev/null || true
           if [ -f failed ]; then exit 1; fi
-          if ls crashes/Najwa* >/dev/null 2>&1; then echo "Najwa crashed"; exit 1; fi
+          # The app or its extensions, not the test runner (which stops itself when a wait stalls).
+          if ls crashes/ 2>/dev/null | grep -v "UITests-Runner" | grep -q "^Najwa"; then echo "Najwa crashed"; exit 1; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
