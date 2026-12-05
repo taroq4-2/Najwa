@@ -29,6 +29,7 @@ class FeatureBase: XCTestCase {
     func needAlarms() throws {
         let s = probe()["alarmState"] ?? ""
         if s == "denied" { throw XCTSkip("the simulator refuses alarms without asking") }
+        if s == "notDetermined" { throw XCTSkip("the simulator showed no question for alarms") }
     }
 
     // MARK: Helpers
