@@ -78,6 +78,8 @@ class FeatureBase: XCTestCase {
         let buttons = "(elementType == 9 OR elementType == 14 OR elementType == 16)"
         let queries = ["label == %@ AND " + buttons, "label BEGINSWITH %@ AND " + buttons, "label == %@ AND (elementType == 75 OR elementType == 48)", "label BEGINSWITH %@"]
             .map { app.descendants(matching: .any).matching(NSPredicate(format: $0, label)) }
+        // A menu that is still opening has items without a place to touch yet.
+        usleep(800_000)
         for turn in 0..<14 {
             for q in queries { if let e = visible(q, edge: turn < 6) { e.tap(); return true } }
             scroll(turn)
@@ -99,6 +101,7 @@ class FeatureBase: XCTestCase {
     /// Turns the switch of this label over.
     func flip(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let q = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", label))
+        _ = q.firstMatch.waitForExistence(timeout: 4)
         for turn in 0..<14 {
             if let e = visible(q) {
                 let inner = e.switches.firstMatch
