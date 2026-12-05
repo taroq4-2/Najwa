@@ -71,7 +71,7 @@ struct TimerModel {
         if state.prayed { return T("timer_prayed") }
         // In Ramadan the wait for Maghrib is the wait for iftar, and for Fajr the end of suhoor.
         if phase == .toAdhan, !attributes.hidden, let r = ramadanLabel { return r }
-        switch phase {
+        return switch phase {
         case .toAdhan: T("timer_to_adhan")
         case .adhan: T("timer_adhan_now")
         case .toIqama: T("timer_to_iqama")
