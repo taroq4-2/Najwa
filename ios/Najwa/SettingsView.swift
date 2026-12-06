@@ -444,9 +444,10 @@ struct AlertsView: View {
             Section {
                 Button {
                     Task {
-                        let ok = await NotificationScheduler.trial(model.prefs)
-                        if model.prefs.timerAdhan || model.prefs.timerIqama { _ = await PrayerTimers.demo(model.prefs, minutes: 0.5) }
-                        trial = ok ? T("trial_scheduled_ios") : T("status_needs_ios")
+                        let prayer = await NotificationScheduler.trial(model.prefs)
+                        // The timer of the same prayer as the alerts.
+                        if let prayer, model.prefs.timerAdhan || model.prefs.timerIqama { _ = await PrayerTimers.demo(model.prefs, minutes: 0.5, prayer: prayer) }
+                        trial = prayer != nil ? T("trial_scheduled_ios") : T("status_needs_ios")
                     }
                 } label: { Label(T("trial_start"), systemImage: "play.circle.fill") }
                 if let trial { Text(trial).font(.footnote).foregroundStyle(.secondary) }

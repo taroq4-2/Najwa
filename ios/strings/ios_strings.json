@@ -2619,8 +2619,8 @@
 "Najwa'yı arayıp namaz sessizliğinin sonunu ekleyin."
 ],
 "silence_quick3_ios": [
-"ابحث عن «التركيز» وأضف «تعيين التركيز» (Set Focus): اختر «عدم الإزعاج» و«تشغيل»، ثم اضغط «حتى إيقافه» واختر «وقت»، ثم اضغط الوقت واختر المتغير الأزرق «نهاية صمت الصلاة».",
-"Search for “Focus” and add “Set Focus”: choose Do Not Disturb and On, tap “until Turned Off” and pick Time, then tap the time and choose the blue “End of prayer silence”.",
+"ابحث عن «التركيز» وأضف «تعيين التركيز»: اضغط «إيقاف» لتصير «تشغيل»، ثم اضغط «يتم الإيقاف» واختر «الوقت»، ثم اضغط الوقت واختر المتغير الأزرق «نهاية صمت الصلاة».",
+"Search for “Focus” and add “Set Focus”: tap “Off” so it reads “On”, tap “Turned Off” and choose “Time”, then tap the time and choose the blue “End of prayer silence”.",
 "Cari “Fokus” dan tambahkan “Atur Fokus”: pilih Jangan Ganggu dan Nyala, ketuk “sampai Dimatikan” lalu Waktu, lalu ketuk waktu dan pilih variabel biru “Akhir senyap salat”.",
 "«Focus» تلاش کر کے «Set Focus» شامل کریں: Do Not Disturb اور On چنیں، «until Turned Off» پر ٹیپ کر کے Time چنیں، پھر نیلا «نماز کی خاموشی کا اختتام» منتخب کریں۔",
 "«Focus» খুঁজে «Set Focus» যোগ করুন: Do Not Disturb ও On বাছুন, «until Turned Off» চেপে Time বাছুন, তারপর নীল «নামাজের নীরবতার শেষ» বাছুন।",
@@ -2790,8 +2790,8 @@
 "Namaz başladı"
 ],
 "trial_description_ios": [
-"يصل تنبيه أذان بعد ٣٠ ثانية ويبدأ المؤقت في الجزيرة، ثم تنبيه الإقامة بعد دقيقة. لا يُسجَّل شيء. وإن أعددت الصمت فجرّب زر «صمت» في تنبيه الأذان.",
-"An adhan alert arrives in 30 seconds and the timer starts in the island, then the iqama alert a minute later. Nothing is recorded. If silence is set up, try the Silence button on the adhan alert.",
+"يصل تنبيه أذان بعد ٣٠ ثانية ويبدأ المؤقت، ثم تنبيه الإقامة بعد دقيقة. لا يُسجَّل شيء. وإن أعددت الصمت فاضغط تنبيه الأذان مطوّلًا واختر «صمت الصلاة»: يصمت الهاتف دقيقتين ثم يعود.",
+"An adhan alert arrives in 30 seconds and the timer starts, then the iqama alert a minute later. Nothing is recorded. If silence is set up, press and hold the adhan alert and choose Silence: the phone stays silent for two minutes.",
 "Pengingat azan datang 30 detik lagi dan pengatur waktu mulai di pulau, lalu pengingat ikamah semenit kemudian. Tidak ada yang dicatat. Jika senyap sudah disiapkan, coba tombol Senyap di pengingat azan.",
 "۳۰ سیکنڈ میں اذان کا الرٹ آئے گا اور آئی لینڈ میں ٹائمر شروع ہو گا، پھر ایک منٹ بعد اقامت کا الرٹ۔ کچھ درج نہیں ہوتا۔ اگر خاموشی ترتیب دی ہے تو اذان کے الرٹ پر خاموش آزمائیں۔",
 "৩০ সেকেন্ডে আজানের সতর্কতা আসবে ও আইল্যান্ডে টাইমার শুরু হবে, তারপর এক মিনিট পরে ইকামতের সতর্কতা। কিছু নথিভুক্ত হয় না। নীরবতা সেট থাকলে আজানের সতর্কতায় নীরব চেপে দেখুন।",

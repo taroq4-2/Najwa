@@ -340,8 +340,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let action = response.actionIdentifier
         let prayer = (info["prayer"] as? String).flatMap(Prayer.init(rawValue:)), at = (info["at"] as? Double).map { Date(timeIntervalSince1970: $0) }
         let until = (info["until"] as? Double).map { Date(timeIntervalSince1970: $0) }
-        // A sample alert records nothing and silences nothing.
-        if response.notification.request.identifier.hasPrefix("test:"), action != UNNotificationDefaultActionIdentifier { return }
+        // A sample alert records nothing. The trial's Silence button silences for two minutes, to be seen working.
+        let id = response.notification.request.identifier
+        if id.hasPrefix("test:"), action != UNNotificationDefaultActionIdentifier {
+            guard id.hasPrefix("test:trial"), action == NotificationScheduler.silenceAction else { return }
+            SettingsStore.defaults.set(2, forKey: "najwa.silence.minutes")
+            await MainActor.run { NotificationCenter.default.post(name: .najwaOpenPage, object: nil) }
+            return
+        }
         switch action {
         case NotificationScheduler.prayedAction, NotificationScheduler.jamaahAction:
             guard let prayer, prayer.isPrayer, let at, at <= Date() else { break }

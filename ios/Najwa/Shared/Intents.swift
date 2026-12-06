@@ -347,10 +347,11 @@ enum PrayerTimers {
     }
 
     /// A one-minute sample timer, so the Dynamic Island can be tried from the settings.
-    @MainActor static func demo(_ prefs: Preferences, minutes: Double = 1, stage: String? = nil) async -> Bool {
+    @MainActor static func demo(_ prefs: Preferences, minutes: Double = 1, stage: String? = nil, prayer chosen: Prayer? = nil) async -> Bool {
         let now = Date(), target = now.addingTimeInterval(minutes * 60)
         // `stage` is for the pictures of the four stages only.
-        let prayer: Prayer = switch stage { case "pray": .isha; case "now": .maghrib; case "iqama": .dhuhr; default: .asr }
+        let staged: Prayer = switch stage { case "pray": .isha; case "now": .maghrib; case "iqama": .dhuhr; default: .asr }
+        let prayer = chosen ?? staged
         let a = PrayerTimerAttributes(prayer: prayer.rawValue, city: prefs.city.name, key: "demo:\(now.timeIntervalSince1970)", kind: stage == "iqama" || stage == "pray" ? .iqama : .adhan, continuous: stage != "now", look: prefs.timerLook, arabicDigits: NajwaFormat.arabicDigits(prefs.digits), accent: prefs.accent, hidden: prefs.hideDetails)
         let s = switch stage {
         case "adhan": PrayerTimerAttributes.ContentState(adhan: target, iqama: target.addingTimeInterval(900), end: target.addingTimeInterval(1800), from: now.addingTimeInterval(-400))
