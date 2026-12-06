@@ -96,6 +96,25 @@ struct PrayedFromTimerIntent: LiveActivityIntent {
     }
 }
 
+/// One count of the adhkar of the moment, from the widget: the first dhikr not yet finished goes down by one.
+struct AdhkarTapIntent: AppIntent {
+    static let title: LocalizedStringResource = "tab_adhkar"
+    static let isDiscoverable = false
+    @Parameter(title: "tab_adhkar") var category: AdhkarChoice
+    init() {}
+    init(_ c: AdhkarCategory) { category = AdhkarChoice(rawValue: c.rawValue) ?? .morning }
+    func perform() async throws -> some IntentResult {
+        let prefs = SettingsStore.load(), day = WorshipDay.today(Date(), prefs), c = AdhkarCategory(rawValue: category.rawValue) ?? .morning
+        WorshipFile.mutate { s in
+            var r = s.remaining(c, day)
+            if let i = r.firstIndex(where: { $0 > 0 }) { r[i] -= 1; s.setRemaining(c, r, day) }
+        }
+        reloadNajwaWidgets(["NajwaAdhkarWidget", "NajwaDayWidget", "NajwaHasanatWidget"])
+        await MainActor.run { NotificationCenter.default.post(name: .najwaOpenPage, object: nil) }
+        return .result()
+    }
+}
+
 /// One tasbeeh, from a widget, Control Center or the Action button.
 struct TasbeehIntent: AppIntent {
     static let title: LocalizedStringResource = "intent_tasbeeh_title"

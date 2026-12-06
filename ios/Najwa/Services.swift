@@ -133,6 +133,7 @@ enum NotificationScheduler {
         let prayer = p.prayerName(a.event), time = NajwaFormat.time(a.event.time, p), soonToday = day == today
         c.threadIdentifier = "najwa.\(a.kind.rawValue)"
         c.userInfo = ["prayer": q.rawValue, "at": a.event.time.timeIntervalSince1970, "until": a.event.time.addingTimeInterval(Double(p.window(a.event)) * 60).timeIntervalSince1970]
+        if let card = CardFacts(p, a.event).text { c.userInfo["card"] = card }
         c.sound = .default
         // A Focus with Najwa's filter lets prayers through and holds the rest.
         c.filterCriteria = a.kind.essential ? "prayer" : "reminder"

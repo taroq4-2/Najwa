@@ -419,6 +419,7 @@ struct TimetableView: View {
                 if let image { ShareImage(image: image) { Label(T("timetable_share"), systemImage: "square.and.arrow.up") }.buttonStyle(.glassProminent) }
                 if let pdf { ShareLink(item: pdf) { Label(T("timetable_print"), systemImage: "printer") }.buttonStyle(.glass) }
             }
+            Label { Text(t: "timetable_fast_note_ios") } icon: { Image(systemName: "moon.fill").foregroundStyle(Ui.amber) }.font(.footnote).foregroundStyle(.secondary)
             Text(t: "timetable_note").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .task(id: TimetableKey(month: month, prefs: model.prefs, day: today)) { build(today) }
@@ -438,7 +439,8 @@ struct TimetableView: View {
         let rows = (0..<(next.epochDay - first.epochDay)).map { i -> Timetable.Row in
             let d = first.adding(days: i), day = model.calculator.calculate(d, p), h = Hijri.components(d, offset: p.hijriOffset)
             return Timetable.Row(date: d, weekday: name.string(from: d.utcStart.addingTimeInterval(43_200)), hijri: h.day.map { NajwaFormat.render(String($0), p.digits) } ?? "",
-                                 times: Prayer.allCases.map { q in day.time(q).map { NajwaFormat.render(clock.string(from: $0), p.digits) } ?? "—" })
+                                 times: Prayer.allCases.map { q in day.time(q).map { NajwaFormat.render(clock.string(from: $0), p.digits) } ?? "—" },
+                                 fast: [.arafah, .tasua, .ashura, .whiteDays].contains(fastingReason(d, p)) ? fastingReason(d, p) : nil)
         }
         let t = Timetable(title: NajwaFormat.render(title.string(from: first.utcStart.addingTimeInterval(43_200)), p.digits), city: p.city.name, rows: rows)
         data = t
@@ -457,7 +459,7 @@ struct TimetableView: View {
 }
 
 struct Timetable {
-    struct Row { let date: CivilDate, weekday: String, hijri: String, times: [String] }
+    struct Row { let date: CivilDate, weekday: String, hijri: String, times: [String]; var fast: FastReason? = nil }
     let title: String, city: String, rows: [Row]
 }
 
@@ -476,7 +478,9 @@ struct TimetableGrid: View {
                 GridRow {
                     Text(r.weekday).lineLimit(1).minimumScaleFactor(0.5)
                     Text(NajwaFormat.render(String(r.date.day), DigitStyle.current)).fontWeight(r.date == today ? .bold : .medium)
-                    Text(r.hijri).foregroundStyle(.secondary)
+                    // The days the Sunnah marks for fasting: a small crescent by the Hijri date.
+                    HStack(spacing: 1) { Text(r.hijri); if r.fast != nil { Image(systemName: "moon.fill").font(.system(size: size * 0.6)).foregroundStyle(Ui.amber) } }
+                        .foregroundStyle(.secondary).accessibilityLabel(r.hijri + (r.fast != nil ? " · " + T("timetable_fast_day_ios") : ""))
                     ForEach(Array(r.times.enumerated()), id: \.offset) { _, t in Text(t).lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity) }
                 }
                 .font(.system(size: size).monospacedDigit())

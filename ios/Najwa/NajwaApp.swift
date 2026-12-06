@@ -59,6 +59,19 @@ final class AppModel: ObservableObject {
         let m = await Task.detached(priority: .userInitiated) { Mushaf.shared() }.value
         objectWillChange.send()
         mushaf = m
+        if let m { storeVerses(m) }
+    }
+    /// A short verse for each of the coming days, for the verse widget (which cannot hold the whole mushaf in memory).
+    private func storeVerses(_ m: Mushaf) {
+        let short = m.verses.indices.filter { let n = m.verses[$0].text.count; return n >= 25 && n <= 110 }
+        guard !short.isEmpty else { return }
+        let first = WorshipDay.today(Date(), prefs)
+        let list = (0..<8).map { k -> VerseOfDay in
+            let d = first.adding(days: k), i = short[(d.epochDay * 7919 % short.count + short.count) % short.count], v = m.verses[i]
+            return VerseOfDay(date: d.description, text: v.text, place: citation(m.surahs[v.sura - 1], v.aya), page: m.page(ofVerse: i))
+        }
+        if let data = try? JSONEncoder().encode(list) { SettingsStore.defaults.set(data, forKey: VerseStore.key) }
+        WidgetCenter.shared.reloadTimelines(ofKind: "NajwaVerseWidget")
     }
 
     private func persist() {

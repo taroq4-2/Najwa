@@ -284,6 +284,77 @@ struct LogWidgetView: View {
 }
 
 /// A tasbeeh counter on the home screen.
+/// The adhkar of the moment, counted with a tap on the Home Screen.
+struct AdhkarWidgetView: View {
+    @Environment(\.colorScheme) private var scheme
+    let entry: DayEntry
+    var body: some View {
+        let palette = WidgetPalette.resolve(entry.prefs.widgetTheme, scheme)
+        let c: AdhkarCategory = entry.summary.adhkarNow == .evening ? .evening : .morning
+        let day = WorshipDay.today(entry.date, entry.prefs), r = entry.state.remaining(c, day), items = Adhkar.items(c)
+        let i = r.firstIndex { $0 > 0 }
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Image(systemName: c == .morning ? "sun.max.fill" : "moon.fill").foregroundStyle(palette.mark)
+                Text(T(c == .morning ? "adhkar_morning" : "adhkar_evening")).font(.system(size: 12, weight: .semibold)).foregroundStyle(palette.secondary)
+                Spacer()
+                Text(entry.n(r.filter { $0 == 0 }.count) + "/" + entry.n(items.count)).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.secondary)
+            }
+            if let i, items.indices.contains(i) {
+                Button(intent: AdhkarTapIntent(c)) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(items[i].text).font(.system(size: 13)).foregroundStyle(palette.text).lineLimit(3).multilineTextAlignment(.leading)
+                            .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, alignment: .leading)
+                        Spacer(minLength: 0)
+                        HStack {
+                            Text(entry.n(r[i])).font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(palette.accent(.adhan)).contentTransition(.numericText(value: Double(r[i])))
+                            Spacer()
+                            Image(systemName: "hand.tap.fill").foregroundStyle(palette.accent(.adhan))
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(items[i].text).accessibilityValue(entry.n(r[i]))
+            } else {
+                Spacer(minLength: 0)
+                Label(T("adhkar_done_title", T(c == .morning ? "adhkar_morning" : "adhkar_evening")), systemImage: "checkmark.seal.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.accent(.adhan))
+                Spacer(minLength: 0)
+            }
+        }
+        .onGlass(entry.prefs, light: palette.light)
+        .widgetURL(URL(string: "najwa://adhkar/" + c.rawValue))
+    }
+}
+
+/// A verse each day, chosen in the app from the mushaf it carries; the widget only shows it.
+struct VerseOfDay: Codable { var date: String, text: String, place: String, page: Int }
+enum VerseStore {
+    static let key = "najwa.verses"
+    static func today(_ day: CivilDate) -> VerseOfDay? {
+        guard let data = SettingsStore.defaults.data(forKey: key), let list = try? JSONDecoder().decode([VerseOfDay].self, from: data) else { return nil }
+        return list.first { $0.date == day.description }
+    }
+}
+
+struct VerseWidgetView: View {
+    @Environment(\.colorScheme) private var scheme
+    let entry: DayEntry
+    var body: some View {
+        let palette = WidgetPalette.resolve(entry.prefs.widgetTheme, scheme)
+        let v = VerseStore.today(WorshipDay.today(entry.date, entry.prefs))
+        VStack(spacing: 8) {
+            HStack { Image(systemName: "book.closed.fill").foregroundStyle(palette.mark); Text(t: "widget_verse_title_ios").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(palette.secondary); Spacer() }
+            Spacer(minLength: 0)
+            Text(v?.text ?? T("widget_verse_open_ios")).font(.custom("GeezaPro", size: 19)).foregroundStyle(palette.text).multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.6)
+                .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity)
+            Spacer(minLength: 0)
+            if let v { Text(v.place).font(.system(size: 11)).foregroundStyle(palette.accent(.iqama)) }
+        }
+        .onGlass(entry.prefs, light: palette.light)
+        .widgetURL(URL(string: "najwa://page/\(v?.page ?? 1)"))
+    }
+}
+
 /// The day's goal in one line, the same as at home: the person's own goal (pages, adhkar or hasanat) when there is one.
 func goalLine(_ s: DaySummary, short: Bool = false) -> String {
     let p = SettingsStore.load(), n = { NajwaFormat.number($0, p) }

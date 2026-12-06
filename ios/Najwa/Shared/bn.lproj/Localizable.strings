@@ -373,6 +373,7 @@
 "focus_filter_all" = "সব সতর্কতা";
 "focus_filter_help" = "স্মরণ আটকে রাখে, নামাজের সতর্কতা থাকে।";
 "focus_filter_quiet" = "স্মরণ নীরব";
+"focus_filter_sleep_ios" = "ফোকাস শুরু হলে ঘুমের যিকির";
 "focus_filter_title" = "ফোকাসে নাজওয়া";
 "font_damascus" = "দামেস্ক";
 "font_geeza" = "গিজা";
@@ -399,6 +400,7 @@
 "group_quran_help_ios" = "ফন্ট, রং, আকার, হিফজ, খতম ও লক্ষ্য";
 "group_quran_ios" = "কুরআন, যিকির ও হাসানাত";
 "haptics_ios" = "গণনায় কম্পন";
+"health_group_ios" = "উইজেট ও সতর্কতা কার্ড আপনার সেটিংস দেখতে পারে না, কারণ অ্যাপটি এমন স্বাক্ষরে ইনস্টল হয়েছে। TestFlight বা App Store থেকে ইনস্টল করুন।";
 "health_refresh_ios" = "ব্যাকগ্রাউন্ড রিফ্রেশ বন্ধ; কয়েক দিন পরপর নাজওয়া খুলুন।";
 "health_refused_ios" = "আইফোন কিছু সতর্কতা নেয়নি। আবার চেষ্টা করুন, না হলে ফোন রিস্টার্ট করুন।";
 "health_sound_ios" = "নাজওয়ার বিজ্ঞপ্তির শব্দ বন্ধ।";
@@ -1029,6 +1031,11 @@
 "silence_now_title" = "এখনই নীরব";
 "silence_open_new_ios" = "নাম কপি করে নতুন শর্টকাট খুলুন";
 "silence_open_shortcuts" = "শর্টকাট খুলুন";
+"silence_portable1_ios" = "নতুন শর্টকাট «صمت نجوى»; «Adjust Date» যোগ করুন: Current Date-এ ‹Shortcut Input› মিনিট যোগ।";
+"silence_portable2_ios" = "«Set Focus» যোগ করুন: Do Not Disturb On, Time পর্যন্ত, «Adjusted Date» বাছুন।";
+"silence_portable3_ios" = "উপরে পরীক্ষা চাপুন: নাজওয়া নিজেই মিনিট পাঠায়।";
+"silence_portable_help_ios" = "এতে নাজওয়ার অ্যাকশন লাগে না, তাই লিংক যেকোনো ফোনে শেয়ার করা যায়। সময়ভিত্তিক অটোমেশনে নয়।";
+"silence_portable_title_ios" = "যেকোনো নাজওয়া কপিতে চলা পদ্ধতি";
 "silence_prayers_help_ios" = "নীরব বোতাম ও শর্টকাট অ্যাকশন এগুলো অনুসরণ করে।";
 "silence_prayers_ios" = "নীরব নামাজ ও আজকের সময়";
 "silence_quick1_ios" = "নিচের বোতাম চাপুন: নাম কপি হবে ও নতুন শর্টকাট খুলবে।";
@@ -1195,6 +1202,7 @@
 "timer_continuous" = "আজান থেকে ইকামত পর্যন্ত চলুক";
 "timer_continuous_help" = "প্রতি নামাজে একটি টাইমার: আজান, তারপর ইকামত। iPhone সীমিত টাইমার অনুমোদন করে বলে এতে পাঁচ ওয়াক্তই আসে।";
 "timer_daily_help" = "প্রতিবার খুললে নাজওয়া টাইমার নির্ধারণ করে। অন্য দিনের জন্য শর্টকাটে দৈনিক অটোমেশন যোগ করুন।";
+"timer_done_ios" = "শেষ";
 "timer_end_ios" = "শেষ";
 "timer_help" = "ডাইনামিক আইল্যান্ড, লক স্ক্রিন, StandBy, Apple Watch ও CarPlay-তে দেখা যায়।";
 "timer_lead" = "আগে দেখাবে";
@@ -1218,6 +1226,8 @@
 "timer_to_iqama" = "ইকামত পর্যন্ত";
 "timer_try" = "এখন চেষ্টা করুন";
 "timetable_day" = "দিন";
+"timetable_fast_day_ios" = "রোজা রাখা মুস্তাহাব";
+"timetable_fast_note_ios" = "সুন্নত রোজার দিন: আইয়ামে বিজ, তাসুআ, আশুরা ও আরাফা।";
 "timetable_footer" = "নাজওয়া · সময় ফোনে অফলাইনে হিসাব";
 "timetable_hijri_ios" = "হিজরি";
 "timetable_note" = "সময় আপনার সেটিংস অনুযায়ী। মসজিদের জন্য: প্রিন্ট করে টাঙান।";
@@ -1280,6 +1290,7 @@
 "widget.name" = "নাজওয়া · পরবর্তী নামাজ";
 "widget.unavailable" = "সময় পাওয়া যায়নি";
 "widget_add" = "হোম স্ক্রিনে যোগ করুন";
+"widget_adhkar_desc_ios" = "সময় অনুযায়ী সকাল বা সন্ধ্যার যিকির, হোম স্ক্রিনে চেপে গুনুন।";
 "widget_day_adhkar" = "সকাল ও সন্ধ্যার যিকর";
 "widget_day_description" = "পরের নামাজ ও আপনার দিনের সারাংশ";
 "widget_day_forgiveness" = "ক্ষমার আশা বা কুরআন পাঠ";
@@ -1342,6 +1353,9 @@
 "widget_transparency_help_ios" = "পূর্ণ রং থেকে স্বচ্ছ কাচ। হোম স্ক্রিনে Clear দিলে iPhone উইজেটকে Liquid Glass করে।";
 "widget_transparency_label" = "উইজেটের পটভূমির স্বচ্ছতা";
 "widget_transparency_value" = "%1$ld শতাংশ স্বচ্ছতা";
+"widget_verse_desc_ios" = "প্রতিদিন একটি আয়াত, চাপলে নিজের স্থানে খোলে।";
+"widget_verse_open_ios" = "আজকের আয়াত দেখতে একবার নাজওয়া খুলুন";
+"widget_verse_title_ios" = "আজকের আয়াত";
 "widgets_add_ios" = "কীভাবে যোগ করবেন";
 "widgets_title_ios" = "উইজেট";
 "wird_reminder_after" = "%1$@ এর পরে";

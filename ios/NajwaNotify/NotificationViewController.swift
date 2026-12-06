@@ -17,9 +17,12 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     }
 
     func didReceive(_ notification: UNNotification) {
-        let info = notification.request.content.userInfo, prefs = SettingsStore.load()
-        DigitStyle.refresh(prefs)
+        let info = notification.request.content.userInfo
         guard let prayer = (info["prayer"] as? String).flatMap(Prayer.init(rawValue:)), let at = (info["at"] as? NSNumber)?.doubleValue, at.isFinite else { return }
+        // The alert's own facts first: the city, iqama and colours as they were when it was planned.
+        var prefs = SettingsStore.load()
+        CardFacts.read(info["card"])?.apply(&prefs, prayer)
+        DigitStyle.refresh(prefs)
         let model = AlertCardModel(prayer: prayer, adhan: Date(timeIntervalSince1970: at), prefs: prefs)
         let card = LiveAlertCard(model: model)
         ruler = UIHostingController(rootView: AlertCard(model: model))

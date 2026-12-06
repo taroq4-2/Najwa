@@ -373,6 +373,7 @@
 "focus_filter_all" = "Semua pengingat";
 "focus_filter_help" = "Menahan pengingat lembut, tetap menampilkan pengingat salat.";
 "focus_filter_quiet" = "Tenangkan pengingat";
+"focus_filter_sleep_ios" = "Zikir tidur saat Fokus dimulai";
 "focus_filter_title" = "Najwa saat Fokus";
 "font_damascus" = "Damaskus";
 "font_geeza" = "Geeza";
@@ -399,6 +400,7 @@
 "group_quran_help_ios" = "Huruf, warna, ukuran, hafalan, khatam, target";
 "group_quran_ios" = "Al-Qur'an, zikir, hasanat";
 "haptics_ios" = "Getar saat menghitung";
+"health_group_ios" = "Widget dan kartu pengingat tidak dapat membaca pengaturan Anda karena tanda tangan pemasangan. Pasang dari TestFlight atau App Store.";
 "health_refresh_ios" = "Penyegaran latar belakang mati; buka Najwa tiap beberapa hari.";
 "health_refused_ios" = "iPhone tidak menerima sebagian pengingat. Ketuk untuk mencoba lagi atau mulai ulang ponsel.";
 "health_sound_ios" = "Suara notifikasi Najwa mati.";
@@ -1029,6 +1031,11 @@
 "silence_now_title" = "Senyap sekarang";
 "silence_open_new_ios" = "Salin nama dan buka pintasan baru";
 "silence_open_shortcuts" = "Buka Pintasan";
+"silence_portable1_ios" = "Pintasan baru bernama “صمت نجوى”; tambahkan “Sesuaikan Tanggal”: tambah ‹Input Pintasan› menit ke Tanggal Saat Ini.";
+"silence_portable2_ios" = "Tambahkan “Atur Fokus”: Jangan Ganggu Nyala sampai Waktu, pilih “Tanggal yang Disesuaikan”.";
+"silence_portable3_ios" = "Ketuk Uji di atas: Najwa memberikan menitnya ke pintasan.";
+"silence_portable_help_ios" = "Tidak memerlukan aksi Najwa sehingga tautannya bisa dibagikan. Tidak cocok untuk otomatisasi Waktu.";
+"silence_portable_title_ios" = "Cara yang bekerja dengan salinan Najwa mana pun";
 "silence_prayers_help_ios" = "Tombol senyap dan tindakan Pintasan mengikuti ini.";
 "silence_prayers_ios" = "Salat senyap dan waktunya";
 "silence_quick1_ios" = "Ketuk tombol di bawah: nama disalin dan pintasan baru terbuka.";
@@ -1195,6 +1202,7 @@
 "timer_continuous" = "Berlanjut dari azan hingga iqamah";
 "timer_continuous_help" = "Satu pengatur waktu per salat: ke azan lalu ke iqamah. Ini mencakup lima salat karena iPhone membatasi jumlah terjadwal.";
 "timer_daily_help" = "Najwa menjadwalkan pengatur waktu tiap dibuka. Untuk hari lain, tambahkan “Siapkan pengatur waktu” ke otomatisasi harian di Pintasan.";
+"timer_done_ios" = "Selesai";
 "timer_end_ios" = "Selesai";
 "timer_help" = "Tampil di Dynamic Island, layar kunci, StandBy, Apple Watch, dan CarPlay.";
 "timer_lead" = "Muncul sebelum";
@@ -1218,6 +1226,8 @@
 "timer_to_iqama" = "Menuju iqamah";
 "timer_try" = "Coba sekarang";
 "timetable_day" = "Hari";
+"timetable_fast_day_ios" = "Disunnahkan puasa";
+"timetable_fast_note_ios" = "Hari yang disunnahkan puasa: ayyamul bidh, Tasu'a, Asyura, dan Arafah.";
 "timetable_footer" = "Najwa · waktu dihitung di ponsel, tanpa internet";
 "timetable_hijri_ios" = "Hijriah";
 "timetable_note" = "Waktu sesuai pengaturan Anda. Untuk masjid: cetak dan tempel.";
@@ -1280,6 +1290,7 @@
 "widget.name" = "Najwa · Salat berikutnya";
 "widget.unavailable" = "Waktu tidak tersedia";
 "widget_add" = "Tambah ke layar";
+"widget_adhkar_desc_ios" = "Zikir pagi atau petang sesuai waktu, dihitung dengan ketukan.";
 "widget_day_adhkar" = "Zikir pagi dan petang";
 "widget_day_description" = "Salat berikutnya dan ringkasan harimu";
 "widget_day_forgiveness" = "Harapan ampunan atau bacaan Qur'an";
@@ -1342,6 +1353,9 @@
 "widget_transparency_help_ios" = "Dari warna penuh hingga kaca bening. Dengan Bening di kustomisasi Layar Utama, iPhone menjadikannya Liquid Glass penuh.";
 "widget_transparency_label" = "Transparansi latar widget";
 "widget_transparency_value" = "Transparansi %1$ld persen";
+"widget_verse_desc_ios" = "Satu ayat setiap hari, dibuka di tempatnya.";
+"widget_verse_open_ios" = "Buka Najwa sekali untuk melihat ayat hari ini";
+"widget_verse_title_ios" = "Ayat hari ini";
 "widgets_add_ios" = "Cara menambahkan";
 "widgets_title_ios" = "Widget";
 "wird_reminder_after" = "Setelah %1$@";

@@ -2806,5 +2806,131 @@
 "নির্ধারিত হয়েছে। সতর্কতা দেখতে অ্যাপ থেকে বের হন বা স্ক্রিন লক করুন।",
 "शेड्यूल हो गया। सूचनाएँ देखने के लिए ऐप से बाहर जाएँ या स्क्रीन लॉक करें।",
 "Planlandı. Uyarıları görmek için uygulamadan çıkın veya ekranı kilitleyin."
+],
+"timer_done_ios": [
+"انتهى",
+"Done",
+"Selesai",
+"ختم",
+"শেষ",
+"समाप्त",
+"Bitti"
+],
+"health_group_ios": [
+"الويدجت وبطاقة التنبيه لا ترى إعداداتك، لأن التطبيق ثُبّت بتوقيع لا يسمح بمشاركتها. التثبيت من TestFlight أو App Store يحل ذلك.",
+"Widgets and the alert card cannot see your settings, because the app was installed with a signing that does not allow sharing them. Installing from TestFlight or the App Store fixes this.",
+"Widget dan kartu pengingat tidak dapat membaca pengaturan Anda karena tanda tangan pemasangan. Pasang dari TestFlight atau App Store.",
+"ویجٹ اور الرٹ کارڈ آپ کی ترتیبات نہیں دیکھ سکتے کیونکہ ایپ ایسے دستخط سے انسٹال ہوئی ہے۔ TestFlight یا App Store سے انسٹال کریں۔",
+"উইজেট ও সতর্কতা কার্ড আপনার সেটিংস দেখতে পারে না, কারণ অ্যাপটি এমন স্বাক্ষরে ইনস্টল হয়েছে। TestFlight বা App Store থেকে ইনস্টল করুন।",
+"विजेट और सूचना कार्ड आपकी सेटिंग्स नहीं देख सकते क्योंकि ऐप ऐसे हस्ताक्षर से इंस्टॉल हुआ है। TestFlight या App Store से इंस्टॉल करें।",
+"Widget'lar ve uyarı kartı ayarlarınızı göremiyor; uygulama paylaşıma izin vermeyen bir imzayla kuruldu. TestFlight veya App Store'dan kurun."
+],
+"silence_portable_title_ios": [
+"طريقة تعمل مع أي نسخة من نجوى",
+"A way that works with any copy of Najwa",
+"Cara yang bekerja dengan salinan Najwa mana pun",
+"ہر نجویٰ نسخے کے ساتھ چلنے والا طریقہ",
+"যেকোনো নাজওয়া কপিতে চলা পদ্ধতি",
+"किसी भी नजवा प्रति के साथ चलने वाला तरीका",
+"Her Najwa kopyasıyla çalışan yol"
+],
+"silence_portable1_ios": [
+"اختصار جديد باسم «صمت نجوى»، وأضف «تعديل التاريخ»: «إضافة» ‹مُدخل الاختصار› «دقائق» إلى «التاريخ الحالي».",
+"A new shortcut named “صمت نجوى”; add “Adjust Date”: Add ‹Shortcut Input› minutes to Current Date.",
+"Pintasan baru bernama “صمت نجوى”; tambahkan “Sesuaikan Tanggal”: tambah ‹Input Pintasan› menit ke Tanggal Saat Ini.",
+"نیا شارٹ کٹ «صمت نجوى»؛ «Adjust Date» شامل کریں: Current Date میں ‹Shortcut Input› منٹ جمع کریں۔",
+"নতুন শর্টকাট «صمت نجوى»; «Adjust Date» যোগ করুন: Current Date-এ ‹Shortcut Input› মিনিট যোগ।",
+"नया शॉर्टकट «صمت نجوى»; «Adjust Date» जोड़ें: Current Date में ‹Shortcut Input› मिनट जोड़ें।",
+"“صمت نجوى” adlı yeni kestirme; “Tarihi Ayarla” ekleyin: Geçerli Tarihe ‹Kestirme Girdisi› dakika ekle."
+],
+"silence_portable2_ios": [
+"أضف «تعيين التركيز»: عدم الإزعاج «تشغيل» حتى «الوقت»، واختر «التاريخ المعدَّل».",
+"Add “Set Focus”: Do Not Disturb On until Time, and choose “Adjusted Date”.",
+"Tambahkan “Atur Fokus”: Jangan Ganggu Nyala sampai Waktu, pilih “Tanggal yang Disesuaikan”.",
+"«Set Focus» شامل کریں: Do Not Disturb On، Time تک، «Adjusted Date» چنیں۔",
+"«Set Focus» যোগ করুন: Do Not Disturb On, Time পর্যন্ত, «Adjusted Date» বাছুন।",
+"«Set Focus» जोड़ें: Do Not Disturb On, Time तक, «Adjusted Date» चुनें।",
+"“Odağı Ayarla” ekleyin: Rahatsız Etme Açık, Saat'e kadar, “Ayarlanmış Tarih”i seçin."
+],
+"silence_portable3_ios": [
+"اضغط «تجربة» أعلاه: ينقل نجوى عدد الدقائق إلى الاختصار بنفسه.",
+"Tap Test above: Najwa hands the minutes to the shortcut itself.",
+"Ketuk Uji di atas: Najwa memberikan menitnya ke pintasan.",
+"اوپر آزمائیں دبائیں: نجویٰ منٹ خود شارٹ کٹ کو دیتا ہے۔",
+"উপরে পরীক্ষা চাপুন: নাজওয়া নিজেই মিনিট পাঠায়।",
+"ऊपर आज़माएँ दबाएँ: नजवा मिनट ख़ुद शॉर्टकट को देता है।",
+"Yukarıdan Dene'ye dokunun: Najwa dakikaları kestirmeye kendisi verir."
+],
+"silence_portable_help_ios": [
+"لا يحتاج إجراء نجوى، فيصلح رابطه للمشاركة مع أي جهاز. لا يعمل مع أتمتة «وقت من اليوم».",
+"It needs no Najwa action, so its link can be shared with any phone. It does not suit Time of Day automations.",
+"Tidak memerlukan aksi Najwa sehingga tautannya bisa dibagikan. Tidak cocok untuk otomatisasi Waktu.",
+"اس میں نجویٰ کا ایکشن نہیں، اس لیے لنک ہر فون سے شیئر ہو سکتا ہے۔ ٹائم آٹومیشن کے لیے نہیں۔",
+"এতে নাজওয়ার অ্যাকশন লাগে না, তাই লিংক যেকোনো ফোনে শেয়ার করা যায়। সময়ভিত্তিক অটোমেশনে নয়।",
+"इसमें नजवा का एक्शन नहीं, इसलिए लिंक किसी भी फ़ोन से साझा हो सकता है। समय-आधारित ऑटोमेशन के लिए नहीं।",
+"Najwa eylemi gerektirmez; bağlantısı her telefonla paylaşılabilir. Günün Saati otomasyonlarına uymaz."
+],
+"timetable_fast_note_ios": [
+"أيام يُستحب صيامها: البيض وتاسوعاء وعاشوراء وعرفة.",
+"Days the Sunnah marks for fasting: the white days, Tasu'a, Ashura and Arafah.",
+"Hari yang disunnahkan puasa: ayyamul bidh, Tasu'a, Asyura, dan Arafah.",
+"سنت روزوں کے دن: ایام بیض، تاسوعا، عاشورا اور عرفہ۔",
+"সুন্নত রোজার দিন: আইয়ামে বিজ, তাসুআ, আশুরা ও আরাফা।",
+"सुन्नत रोज़ों के दिन: अय्याम-ए-बीज़, तासूआ, आशूरा और अरफ़ा।",
+"Sünnet oruç günleri: eyyam-ı biyz, Tasua, Aşure ve Arefe."
+],
+"timetable_fast_day_ios": [
+"يُستحب صيامه",
+"A day to fast, by the Sunnah",
+"Disunnahkan puasa",
+"روزہ رکھنا مستحب",
+"রোজা রাখা মুস্তাহাব",
+"रोज़ा रखना मुस्तहब",
+"Oruç tutmak müstehap"
+],
+"focus_filter_sleep_ios": [
+"أذكار النوم عند بدء التركيز",
+"Sleep adhkar when the Focus begins",
+"Zikir tidur saat Fokus dimulai",
+"فوکس شروع ہونے پر سونے کے اذکار",
+"ফোকাস শুরু হলে ঘুমের যিকির",
+"फ़ोकस शुरू होने पर सोने के अज़कार",
+"Odak başlayınca uyku zikirleri"
+],
+"widget_adhkar_desc_ios": [
+"أذكار الصباح أو المساء بحسب الوقت، تعدّها بلمسة من الشاشة الرئيسية.",
+"Morning or evening adhkar by the time of day, counted with a tap on the Home Screen.",
+"Zikir pagi atau petang sesuai waktu, dihitung dengan ketukan.",
+"وقت کے مطابق صبح یا شام کے اذکار، ہوم اسکرین سے ٹیپ کر کے گنیں۔",
+"সময় অনুযায়ী সকাল বা সন্ধ্যার যিকির, হোম স্ক্রিনে চেপে গুনুন।",
+"समय के अनुसार सुबह या शाम के अज़कार, होम स्क्रीन से टैप कर गिनें।",
+"Vakte göre sabah veya akşam zikirleri, ana ekrandan dokunarak sayın."
+],
+"widget_verse_title_ios": [
+"آية اليوم",
+"Verse of the day",
+"Ayat hari ini",
+"آج کی آیت",
+"আজকের আয়াত",
+"आज की आयत",
+"Günün ayeti"
+],
+"widget_verse_desc_ios": [
+"آية من المصحف كل يوم، تفتحها في موضعها بلمسة.",
+"A verse from the mushaf each day, opened in its place with a tap.",
+"Satu ayat setiap hari, dibuka di tempatnya.",
+"ہر دن ایک آیت، ٹیپ سے اپنی جگہ کھلتی ہے۔",
+"প্রতিদিন একটি আয়াত, চাপলে নিজের স্থানে খোলে।",
+"हर दिन एक आयत, टैप से अपनी जगह खुलती है।",
+"Her gün bir ayet, dokununca yerinde açılır."
+],
+"widget_verse_open_ios": [
+"افتح نجوى مرة لتظهر آية اليوم",
+"Open Najwa once to see the verse of the day",
+"Buka Najwa sekali untuk melihat ayat hari ini",
+"آج کی آیت دیکھنے کے لیے نجویٰ ایک بار کھولیں",
+"আজকের আয়াত দেখতে একবার নাজওয়া খুলুন",
+"आज की आयत देखने के लिए नजवा एक बार खोलें",
+"Günün ayetini görmek için Najwa'yı bir kez açın"
 ]
 }

@@ -716,6 +716,7 @@ extension String { var nonEmpty: String? { isEmpty ? nil : self } }
 struct SilenceView: View {
     @EnvironmentObject private var model: AppModel
     @State private var advanced = false
+    @State private var portable = false
     @State private var copied = false
     var body: some View {
         Form {
@@ -760,6 +761,11 @@ struct SilenceView: View {
                 }
                 PageLink(.iqama) { Text("alerts.prayer_window") }
             } header: { Text(t: "silence_prayers_ios") } footer: { Text(t: "silence_prayers_help_ios") }
+            Section {
+                DisclosureGroup(T("silence_portable_title_ios"), isExpanded: $portable) {
+                    ForEach(1...3, id: \.self) { i in step(i, "silence_portable\(i)_ios") }
+                }
+            } footer: { Text(t: "silence_portable_help_ios") }
             Section {
                 DisclosureGroup(T("silence_advanced_ios"), isExpanded: $advanced) {
                     ForEach(1...3, id: \.self) { i in step(i, "silence_every\(i)_ios") }

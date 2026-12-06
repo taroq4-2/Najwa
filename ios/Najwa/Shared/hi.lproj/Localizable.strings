@@ -373,6 +373,7 @@
 "focus_filter_all" = "सभी सूचनाएँ";
 "focus_filter_help" = "स्मरण रोकता है, नमाज़ सूचनाएँ रहती हैं।";
 "focus_filter_quiet" = "स्मरण मौन";
+"focus_filter_sleep_ios" = "फ़ोकस शुरू होने पर सोने के अज़कार";
 "focus_filter_title" = "फ़ोकस के दौरान नजवा";
 "font_damascus" = "दमिश्क़";
 "font_geeza" = "गीज़ा";
@@ -399,6 +400,7 @@
 "group_quran_help_ios" = "फ़ॉन्ट, रंग, आकार, हिफ़्ज़, ख़त्म और लक्ष्य";
 "group_quran_ios" = "क़ुरआन, अज़कार और हसनात";
 "haptics_ios" = "गिनती पर कंपन";
+"health_group_ios" = "विजेट और सूचना कार्ड आपकी सेटिंग्स नहीं देख सकते क्योंकि ऐप ऐसे हस्ताक्षर से इंस्टॉल हुआ है। TestFlight या App Store से इंस्टॉल करें।";
 "health_refresh_ios" = "बैकग्राउंड रिफ़्रेश बंद है; हर कुछ दिन में नजवा खोलें।";
 "health_refused_ios" = "iPhone ने कुछ सूचनाएँ नहीं लीं। फिर कोशिश करें, नहीं तो फ़ोन रीस्टार्ट करें।";
 "health_sound_ios" = "नजवा की सूचना ध्वनि बंद है।";
@@ -1029,6 +1031,11 @@
 "silence_now_title" = "अभी साइलेंस";
 "silence_open_new_ios" = "नाम कॉपी करें और नया शॉर्टकट खोलें";
 "silence_open_shortcuts" = "शॉर्टकट खोलें";
+"silence_portable1_ios" = "नया शॉर्टकट «صمت نجوى»; «Adjust Date» जोड़ें: Current Date में ‹Shortcut Input› मिनट जोड़ें।";
+"silence_portable2_ios" = "«Set Focus» जोड़ें: Do Not Disturb On, Time तक, «Adjusted Date» चुनें।";
+"silence_portable3_ios" = "ऊपर आज़माएँ दबाएँ: नजवा मिनट ख़ुद शॉर्टकट को देता है।";
+"silence_portable_help_ios" = "इसमें नजवा का एक्शन नहीं, इसलिए लिंक किसी भी फ़ोन से साझा हो सकता है। समय-आधारित ऑटोमेशन के लिए नहीं।";
+"silence_portable_title_ios" = "किसी भी नजवा प्रति के साथ चलने वाला तरीका";
 "silence_prayers_help_ios" = "मौन बटन और शॉर्टकट क्रिया इन्हीं पर चलते हैं।";
 "silence_prayers_ios" = "मौन नमाज़ें और आज के समय";
 "silence_quick1_ios" = "नीचे का बटन दबाएँ: नाम कॉपी होगा और नया शॉर्टकट खुलेगा।";
@@ -1195,6 +1202,7 @@
 "timer_continuous" = "अज़ान से इक़ामत तक चलता रहे";
 "timer_continuous_help" = "हर नमाज़ का एक टाइमर: अज़ान, फिर इक़ामत। iPhone सीमित टाइमर देता है, इसलिए पाँचों नमाज़ें आ जाती हैं।";
 "timer_daily_help" = "हर बार खोलने पर नजवा टाइमर तय करता है। बाकी दिनों के लिए शॉर्टकट में दैनिक ऑटोमेशन जोड़ें।";
+"timer_done_ios" = "समाप्त";
 "timer_end_ios" = "समाप्ति";
 "timer_help" = "डायनामिक आइलैंड, लॉक स्क्रीन, StandBy, Apple Watch और CarPlay पर।";
 "timer_lead" = "पहले दिखे";
@@ -1218,6 +1226,8 @@
 "timer_to_iqama" = "इक़ामत तक";
 "timer_try" = "अभी आज़माएँ";
 "timetable_day" = "दिन";
+"timetable_fast_day_ios" = "रोज़ा रखना मुस्तहब";
+"timetable_fast_note_ios" = "सुन्नत रोज़ों के दिन: अय्याम-ए-बीज़, तासूआ, आशूरा और अरफ़ा।";
 "timetable_footer" = "नजवा · समय फ़ोन पर बिना इंटरनेट";
 "timetable_hijri_ios" = "हिजरी";
 "timetable_note" = "समय आपकी सेटिंग्स के अनुसार हैं। मस्जिदों के लिए: प्रिंट करके लगाएँ।";
@@ -1280,6 +1290,7 @@
 "widget.name" = "नजवा · अगली नमाज़";
 "widget.unavailable" = "समय उपलब्ध नहीं";
 "widget_add" = "होम स्क्रीन पर लगाएँ";
+"widget_adhkar_desc_ios" = "समय के अनुसार सुबह या शाम के अज़कार, होम स्क्रीन से टैप कर गिनें।";
 "widget_day_adhkar" = "सुबह और शाम के अज़कार";
 "widget_day_description" = "अगली नमाज़ और आपके दिन का सार";
 "widget_day_forgiveness" = "मग़फ़िरत की उम्मीद या तिलावत";
@@ -1342,6 +1353,9 @@
 "widget_transparency_help_ios" = "पूरे रंग से साफ़ कांच तक। होम स्क्रीन में Clear से iPhone विजेट को Liquid Glass बनाता है।";
 "widget_transparency_label" = "विजेट की पृष्ठभूमि की पारदर्शिता";
 "widget_transparency_value" = "%1$ld प्रतिशत पारदर्शिता";
+"widget_verse_desc_ios" = "हर दिन एक आयत, टैप से अपनी जगह खुलती है।";
+"widget_verse_open_ios" = "आज की आयत देखने के लिए नजवा एक बार खोलें";
+"widget_verse_title_ios" = "आज की आयत";
 "widgets_add_ios" = "कैसे जोड़ें";
 "widgets_title_ios" = "विजेट";
 "wird_reminder_after" = "%1$@ के बाद";

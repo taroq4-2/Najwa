@@ -65,6 +65,8 @@ struct TimerModel {
         let at = NajwaFormat.time(state.adhan, p)
         return attributes.prayer == "MAGHRIB" ? T("ramadan_iftar", at) : attributes.prayer == "FAJR" ? T("ramadan_suhoor", at) : nil
     }
+    /// When nothing is left to count: an adhan alone a minute after it, otherwise the end of the prayer.
+    var finish: Date { attributes.kind == .adhan && !attributes.continuous ? state.adhan.addingTimeInterval(60) : max(state.end, state.iqama) }
     /// The wait for the adhan: the chosen accent, unless it is the very colour of a later stage.
     var waitColour: Color { [.gold, .sky].contains(attributes.accent) ? Madar.mint : attributes.accent.bright }
     var label: String {
@@ -102,6 +104,10 @@ struct TimerText: View {
     let model: TimerModel
     var size: CGFloat
     var body: some View {
+        // Past its end the counter says so, rather than zeros that read as dots in Arabic digits.
+        if Date() >= model.finish {
+            Text(t: "timer_done_ios").font(.system(size: size * 0.7, weight: .bold, design: .rounded)).foregroundStyle(model.accent).lineLimit(1).minimumScaleFactor(0.6)
+        } else {
         Text(timerInterval: model.range, countsDown: true)
             .font(.system(size: size, weight: size > 20 ? .bold : .semibold, design: .rounded).monospacedDigit())
             // A gradient stops the countdown inside an activity: there it is one colour. On the scene's sky it is ivory.
@@ -109,6 +115,7 @@ struct TimerText: View {
             .multilineTextAlignment(direction == .rightToLeft ? .leading : .trailing)
             .contentTransition(.numericText(countsDown: true))
             .timerDigits(model.attributes)
+        }
     }
 }
 
@@ -227,6 +234,7 @@ extension TimerModel {
 /// Where and when, and what can be done from here.
 struct TimerFooter: View {
     let model: TimerModel
+    var large = false
     var body: some View {
         HStack(spacing: 8) {
             Text(model.attributes.hidden ? T("system_private_alert") : model.place).font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
@@ -244,7 +252,7 @@ struct TimerFooter: View {
                 // With details hidden, nobody holding the locked phone can write to the log.
                 else if model.phase != .toAdhan, !model.attributes.hidden, let p = Prayer(rawValue: model.attributes.prayer) {
                     Button(intent: PrayedFromTimerIntent(p, at: model.state.adhan)) { Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark") } }
-                        .font(.caption2.weight(.semibold)).tint(model.accent).buttonStyle(.bordered).controlSize(.mini)
+                        .font((large ? Font.footnote : .caption2).weight(.semibold)).tint(model.accent).buttonStyle(.bordered).controlSize(large ? .small : .mini)
                 }
             }
         }
@@ -262,7 +270,7 @@ struct TimerLockScreenView: View {
                 TimerCounter(model: model, size: 40).frame(maxWidth: 170, alignment: .trailing)
             }
             PrayerBar(steps: model.steps, current: model.step, color: model.accent, labels: !model.attributes.hidden, size: 11.5, ahead: RunningBar.live)
-            TimerFooter(model: model)
+            TimerFooter(model: model, large: true)
         }
         .padding(.horizontal, 17).padding(.vertical, 11)
         .background { if model.attributes.look == .minimal { Color(hex: model.attributes.accent.nightEnd) } else { StageScene(model: model, base: model.sceneBase - 2) } }

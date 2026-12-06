@@ -109,6 +109,28 @@ struct LogWidget: Widget {
     }
 }
 
+struct AdhkarWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "NajwaAdhkarWidget", intent: NajwaWidgetIntent.self, provider: DayProvider()) { entry in
+            AdhkarWidgetView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.prayer.stage, spot: entry.prayer.spot) }
+        }
+        .configurationDisplayName("tab_adhkar")
+        .description("widget_adhkar_desc_ios")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct VerseWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "NajwaVerseWidget", intent: NajwaWidgetIntent.self, provider: DayProvider()) { entry in
+            VerseWidgetView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.prayer.stage, spot: entry.prayer.spot) }
+        }
+        .configurationDisplayName("widget_verse_title_ios")
+        .description("widget_verse_desc_ios")
+        .supportedFamilies([.systemMedium, .systemLarge])
+    }
+}
+
 struct TasbeehWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "NajwaTasbeehWidget", intent: NajwaWidgetIntent.self, provider: DayProvider()) { entry in
@@ -237,10 +259,19 @@ struct NajwaWidgets: WidgetBundle {
         DayWidget()
         HasanatWidget()
         QuranWidget()
-        LogWidget()
-        TasbeehWidget()
+        WorshipWidgets().body
         PrayerTimerActivity()
         NajwaControls().body
+    }
+}
+
+/// A bundle holds ten at most: the worship widgets together.
+struct WorshipWidgets: WidgetBundle {
+    var body: some Widget {
+        LogWidget()
+        TasbeehWidget()
+        AdhkarWidget()
+        VerseWidget()
     }
 }
 

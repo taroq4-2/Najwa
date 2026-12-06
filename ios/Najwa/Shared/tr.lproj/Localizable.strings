@@ -373,6 +373,7 @@
 "focus_filter_all" = "Tüm uyarılar";
 "focus_filter_help" = "Hatırlatıcıları tutar, namaz uyarılarını bırakır.";
 "focus_filter_quiet" = "Hatırlatıcıları sustur";
+"focus_filter_sleep_ios" = "Odak başlayınca uyku zikirleri";
 "focus_filter_title" = "Odak sırasında Necva";
 "font_damascus" = "Şam";
 "font_geeza" = "Geeza";
@@ -399,6 +400,7 @@
 "group_quran_help_ios" = "Yazı, renk, boyut, ezber, hatim ve hedefler";
 "group_quran_ios" = "Kur'an, zikir ve hasenat";
 "haptics_ios" = "Sayarken titreşim";
+"health_group_ios" = "Widget'lar ve uyarı kartı ayarlarınızı göremiyor; uygulama paylaşıma izin vermeyen bir imzayla kuruldu. TestFlight veya App Store'dan kurun.";
 "health_refresh_ios" = "Arka planda yenileme kapalı; birkaç günde bir Necva'yı açın.";
 "health_refused_ios" = "iPhone bazı uyarıları kabul etmedi. Yeniden deneyin; sürerse telefonu yeniden başlatın.";
 "health_sound_ios" = "Necva bildirim sesi kapalı.";
@@ -1029,6 +1031,11 @@
 "silence_now_title" = "Şimdi sessiz";
 "silence_open_new_ios" = "Adı kopyala ve yeni kestirme aç";
 "silence_open_shortcuts" = "Kestirmeler'i aç";
+"silence_portable1_ios" = "“صمت نجوى” adlı yeni kestirme; “Tarihi Ayarla” ekleyin: Geçerli Tarihe ‹Kestirme Girdisi› dakika ekle.";
+"silence_portable2_ios" = "“Odağı Ayarla” ekleyin: Rahatsız Etme Açık, Saat'e kadar, “Ayarlanmış Tarih”i seçin.";
+"silence_portable3_ios" = "Yukarıdan Dene'ye dokunun: Najwa dakikaları kestirmeye kendisi verir.";
+"silence_portable_help_ios" = "Najwa eylemi gerektirmez; bağlantısı her telefonla paylaşılabilir. Günün Saati otomasyonlarına uymaz.";
+"silence_portable_title_ios" = "Her Najwa kopyasıyla çalışan yol";
 "silence_prayers_help_ios" = "Sessiz düğmesi ve Kestirme eylemi bunları izler.";
 "silence_prayers_ios" = "Sessiz namazlar ve bugünkü süreler";
 "silence_quick1_ios" = "Aşağıdaki düğmeye dokunun: ad kopyalanır, yeni kestirme açılır.";
@@ -1195,6 +1202,7 @@
 "timer_continuous" = "Ezandan kamete dek sürsün";
 "timer_continuous_help" = "Her namaza bir zamanlayıcı: ezana, sonra kamete sayar. iPhone sınırlı sayıda planladığından beş vakti kapsar.";
 "timer_daily_help" = "Necva her açılışta günün zamanlayıcılarını planlar. Diğer günler için Kestirmeler'de günlük otomasyon ekleyin.";
+"timer_done_ios" = "Bitti";
 "timer_end_ios" = "Bitiş";
 "timer_help" = "Dynamic Island, kilit ekranı, StandBy, Apple Watch ve CarPlay'de görünür.";
 "timer_lead" = "Şu kadar önce";
@@ -1218,6 +1226,8 @@
 "timer_to_iqama" = "Kamete kalan";
 "timer_try" = "Şimdi dene";
 "timetable_day" = "Gün";
+"timetable_fast_day_ios" = "Oruç tutmak müstehap";
+"timetable_fast_note_ios" = "Sünnet oruç günleri: eyyam-ı biyz, Tasua, Aşure ve Arefe.";
 "timetable_footer" = "Najwa · vakitler telefonda çevrimdışı hesaplanır";
 "timetable_hijri_ios" = "Hicrî";
 "timetable_note" = "Vakitler ayarlarınıza göredir. Camiler için: yazdırıp asın.";
@@ -1280,6 +1290,7 @@
 "widget.name" = "Najwa · Sıradaki namaz";
 "widget.unavailable" = "Vakitler kullanılamıyor";
 "widget_add" = "Ana ekrana ekle";
+"widget_adhkar_desc_ios" = "Vakte göre sabah veya akşam zikirleri, ana ekrandan dokunarak sayın.";
 "widget_day_adhkar" = "Sabah ve akşam zikirleri";
 "widget_day_description" = "Sıradaki namaz ve gününün özeti";
 "widget_day_forgiveness" = "Bağışlanma umudu veya Kur'an okuma";
@@ -1342,6 +1353,9 @@
 "widget_transparency_help_ios" = "Tam renkten berrak cama. Ana Ekran özelleştirmesinde Saydam seçilince iPhone araçları Liquid Glass yapar.";
 "widget_transparency_label" = "Widget arka plan saydamlığı";
 "widget_transparency_value" = "Yüzde %1$ld saydamlık";
+"widget_verse_desc_ios" = "Her gün bir ayet, dokununca yerinde açılır.";
+"widget_verse_open_ios" = "Günün ayetini görmek için Najwa'yı bir kez açın";
+"widget_verse_title_ios" = "Günün ayeti";
 "widgets_add_ios" = "Nasıl eklenir";
 "widgets_title_ios" = "Widget'lar";
 "wird_reminder_after" = "%1$@ sonrası";

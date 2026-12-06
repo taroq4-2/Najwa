@@ -44,6 +44,8 @@ final class HealthModel: ObservableObject {
             })
         }
         if p.alarmAdhan || p.alarmIqama, PrayerAlarms.authorized, PrayerAlarms.failed { list.append(HealthIssue(id: "ar", text: T("health_refused_ios")) { Task { await Planner.shared.plan(SettingsStore.load()) } }) }
+        // Installed without its app group (a free signing): the widgets and the timer card cannot read the settings.
+        if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SettingsStore.appGroup) == nil { list.append(HealthIssue(id: "g", text: T("health_group_ios"), fix: nil)) }
         if UIApplication.shared.backgroundRefreshStatus != .available { list.append(HealthIssue(id: "b", text: T("health_refresh_ios"), fix: Self.settings)) }
         issues = list
         ready = true

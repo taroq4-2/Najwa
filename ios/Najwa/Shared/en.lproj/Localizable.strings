@@ -373,6 +373,7 @@
 "focus_filter_all" = "All alerts";
 "focus_filter_help" = "Holds back gentle reminders and keeps prayer alerts.";
 "focus_filter_quiet" = "Quiet reminders";
+"focus_filter_sleep_ios" = "Sleep adhkar when the Focus begins";
 "focus_filter_title" = "Najwa during Focus";
 "font_damascus" = "Damascus";
 "font_geeza" = "Geeza";
@@ -399,6 +400,7 @@
 "group_quran_help_ios" = "Fonts, colours, sizes, memorising, khatma and goals";
 "group_quran_ios" = "Quran, adhkar and hasanat";
 "haptics_ios" = "Haptics when counting";
+"health_group_ios" = "Widgets and the alert card cannot see your settings, because the app was installed with a signing that does not allow sharing them. Installing from TestFlight or the App Store fixes this.";
 "health_refresh_ios" = "Background App Refresh is off; open Najwa every few days.";
 "health_refused_ios" = "iPhone did not accept some alerts. Tap to try again; if it repeats, restart the phone.";
 "health_sound_ios" = "Notification sounds are off for Najwa.";
@@ -1029,6 +1031,11 @@
 "silence_now_title" = "Silence now";
 "silence_open_new_ios" = "Copy the name and open a new shortcut";
 "silence_open_shortcuts" = "Open Shortcuts";
+"silence_portable1_ios" = "A new shortcut named “صمت نجوى”; add “Adjust Date”: Add ‹Shortcut Input› minutes to Current Date.";
+"silence_portable2_ios" = "Add “Set Focus”: Do Not Disturb On until Time, and choose “Adjusted Date”.";
+"silence_portable3_ios" = "Tap Test above: Najwa hands the minutes to the shortcut itself.";
+"silence_portable_help_ios" = "It needs no Najwa action, so its link can be shared with any phone. It does not suit Time of Day automations.";
+"silence_portable_title_ios" = "A way that works with any copy of Najwa";
 "silence_prayers_help_ios" = "The Silence button and the Shortcuts action follow these.";
 "silence_prayers_ios" = "Silent prayers and today's times";
 "silence_quick1_ios" = "Tap the button below: the name is copied and a new shortcut opens.";
@@ -1195,6 +1202,7 @@
 "timer_continuous" = "Keep going from adhan to iqama";
 "timer_continuous_help" = "One timer per prayer: it counts to the adhan, then to the iqama. This covers all five prayers of the day, because iPhone allows only a few scheduled timers.";
 "timer_daily_help" = "Najwa schedules the day's timers each time you open it. To have them on days you don't, add “Prepare prayer timers” to a daily automation in Shortcuts.";
+"timer_done_ios" = "Done";
 "timer_end_ios" = "Ends";
 "timer_help" = "Shows in the Dynamic Island, on the lock screen, in StandBy, on Apple Watch and in CarPlay.";
 "timer_lead" = "Appears before by";
@@ -1218,6 +1226,8 @@
 "timer_to_iqama" = "Until iqama";
 "timer_try" = "Try the timer now";
 "timetable_day" = "Day";
+"timetable_fast_day_ios" = "A day to fast, by the Sunnah";
+"timetable_fast_note_ios" = "Days the Sunnah marks for fasting: the white days, Tasu'a, Ashura and Arafah.";
 "timetable_footer" = "Najwa · times calculated on your phone, offline";
 "timetable_hijri_ios" = "Hijri";
 "timetable_note" = "Times follow your settings and adjustments. For mosques: print and post it.";
@@ -1280,6 +1290,7 @@
 "widget.name" = "Najwa · Next prayer";
 "widget.unavailable" = "Times unavailable";
 "widget_add" = "Add to home screen";
+"widget_adhkar_desc_ios" = "Morning or evening adhkar by the time of day, counted with a tap on the Home Screen.";
 "widget_day_adhkar" = "Morning and evening adhkar";
 "widget_day_description" = "Next prayer and your day at a glance";
 "widget_day_forgiveness" = "Hope of forgiveness or Quran reading";
@@ -1342,6 +1353,9 @@
 "widget_transparency_help_ios" = "From Najwa's full colour to clear glass. With Clear in Home Screen customisation, iPhone turns the widgets into full Liquid Glass.";
 "widget_transparency_label" = "Widget background transparency";
 "widget_transparency_value" = "%1$ld percent transparency";
+"widget_verse_desc_ios" = "A verse from the mushaf each day, opened in its place with a tap.";
+"widget_verse_open_ios" = "Open Najwa once to see the verse of the day";
+"widget_verse_title_ios" = "Verse of the day";
 "widgets_add_ios" = "How to add them";
 "widgets_title_ios" = "Widgets";
 "wird_reminder_after" = "After %1$@";

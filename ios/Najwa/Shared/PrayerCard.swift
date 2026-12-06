@@ -99,6 +99,28 @@ func timerInk(_ color: Color) -> LinearGradient { LinearGradient(colors: [.white
 
 // MARK: The alert's card
 
+/// What the opened alert needs to draw the prayer as the person set it, carried in the alert itself: the card never
+/// depends on reading the app's settings (which a phone may not share with it).
+struct CardFacts: Codable {
+    var city: City, method: String, hanafi: Bool, highLatitude: String, elevation: Int, offsets: [Prayer: Int]
+    var iqama: Int, window: Int, jumuah: Bool, accent: String, digits: String, hour24: Bool, hijri: Int
+    init(_ p: Preferences, _ e: PrayerEvent) {
+        city = p.city; method = p.method.rawValue; hanafi = p.hanafi; highLatitude = p.highLatitude.rawValue; elevation = p.elevation; offsets = p.offsets
+        iqama = p.iqama(e.prayer); window = p.window(e); jumuah = p.jumuah; accent = p.accent.rawValue; digits = p.digits.rawValue; hour24 = p.hour24; hijri = p.hijriOffset
+    }
+    func apply(_ p: inout Preferences, _ prayer: Prayer) {
+        p.city = city; p.hanafi = hanafi; p.elevation = elevation; p.offsets = offsets; p.jumuah = jumuah; p.hour24 = hour24; p.hijriOffset = hijri
+        if let m = NajwaCore.Method(rawValue: method) { p.method = m }
+        if let h = HighLatitude(rawValue: highLatitude) { p.highLatitude = h }
+        if let a = Accent(rawValue: accent) { p.accent = a }
+        if let d = Digits(rawValue: digits) { p.digits = d }
+        p.activeMosque = nil
+        p.iqamaMinutes[prayer] = iqama; p.prayerMinutes[prayer] = window; p.fridaySilenceMinutes = window
+    }
+    var text: String? { (try? JSONEncoder().encode(self)).flatMap { String(data: $0, encoding: .utf8) } }
+    static func read(_ s: Any?) -> CardFacts? { (s as? String).flatMap { try? JSONDecoder().decode(CardFacts.self, from: Data($0.utf8)) } }
+}
+
 struct AlertCardModel {
     enum Phase { case toAdhan, toIqama, praying, passed }
     let prayer: Prayer

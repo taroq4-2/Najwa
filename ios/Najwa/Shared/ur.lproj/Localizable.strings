@@ -373,6 +373,7 @@
 "focus_filter_all" = "تمام الرٹس";
 "focus_filter_help" = "یاد دہانیاں روکتا ہے، نماز الرٹس رہتے ہیں۔";
 "focus_filter_quiet" = "یاد دہانیاں خاموش";
+"focus_filter_sleep_ios" = "فوکس شروع ہونے پر سونے کے اذکار";
 "focus_filter_title" = "فوکس کے دوران نجویٰ";
 "font_damascus" = "دمشق";
 "font_geeza" = "گیزا";
@@ -399,6 +400,7 @@
 "group_quran_help_ios" = "خطوط، رنگ، سائز، حفظ، ختم اور اہداف";
 "group_quran_ios" = "قرآن، اذکار اور حسنات";
 "haptics_ios" = "گنتی پر وائبریشن";
+"health_group_ios" = "ویجٹ اور الرٹ کارڈ آپ کی ترتیبات نہیں دیکھ سکتے کیونکہ ایپ ایسے دستخط سے انسٹال ہوئی ہے۔ TestFlight یا App Store سے انسٹال کریں۔";
 "health_refresh_ios" = "پس منظر ریفریش بند ہے؛ ہر چند دن نجویٰ کھولیں۔";
 "health_refused_ios" = "آئی فون نے کچھ الرٹ قبول نہیں کیے۔ دوبارہ کوشش کریں، ورنہ فون ری اسٹارٹ کریں۔";
 "health_sound_ios" = "نجویٰ کی اطلاعات کی آواز بند ہے۔";
@@ -1029,6 +1031,11 @@
 "silence_now_title" = "ابھی خاموش";
 "silence_open_new_ios" = "نام کاپی کریں اور نیا شارٹ کٹ کھولیں";
 "silence_open_shortcuts" = "شارٹ کٹس کھولیں";
+"silence_portable1_ios" = "نیا شارٹ کٹ «صمت نجوى»؛ «Adjust Date» شامل کریں: Current Date میں ‹Shortcut Input› منٹ جمع کریں۔";
+"silence_portable2_ios" = "«Set Focus» شامل کریں: Do Not Disturb On، Time تک، «Adjusted Date» چنیں۔";
+"silence_portable3_ios" = "اوپر آزمائیں دبائیں: نجویٰ منٹ خود شارٹ کٹ کو دیتا ہے۔";
+"silence_portable_help_ios" = "اس میں نجویٰ کا ایکشن نہیں، اس لیے لنک ہر فون سے شیئر ہو سکتا ہے۔ ٹائم آٹومیشن کے لیے نہیں۔";
+"silence_portable_title_ios" = "ہر نجویٰ نسخے کے ساتھ چلنے والا طریقہ";
 "silence_prayers_help_ios" = "خاموشی بٹن اور شارٹ کٹ ایکشن اسی پر چلتے ہیں۔";
 "silence_prayers_ios" = "خاموش نمازیں اور آج کے اوقات";
 "silence_quick1_ios" = "نیچے کا بٹن دبائیں: نام کاپی ہو گا اور نیا شارٹ کٹ کھلے گا۔";
@@ -1195,6 +1202,7 @@
 "timer_continuous" = "اذان سے اقامت تک جاری رہے";
 "timer_continuous_help" = "ہر نماز کا ایک ٹائمر: اذان پھر اقامت تک۔ یوں پانچوں نمازیں آ جاتی ہیں کیونکہ iPhone محدود ٹائمر شیڈول کرتا ہے۔";
 "timer_daily_help" = "نجویٰ ہر بار کھولنے پر ٹائمر شیڈول کرتا ہے۔ دیگر دنوں کے لیے شارٹ کٹس میں روزانہ آٹومیشن شامل کریں۔";
+"timer_done_ios" = "ختم";
 "timer_end_ios" = "اختتام";
 "timer_help" = "ڈائنامک آئی لینڈ، لاک اسکرین، StandBy، Apple Watch اور CarPlay پر۔";
 "timer_lead" = "پہلے ظاہر ہو";
@@ -1218,6 +1226,8 @@
 "timer_to_iqama" = "اقامت تک";
 "timer_try" = "ابھی آزمائیں";
 "timetable_day" = "دن";
+"timetable_fast_day_ios" = "روزہ رکھنا مستحب";
+"timetable_fast_note_ios" = "سنت روزوں کے دن: ایام بیض، تاسوعا، عاشورا اور عرفہ۔";
 "timetable_footer" = "نجویٰ · اوقات فون پر بغیر انٹرنیٹ";
 "timetable_hijri_ios" = "ہجری";
 "timetable_note" = "اوقات آپ کی ترتیبات کے مطابق ہیں۔ مساجد کے لیے: پرنٹ کر کے لگائیں۔";
@@ -1280,6 +1290,7 @@
 "widget.name" = "نجویٰ · اگلی نماز";
 "widget.unavailable" = "اوقات دستیاب نہیں";
 "widget_add" = "ہوم اسکرین پر لگائیں";
+"widget_adhkar_desc_ios" = "وقت کے مطابق صبح یا شام کے اذکار، ہوم اسکرین سے ٹیپ کر کے گنیں۔";
 "widget_day_adhkar" = "صبح و شام کے اذکار";
 "widget_day_description" = "اگلی نماز اور آپ کے دن کا خلاصہ";
 "widget_day_forgiveness" = "مغفرت کی امید یا تلاوت";
@@ -1342,6 +1353,9 @@
 "widget_transparency_help_ios" = "مکمل رنگ سے صاف شیشے تک۔ ہوم اسکرین میں Clear سے iPhone وجیٹس کو Liquid Glass بنا دیتا ہے۔";
 "widget_transparency_label" = "ویجٹ کے پس منظر کی شفافیت";
 "widget_transparency_value" = "%1$ld فیصد شفافیت";
+"widget_verse_desc_ios" = "ہر دن ایک آیت، ٹیپ سے اپنی جگہ کھلتی ہے۔";
+"widget_verse_open_ios" = "آج کی آیت دیکھنے کے لیے نجویٰ ایک بار کھولیں";
+"widget_verse_title_ios" = "آج کی آیت";
 "widgets_add_ios" = "کیسے شامل کریں";
 "widgets_title_ios" = "وجیٹس";
 "wird_reminder_after" = "%1$@ کے بعد";
