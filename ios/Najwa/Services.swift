@@ -410,7 +410,9 @@ actor Planner {
 enum PrayerSilence {
     /// The shortcut as its owner shares it from iPhone (Share → Copy iCloud Link): with it, adding the silence is one tap.
     /// Only a link on Apple's own icloud.com/shortcuts belongs here.
-    static let link: URL? = nil
+    /// Shared from the owner's iPhone. Its first step is Najwa's own action, so the link must come from a build with the
+    /// same bundle identifier as the one people install (made again from the TestFlight or App Store build).
+    static let link: URL? = URL(string: "https://www.icloud.com/shortcuts/c8cde3a1dbec468b87c0675e4013099c")
     private static let untilKey = "najwa.silence.until", readyKey = "najwa.silence.ready"
     /// The shortcut ran once: the settings page says so.
     static var ready: Bool {
