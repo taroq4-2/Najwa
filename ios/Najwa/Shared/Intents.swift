@@ -167,6 +167,9 @@ struct SilenceMinutesIntent: AppIntent {
             let until = Date(timeIntervalSince1970: asked[1])
             if abs(now.timeIntervalSince1970 - asked[0]) < 120, until > now, until < now.addingTimeInterval(6 * 3600) { return .result(value: until) }
         }
+        // The trial of the adhan alert, answered by an automation: two minutes.
+        if let trial = SettingsStore.defaults.array(forKey: "najwa.silence.trial") as? [Double], trial.count == 2,
+           now.timeIntervalSince1970 >= trial[0], now.timeIntervalSince1970 < trial[1] { return .result(value: now.addingTimeInterval(120)) }
         // An automation that runs at a prayer kept out of silence ends at once.
         let left = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer && !prefs.silencePrayers.contains($0.prayer) }
         if left.contains(where: { abs($0.time.timeIntervalSince(now)) <= 900 }) { return .result(value: now) }

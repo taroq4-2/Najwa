@@ -1023,6 +1023,13 @@
 "silence_focus_step4" = "İsterseniz Bildirimleri Sustur ve Kilit Ekranını Karart'ı açın.";
 "silence_focus_title_ios" = "1 · Namaz Odağı";
 "silence_missing_ios" = "\"%1$@\" kestirmesi çalışmadı. Buradaki adımlarla ekleyip deneyin.";
+"silence_notify1_ios" = "Kestirmeler'de: Otomasyon → + → Bildirim.";
+"silence_notify2_ios" = "Necva'yı seçin, metin şunu içersin: %@";
+"silence_notify3_ios" = "Çalıştırmadan Önce Onayla'yı kapatın.";
+"silence_notify4_ios" = "%@ kestirmesini çalıştırmayı seçin.";
+"silence_notify_copy_ios" = "Ezan sözcüklerini kopyala ve Kestirmeler'i aç";
+"silence_notify_help_ios" = "Seçtiğiniz namazın her ezan uyarısında telefon Rahatsız Etme'yi kendisi açar ve namazdan sonra kapatır, dokunmadan. Deneme iki dakika sürer.";
+"silence_notify_title_ios" = "Her ezanda otomatik";
 "silence_now_action" = "%1$ld dakika sessize al";
 "silence_now_help" = "Ders veya ek namaz için: telefon %1$ld dakika sessize alınır, sonra zil kendiliğinden açılır.";
 "silence_now_help_ios" = "Oluşturduğunuz Necva sessizlik kestirmesini çalıştırır.";

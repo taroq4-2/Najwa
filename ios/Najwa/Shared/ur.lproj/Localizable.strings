@@ -1023,6 +1023,13 @@
 "silence_focus_step4" = "چاہیں تو اطلاعات خاموش اور لاک اسکرین مدھم کریں۔";
 "silence_focus_title_ios" = "1 · نماز فوکس";
 "silence_missing_ios" = "شارٹ کٹ «%1$@» نہیں چلا۔ یہاں کے اقدامات سے شامل کر کے آزمائیں۔";
+"silence_notify1_ios" = "Shortcuts میں: Automation ← + ← Notification۔";
+"silence_notify2_ios" = "نجویٰ چنیں، اور متن میں یہ ہو: %@";
+"silence_notify3_ios" = "Confirm Before Run بند کریں۔";
+"silence_notify4_ios" = "شارٹ کٹ %@ چلانا چنیں۔";
+"silence_notify_copy_ios" = "اذان کے الفاظ کاپی کریں اور Shortcuts کھولیں";
+"silence_notify_help_ios" = "آپ کی چنی نماز کی ہر اذان پر فون خود ڈو ناٹ ڈسٹرب آن کرے گا اور نماز کے بعد بند کرے گا، بغیر چھوئے۔ آزمائش سے دو منٹ آزمایا جاتا ہے۔";
+"silence_notify_title_ios" = "ہر اذان کے ساتھ خودکار";
 "silence_now_action" = "%1$ld منٹ کے لیے خاموش کریں";
 "silence_now_help" = "درس یا اضافی نماز کے لیے: فون %1$ld منٹ خاموش ہو کر خود رنگر بحال کرے گا۔";
 "silence_now_help_ios" = "آپ کا بنایا ہوا نجویٰ خاموشی شارٹ کٹ چلاتا ہے۔";

@@ -1023,6 +1023,13 @@
 "silence_focus_step4" = "Turn on Silence Notifications and Dim Lock Screen if you like.";
 "silence_focus_title_ios" = "1 · A Prayer Focus";
 "silence_missing_ios" = "The shortcut \"%1$@\" did not run. Add it with the steps here, then try.";
+"silence_notify1_ios" = "In Shortcuts: Automation → + → Notification.";
+"silence_notify2_ios" = "Choose Najwa, and set the text to contain: %@";
+"silence_notify3_ios" = "Turn off Confirm Before Run.";
+"silence_notify4_ios" = "Choose to run the shortcut %@.";
+"silence_notify_copy_ios" = "Copy the adhan words and open Shortcuts";
+"silence_notify_help_ios" = "With every adhan alert of a prayer you chose, the phone turns on Do Not Disturb by itself and turns it off after the prayer, without a touch. With Schedule a test now it tries it for two minutes.";
+"silence_notify_title_ios" = "Automatic with every adhan";
 "silence_now_action" = "Silence for %1$ld minutes";
 "silence_now_help" = "For a lesson or an extra prayer: silences the phone for %1$ld minutes, then restores the ringer.";
 "silence_now_help_ios" = "Runs the Najwa silence shortcut you made, for the time you choose.";

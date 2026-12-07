@@ -1023,6 +1023,13 @@
 "silence_focus_step4" = "Nyalakan Senyapkan Notifikasi dan Redupkan Layar Kunci bila mau.";
 "silence_focus_title_ios" = "1 · Fokus Salat";
 "silence_missing_ios" = "Pintasan \"%1$@\" tidak berjalan. Tambahkan dengan langkah di sini lalu coba.";
+"silence_notify1_ios" = "Di Pintasan: Otomatisasi → + → Notifikasi.";
+"silence_notify2_ios" = "Pilih Najwa, dan atur teks berisi: %@";
+"silence_notify3_ios" = "Matikan Konfirmasi Sebelum Menjalankan.";
+"silence_notify4_ios" = "Pilih jalankan pintasan %@.";
+"silence_notify_copy_ios" = "Salin kata azan dan buka Pintasan";
+"silence_notify_help_ios" = "Setiap pengingat azan salat pilihan Anda, ponsel menyalakan Jangan Ganggu sendiri dan mematikannya setelah salat, tanpa sentuhan. Dengan uji coba, dicoba dua menit.";
+"silence_notify_title_ios" = "Otomatis setiap azan";
 "silence_now_action" = "Senyapkan %1$ld menit";
 "silence_now_help" = "Untuk kajian atau salat tambahan: ponsel senyap %1$ld menit, lalu dering kembali otomatis.";
 "silence_now_help_ios" = "Menjalankan pintasan senyap Najwa buatanmu.";

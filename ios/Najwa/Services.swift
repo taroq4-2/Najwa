@@ -117,11 +117,18 @@ enum NotificationScheduler {
         var p = p
         p.iqamaMinutes[e.prayer] = 1
         let now = Date(), adhan = PrayerEvent(prayer: e.prayer, time: now.addingTimeInterval(30)), center = UNUserNotificationCenter.current()
+        // An automation that answers the trial's adhan silences for two minutes, not for a real prayer.
+        SettingsStore.defaults.set([now.timeIntervalSince1970, now.addingTimeInterval(150).timeIntervalSince1970], forKey: trialSilenceKey)
         for (kind, delay) in [(AlertKind.adhan, 30.0), (.iqama, 90.0)] {
             guard let c = content(ScheduledAlert(kind: kind, event: adhan, at: now.addingTimeInterval(delay)), p, WorshipState(), WorshipDay.today(now, p), test: true) else { continue }
             try? await center.add(UNNotificationRequest(identifier: "test:trial-\(kind.rawValue)", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)))
         }
         return e.prayer
+    }
+    static let trialSilenceKey = "najwa.silence.trial"
+    /// The adhan alert's own words, for an automation that runs when it arrives (iOS 27).
+    static var adhanWords: String {
+        T("alert_adhan_title_ios", "\u{1}").components(separatedBy: "\u{1}").map { $0.trimmingCharacters(in: .whitespaces) }.max { $0.count < $1.count } ?? ""
     }
     static func snooze(_ content: UNNotificationContent) {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "snooze:" + UUID().uuidString, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)))

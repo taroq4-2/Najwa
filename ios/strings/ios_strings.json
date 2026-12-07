@@ -2932,5 +2932,68 @@
 "আজকের আয়াত দেখতে একবার নাজওয়া খুলুন",
 "आज की आयत देखने के लिए नजवा एक बार खोलें",
 "Günün ayetini görmek için Najwa'yı bir kez açın"
+],
+"silence_notify_title_ios": [
+"تلقائي مع كل أذان",
+"Automatic with every adhan",
+"Otomatis setiap azan",
+"ہر اذان کے ساتھ خودکار",
+"প্রতি আজানে স্বয়ংক্রিয়",
+"हर अज़ान के साथ अपने आप",
+"Her ezanda otomatik"
+],
+"silence_notify1_ios": [
+"في «الاختصارات»: الأتمتة ← + ← «إشعار».",
+"In Shortcuts: Automation → + → Notification.",
+"Di Pintasan: Otomatisasi → + → Notifikasi.",
+"Shortcuts میں: Automation ← + ← Notification۔",
+"Shortcuts-এ: Automation → + → Notification।",
+"Shortcuts में: Automation → + → Notification।",
+"Kestirmeler'de: Otomasyon → + → Bildirim."
+],
+"silence_notify2_ios": [
+"اختر «نجوى»، واجعل النص يحتوي على: %@",
+"Choose Najwa, and set the text to contain: %@",
+"Pilih Najwa, dan atur teks berisi: %@",
+"نجویٰ چنیں، اور متن میں یہ ہو: %@",
+"নাজওয়া বেছে নিন, লেখায় থাকবে: %@",
+"नजवा चुनें, और पाठ में हो: %@",
+"Necva'yı seçin, metin şunu içersin: %@"
+],
+"silence_notify3_ios": [
+"أطفئ «التأكيد قبل التشغيل».",
+"Turn off Confirm Before Run.",
+"Matikan Konfirmasi Sebelum Menjalankan.",
+"Confirm Before Run بند کریں۔",
+"Confirm Before Run বন্ধ করুন।",
+"Confirm Before Run बंद करें।",
+"Çalıştırmadan Önce Onayla'yı kapatın."
+],
+"silence_notify4_ios": [
+"اختر تشغيل الاختصار «%@».",
+"Choose to run the shortcut %@.",
+"Pilih jalankan pintasan %@.",
+"شارٹ کٹ %@ چلانا چنیں۔",
+"শর্টকাট %@ চালানো বেছে নিন।",
+"शॉर्टकट %@ चलाना चुनें।",
+"%@ kestirmesini çalıştırmayı seçin."
+],
+"silence_notify_copy_ios": [
+"انسخ كلمات الأذان وافتح الاختصارات",
+"Copy the adhan words and open Shortcuts",
+"Salin kata azan dan buka Pintasan",
+"اذان کے الفاظ کاپی کریں اور Shortcuts کھولیں",
+"আজানের শব্দ কপি করে Shortcuts খুলুন",
+"अज़ान के शब्द कॉपी करें और Shortcuts खोलें",
+"Ezan sözcüklerini kopyala ve Kestirmeler'i aç"
+],
+"silence_notify_help_ios": [
+"مع كل تنبيه أذان لصلاة اخترتها يدخل الهاتف «عدم الإزعاج» وحده، ويخرج منه بعد مدة الصلاة، دون أن تلمس شيئًا. ومع «جدولة اختبار الآن» يجرّبه دقيقتين.",
+"With every adhan alert of a prayer you chose, the phone turns on Do Not Disturb by itself and turns it off after the prayer, without a touch. With Schedule a test now it tries it for two minutes.",
+"Setiap pengingat azan salat pilihan Anda, ponsel menyalakan Jangan Ganggu sendiri dan mematikannya setelah salat, tanpa sentuhan. Dengan uji coba, dicoba dua menit.",
+"آپ کی چنی نماز کی ہر اذان پر فون خود ڈو ناٹ ڈسٹرب آن کرے گا اور نماز کے بعد بند کرے گا، بغیر چھوئے۔ آزمائش سے دو منٹ آزمایا جاتا ہے۔",
+"আপনার বাছাই নামাজের প্রতিটি আজান সতর্কতায় ফোন নিজেই Do Not Disturb চালু করে এবং নামাজের পর বন্ধ করে, কোনো স্পর্শ ছাড়াই। পরীক্ষায় দুই মিনিট।",
+"आपकी चुनी नमाज़ की हर अज़ान सूचना पर फ़ोन अपने आप Do Not Disturb चालू करेगा और नमाज़ के बाद बंद करेगा, बिना छुए। परीक्षण में दो मिनट।",
+"Seçtiğiniz namazın her ezan uyarısında telefon Rahatsız Etme'yi kendisi açar ve namazdan sonra kapatır, dokunmadan. Deneme iki dakika sürer."
 ]
 }

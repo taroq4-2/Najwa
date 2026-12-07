@@ -1023,6 +1023,13 @@
 "silence_focus_step4" = "चाहें तो सूचनाएँ मौन और लॉक स्क्रीन मंद करें।";
 "silence_focus_title_ios" = "1 · नमाज़ फ़ोकस";
 "silence_missing_ios" = "शॉर्टकट «%1$@» नहीं चला। यहाँ के चरणों से जोड़कर आज़माएँ।";
+"silence_notify1_ios" = "Shortcuts में: Automation → + → Notification।";
+"silence_notify2_ios" = "नजवा चुनें, और पाठ में हो: %@";
+"silence_notify3_ios" = "Confirm Before Run बंद करें।";
+"silence_notify4_ios" = "शॉर्टकट %@ चलाना चुनें।";
+"silence_notify_copy_ios" = "अज़ान के शब्द कॉपी करें और Shortcuts खोलें";
+"silence_notify_help_ios" = "आपकी चुनी नमाज़ की हर अज़ान सूचना पर फ़ोन अपने आप Do Not Disturb चालू करेगा और नमाज़ के बाद बंद करेगा, बिना छुए। परीक्षण में दो मिनट।";
+"silence_notify_title_ios" = "हर अज़ान के साथ अपने आप";
 "silence_now_action" = "%1$ld मिनट साइलेंट करें";
 "silence_now_help" = "दर्स या अतिरिक्त नमाज़ के लिए: फ़ोन %1$ld मिनट साइलेंट रहकर ख़ुद रिंगर लौटाएगा।";
 "silence_now_help_ios" = "आपका बनाया नजवा मौन शॉर्टकट चलाता है।";

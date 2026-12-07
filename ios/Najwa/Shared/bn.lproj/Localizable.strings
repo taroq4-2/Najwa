@@ -1023,6 +1023,13 @@
 "silence_focus_step4" = "চাইলে বিজ্ঞপ্তি নীরব ও লক স্ক্রিন ম্লান চালু করুন।";
 "silence_focus_title_ios" = "1 · নামাজ ফোকাস";
 "silence_missing_ios" = "শর্টকাট «%1$@» চলেনি। এখানকার ধাপে যোগ করে চেষ্টা করুন।";
+"silence_notify1_ios" = "Shortcuts-এ: Automation → + → Notification।";
+"silence_notify2_ios" = "নাজওয়া বেছে নিন, লেখায় থাকবে: %@";
+"silence_notify3_ios" = "Confirm Before Run বন্ধ করুন।";
+"silence_notify4_ios" = "শর্টকাট %@ চালানো বেছে নিন।";
+"silence_notify_copy_ios" = "আজানের শব্দ কপি করে Shortcuts খুলুন";
+"silence_notify_help_ios" = "আপনার বাছাই নামাজের প্রতিটি আজান সতর্কতায় ফোন নিজেই Do Not Disturb চালু করে এবং নামাজের পর বন্ধ করে, কোনো স্পর্শ ছাড়াই। পরীক্ষায় দুই মিনিট।";
+"silence_notify_title_ios" = "প্রতি আজানে স্বয়ংক্রিয়";
 "silence_now_action" = "%1$ld মিনিট নীরব করুন";
 "silence_now_help" = "দারস বা অতিরিক্ত নামাজের জন্য: ফোন %1$ld মিনিট নীরব থেকে নিজে রিংগার ফেরাবে।";
 "silence_now_help_ios" = "আপনার তৈরি নাজওয়া নীরবতা শর্টকাট চালায়।";

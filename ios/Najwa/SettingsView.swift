@@ -718,6 +718,7 @@ struct SilenceView: View {
     @State private var advanced = false
     @State private var portable = false
     @State private var copied = false
+    @State private var copiedWords = false
     var body: some View {
         Form {
             Section {
@@ -746,6 +747,19 @@ struct SilenceView: View {
                         if let url = URL(string: "shortcuts://create-shortcut") { UIApplication.shared.open(url) }
                     } label: { Label(T("silence_open_new_ios"), systemImage: copied ? "checkmark" : "doc.on.doc").font(.headline) }
                 } header: { Text(t: "silence_quick_title_ios") } footer: { Text(t: "silence_quick_help_ios") }
+            }
+            if #available(iOS 27, *) {
+                Section {
+                    step(1, "silence_notify1_ios")
+                    stepText(2, T("silence_notify2_ios", NotificationScheduler.adhanWords))
+                    step(3, "silence_notify3_ios")
+                    stepText(4, T("silence_notify4_ios", model.prefs.silenceShortcutName))
+                    Button {
+                        UIPasteboard.general.string = NotificationScheduler.adhanWords
+                        copiedWords = true
+                        if let url = URL(string: "shortcuts://") { UIApplication.shared.open(url) }
+                    } label: { Label(T("silence_notify_copy_ios"), systemImage: copiedWords ? "checkmark" : "doc.on.doc").font(.headline) }
+                } header: { Text(t: "silence_notify_title_ios") } footer: { Text(t: "silence_notify_help_ios") }
             }
             Section {
                 Toggle("silence.button", isOn: $model.prefs.silenceButton)
@@ -776,10 +790,11 @@ struct SilenceView: View {
         }
         .navigationTitle("settings.silence")
     }
-    private func step(_ i: Int, _ key: String) -> some View {
+    private func step(_ i: Int, _ key: String) -> some View { stepText(i, T(key)) }
+    private func stepText(_ i: Int, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Text(model.number(i)).font(.caption.bold()).foregroundStyle(.white).frame(width: 22, height: 22).background(Madar.green, in: Circle())
-            Text(t: key).font(.subheadline)
+            Text(text).font(.subheadline)
         }
     }
 }
