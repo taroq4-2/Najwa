@@ -69,7 +69,7 @@ struct PrayerBar: View {
                 if let now {
                     // The wait for the adhan empties, so nothing of it is left when the next stage starts to fill in its own colour.
                     RunningBar(range: now.range, color: color, height: 6, drains: now.id == 0).scaleEffect(x: 1, y: RunningBar.live ? 1.5 : 1)
-                    if ahead, let next = steps.first(where: { $0.id == now.id + 1 }) {
+                    if ahead, let next = steps.first(where: { $0.id > now.id }) {
                         RunningBar(range: next.range, color: next.color, height: 6).scaleEffect(x: 1, y: 1.5).accessibilityHidden(true)
                     }
                 }
@@ -106,7 +106,7 @@ struct CardFacts: Codable {
     var iqama: Int, window: Int, jumuah: Bool, accent: String, digits: String, hour24: Bool, hijri: Int
     init(_ p: Preferences, _ e: PrayerEvent) {
         city = p.city; method = p.method.rawValue; hanafi = p.hanafi; highLatitude = p.highLatitude.rawValue; elevation = p.elevation; offsets = p.offsets
-        iqama = p.iqama(e.prayer); window = p.window(e); jumuah = p.jumuah; accent = p.accent.rawValue; digits = p.digits.rawValue; hour24 = p.hour24; hijri = p.hijriOffset
+        iqama = p.iqama(e); window = p.window(e); jumuah = p.jumuah; accent = p.accent.rawValue; digits = p.digits.rawValue; hour24 = p.hour24; hijri = p.hijriOffset
     }
     func apply(_ p: inout Preferences, _ prayer: Prayer) {
         p.city = city; p.hanafi = hanafi; p.elevation = elevation; p.offsets = offsets; p.jumuah = jumuah; p.hour24 = hour24; p.hijriOffset = hijri
@@ -126,7 +126,7 @@ struct AlertCardModel {
     let prayer: Prayer
     let adhan: Date
     let prefs: Preferences
-    var iqama: Date { adhan.addingTimeInterval(Double(prefs.iqama(prayer)) * 60) }
+    var iqama: Date { adhan.addingTimeInterval(Double(prefs.iqama(PrayerEvent(prayer: prayer, time: adhan))) * 60) }
     var end: Date { max(iqama, adhan.addingTimeInterval(Double(prefs.window(PrayerEvent(prayer: prayer, time: adhan))) * 60)) }
     var name: String { prefs.prayerName(PrayerEvent(prayer: prayer, time: adhan)) }
     func phase(_ now: Date) -> Phase { now < adhan ? .toAdhan : now < iqama ? .toIqama : now < end ? .praying : .passed }
@@ -140,8 +140,8 @@ struct AlertCardModel {
     }
     var steps: [TrackStep] {
         let t = { NajwaFormat.time($0, prefs) }
-        var s = [TrackStep(id: 0, label: T("system_adhan"), time: t(adhan), range: adhan.addingTimeInterval(-600)...adhan, color: prefs.accent.bright),
-                 TrackStep(id: 1, label: T("system_iqama"), time: t(iqama), range: adhan...max(iqama, adhan), color: Madar.gold)]
+        var s = [TrackStep(id: 0, label: T("system_adhan"), time: t(adhan), range: adhan.addingTimeInterval(-600)...adhan, color: prefs.accent.bright)]
+        if iqama > adhan { s.append(TrackStep(id: 1, label: T("system_iqama"), time: t(iqama), range: adhan...iqama, color: Madar.gold)) }
         if end > iqama { s.append(TrackStep(id: 2, label: T("timer_end_ios"), time: t(end), range: iqama...end, color: Madar.sky)) }
         return s
     }

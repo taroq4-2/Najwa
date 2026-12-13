@@ -34,8 +34,6 @@ struct LogView: View {
     @EnvironmentObject private var model: AppModel
     @State private var offset = 0
     @Environment(\.dynamicTypeSize) private var type
-    /// Missed prayers already added to those to make up, this time the page is open.
-    @State private var addedQada: Set<String> = []
     var body: some View {
         let day = model.day.adding(days: -offset)
         let log = model.worship.log
@@ -161,10 +159,9 @@ struct LogView: View {
                 }
             }
             .disabled(future).opacity(future ? 0.4 : 1)
-            if status == .missed, !addedQada.contains("\(day):\(p.rawValue)") {
+            if status == .missed, !model.worship.isOwed(day, p) {
                 Button {
-                    model.record { $0.changeQada(1, model.day) }
-                    addedQada.insert("\(day):\(p.rawValue)")
+                    model.record { $0.oweMissed(day, p, today: model.day) }
                     Haptic.tap(model.prefs.haptics)
                 } label: { Label(T("log_missed_add_qada"), systemImage: "plus.circle").font(.caption.weight(.semibold)) }.buttonStyle(.glass)
             }

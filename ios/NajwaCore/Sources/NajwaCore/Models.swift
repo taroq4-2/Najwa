@@ -262,6 +262,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public func prayerWindow(_ prayer: Prayer) -> Int { prayerMinutes[prayer] ?? defaultSilenceMinutes[prayer] ?? 30 }
     public func offset(_ prayer: Prayer) -> Int { offsets[prayer] ?? 0 }
     public func isFriday(_ event: PrayerEvent) -> Bool { CivilDate(event.time, in: city.timeZone).isoWeekday == 5 }
+    /// Minutes from this very adhan to its iqama: none on Friday, when the khutbah follows the adhan.
+    public func iqama(_ event: PrayerEvent) -> Int { isJumuah(event) ? 0 : iqama(event.prayer) }
     public func isJumuah(_ event: PrayerEvent) -> Bool { jumuah && event.prayer == .dhuhr && isFriday(event) }
     /// The prayer window of [event], never shorter than its iqama plus a small gap.
     public func window(_ event: PrayerEvent) -> Int {

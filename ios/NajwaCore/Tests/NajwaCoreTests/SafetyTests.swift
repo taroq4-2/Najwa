@@ -355,4 +355,81 @@ final class SafetyTests: XCTestCase {
         XCTAssertEqual(NajwaFormat.agree("1 results, 1,001 pages"), "1 result, 1,001 pages")
         XCTAssertEqual(NajwaFormat.render("iOS 26 · AES-256 · 5", .arabic), "iOS 26 · AES-256 · ٥")
     }
+    /// 4 December 2026 is a Friday: from the adhan straight to the prayer, with no iqama between.
+    func testFridayHasNoIqamaAnywhere() throws {
+        var p = Preferences()
+        p.jumuah = true; p.timerAdhan = true; p.timerIqama = true
+        let friday = CivilDate(year: 2026, month: 12, day: 4), adhan = try XCTUnwrap(PrayerCalculator().calculate(friday, p).time(.dhuhr))
+        let before = adhan.addingTimeInterval(-600), after = adhan.addingTimeInterval(60)
+        XCTAssertNil(widgetCountdown(before, p)?.upcomingIqama)
+        let c = try XCTUnwrap(widgetCountdown(after, p))
+        XCTAssertEqual(c.phase, .prayer); XCTAssertEqual(c.target, adhan.addingTimeInterval(Double(p.window(PrayerEvent(prayer: .dhuhr, time: adhan))) * 60))
+        let w = timerWindows(from: before, prefs: p).filter { $0.adhan == adhan }
+        XCTAssertEqual(w.map(\.kind), [.adhan]); XCTAssertEqual(w.first?.iqama, adhan)
+        p.prayerLog = true; p.afterPrayerCard = true
+        let card = upcomingAlerts(from: before, prefs: p).first { $0.kind == .afterPrayer && $0.event.time == adhan }
+        XCTAssertEqual(card?.at, adhan.addingTimeInterval(Double(p.window(PrayerEvent(prayer: .dhuhr, time: adhan))) * 60))
+        // The day after, and with Jumu'ah off, the iqama is there.
+        XCTAssertEqual(widgetCountdown(after.addingTimeInterval(86_400), p)?.phase, .iqama)
+        p.jumuah = false
+        XCTAssertEqual(widgetCountdown(after, p)?.phase, .iqama)
+    }
+    func testIshaNeverPassesTheNextFajr() throws {
+        var p = Preferences()
+        p.method = .ummAlQura
+        for (lat, lon, zone) in [(64.15, -21.94, "Atlantic/Reykjavik"), (63.43, 10.39, "Europe/Oslo"), (65.01, 25.47, "Europe/Helsinki")] {
+            p.city = City(name: "x", latitude: lat, longitude: lon, zone: zone)
+            for rule in [HighLatitude.middle, .seventh, .angle] {
+                p.highLatitude = rule
+                for i in 0..<365 {
+                    let d = CivilDate(year: 2026, month: 1, day: 1).adding(days: i)
+                    guard let isha = PrayerCalculator().calculate(d, p).time(.isha), let fajr = PrayerCalculator().calculate(d.adding(days: 1), p).time(.fajr) else { continue }
+                    XCTAssertLessThanOrEqual(isha, fajr.addingTimeInterval(60), "\(zone) \(rule) \(d)")
+                }
+            }
+        }
+        // Where the interval fits the night it stays as it is, to the minute.
+        p = Preferences(); p.method = .ummAlQura; p.highLatitude = .seventh
+        let m = PrayerCalculator().calculate(CivilDate(year: 2026, month: 6, day: 21), p)
+        XCTAssertEqual(try XCTUnwrap(m.time(.isha)).timeIntervalSince(try XCTUnwrap(m.time(.maghrib))), 5400, accuracy: 61)
+    }
+    func testANewKhatmaDoesNotJump() {
+        var s = WorshipState()
+        // The last page alone is not a khatma, however often it is read.
+        s.readPage(604, day); XCTAssertFalse(s.readPage(604, day.adding(days: 1)))
+        XCTAssertEqual(s.quran.khatmas, 0); XCTAssertEqual(s.quran.page, 0)
+        s.movePage(603, day)
+        XCTAssertTrue(s.readPage(604, day))
+        s.readPage(293, day); XCTAssertEqual(s.quran.page, 0)
+        s.readPage(1, day); XCTAssertEqual(s.quran.page, 1)
+        // The very first khatma may start where the person is.
+        var n = WorshipState()
+        n.readPage(120, day); XCTAssertEqual(n.quran.page, 120)
+    }
+    func testAMissedPrayerIsOwedOnce() throws {
+        var s = WorshipState()
+        s.oweMissed(day, .asr, today: day); XCTAssertEqual(s.log.qada, 0, "not missed")
+        s.setPrayer(day, .asr, .missed)
+        s.oweMissed(day, .asr, today: day); s.oweMissed(day, .asr, today: day)
+        XCTAssertEqual(s.log.qada, 1); XCTAssertTrue(s.isOwed(day, .asr))
+        // It is remembered in the file.
+        s = try JSONDecoder().decode(WorshipState.self, from: JSONEncoder().encode(s))
+        s.oweMissed(day, .asr, today: day); XCTAssertEqual(s.log.qada, 1)
+        s.setPrayer(day, .asr, .late)
+        XCTAssertEqual(s.log.qada, 0); XCTAssertFalse(s.isOwed(day, .asr))
+        // Made up first, corrected later: nothing is taken away twice.
+        s.changeQada(5, day); s.setPrayer(day, .fajr, .missed); s.oweMissed(day, .fajr, today: day)
+        s.changeQada(-1, day); s.setPrayer(day, .fajr, .late)
+        XCTAssertEqual(s.log.qada, 5)
+    }
+    func testDamagedCountsDoNotTrap() {
+        var s = WorshipState()
+        var a = AdhkarProgress(date: day.description, remaining: Adhkar.morning.map { _ in 0 })
+        a.carried = .max; s.adhkar["morning"] = a
+        XCTAssertGreaterThan(s.done(.morning, day), 0)
+        s.restart(.morning, day); _ = DaySummary.build(s, Preferences(), now: Date(), mushaf: nil)
+        s.tasbeeh.last = .init(target: .min, step: 99, rounds: .max, record: nil)
+        s.undoTasbeeh(day); s.tapTasbeeh(day)
+        XCTAssertLessThanOrEqual(s.tasbeeh.step, 2); XCTAssertGreaterThanOrEqual(s.tasbeeh.count, 0)
+    }
 }

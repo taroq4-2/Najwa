@@ -85,7 +85,7 @@
 "alarm_help" = "iPhone'un kendi alarmı: sessizde veya Odak'ta da çalar.";
 "alarm_iqama" = "%1$@ kameti";
 "alarm_title" = "Sistem alarmı";
-"alert_adhan_title_ios" = "Şimdi %1$@ ezanı";
+"alert_adhan_title_ios" = "%1$@ ezanı okunuyor";
 "alert_card_help_ios" = "Uyarı böyle gelir. Basılı tutunca kart açılır: canlı sayaç, namazın aşamaları ve günün vakitleri.";
 "alert_iqama_left_ios" = "Kamete %1$@ dk";
 "alert_next_ios" = "Sonraki: %1$@ %2$@";

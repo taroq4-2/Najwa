@@ -109,12 +109,20 @@ public struct PrayerCalculator: Sendable {
         let fajrLimit = useSeasonal ? rise - seasonal(city.latitude, solarDate, morning: true)
             : rise - (rise + 1440 - prevSet) * portion(prefs.highLatitude, fajrAngle)
         let fajr = max(crossing(solarDate, city, morning: true) { _ in -fajrAngle } ?? fajrLimit, fajrLimit)
+        // A fixed interval after Maghrib can pass the next Fajr in a short northern night, which no Isha may. There, and
+        // only there, the person's own rule for such nights applies, as it already does to the methods with an angle.
+        func interval(_ minutes: Double) -> Double {
+            let next = solarDate.adding(days: 1), night = nextRise + 1440 - set
+            let limit = nextRise + 1440 - night * portion(prefs.highLatitude, fajrAngle)
+            let nextFajr = max(crossing(next, city, morning: true) { _ in -fajrAngle }.map { $0 + 1440 } ?? limit, limit)
+            return set + minutes < nextFajr ? set + minutes : set + night * portion(prefs.highLatitude, fajrAngle)
+        }
         let isha: Double
         if prefs.method == .ummAlQura {
             guard let month = Hijri.month(date, offset: prefs.hijriOffset) else { return PrayerDay(date: date, events: [], warning: "hijri_out_of_range") }
-            isha = set + (month == 9 ? 120.0 : 90.0)
+            isha = interval(month == 9 ? 120 : 90)
         } else if prefs.method.ishaInterval > 0 {
-            isha = set + Double(prefs.method.ishaInterval)
+            isha = interval(Double(prefs.method.ishaInterval))
         } else {
             let limit = useSeasonal ? set + seasonal(city.latitude, solarDate, morning: false)
                 : set + (nextRise + 1440 - set) * portion(prefs.highLatitude, ishaAngle)

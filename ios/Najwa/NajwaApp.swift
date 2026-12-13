@@ -312,6 +312,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         PrayerTimers.prepareAll = { p in await Planner.shared.plan(p) }
         PrayerTimers.recorded = { p, day, status in
             if status != nil { NotificationScheduler.prayed(p, day, SettingsStore.load()) }
+            // From a widget, Siri or the timer nothing plans the alarms again: this prayer's iqama alarm is cancelled at once.
+            if status?.prayed == true { PrayerAlarms.prayed(p, day, SettingsStore.load()) }
             Task { @MainActor in NotificationCenter.default.post(name: .najwaOpenPage, object: nil) }
         }
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshTask, using: nil) { task in
@@ -336,7 +338,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let request = BGAppRefreshTaskRequest(identifier: refreshTask)
         // Soon after the running prayer ends, so its timer does not linger; otherwise within a few hours.
         let prefs = SettingsStore.load(), now = Date()
-        let end = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer }.map { $0.time.addingTimeInterval(Double(prefs.timerPrayer ? prefs.window($0) : prefs.iqama($0.prayer)) * 60 + 60) }.first { $0 > now }
+        let end = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer }.map { $0.time.addingTimeInterval(Double(prefs.timerPrayer ? prefs.window($0) : prefs.iqama($0)) * 60 + 60) }.first { $0 > now }
         // A timer that ends on its own time (an adhan alone) is ended then, not at the end of the prayer.
         let due = Activity<PrayerTimerAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
             .map { $0.attributes.kind == .adhan && !$0.attributes.continuous ? $0.content.state.adhan.addingTimeInterval(60) : $0.content.state.end }.min()
@@ -369,6 +371,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             let day = WorshipDay.of(prayer, at: at, prefs)
             WorshipFile.mutate { $0.markPrayed(day, prayer, jamaah: action == NotificationScheduler.jamaahAction) }
             NotificationScheduler.prayed(prayer, day, prefs)
+            PrayerAlarms.prayed(prayer, day, prefs)
             await PrayerTimers.mark(prayer, at)
             reloadNajwaWidgets()
             // Its iqama alarm, if one is set, no longer rings.

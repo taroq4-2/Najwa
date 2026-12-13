@@ -40,7 +40,7 @@ public func prayerCountdown(_ events: [PrayerEvent], now: Date, prefs: Preferenc
     let prayers = events.filter { $0.prayer.isPrayer }.sorted { $0.time < $1.time }
     let previous = prayers.last { $0.time <= now }
     if prefs.showIqamaCountdown, let previous, !skip(previous) {
-        let iqama = previous.time.addingTimeInterval(TimeInterval(prefs.iqama(previous.prayer) * 60))
+        let iqama = previous.time.addingTimeInterval(TimeInterval(prefs.iqama(previous) * 60))
         if now < iqama {
             return Countdown(prayer: previous.prayer, target: iqama, phase: .iqama, start: previous.time, upcomingIqama: nil)
         }
@@ -51,7 +51,7 @@ public func prayerCountdown(_ events: [PrayerEvent], now: Date, prefs: Preferenc
     }
     guard let next = prayers.first(where: { $0.time > now }) else { return nil }
     return Countdown(prayer: next.prayer, target: next.time, phase: .adhan, start: previous?.time,
-                     upcomingIqama: prefs.showIqamaCountdown ? next.time.addingTimeInterval(TimeInterval(prefs.iqama(next.prayer) * 60)) : nil)
+                     upcomingIqama: prefs.showIqamaCountdown && !prefs.isJumuah(next) ? next.time.addingTimeInterval(TimeInterval(prefs.iqama(next) * 60)) : nil)
 }
 
 public func widgetCountdown(_ now: Date, _ prefs: Preferences, calculator: PrayerCalculator = PrayerCalculator()) -> Countdown? {
@@ -66,7 +66,7 @@ public func stageBoundaries(from now: Date, prefs: Preferences, horizon: TimeInt
     for event in calculator.around(now, prefs).flatMap(\.events) where event.prayer.isPrayer {
         let adhan = event.time
         points += [adhan.addingTimeInterval(-Countdown.soonInterval), adhan,
-                   adhan.addingTimeInterval(TimeInterval(prefs.iqama(event.prayer) * 60)),
+                   adhan.addingTimeInterval(TimeInterval(prefs.iqama(event) * 60)),
                    adhan.addingTimeInterval(TimeInterval(prefs.window(event) * 60))]
     }
     // The sky and the bar move on between the stages too.
@@ -105,7 +105,7 @@ public func timerWindows(from now: Date, prefs: Preferences, horizon: TimeInterv
                          calculator: PrayerCalculator = PrayerCalculator()) -> [TimerWindow] {
     var windows: [TimerWindow] = []
     for event in calculator.around(now, prefs).flatMap(\.events) where event.prayer.isPrayer && prefs.timerPrayers.contains(event.prayer) {
-        let iqama = event.time.addingTimeInterval(TimeInterval(prefs.iqama(event.prayer) * 60))
+        let iqama = event.time.addingTimeInterval(TimeInterval(prefs.iqama(event) * 60))
         let end = max(iqama, event.time.addingTimeInterval(TimeInterval(prefs.window(event) * 60)))
         if prefs.timerAdhan {
             let from = event.time.addingTimeInterval(-TimeInterval(max(prefs.timerAdhanLead, 1) * 60))
@@ -113,7 +113,8 @@ public func timerWindows(from now: Date, prefs: Preferences, horizon: TimeInterv
                 windows.append(TimerWindow(kind: .adhan, prayer: event.prayer, adhan: event.time, iqama: iqama, end: end, showFrom: from))
             }
         }
-        if prefs.timerIqama {
+        // On Friday there is no iqama to wait for: the adhan's timer goes straight to the prayer.
+        if prefs.timerIqama && !prefs.isJumuah(event) {
             let lead = TimeInterval(prefs.timerIqamaLead * 60)
             let from = prefs.timerIqamaLead <= 0 ? event.time : max(event.time, iqama.addingTimeInterval(-lead))
             if iqama > now && from <= now.addingTimeInterval(horizon) {

@@ -38,7 +38,7 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
                 let at = end.addingTimeInterval(e.prayer == .isha ? -1800 : -1200)
                 if at > e.time.addingTimeInterval(600) { add(.logCheck, e.prayer, at) }
             }
-            if p.prayerLog && p.afterPrayerCard { add(.afterPrayer, e.prayer, e.time.addingTimeInterval(TimeInterval((p.iqama(e.prayer) + 10) * 60))) }
+            if p.prayerLog && p.afterPrayerCard { add(.afterPrayer, e.prayer, e.time.addingTimeInterval(TimeInterval((p.isJumuah(e) ? p.window(e) : p.iqama(e.prayer) + 10) * 60))) }
         }
         let friday = day.date.isoWeekday == 5
         let fajr = event(.fajr).time, sunrise = event(.sunrise).time, dhuhr = event(.dhuhr).time

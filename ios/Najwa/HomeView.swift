@@ -326,7 +326,7 @@ struct TimeRow: View {
             SoftBadge(symbol: p == .sunrise ? "sunrise.fill" : running ? "circle.fill" : symbol(p), color: running ? accent : passed ? .secondary : Ui.mint)
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.prefs.prayerName(event)).font(large ? .title3 : .body).fontWeight(running ? .bold : .regular).foregroundStyle(running ? accent : passed ? Ui.secondary : Ui.text)
-                if model.prefs.showIqamaCountdown && p.isPrayer {
+                if model.prefs.showIqamaCountdown && p.isPrayer && !model.prefs.isJumuah(event) {
                     Text(T("en_home_iqama_row", model.time(event.time.addingTimeInterval(Double(model.prefs.iqama(p)) * 60)))).font(.caption).foregroundStyle(Ui.secondary)
                 }
             }

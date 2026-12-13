@@ -10,7 +10,7 @@ import NajwaCore
 // MARK: Notifications
 
 enum NotificationScheduler {
-    static let adhanCategory = "NAJWA_ADHAN", adhanQuietCategory = "NAJWA_ADHAN_QUIET", silenceCategory = "NAJWA_SILENCE_ONLY", prayerCategory = "NAJWA_PRAYER", wirdCategory = "NAJWA_WIRD", infoCategory = "NAJWA_INFO", checkCategory = "NAJWA_CHECK", ramadanCategory = "NAJWA_RAMADAN"
+    static let adhanCategory = "NAJWA_ADHAN", adhanQuietCategory = "NAJWA_ADHAN_QUIET", silenceCategory = "NAJWA_SILENCE_ONLY", hiddenSilenceCategory = "NAJWA_SILENCE_HIDDEN", prayerCategory = "NAJWA_PRAYER", wirdCategory = "NAJWA_WIRD", infoCategory = "NAJWA_INFO", checkCategory = "NAJWA_CHECK", ramadanCategory = "NAJWA_RAMADAN"
     static let silenceAction = "NAJWA_SILENCE", prayedAction = "NAJWA_PRAYED", jamaahAction = "NAJWA_JAMAAH", afterAction = "NAJWA_AFTER"
     static let openAction = "NAJWA_OPEN", snoozeAction = "NAJWA_SNOOZE", ramadanAction = "NAJWA_RAMADAN_ON"
 
@@ -26,6 +26,8 @@ enum NotificationScheduler {
             UNNotificationCategory(identifier: infoCategory, actions: [], intentIdentifiers: []),
             UNNotificationCategory(identifier: checkCategory, actions: [prayed], intentIdentifiers: []),
             UNNotificationCategory(identifier: silenceCategory, actions: [silence], intentIdentifiers: []),
+            // With the details hidden: the button alone, without Najwa's card, which would show them.
+            UNNotificationCategory(identifier: hiddenSilenceCategory, actions: [silence], intentIdentifiers: []),
             UNNotificationCategory(identifier: prayerCategory, actions: [prayed, jamaah, action(afterAction, "action_after_adhkar", "circle.dotted.circle", open: true)], intentIdentifiers: []),
             UNNotificationCategory(identifier: wirdCategory, actions: [action(openAction, "reminder_wird_open", "book", open: true), action(snoozeAction, "notify_snooze", "clock")], intentIdentifiers: []),
             UNNotificationCategory(identifier: ramadanCategory, actions: [action(ramadanAction, "ramadan_prompt_enable", "moon.stars", open: true)], intentIdentifiers: []),
@@ -107,6 +109,8 @@ enum NotificationScheduler {
     static func test(_ kind: AlertKind, _ p: Preferences) async -> Bool {
         guard await allowed(), let e = PrayerCalculator().around(Date(), p).flatMap(\.events).first(where: { $0.prayer.isPrayer && $0.time > Date() }),
               let c = content(ScheduledAlert(kind: kind, event: e, at: Date()), p, WorshipState(), WorshipDay.today(Date(), p), test: true) else { return false }
+        // An automation that answers this sample silences for a moment, not for a real prayer.
+        if kind == .adhan { let now = Date().timeIntervalSince1970; SettingsStore.defaults.set([now, now + 60], forKey: trialSilenceKey) }
         return (try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "test:\(kind.rawValue)", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false)))) != nil
     }
     /// The whole moment in two minutes: the adhan in 30 seconds, the iqama a minute later, with the timer between them.
@@ -128,7 +132,11 @@ enum NotificationScheduler {
     static let trialSilenceKey = "najwa.silence.trial"
     /// The adhan alert's own words, for an automation that runs when it arrives (iOS 27).
     static var adhanWords: String {
-        T("alert_adhan_title_ios", "\u{1}").components(separatedBy: "\u{1}").map { $0.trimmingCharacters(in: .whitespaces) }.max { $0.count < $1.count } ?? ""
+        words(T("alert_adhan_title_ios", "\u{1}"))
+    }
+    /// The longest part of the title beside the prayer's name: no other alert of Najwa may contain it.
+    static func words(_ title: String) -> String {
+        title.components(separatedBy: "\u{1}").map { $0.trimmingCharacters(in: .whitespaces) }.max { $0.count < $1.count } ?? ""
     }
     static func snooze(_ content: UNNotificationContent) {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "snooze:" + UUID().uuidString, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)))
@@ -149,7 +157,7 @@ enum NotificationScheduler {
         page("home")
         let around = PrayerCalculator().around(a.event.time, p).flatMap(\.events)
         // The main facts of the prayer, in every prayer alert.
-        let moments = T("alert_subtitle_ios", time, NajwaFormat.time(a.event.time.addingTimeInterval(TimeInterval(p.iqama(q) * 60)), p))
+        let moments = momentsLine(a.event.time, a.event.time.addingTimeInterval(TimeInterval(p.iqama(a.event) * 60)), p)
         let place = (p.mosque.map { T("home_mosque", $0.name) } ?? p.city.name) + " · " + NajwaFormat.hijri(a.event.time, zone: p.city.timeZone, offset: p.hijriOffset, digits: p.digits)
         let following = around.first { $0.prayer.isPrayer && $0.time > a.event.time.addingTimeInterval(60) }.map { T("alert_next_ios", p.prayerName($0), NajwaFormat.time($0.time, p)) + " · " } ?? ""
         switch a.kind {
@@ -157,7 +165,7 @@ enum NotificationScheduler {
             c.title = T("alert_adhan_title_ios", prayer)
             page("adhkar/mosque")
             c.subtitle = moments
-            c.body = T("alert_iqama_left_ios", NajwaFormat.number(p.iqama(q), p)) + " · " + place
+            c.body = p.isJumuah(a.event) ? place : T("alert_iqama_left_ios", NajwaFormat.number(p.iqama(a.event), p)) + " · " + place
             c.relevanceScore = 1
             c.interruptionLevel = p.timeSensitive ? .timeSensitive : .active
             c.sound = AdhanFiles.notification(p.sound(q))
@@ -244,7 +252,13 @@ enum NotificationScheduler {
             c.categoryIdentifier = wirdCategory
             page("page/\(min(state.quran.page + 1, Mushaf.pages))")
         }
-        if p.hideDetails && a.kind != .renew { c.title = T("system_brand"); c.subtitle = ""; c.body = T("system_private_alert"); c.categoryIdentifier = ""; return c }
+        if p.hideDetails && a.kind != .renew {
+            // The adhan keeps its words, without the prayer's name: an automation that silences the phone looks for them.
+            let silent = a.kind == .adhan && p.silenceButton && p.silencePrayers.contains(q)
+            c.title = a.kind == .adhan ? T("alert_adhan_title_ios", T("intent_prayer")) : T("system_brand")
+            c.subtitle = ""; c.body = T("system_private_alert"); c.categoryIdentifier = silent ? hiddenSilenceCategory : ""
+            return c
+        }
         if p.alertPicture, [.adhan, .iqama, .preAdhan, .friday].contains(a.kind), let url = AlertArt.file(q, iqama: a.kind == .iqama, accent: p.accent) {
             do { c.attachments = [try UNNotificationAttachment(identifier: "art", url: url)] } catch { artProblem = String(describing: error); try? FileManager.default.removeItem(at: url) }
         }
@@ -328,6 +342,13 @@ enum PrayerAlarms {
         guard authorized, let held = try? AlarmManager.shared.alarms else { return [] }
         let ids = Set(held.map { $0.id.uuidString }), stored = SettingsStore.defaults.dictionary(forKey: key) as? [String: String] ?? [:]
         return Set(stored.filter { $0.key.hasPrefix(kind + ":") && ids.contains($0.value) }.compactMap { $0.key.split(separator: ":").dropFirst(2).first.flatMap { Int($0) } })
+    }
+    /// A prayer just recorded: its iqama alarm, if one waits, no longer rings.
+    static func prayed(_ p: Prayer, _ day: CivilDate, _ prefs: Preferences) {
+        guard let at = PrayerCalculator().calculate(day, prefs).time(p), let waiting = (try? AlarmManager.shared.alarms)?.filter({ $0.state == .scheduled }) else { return }
+        let start = "iqama:\(p.rawValue):\(Int(at.timeIntervalSince1970)):", stored = SettingsStore.defaults.dictionary(forKey: key) as? [String: String] ?? [:]
+        let ids = Set(stored.filter { $0.key.hasPrefix(start) }.values)
+        for a in waiting where ids.contains(a.id.uuidString) { try? AlarmManager.shared.cancel(id: a.id) }
     }
     private static func ringing(_ id: UUID) -> Bool { (try? AlarmManager.shared.alarms)?.contains { $0.id == id && $0.state == .alerting } ?? false }
     /// iOS did not take an alarm that was asked for: the settings page says so.

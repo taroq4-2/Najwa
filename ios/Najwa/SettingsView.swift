@@ -468,15 +468,16 @@ struct AlertPreview: View {
     var body: some View {
         let p = model.prefs, e = model.days.flatMap(\.events).first { $0.prayer.isPrayer && $0.time > model.now } ?? PrayerEvent(prayer: .asr, time: model.now.addingTimeInterval(600))
         let card = AlertCardModel(prayer: e.prayer, adhan: e.time, prefs: p)
+        let left: String = p.isJumuah(e) ? "" : T("alert_iqama_left_ios", model.number(p.iqama(e))) + " · "
         VStack(spacing: 10) {
             HStack(spacing: 10) {
                 RoundedRectangle(cornerRadius: 9, style: .continuous).fill(p.accent.deepGradient).frame(width: 38, height: 38)
                     .overlay { NajwaMark().fill(p.accent.bright).frame(width: 14, height: 17) }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(p.hideDetails ? T("system_brand") : T("alert_adhan_title_ios", card.name)).font(.subheadline.weight(.semibold))
+                    Text(T("alert_adhan_title_ios", p.hideDetails ? T("intent_prayer") : card.name)).font(.subheadline.weight(.semibold))
                     if p.hideDetails { Text(t: "system_private_alert").font(.footnote) } else {
-                        Text(T("alert_subtitle_ios", model.time(card.adhan), model.time(card.iqama))).font(.footnote.weight(.semibold))
-                        Text(T("alert_iqama_left_ios", model.number(p.iqama(e.prayer))) + " · " + p.city.name + " · " + card.hijri).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        Text(momentsLine(card.adhan, card.iqama, p)).font(.footnote.weight(.semibold))
+                        Text(left + p.city.name + " · " + card.hijri).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
                 Spacer(minLength: 4)

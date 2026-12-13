@@ -81,7 +81,11 @@ final class BackupTests: XCTestCase {
         w.quran.planEnd = "9223372036854775807-01-01"; w.quran.khatmaStart = "0-99-99"
         w.quran.undo = try JSONDecoder().decode(QuranState.UndoPoint.self, from: Data(#"{"id":"x","page":9223372036854775807,"khatmas":-1,"count":-9}"#.utf8))
         w.adhkar["after"] = AdhkarProgress(date: "2026-11-29", remaining: [Int.max], session: Int.max)
+        w.adhkar["after"]?.carried = Int.max
+        w.tasbeeh.last = try JSONDecoder().decode(TasbeehState.Round.self, from: Data(#"{"target":-9223372036854775808,"step":7,"rounds":9223372036854775807}"#.utf8))
+        w.qadaFrom = ["x": true, "2026-99-99:FAJR": true, "\(CivilDate(Date(), in: .current)):SUNRISE": true, "\(CivilDate(Date(), in: .current)):ASR": true]
         let c = Backup.clean(w)
+        XCTAssertLessThanOrEqual(c.adhkar["after"]?.carried ?? 0, 100_000); XCTAssertNil(c.tasbeeh.last); XCTAssertEqual(c.qadaFrom.count, 1)
         XCTAssertNil(c.quran.planEnd); XCTAssertNil(c.quran.khatmaStart); XCTAssertNil(c.quran.undo)
         XCTAssertLessThanOrEqual(c.adhkar["after"]?.session ?? 0, 100_000)
         _ = DaySummary.build(c, Preferences(), now: Date(), mushaf: nil)
@@ -95,9 +99,38 @@ final class BackupTests: XCTestCase {
             try XCTUnwrap(NotificationScheduler.content(a, p, WorshipState(), WorshipDay.today(now, p), alarms: alarms))
         }
         XCTAssertNotNil(try c().sound); XCTAssertNil(try c([at]).sound)
-        p.hideDetails = true
+        p.hideDetails = true; p.silenceButton = true; p.silencePrayers = Set(Prayer.daily)
         let h = try c()
-        XCTAssertEqual(h.body, T("system_private_alert")); XCTAssertEqual(h.subtitle, ""); XCTAssertEqual(h.categoryIdentifier, ""); XCTAssertTrue(h.attachments.isEmpty)
+        XCTAssertEqual(h.body, T("system_private_alert")); XCTAssertEqual(h.subtitle, ""); XCTAssertTrue(h.attachments.isEmpty)
+        // The words an automation looks for stay, the prayer's name does not.
+        XCTAssertTrue(h.title.contains(NotificationScheduler.adhanWords)); XCTAssertFalse(h.title.contains(e.prayer.name))
+        XCTAssertEqual(h.categoryIdentifier, NotificationScheduler.hiddenSilenceCategory)
+        p.silencePrayers = []
+        XCTAssertEqual(try c().categoryIdentifier, "")
+    }
+    /// The automation that silences the phone must answer the adhan alone, in every language.
+    func testAdhanWordsAreInNoOtherAlert() throws {
+        for lang in ["ar", "en", "id", "ur", "bn", "hi", "tr"] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: lang, ofType: "lproj")), b = try XCTUnwrap(Bundle(path: path))
+            func text(_ k: String) -> String { b.localizedString(forKey: k, value: nil, table: nil) }
+            let title = text("alert_adhan_title_ios").replacingOccurrences(of: "%1$@", with: "\u{1}"), words = NotificationScheduler.words(title)
+            XCTAssertGreaterThan(words.count, 5, lang); XCTAssertTrue(title.contains("\u{1}"), lang)
+            for k in ["notify_pre_title", "notify_pre_body", "alert_subtitle_ios", "alert_iqama_left_ios", "notify.iqama_title %@", "timer_alert_adhan", "timer_alert_iqama",
+                      "after_prayer_title", "after_prayer_text", "log_check_title", "log_check_text", "log_check_fajr_text", "notify.friday_title", "system_friday_detail", "system_private_alert"] {
+                XCTAssertFalse(text(k).contains(words), "\(lang) \(k)")
+            }
+        }
+    }
+    /// Run far from any prayer, or at one kept out of silence, the shortcut gets a minute: not half an hour, not the past.
+    func testSilenceIsShortWhereNoneWasAsked() throws {
+        var p = Preferences()
+        p.silencePrayers = Set(Prayer.daily)
+        let events = PrayerCalculator().around(Date(), p).flatMap(\.events), fajr = try XCTUnwrap(events.last { $0.prayer == .fajr && $0.time < Date().addingTimeInterval(86_400) })
+        let far = fajr.time.addingTimeInterval(-3600)
+        XCTAssertEqual(silenceUntil(p, now: far), far.addingTimeInterval(60))
+        XCTAssertEqual(silenceUntil(p, now: fajr.time), fajr.time.addingTimeInterval(Double(p.window(fajr)) * 60))
+        p.silencePrayers.remove(.fajr)
+        XCTAssertEqual(silenceUntil(p, now: fajr.time), fajr.time.addingTimeInterval(60))
     }
     /// Enlarged pages keep equal lines: no word is lost and none runs past the edge.
     func testEnlargedPagesKeepEqualLines() throws {

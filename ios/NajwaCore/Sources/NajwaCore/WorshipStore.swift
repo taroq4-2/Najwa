@@ -69,6 +69,8 @@ public struct WorshipState: Codable, Equatable, Sendable {
     public var afterDone: Set<String> = []
     public var qadaPerDay = 0
     public var qadaDays: [String: Int] = [:]
+    /// Missed prayers already counted among those to make up ("day:prayer"). True while correcting the log still takes it back.
+    public var qadaFrom: [String: Bool] = [:]
     public var sequence = 0
     public init() {}
 
@@ -82,7 +84,8 @@ public struct WorshipState: Codable, Equatable, Sendable {
     public func left(_ category: AdhkarCategory, _ day: CivilDate) -> Int { remaining(category, day).filter { $0 > 0 }.count }
     public func done(_ category: AdhkarCategory, _ day: CivilDate) -> Int {
         let carried = adhkar[category.rawValue].flatMap { $0.date == day.description ? $0.carried : nil } ?? 0
-        return remaining(category, day).filter { $0 == 0 }.count + carried
+        // Bounded: a damaged file must not stop the app.
+        return remaining(category, day).filter { $0 == 0 }.count + min(max(carried, 0), 100_000)
     }
     public mutating func setRemaining(_ category: AdhkarCategory, _ values: [Int], _ day: CivilDate, current: Prayer? = nil) {
         var p = adhkar[category.rawValue] ?? AdhkarProgress()
@@ -113,7 +116,7 @@ public struct WorshipState: Codable, Equatable, Sendable {
         var p = adhkar[category.rawValue] ?? AdhkarProgress(date: day.description)
         let same = p.date == day.description
         // What the set before had finished today still counts for the day's adhkar.
-        p.carried = (same ? p.carried ?? 0 : 0) + (same ? p.remaining.filter { $0 == 0 }.count : 0)
+        p.carried = (same ? min(max(p.carried ?? 0, 0), 100_000) : 0) + (same ? p.remaining.filter { $0 == 0 }.count : 0)
         p.doneBefore = adhkarDone[category.rawValue]?.contains(day.description) == true
         p.date = day.description
         p.session = same ? p.session + 1 : 0
@@ -164,7 +167,7 @@ public struct WorshipState: Codable, Equatable, Sendable {
     public mutating func undoTasbeeh(_ day: CivilDate) {
         // The tap that finished a round: the round, its step and its record go back with it.
         if tasbeeh.count == 0, let l = tasbeeh.last {
-            tasbeeh.count = max(l.target - 1, 0); tasbeeh.step = l.step; tasbeeh.rounds = l.rounds
+            tasbeeh.count = min(max(l.target, 1), 10_000) - 1; tasbeeh.step = min(max(l.step, 0), 2); tasbeeh.rounds = min(max(l.rounds, 0), 1_000_000)
             if let id = l.record { put((records[day.description] ?? []).filter { $0.id != id }, day) }
             tasbeeh.total = max(tasbeeh.total - 1, 0)
             tasbeeh.days[day.description] = max((tasbeeh.days[day.description] ?? 0) - 1, 0)
@@ -231,11 +234,11 @@ public struct WorshipState: Codable, Equatable, Sendable {
     @discardableResult public mutating func readPage(_ page: Int, _ day: CivilDate) -> Bool {
         let before = quran
         var completed = false
-        // A khatma not yet begun starts where the reading starts.
-        let fresh = quran.page == 0 && quran.khatmaStart == nil
+        // The very first khatma starts where the reading starts; one after another starts from its first pages.
+        let fresh = quran.page == 0 && quran.khatmaStart == nil && quran.khatmas == 0 && page < Mushaf.pages
         let next = fresh || (page > quran.page && page <= quran.page + Self.khatmaStep)
         if next && quran.khatmaStart == nil { quran.khatmaStart = day.description }
-        if page >= Mushaf.pages, next, !fresh || page == 1 { finishKhatma(day); quran.page = 0; completed = true }
+        if page >= Mushaf.pages, next { finishKhatma(day); quran.page = 0; completed = true }
         else if next { quran.page = min(page, Mushaf.pages - 1) }
         recordRange(page, 1, day, before)
         return completed
@@ -283,7 +286,22 @@ public struct WorshipState: Codable, Equatable, Sendable {
 
     // MARK: Prayers
 
-    public mutating func setPrayer(_ day: CivilDate, _ prayer: Prayer, _ status: PrayerStatus?) { log.set(day, prayer, status) }
+    public mutating func setPrayer(_ day: CivilDate, _ prayer: Prayer, _ status: PrayerStatus?) {
+        log.set(day, prayer, status)
+        // A missed prayer corrected in the log leaves the count of those to make up, unless some were made up since.
+        let k = Self.qadaKey(day, prayer)
+        if status != .missed, qadaFrom[k] == true { qadaFrom[k] = nil; log.qada = max(log.qada - 1, 0) }
+    }
+    private static func qadaKey(_ day: CivilDate, _ prayer: Prayer) -> String { "\(day):\(prayer.rawValue)" }
+    public func isOwed(_ day: CivilDate, _ prayer: Prayer) -> Bool { qadaFrom[Self.qadaKey(day, prayer)] != nil }
+    /// Adds a missed prayer to those to make up, once.
+    public mutating func oweMissed(_ day: CivilDate, _ prayer: Prayer, today: CivilDate) {
+        guard log.status(day, prayer) == .missed, !isOwed(day, prayer), log.qada < 100_000 else { return }
+        changeQada(1, today)
+        qadaFrom[Self.qadaKey(day, prayer)] = true
+        let oldest = today.adding(days: -400).description
+        qadaFrom = qadaFrom.filter { String($0.key.prefix(10)) > oldest }
+    }
     /// "Prayed" from outside the app: never lowers what was recorded.
     public mutating func markPrayed(_ day: CivilDate, _ prayer: Prayer, jamaah: Bool = false) {
         if jamaah { setPrayer(day, prayer, .jamaah) } else if !log.prayed(day, prayer) { setPrayer(day, prayer, .onTime) }
@@ -292,7 +310,11 @@ public struct WorshipState: Codable, Equatable, Sendable {
         let before = log.qada
         log.qada = min(max(log.qada + delta, 0), 100_000)
         // Only prayers made up count for today's plan; adding owed ones does not take from it.
-        if delta < 0 { qadaDays[day.description, default: 0] += before - log.qada }
+        if delta < 0 {
+            qadaDays[day.description, default: 0] += before - log.qada
+            // Which one was made up is not known, so a later correction takes nothing more away.
+            if log.qada < before { qadaFrom = qadaFrom.mapValues { _ in false } }
+        }
         let oldest = day.adding(days: -400).description
         qadaDays = qadaDays.filter { $0.key > oldest }
     }

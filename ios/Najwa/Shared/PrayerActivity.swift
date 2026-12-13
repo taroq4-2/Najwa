@@ -201,9 +201,12 @@ extension TimerModel {
     /// Counted from the timer's start, so it is right before, at and after the turn.
     var next: (key: String, range: ClosedRange<Date>, color: Color)? {
         switch phase {
-        case .toAdhan: attributes.continuous && state.iqama > state.adhan ? ("timer_to_iqama", min(state.from, state.adhan)...state.iqama, Madar.gold) : nil
-        case .toIqama: state.end > state.iqama ? ("widget_prayer_ends", min(state.from, state.iqama)...state.end, Madar.sky) : nil
-        default: nil
+        case .toAdhan:
+            guard attributes.continuous else { return nil }
+            if state.iqama > state.adhan { return ("timer_to_iqama", min(state.from, state.adhan)...state.iqama, Madar.gold) }
+            return state.end > state.adhan ? ("widget_prayer_ends", min(state.from, state.adhan)...state.end, Madar.sky) : nil
+        case .toIqama: return state.end > state.iqama ? ("widget_prayer_ends", min(state.from, state.iqama)...state.end, Madar.sky) : nil
+        default: return nil
         }
     }
     var share: Double {
@@ -216,7 +219,7 @@ extension TimerModel {
         var s: [TrackStep] = []
         if attributes.kind == .adhan {
             s.append(TrackStep(id: 0, label: T("system_adhan"), time: t(state.adhan), range: min(state.from, state.adhan)...state.adhan, color: a.bright))
-            s.append(TrackStep(id: 1, label: T("system_iqama"), time: t(state.iqama), range: state.adhan...max(state.iqama, state.adhan), color: Madar.gold))
+            if state.iqama > state.adhan { s.append(TrackStep(id: 1, label: T("system_iqama"), time: t(state.iqama), range: state.adhan...state.iqama, color: Madar.gold)) }
         } else {
             s.append(TrackStep(id: 1, label: T("system_iqama"), time: t(state.iqama), range: min(state.from, state.iqama)...state.iqama, color: Madar.gold))
         }

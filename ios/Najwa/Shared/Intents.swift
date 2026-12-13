@@ -155,6 +155,15 @@ func silenceEnd(_ prefs: Preferences, now: Date = Date()) -> Date? {
     return (running ?? soon).map(end)
 }
 
+/// What the shortcut is told when Najwa did not ask for it itself. A prayer kept out of silence, or no prayer near,
+/// gives one minute: never half an hour nobody asked for, and never a past time, which a Focus might take as "no end".
+func silenceUntil(_ prefs: Preferences, now: Date = Date()) -> Date {
+    let moment = now.addingTimeInterval(60)
+    let left = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer && !prefs.silencePrayers.contains($0.prayer) }
+    if left.contains(where: { abs($0.time.timeIntervalSince(now)) <= 900 }) { return moment }
+    return max(silenceEnd(prefs, now: now) ?? moment, moment)
+}
+
 /// When the silence of the current (or next) prayer ends: the value for "Set Focus … until" in Shortcuts.
 struct SilenceMinutesIntent: AppIntent {
     static let title: LocalizedStringResource = "intent_silence_title"
@@ -170,10 +179,7 @@ struct SilenceMinutesIntent: AppIntent {
         // The trial of the adhan alert, answered by an automation: two minutes.
         if let trial = SettingsStore.defaults.array(forKey: "najwa.silence.trial") as? [Double], trial.count == 2,
            now.timeIntervalSince1970 >= trial[0], now.timeIntervalSince1970 < trial[1] { return .result(value: now.addingTimeInterval(120)) }
-        // An automation that runs at a prayer kept out of silence ends at once.
-        let left = PrayerCalculator().around(now, prefs).flatMap(\.events).filter { $0.prayer.isPrayer && !prefs.silencePrayers.contains($0.prayer) }
-        if left.contains(where: { abs($0.time.timeIntervalSince(now)) <= 900 }) { return .result(value: now) }
-        return .result(value: silenceEnd(prefs, now: now) ?? now.addingTimeInterval(1800))
+        return .result(value: silenceUntil(prefs, now: now))
     }
 }
 
@@ -263,6 +269,13 @@ enum PrayerTimers {
     /// Set by the app: a prayer was recorded outside it, so its reminders follow.
     nonisolated(unsafe) static var recorded: (@Sendable (Prayer, CivilDate, PrayerStatus?) -> Void)?
     private static let dismissedKey = "najwa.timers.dismissed"
+    private static let closedKey = "najwa.timers.closed"
+    /// Ends a timer on Najwa's own account: remembered, so that it is not taken for one the person swiped away.
+    @MainActor private static func close(_ a: Activity<PrayerTimerAttributes>) async {
+        let d = SettingsStore.defaults, l = d.stringArray(forKey: closedKey) ?? []
+        if !l.contains(a.id) { d.set(Array((l + [a.id]).suffix(40)), forKey: closedKey) }
+        await a.end(nil, dismissalPolicy: .immediate)
+    }
     private static func key(_ prayer: String, _ adhan: Date) -> String { "\(prayer):\(Int(adhan.timeIntervalSince1970))" }
 
     /// In the background iOS may refuse new timers, so there only finished ones end and running ones are refreshed.
@@ -272,21 +285,22 @@ enum PrayerTimers {
         let digits = NajwaFormat.arabicDigits(prefs.digits)
         let events = PrayerCalculator().around(now, prefs).flatMap(\.events), recorded = WorshipFile.load().log
         var dismissed = SettingsStore.defaults.stringArray(forKey: dismissedKey) ?? []
+        let closed = Set(SettingsStore.defaults.stringArray(forKey: closedKey) ?? [])
         // Timers whose look or times changed: each ends just before its own replacement, so a plan cut short loses one at most.
         var outdated: [String: Activity<PrayerTimerAttributes>] = [:]
         for activity in Activity<PrayerTimerAttributes>.activities {
             let state = activity.content.state, a: PrayerTimerAttributes = activity.attributes
             let own = key(a.prayer, state.adhan), name = Prayer(rawValue: a.prayer) ?? .fajr
             // A timer the person swiped away does not come back for the same prayer.
-            if activity.activityState == .dismissed, !state.prayed, !a.isDemo, !dismissed.contains(own) { dismissed.append(own) }
+            if activity.activityState == .dismissed, !closed.contains(activity.id), !state.prayed, !a.isDemo, !dismissed.contains(own) { dismissed.append(own) }
             if a.isDemo { if state.end <= now { await activity.end(nil, dismissalPolicy: .immediate) }; continue }
             guard activity.activityState != .dismissed, activity.activityState != .ended else { continue }
-            let last = a.kind == .adhan && !a.continuous ? state.adhan.addingTimeInterval(60) : state.end
-            if last <= now { await activity.end(nil, dismissalPolicy: .immediate); continue }
+            let last = a.kind == .adhan ? (a.continuous ? max(state.end, state.adhan.addingTimeInterval(60)) : state.adhan.addingTimeInterval(60)) : state.end
+            if last <= now { await close(activity); continue }
             let running = activity.activityState == .active || activity.activityState == .stale
             // What this prayer's timer should be today, with the settings of now.
             let event = events.first { $0.prayer == name && abs($0.time.timeIntervalSince(state.adhan)) < 1 }
-            let iqama = event.map { $0.time.addingTimeInterval(Double(prefs.iqama(name)) * 60) } ?? state.iqama
+            let iqama = event.map { $0.time.addingTimeInterval(Double(prefs.iqama($0)) * 60) } ?? state.iqama
             let end = event.map { prefs.timerPrayer ? max(iqama, $0.time.addingTimeInterval(Double(prefs.window($0)) * 60)) : iqama } ?? state.end
             let sameLook = a.look == prefs.timerLook && a.arabicDigits == digits && a.city == prefs.city.name && a.silence == (prefs.silenceButton && prefs.silencePrayers.contains(name)) && a.hidden == prefs.hideDetails && a.alert == prefs.timerAlert && a.accent == prefs.accent && a.jumuah == (event.map { prefs.isJumuah($0) } ?? a.jumuah)
             let wish = prefs.timerPrayers.contains(name) && (a.kind == .adhan ? prefs.timerAdhan : prefs.timerIqama)
@@ -295,7 +309,7 @@ enum PrayerTimers {
             else { keep = wish && sameLook && event != nil && running && now >= (a.kind == .adhan ? state.adhan : iqama) }
             if !keep {
                 if foreground, wish, event != nil, keys[a.key] != nil, a.hidden == prefs.hideDetails { outdated[a.key] = activity }
-                else if foreground || !wish || a.hidden != prefs.hideDetails { await activity.end(nil, dismissalPolicy: .immediate) }
+                else if foreground || !wish || a.hidden != prefs.hideDetails { await close(activity) }
                 continue
             }
             guard running else { continue }
@@ -319,13 +333,13 @@ enum PrayerTimers {
                                                    jumuah: prefs.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)), accent: prefs.accent, hidden: prefs.hideDetails, alert: prefs.timerAlert)
             let state = PrayerTimerAttributes.ContentState(adhan: w.adhan, iqama: w.iqama, end: prefs.timerPrayer ? w.end : w.iqama, from: w.showFrom)
             let content = ActivityContent(state: state, staleDate: w.target, relevanceScore: 100)
-            if let old = outdated.removeValue(forKey: w.id) { await old.end(nil, dismissalPolicy: .immediate) }
+            if let old = outdated.removeValue(forKey: w.id) { await close(old) }
             func ask() throws {
                 if w.showFrom <= Date() {
                     _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
                 } else {
                     let title = T(w.kind == .adhan ? "timer_alert_adhan" : "timer_alert_iqama", attributes.jumuah ? T("prayer_jumuah") : attributes.prayerName)
-                    let alert = AlertConfiguration(title: LocalizedStringResource(stringLiteral: prefs.hideDetails ? T("system_brand") : title), body: LocalizedStringResource(stringLiteral: prefs.hideDetails ? T("system_private_alert") : T("alert_subtitle_ios", NajwaFormat.time(w.adhan, prefs), NajwaFormat.time(w.iqama, prefs)) + " · " + prefs.city.name), sound: prefs.timerAlert ? .default : .named("silence.caf"))
+                    let alert = AlertConfiguration(title: LocalizedStringResource(stringLiteral: prefs.hideDetails ? T("system_brand") : title), body: LocalizedStringResource(stringLiteral: prefs.hideDetails ? T("system_private_alert") : momentsLine(w.adhan, w.iqama, prefs) + " · " + prefs.city.name), sound: prefs.timerAlert ? .default : .named("silence.caf"))
                     _ = try Activity.request(attributes: attributes, content: content, pushType: nil, style: .standard, alertConfiguration: alert, start: w.showFrom)
                 }
             }
@@ -345,7 +359,7 @@ enum PrayerTimers {
             // The system's limit: the rest are scheduled next time.
             if full { return }
         }
-        for old in outdated.values { await old.end(nil, dismissalPolicy: .immediate) }
+        for old in outdated.values { await close(old) }
     }
     private static func continuous(_ w: TimerWindow, _ p: Preferences) -> Bool { p.timerContinuous && p.timerIqama && w.kind == .adhan }
 
@@ -390,7 +404,7 @@ enum PrayerTimers {
                 // iOS holds only a few: the furthest prayer steps aside, and is scheduled again at the next planning.
                 let mine = Activity<PrayerTimerAttributes>.activities.filter { !$0.attributes.isDemo && $0.activityState != .ended && $0.activityState != .dismissed }
                 guard let last = mine.max(by: { $0.content.state.adhan < $1.content.state.adhan }), last.content.state.from > now else { throw e }
-                await last.end(nil, dismissalPolicy: .immediate)
+                await close(last)
                 _ = try Activity.request(attributes: a, content: content, pushType: nil)
             }
             return true

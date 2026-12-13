@@ -355,7 +355,8 @@ enum Backup {
         if let s = w.quran.planEnd, CivilDate(iso: s) == nil { w.quran.planEnd = nil }
         if let s = w.quran.khatmaStart, CivilDate(iso: s) == nil { w.quran.khatmaStart = nil }
         w.quran.khatmaLog = w.quran.khatmaLog.filter { CivilDate(iso: $0.date) != nil && (0...100_000).contains($0.days) }
-        w.adhkar = w.adhkar.mapValues { var a = $0; a.session = c(a.session, 100_000); a.remaining = a.remaining.map { c($0, 10_000) }; return a }
+        w.adhkar = w.adhkar.mapValues { var a = $0; a.session = c(a.session, 100_000); a.remaining = a.remaining.map { c($0, 10_000) }; a.carried = a.carried.map { c($0, 100_000) }; return a }
+        if let l = w.tasbeeh.last, !((1...10_000).contains(l.target) && (0...2).contains(l.step) && (0...1_000_000).contains(l.rounds)) { w.tasbeeh.last = nil }
         w.sequence = c(w.sequence, 1_000_000_000)
         w.qadaDays = w.qadaDays.mapValues { c($0, 100_000) }
         w.records = w.records.mapValues { $0.filter { (1...10_000).contains($0.count) || $0.action != WorshipRecord.range && (1...1_000_000).contains($0.count) }.filter { $0.action != WorshipRecord.range || $0.count <= 604 && (1...604).contains($0.from) } }
@@ -367,6 +368,10 @@ enum Backup {
         func recent<V>(_ d: [String: V]) -> [String: V] { d.filter { CivilDate(iso: $0.key) != nil && $0.key > oldest } }
         w.log.detail = recent(w.log.detail); w.log.sunnah = recent(w.log.sunnah); w.records = recent(w.records)
         w.quran.days = recent(w.quran.days); w.tasbeeh.days = recent(w.tasbeeh.days); w.qadaDays = recent(w.qadaDays)
+        w.qadaFrom = w.qadaFrom.filter { k, _ in
+            let parts = k.split(separator: ":").map(String.init)
+            return parts.count == 2 && parts[0] > oldest && CivilDate(iso: parts[0]) != nil && Prayer(rawValue: parts[1])?.isPrayer == true
+        }
         w.adhkar = w.adhkar.filter { AdhkarCategory(rawValue: $0.key) != nil }
         w.adhkarDone = w.adhkarDone.filter { AdhkarCategory(rawValue: $0.key) != nil }.mapValues { Set($0.filter { CivilDate(iso: $0) != nil && $0 > oldest }) }
         w.afterDone = Set(w.afterDone.filter { String($0.prefix(10)) > oldest }.prefix(64))

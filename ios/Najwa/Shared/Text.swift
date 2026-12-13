@@ -84,3 +84,8 @@ enum DhikrFont {
     }
     static func font(_ f: ArabicFont, _ size: CGFloat) -> Font { name(f).map { Font.custom($0, size: size) } ?? .system(size: size) }
 }
+
+/// The adhan and its iqama in one line; on Friday, which has no iqama to announce, the adhan alone.
+func momentsLine(_ adhan: Date, _ iqama: Date, _ p: Preferences) -> String {
+    iqama > adhan ? T("alert_subtitle_ios", NajwaFormat.time(adhan, p), NajwaFormat.time(iqama, p)) : T("system_adhan") + " " + NajwaFormat.time(adhan, p)
+}
