@@ -95,7 +95,7 @@ class FeatureBase: XCTestCase {
         let low: CGFloat = app.tabBars.firstMatch.exists ? 175 : 125
         return list.first { $0.frame.midY > 120 && $0.frame.midY < app.frame.maxY - low } ?? (edge ? list.first { $0.frame.midY < 110 || $0.frame.midY > app.frame.maxY - 60 } : list.first)
     }
-    private func scroll(_ turn: Int) {
+    func scroll(_ turn: Int) {
         if turn == 0 { sleep(1); return }
         let a = turn < 7 ? 0.70 : 0.38, b = turn < 7 ? 0.38 : 0.70
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: a)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: b))); usleep(700_000)
