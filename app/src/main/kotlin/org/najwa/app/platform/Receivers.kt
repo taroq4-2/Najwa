@@ -43,7 +43,7 @@ class SystemReceiver: BroadcastReceiver() {
                 if(phone!=city.zoneId.rules.getOffset(now)) {
                     // Leaving: remember the home city (once) and say so.
                     if(home==null)TravelHome.save(context,city)
-                    runtime.notifications.showTravel(context,zone,city.name)
+                    runtime.notifications.showTravel(context,zone,city.name,runtime.preferences.secondCity?.takeIf {it!=city && it.zoneId.rules.getOffset(now)==phone})
                 } else if(home!=null && home!=city && phone==home.zoneId.rules.getOffset(now)) {
                     runtime.notifications.showHomeAgain(context,home.name)
                 } else if(home==city) TravelHome.clear(context)
@@ -72,6 +72,14 @@ class NotificationActionReceiver: BroadcastReceiver() {
             PrayerNotifications.SNOOZE_WIRD -> runtime.notifications.snoozeWird()
             PrayerNotifications.RETURN_HOME -> runPrayerWork {
                 TravelHome.read(context)?.let {home->runtime.update(runtime.preferences.copy(city=home));TravelHome.clear(context)}
+                PrayerWidget.updateAll(context)
+            }
+            PrayerNotifications.USE_SECOND -> runPrayerWork {
+                runtime.preferences.secondCity?.let {second->
+                    if(TravelHome.read(context)==null)TravelHome.save(context,runtime.preferences.city)
+                    runtime.update(runtime.preferences.copy(city=second))
+                }
+                context.getSystemService(android.app.NotificationManager::class.java).cancel(470)
                 PrayerWidget.updateAll(context)
             }
             PrayerNotifications.WIRD_AGAIN -> runPrayerWork {runtime.notifications.showWird(runtime.preferences,again=true)}

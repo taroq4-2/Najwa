@@ -13,7 +13,7 @@ object WorshipBackup {
     /** Private preference files, by name; only these are written back on restore. */
     val PREFERENCES=listOf("quran","adhkar","tasbeeh","worship","worship_settings","reading","plan")
     /** Private JSON files, by name. */
-    val FILES=listOf("prayer-log.json","mosques.json")
+    val FILES=listOf("prayer-log.json","mosques.json",FamilyStore.FILE)
 
     fun export(context: Context): JSONObject {
         val prefs=JSONObject()

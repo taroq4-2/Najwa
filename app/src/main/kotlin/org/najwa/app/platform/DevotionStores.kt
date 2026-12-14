@@ -1,6 +1,9 @@
 package org.najwa.app.platform
 
 import android.content.Context
+import org.najwa.app.ui.Adhkar
+import org.najwa.core.KhatmaRule
+import org.najwa.core.Prayer
 import java.time.LocalDate
 
 /** Day-by-day counts kept as "2026-11-24=240;2026-11-23=99" (a few weeks only). */
@@ -46,7 +49,21 @@ object TasbeehStore {
             .putBoolean("volumeKeys",s.volumeKeys).putBoolean("keepAwake",s.keepAwake).apply()
     }
 
-    @Synchronized fun tap(context: Context,today: LocalDate=WorshipDay.today(context)): Pair<State,Outcome> {
+    /** A new phrase, target or a fresh start: the round finished before it can no longer be taken back. */
+    fun choose(context: Context,s: State) {write(context,s);keepRound(context,null)}
+
+    /** The last finished round: what it was, the record it made, and the after-prayer adhkar it completed. */
+    private data class Round(val target: Int,val step: Int,val rounds: Int,val record: String,val after: List<Int>)
+    private fun lastRound(context: Context): Round? = prefs(context).getString("last",null)?.split('|')?.takeIf {it.size==5}?.let {f->
+        val n=f.take(3).map {it.toIntOrNull() ?: return null}
+        Round(n[0].coerceIn(1,10_000),n[1].coerceIn(0,sequence.lastIndex),n[2].coerceAtLeast(0),f[3],f[4].split(',').mapNotNull {it.toIntOrNull()})
+    }
+    private fun keepRound(context: Context,r: Round?)=prefs(context).edit().apply {
+        if(r==null)remove("last") else putString("last",listOf(r.target,r.step,r.rounds,r.record,r.after.joinToString(",")).joinToString("|"))
+    }.apply()
+
+    /** [after]: the prayer this tasbeeh follows, when its adhkar are still open. */
+    @Synchronized fun tap(context: Context,today: LocalDate=WorshipDay.today(context),after: Prayer?=null): Pair<State,Outcome> {
         val s=read(context)
         val count=s.count+1
         val target=s.currentTarget
@@ -60,15 +77,25 @@ object TasbeehStore {
         write(context,result)
         addToday(context,today,1)
         // A completed round of a phrase with linked evidence becomes one worship record (the sequence is not mapped).
-        if(outcome==Outcome.ROUND && !s.sequenceMode && WorshipSettingsStore.read(context).enabled)
-            WorshipRecorder.onTasbeehRound(context,s.phrase,target,today)
+        val record=if(outcome==Outcome.ROUND && !s.sequenceMode && WorshipSettingsStore.read(context).enabled)
+            WorshipRecorder.onTasbeehRound(context,s.phrase,target,today) else null
+        // The same tasbeeh is part of the adhkar after the prayer: said once, it is not asked for again.
+        val done=if(outcome==Outcome.SEQUENCE && after!=null) AdhkarProgressStore.completeThirtyThrees(context,after,today) else emptyList()
+        keepRound(context,if(outcome==Outcome.COUNTED) null else Round(target,s.step,s.rounds,record.orEmpty(),done))
         return result to outcome
     }
-    /** Takes back the last tap of the current round (an accidental double tap). */
+    /** Takes back the last tap (an accidental double tap); the tap that finished a round takes the round and its record with it. */
     @Synchronized fun undo(context: Context,today: LocalDate=WorshipDay.today(context)): State {
         val s=read(context)
-        if(s.count==0)return s
-        val result=s.copy(count=s.count-1,total=(s.total-1).coerceAtLeast(0))
+        val last=lastRound(context)
+        if(s.count==0 && last==null)return s
+        val result=(if(s.count==0 && last!=null) s.copy(count=last.target-1,step=last.step,rounds=last.rounds) else s.copy(count=s.count-1))
+            .copy(total=(s.total-1).coerceAtLeast(0))
+        if(s.count==0 && last!=null) {
+            if(last.record.isNotEmpty())WorshipStore.remove(context,today,last.record)
+            if(last.after.isNotEmpty())AdhkarProgressStore.reopenThirtyThrees(context,last.after,today)
+            keepRound(context,null)
+        }
         write(context,result)
         addToday(context,today,-1)
         return result
@@ -95,17 +122,70 @@ object AdhkarProgressStore {
         if(date!=today.toString())return null
         return values.split(',').mapNotNull {it.toIntOrNull()}.takeIf {it.size==size}
     }
-    fun saveRemaining(context: Context,category: String,remaining: List<Int>,today: LocalDate=WorshipDay.today(context)) {
+    /** What belongs to today's set: the prayer it follows, items finished in sets before it, and whether the day was complete before it. */
+    private data class Meta(val prayer: Prayer?=null,val carried: Int=0,val doneBefore: Boolean=false)
+    private fun meta(context: Context,category: String,today: LocalDate): Meta {
+        val f=prefs(context).getString("m_$category",null).orEmpty().split('|')
+        if(f.size!=4 || f[0]!=today.toString())return Meta()
+        return Meta(Prayer.entries.firstOrNull {it.name==f[1]},(f[2].toIntOrNull() ?: 0).coerceIn(0,100_000),f[3]=="1")
+    }
+    private fun keepMeta(context: Context,category: String,m: Meta,today: LocalDate)=
+        prefs(context).edit().putString("m_$category","$today|${m.prayer?.name.orEmpty()}|${m.carried}|${if(m.doneBefore)1 else 0}").apply()
+
+    fun saveRemaining(context: Context,category: String,remaining: List<Int>,today: LocalDate=WorshipDay.today(context),
+                      current: Prayer?=if(category=="after") WorshipDay.currentPrayer(context) else null) {
         prefs(context).edit().putString("p_$category","$today|${remaining.joinToString(",")}").apply()
+        var m=meta(context,category,today)
+        if(category=="after" && m.prayer==null && current!=null) {m=m.copy(prayer=current);keepMeta(context,category,m,today)}
+        // After-prayer adhkar belong to the prayer whose time was running when they began.
+        val of=if(category=="after") m.prayer ?: current else null
         if(remaining.all {it==0}) {
-            markDone(context,category,today)
-            // After-prayer adhkar belong to the prayer whose time is running.
-            if(category=="after")WorshipDay.currentPrayer(context)?.let {AfterPrayerMarks.mark(context,today,it)}
+            setDone(context,category,today,true)
+            if(of!=null)AfterPrayerMarks.mark(context,today,of)
+        } else {
+            if(!m.doneBefore)setDone(context,category,today,false)
+            if(of!=null)AfterPrayerMarks.unmark(context,today,of)
         }
     }
-    private fun markDone(context: Context,category: String,today: LocalDate) {
-        val days=doneDays(context,category)+today
-        prefs(context).edit().putString("done_$category",days.filter {!it.isBefore(today.minusDays(400))}.sorted().joinToString(",")).apply()
+    /** A new set: what the one before finished still counts for the day, and the new one belongs to no prayer yet. */
+    fun restart(context: Context,category: String,counts: List<Int>,today: LocalDate=WorshipDay.today(context)) {
+        val m=meta(context,category,today)
+        val before=remaining(context,category,counts.size,today)?.count {it==0} ?: 0
+        keepMeta(context,category,Meta(null,m.carried+before,today in doneDays(context,category)),today)
+        WorshipRecorder.onAdhkarRestart(context,category,today)
+        prefs(context).edit().putString("p_$category","$today|${counts.joinToString(",")}").apply()
+    }
+    /** Items completed today, in this set and those before it. */
+    fun doneItems(context: Context,category: String,size: Int,today: LocalDate=WorshipDay.today(context))=
+        (remaining(context,category,size,today)?.count {it==0} ?: 0)+meta(context,category,today).carried
+    /** What was counted after another prayer does not count for this one. */
+    fun afterIsForAnother(context: Context,prayer: Prayer,today: LocalDate=WorshipDay.today(context))=
+        remaining(context,"after",Adhkar.afterPrayer.size,today)!=null && meta(context,"after",today).prayer?.let {it!=prayer}==true
+    fun afterLeft(context: Context,prayer: Prayer,today: LocalDate=WorshipDay.today(context)): Int {
+        val size=Adhkar.afterPrayer.size
+        val left=remaining(context,"after",size,today)?.count {it>0} ?: size
+        return if(left==0 || afterIsForAnother(context,prayer,today)) size else left
+    }
+    private val afterCounts get()=Adhkar.afterPrayer.map {it.count}
+    private fun saveAfter(context: Context,values: List<Int>,today: LocalDate,current: Prayer?) {
+        saveRemaining(context,"after",values,today,current)
+        if(WorshipSettingsStore.read(context).enabled)WorshipRecorder.onAdhkar(context,"after",Adhkar.afterPrayer,values,today)
+    }
+    internal fun completeThirtyThrees(context: Context,prayer: Prayer,today: LocalDate): List<Int> {
+        if(afterIsForAnother(context,prayer,today))restart(context,"after",afterCounts,today)
+        val now=remaining(context,"after",afterCounts.size,today) ?: afterCounts
+        val same=now.indices.filter {Adhkar.afterPrayer[it].count==33 && now[it]>0}
+        if(same.isNotEmpty())saveAfter(context,now.mapIndexed {i,n->if(i in same) 0 else n},today,prayer)
+        return same
+    }
+    internal fun reopenThirtyThrees(context: Context,items: List<Int>,today: LocalDate) {
+        val now=remaining(context,"after",afterCounts.size,today) ?: return
+        saveAfter(context,now.mapIndexed {i,n->if(i in items && n==0) afterCounts[i] else n},today,null)
+    }
+    private fun setDone(context: Context,category: String,today: LocalDate,done: Boolean) {
+        val days=doneDays(context,category)
+        val next=if(done) days+today else days-today
+        if(next!=days)prefs(context).edit().putString("done_$category",next.filter {!it.isBefore(today.minusDays(400))}.sorted().joinToString(",")).apply()
     }
     fun doneDays(context: Context,category: String): Set<LocalDate> =
         prefs(context).getString("done_$category",null).orEmpty().split(',').mapNotNull {runCatching {LocalDate.parse(it)}.getOrNull()}.toSet()
@@ -143,6 +223,8 @@ object QuranStore {
     fun planDays(context: Context)=planEnd(context)?.let {prefs(context).getInt("planDays",0)} ?: 0
     fun planEnd(context: Context,today: LocalDate=WorshipDay.today(context))=
         prefs(context).getString("planEnd",null)?.let {runCatching {LocalDate.parse(it)}.getOrNull()}?.takeIf {!it.isBefore(today)}
+    /** The plan's day went by and the khatma is still open. */
+    fun planPassed(context: Context,today: LocalDate=WorshipDay.today(context))=planEnd(context,LocalDate.MIN)?.isBefore(today)==true
     /** Pages left at the start of today, shared over the days left until the plan's end. */
     private fun adaptiveGoal(context: Context,page: Int): Int? {
         val today=WorshipDay.today(context)
@@ -158,13 +240,13 @@ object QuranStore {
     }
     private fun khatmaCompleted(context: Context,today: LocalDate) {
         val start=prefs(context).getString("khatmaStart",null)?.let {runCatching {LocalDate.parse(it)}.getOrNull()}
-        val days=start?.let {(java.time.temporal.ChronoUnit.DAYS.between(it,today)+1).toInt()}
+        val days=start?.let {(java.time.temporal.ChronoUnit.DAYS.between(it,today)+1).toInt().coerceAtLeast(1)}
         val log=listOf("$today|${days ?: ""}")+prefs(context).getString("khatmaLog",null).orEmpty().split(';').filter {it.isNotBlank()}
-        prefs(context).edit().putString("khatmaLog",log.take(100).joinToString(";")).putString("khatmaStart",today.plusDays(1).toString())
-            .putLong("khatmaJustCompleted",System.currentTimeMillis()).remove("planEnd").remove("planDays").apply()
+        prefs(context).edit().putString("khatmaLog",log.take(100).joinToString(";"))
+            .putLong("khatmaJustCompleted",System.currentTimeMillis()).remove("khatmaStart").remove("planEnd").remove("planDays").apply()
     }
-    private fun noteStart(context: Context,before: State,today: LocalDate) {
-        if(before.page==0 && prefs(context).getString("khatmaStart",null)==null)prefs(context).edit().putString("khatmaStart",today.toString()).apply()
+    private fun noteStart(context: Context,today: LocalDate) {
+        if(prefs(context).getString("khatmaStart",null)==null)prefs(context).edit().putString("khatmaStart",today.toString()).apply()
     }
     /** True once, right after a khatma was completed (the reader shows its moment then). */
     fun takeKhatmaMoment(context: Context): Boolean {
@@ -177,36 +259,62 @@ object QuranStore {
     /** Records pages read today; passing the last page completes a khatma and starts again. */
     @Synchronized fun addPages(context: Context,pages: Int,today: LocalDate=WorshipDay.today(context)): State {
         if(pages<=0)return read(context)
-        val s=read(context)
-        noteStart(context,s,today)
+        val s=read(context);val before=snapshot(context,s)
+        noteStart(context,today)
         var page=s.page+pages
         var khatmas=s.khatmas
         if(page>=PAGES) {khatmas++;page-=PAGES;khatmaCompleted(context,today)}
         val result=s.copy(page=page.coerceIn(0,PAGES-1),khatmas=khatmas)
         write(context,result)
         addToday(context,today,pages)
-        if(WorshipSettingsStore.read(context).enabled)remember(context,WorshipRecorder.onQuranRead(context,s.page+1,pages,today),s)
+        if(WorshipSettingsStore.read(context).enabled)remember(context,WorshipRecorder.onQuranRead(context,s.page+1,pages,today),before,khatmas>s.khatmas)
         return result
     }
     /**
-     * One page confirmed in the mushaf reader. Reaching further moves your position; re-reading an earlier page
-     * counts for today without moving it back. Finishing page 604 completes a khatma.
+     * One page confirmed in the mushaf reader. The khatma's mark moves only with pages in a row ([KhatmaRule]); any other
+     * page (Al-Kahf on Friday, a revision) counts for the day alone. A khatma is complete at page 604 only when it was reached.
      */
     @Synchronized fun readPage(context: Context,page: Int,today: LocalDate=WorshipDay.today(context)): State {
-        val s=read(context)
+        val s=read(context);val before=snapshot(context,s)
         val p=page.coerceIn(1,PAGES)
-        noteStart(context,s,today)
-        if(p==PAGES)khatmaCompleted(context,today)
+        val next=KhatmaRule.advances(s.page,p,fresh=s.page==0 && before.start==null && s.khatmas==0)
+        if(next)noteStart(context,today)
+        if(next && p==PAGES)khatmaCompleted(context,today)
         val result=when {
+            !next -> s
             p==PAGES -> s.copy(page=0,khatmas=s.khatmas+1)
-            p>s.page -> s.copy(page=p.coerceAtMost(PAGES-1))
-            else -> s
+            else -> s.copy(page=p)
         }
         write(context,result)
         addToday(context,today,1)
         noteMushafPage(context)
-        if(WorshipSettingsStore.read(context).enabled)remember(context,WorshipRecorder.onQuranRead(context,p,1,today),s)
+        if(WorshipSettingsStore.read(context).enabled)remember(context,WorshipRecorder.onQuranRead(context,p,1,today),before,next && p==PAGES)
         return result
+    }
+    /** A page read for a shared khatma: it counts for the day and for the share, and never moves the person's own khatma. */
+    @Synchronized fun readShared(context: Context,page: Int,family: String,today: LocalDate=WorshipDay.today(context)) {
+        if(page !in 1..PAGES || FamilyStore.find(context,family)==null)return
+        FamilyStore.change(context,family) {it.marked(page)}
+        val before=snapshot(context,read(context))
+        addToday(context,today,1)
+        noteMushafPage(context)
+        if(WorshipSettingsStore.read(context).enabled)remember(context,WorshipRecorder.onQuranRead(context,page,1,today,"k:$family:"),before,false)
+        DayWidget.update(context)
+    }
+    /** Takes back a page of a shared khatma. */
+    @Synchronized fun unreadShared(context: Context,page: Int,family: String,today: LocalDate=WorshipDay.today(context)) {
+        val record=WorshipStore.entries(context,today).lastOrNull {it.id.startsWith("k:$family:") && it.from==page}
+        if(record!=null) {
+            addToday(context,today,-1)
+            WorshipStore.remove(context,today,record.id)
+            if(prefs(context).getString("undoId",null)==record.id)forgetUndo(context)
+        }
+        FamilyStore.change(context,family) {it.unmarked(page)}
+        DayWidget.update(context)
+    }
+    private fun unmarkShared(context: Context,id: String,page: Int) {
+        val family=id.split(':').takeIf {it.size==3 && it[0]=="k"}?.get(1) ?: return
+        FamilyStore.change(context,family) {it.unmarked(page)}
     }
     /** Pages recorded in the mushaf reader in the last 30 minutes (to ask before counting outside reading). */
     fun recentMushafPages(context: Context): Int {
@@ -220,10 +328,19 @@ object QuranStore {
     /** Pages confirmed today in the reader, so a page is not recorded twice by accident. */
     fun readToday(context: Context,today: LocalDate=WorshipDay.today(context)): Set<Int> =
         WorshipStore.entries(context,today).filter {it.action==WorshipStore.QURAN_RANGE && it.count==1L}.map {it.from}.toSet()
-    // The position before the last recorded reading, so an undo restores it exactly.
-    private fun remember(context: Context,id: String,before: State) =
-        prefs(context).edit().putString("undoId",id).putInt("undoPage",before.page).putInt("undoKhatmas",before.khatmas).apply()
+    /** The khatma before a reading, so an undo restores it exactly. */
+    private data class Before(val page: Int,val khatmas: Int,val planEnd: String?,val planDays: Int,val start: String?)
+    private fun snapshot(context: Context,s: State)=prefs(context).let {Before(s.page,s.khatmas,it.getString("planEnd",null),it.getInt("planDays",0),it.getString("khatmaStart",null))}
+    private fun remember(context: Context,id: String,b: Before,finished: Boolean)=prefs(context).edit().putString("undoId",id)
+        .putInt("undoPage",b.page).putInt("undoKhatmas",b.khatmas).putInt("undoPlanDays",b.planDays).putBoolean("undoFinished",finished)
+        .putString("undoPlanEnd",b.planEnd).putString("undoStart",b.start).putBoolean("undoFull",true).apply()
+    private fun forgetUndo(context: Context)=prefs(context).edit().remove("undoId").apply()
+    private fun dropKhatmaLog(context: Context) {
+        val log=prefs(context).getString("khatmaLog",null).orEmpty().split(';').filter {it.isNotBlank()}
+        prefs(context).edit().putString("khatmaLog",log.drop(1).joinToString(";")).remove("khatmaJustCompleted").apply()
+    }
     /** Where the reader was last opened, and its text size. */
+    /** Where "continue reading" leads, from everywhere: the page last open, or the khatma's next one. */
     fun lastViewed(context: Context)=prefs(context).getInt("viewed",0).let {if(it in 1..PAGES) it else read(context).page.plus(1).coerceIn(1,PAGES)}
     fun setLastViewed(context: Context,page: Int)=prefs(context).edit().putInt("viewed",page.coerceIn(1,PAGES)).apply()
     /** Record a page by itself after it has been read (on by default); see [autoRecordMillis]. */
@@ -252,25 +369,52 @@ object QuranStore {
     /** Takes back the last reading recorded today: the page, the day's count and its worship record. */
     @Synchronized fun undoLast(context: Context,today: LocalDate=WorshipDay.today(context)): State? {
         val last=WorshipRecorder.lastQuranRange(context,today) ?: return null
-        val s=read(context)
-        val pages=last.count.toInt()
-        val wrapped=last.from-1+pages>=PAGES
-        val saved=prefs(context).getString("undoId",null)==last.id
-        val result=if(saved) s.copy(page=prefs(context).getInt("undoPage",s.page),khatmas=prefs(context).getInt("undoKhatmas",s.khatmas))
-            else s.copy(page=(last.from-1).coerceIn(0,PAGES-1),khatmas=if(wrapped)(s.khatmas-1).coerceAtLeast(0) else s.khatmas)
+        return undo(context,last,today)
+    }
+    /** Takes back one page recorded today, whichever it was. */
+    @Synchronized fun undoPage(context: Context,page: Int,today: LocalDate=WorshipDay.today(context)): State? {
+        val r=WorshipStore.entries(context,today).lastOrNull {it.action==WorshipStore.QURAN_RANGE && it.from==page && it.count==1L} ?: return null
+        return undo(context,r,today)
+    }
+    private fun undo(context: Context,r: WorshipStore.Entry,today: LocalDate): State {
+        val s=read(context);val store=prefs(context)
+        val pages=r.count.toInt()
+        val result=when {
+            store.getString("undoId",null)==r.id -> {
+                if(store.getBoolean("undoFull",false)) {
+                    store.edit().apply {
+                        store.getString("undoPlanEnd",null)?.let {putString("planEnd",it).putInt("planDays",store.getInt("undoPlanDays",0))} ?: remove("planEnd").remove("planDays")
+                        store.getString("undoStart",null)?.let {putString("khatmaStart",it)} ?: remove("khatmaStart")
+                    }.apply()
+                    if(store.getBoolean("undoFinished",false))dropKhatmaLog(context)
+                }
+                forgetUndo(context)
+                s.copy(page=store.getInt("undoPage",s.page),khatmas=store.getInt("undoKhatmas",s.khatmas))
+            }
+            r.id.startsWith("k:") -> s
+            // The khatma this page completed today is taken back with it: to the last page, with the khatma's start.
+            r.from-1+pages>=PAGES && khatmaLog(context).firstOrNull()?.first==today && s.khatmas>0 -> {
+                khatmaLog(context).first().second?.let {store.edit().putString("khatmaStart",today.minusDays(it-1L).toString()).apply()}
+                dropKhatmaLog(context)
+                s.copy(page=(r.from-1).coerceIn(0,PAGES-1),khatmas=s.khatmas-1)
+            }
+            // The mark falls back to the last page still read in a row before it.
+            s.page==r.from-1+pages -> s.copy(page=r.from-1)
+            else -> s
+        }
         write(context,result)
         addToday(context,today,-pages)
-        WorshipStore.remove(context,today,last.id)
+        WorshipStore.remove(context,today,r.id)
+        unmarkShared(context,r.id,r.from)
         DayWidget.update(context)
         return result
     }
-    /** Jumps to the page you reached (counted as read today when it moves forward). */
+    /** "I reached page…": moves the khatma's mark without counting the pages as read. */
     @Synchronized fun moveTo(context: Context,page: Int,today: LocalDate=WorshipDay.today(context)): State {
-        val s=read(context)
-        val target=page.coerceIn(0,PAGES)
-        if(target>s.page)return addPages(context,target-s.page,today)
-        val result=s.copy(page=target)
+        val result=read(context).copy(page=page.coerceIn(0,PAGES-1))
         write(context,result)
+        forgetUndo(context)
+        if(result.page>0)noteStart(context,today)
         return result
     }
     private fun addToday(context: Context,today: LocalDate,pages: Int) {
@@ -281,7 +425,17 @@ object QuranStore {
     fun days(context: Context)=DayCounts.parse(prefs(context).getString("days",null))
     fun today(context: Context,today: LocalDate=WorshipDay.today(context))=days(context)[today] ?: 0
     fun streak(context: Context,today: LocalDate=WorshipDay.today(context))=DayCounts.streak(days(context).filterValues {it>0}.keys,today)
+    /** The longest run of days with reading, among those kept. */
+    fun best(context: Context): Int {
+        val read=days(context).filterValues {it>0}.keys.sorted()
+        var best=0;var run=0;var last: LocalDate?=null
+        read.forEach {d->run=if(last?.plusDays(1)==d) run+1 else 1;best=maxOf(best,run);last=d}
+        return best
+    }
+    /** Pages read over the last [n] days, today with them. */
+    fun pagesOver(context: Context,n: Int,today: LocalDate=WorshipDay.today(context))=
+        days(context).filterKeys {!it.isBefore(today.minusDays(n-1L)) && !it.isAfter(today)}.values.sum()
 }
 
-/** Juz (1–30) of a page in the Madinah mushaf: each juz after the first starts 20 pages later, from page 22. */
-fun juzOfPage(page: Int): Int = if(page<22) 1 else ((page-2)/20+1).coerceAtMost(30)
+/** Juz (1–30) of a page in the Madinah mushaf: each starts 20 pages after the one before (two of them one page later). */
+fun juzOfPage(page: Int): Int = ((page-2-(if(page==62 || page==502) 1 else 0))/20+1).coerceIn(1,30)

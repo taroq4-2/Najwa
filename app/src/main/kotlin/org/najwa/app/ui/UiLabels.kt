@@ -56,3 +56,7 @@ internal fun localizedUiDate(date: LocalDate): String {
 
 @Composable
 internal fun localizedUiHijriDate(date: LocalDate,offset: Int=0): String = LocalContext.current.hijriLabel(date,offset)
+
+/** A text that carries numbers, with its digits in the style chosen in Appearance. */
+@Composable
+internal fun numberText(id: Int,vararg values: Any): String = org.najwa.app.platform.Counts.digits(LocalContext.current,stringResource(id,*values))

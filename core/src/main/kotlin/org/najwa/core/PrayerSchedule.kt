@@ -18,9 +18,10 @@ fun prayerSchedule(events: List<PrayerEvent>, p: Preferences): List<ScheduledPra
         if(p.adhanNotifications && event.prayer in p.adhanPrayers) add(ScheduledPrayer(event,PrayerAction.ADHAN,event.time))
         // The adhan alert brings its own live countdown; without one, a quiet LIVE task posts it
         // (only for people who use alerts at all).
-        if(p.liveIqama && p.showIqamaCountdown && (p.adhanNotifications || p.iqamaNotifications) &&
+        if(p.liveIqama && p.showIqamaCountdown && !p.isJumuah(event) && (p.adhanNotifications || p.iqamaNotifications) &&
             !(p.adhanNotifications && event.prayer in p.adhanPrayers)) add(ScheduledPrayer(event,PrayerAction.LIVE,event.time))
-        if(p.iqamaNotifications && event.prayer in p.iqamaPrayers) add(ScheduledPrayer(event,PrayerAction.IQAMA,event.time.plusSeconds(p.iqamaMinutes.getValue(event.prayer)*60L)))
+        // On Friday the khutbah comes after the adhan: no iqama alert in its middle.
+        if(p.iqamaNotifications && event.prayer in p.iqamaPrayers && !p.isJumuah(event)) add(ScheduledPrayer(event,PrayerAction.IQAMA,p.iqamaAt(event)))
     } } + fridayReminders(events,p)).sortedBy { it.at }
 
 private fun fridayReminders(events: List<PrayerEvent>, p: Preferences): List<ScheduledPrayer> {

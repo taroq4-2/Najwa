@@ -55,6 +55,7 @@ object AfterPrayerMarks {
         val kept=marks(context).filter {runCatching {LocalDate.parse(it.substringBefore(':'))}.getOrNull()?.isAfter(date.minusDays(3))==true}
         prefs(context).edit().putStringSet("afterDone",(kept+"$date:${prayer.name}").toSet()).apply()
     }
+    fun unmark(context: Context,date: LocalDate,prayer: Prayer)=prefs(context).edit().putStringSet("afterDone",marks(context)-"$date:${prayer.name}").apply()
     fun done(context: Context,date: LocalDate,prayer: Prayer)="$date:${prayer.name}" in marks(context)
     private fun marks(context: Context)=prefs(context).getStringSet("afterDone",emptySet()).orEmpty()
 }
@@ -65,9 +66,9 @@ object QadaPlan {
     fun perDay(context: Context)=prefs(context).getInt("qadaPerDay",0).coerceIn(0,20)
     fun setPerDay(context: Context,n: Int)=prefs(context).edit().putInt("qadaPerDay",n.coerceIn(0,20)).apply()
     fun doneToday(context: Context,today: LocalDate=WorshipDay.today(context))=DayCounts.parse(prefs(context).getString("qadaDays",null))[today] ?: 0
-    /** Called with the change of the qada total: a decrease is prayers made up today, an increase takes them back. */
+    /** Called with the change of the qada total: only prayers made up count for today; adding owed ones does not take from it. */
     fun onTotalChanged(context: Context,before: Int,after: Int,today: LocalDate=WorshipDay.today(context)) {
-        if(before==after)return
+        if(after>=before)return
         val days=DayCounts.parse(prefs(context).getString("qadaDays",null)).toMutableMap()
         days[today]=((days[today] ?: 0)+(before-after)).coerceAtLeast(0)
         prefs(context).edit().putString("qadaDays",DayCounts.format(days,today,400)).apply()

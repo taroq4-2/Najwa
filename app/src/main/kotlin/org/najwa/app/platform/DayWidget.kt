@@ -60,7 +60,7 @@ class DayWidget: AppWidgetProvider() {
 
         /** Draws the Quran widget and every placed day card now, on the calling thread. */
         fun refresh(context: Context) {
-            QuranWidget.update(context)
+            QuranWidget.update(context);QuickWidgets.update(context)
             runCatching {
                 val manager=AppWidgetManager.getInstance(context)
                 val ids=manager.getAppWidgetIds(component(context))

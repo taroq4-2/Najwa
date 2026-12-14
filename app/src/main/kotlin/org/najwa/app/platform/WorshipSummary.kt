@@ -136,6 +136,8 @@ object WorshipSummary {
         val log=if(runtime.preferences.prayerLog) runtime.log() else PrayerLog()
         // The worship day (Fajr to Fajr) is also the prayer log's day.
         val prayerDate=date
+        // A lawful excuse: nothing is asked about the prayers.
+        val excused=log.excusedNow(date)
         val entries=WorshipStore.entries(context,date)
         val ranges=entries.filter {it.action==WorshipStore.QURAN_RANGE}
         val rangeLetters=ranges.map {it to QuranPageLetters.letters(context,it.from,it.count.toInt())}
@@ -148,7 +150,7 @@ object WorshipSummary {
         fun routine(key: String)=routineSizes.getValue(key).let {size->
             RoutineState(AdhkarProgressStore.remaining(context,key,size,date)?.count {it==0} ?: 0,size)
         }
-        val adhkarItems=routineSizes.keys.sumOf {key->AdhkarProgressStore.remaining(context,key,routineSizes.getValue(key),date)?.count {it==0} ?: 0}
+        val adhkarItems=routineSizes.keys.sumOf {key->AdhkarProgressStore.doneItems(context,key,routineSizes.getValue(key),date)}
         val pages=QuranStore.today(context,date)
         val value: Long?=when(settings.goalKind) {
             GoalKind.HASANAT->virtues.hasanat
@@ -161,7 +163,7 @@ object WorshipSummary {
         val dueLetters=if(due==0) 0L else QuranPageLetters.letters(context,quran.page+1,due)
         val wirdLetters=if(letters==null || dueLetters==null) null else letters+dueLetters
         fun hasanatOf(list: Collection<WorshipRecord>)=WorshipEngine.evaluate(list,WorshipCatalog.rules,policy).hasanat ?: 0L
-        val readings=records.filter {it.id.startsWith("q:")}
+        val readings=records.filter {it.id.startsWith("q:") || it.id.startsWith("k:")}
         val adhkarRecords=records.filter {it.id.startsWith("a:") || it.id.startsWith("t:")}
         val sources=HasanatSources(hasanatOf(readings),hasanatOf(adhkarRecords),
             hasanatOf(records.filter {it.id.startsWith("p:") || it.id.startsWith("j:") || it.id.startsWith("f:")}))
@@ -175,7 +177,7 @@ object WorshipSummary {
             // Anything already counted today, in whichever session, is not added a second time.
             adhkarRecords.none {it.id.substringAfter(':').substringBefore(':')==full.id.substringAfter(':').substringBefore(':') &&
                 it.id.split(':').drop(3)==full.id.split(':').drop(3)}
-        }+(if(!runtime.preferences.prayerLog) emptyList() else dailyPrayers.filter {log.status(prayerDate,it)!=PrayerStatus.MISSED}.map {fatihahRecord(it,date)})
+        }+(if(!runtime.preferences.prayerLog || excused) emptyList() else dailyPrayers.filter {log.status(prayerDate,it)!=PrayerStatus.MISSED}.map {fatihahRecord(it,date)})
         val hasanatTarget=virtues.hasanat?.let {hasanatOf(records+dueRecord+fullDay)}
         val unapproved=virtues.hasanat!=null && virtues.qualified.any {it.rule.numeric && it.rule.status!=org.najwa.core.EvidenceStatus.APPROVED}
         // What now: from today's prayer times (the city's) and what is still open.
@@ -186,7 +188,7 @@ object WorshipSummary {
         val (fajr,asr,isha)=Triple(times[Prayer.FAJR],times[Prayer.ASR],times[Prayer.ISHA])
         // The prayers themselves, when the log is on: the one running now, its after-prayer adhkar, earlier ones unrecorded.
         val prefs=runtime.preferences
-        val current=if(prefs.prayerLog) DayEngine.currentPrayer(now,prayerDay,nextFajr) else null
+        val current=if(prefs.prayerLog && !excused) DayEngine.currentPrayer(now,prayerDay,nextFajr) else null
         val duePrayer=current?.takeIf {log.status(prayerDate,it)==null}
         val recent=current?.takeIf {log.prayed(prayerDate,it)}?.takeIf {p->
             val adhan=times[p] ?: return@takeIf false
@@ -194,11 +196,11 @@ object WorshipSummary {
             now.isBefore(adhan.plusSeconds((prefs.silenceFor(event)+20)*60L)) && !AfterPrayerMarks.done(context,prayerDate,p)
         }
         val after=routine("after")
-        val unrecorded=if(!prefs.prayerLog) 0 else dailyPrayers.count {p->
+        val unrecorded=if(!prefs.prayerLog || excused) 0 else dailyPrayers.count {p->
             p!=current && log.status(prayerDate,p)==null && DayEngine.prayerWindowEnd(p,prayerDay,nextFajr)?.let {now.isAfter(it)}==true
         }
         val progress=DayProgress(morning.left,evening.left,sleep.left,(quran.goal-pages).coerceAtLeast(0),
-            duePrayer=duePrayer,afterPrayer=recent,afterLeft=if(after.complete && recent!=null) after.total else after.left,
+            duePrayer=duePrayer,afterPrayer=recent,afterLeft=if(recent!=null) AdhkarProgressStore.afterLeft(context,recent,date) else after.left,
             qadaLeft=QadaPlan.leftToday(context,log.qada),unrecordedEarlier=unrecorded)
         val next=if(fajr==null || asr==null || isha==null) NextStep(if(progress.wirdLeft>0)StepKind.WIRD else StepKind.DONE,progress.wirdLeft)
             else DayEngine.next(now,fajr,asr,isha,progress)

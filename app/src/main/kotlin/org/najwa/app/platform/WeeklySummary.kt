@@ -16,6 +16,6 @@ object WeeklySummary {
         val morning=AdhkarProgressStore.doneDays(context,"morning");val evening=AdhkarProgressStore.doneDays(context,"evening")
         val adhkarDays=days.count {it in morning && it in evening}
         val q=QuranStore.read(context)
-        return Week(prayers,days.size*dailyPrayers.size,pages,adhkarDays,q.page*100/QuranStore.PAGES)
+        return Week(prayers,log.expected(today,days.size),pages,adhkarDays,q.page*100/QuranStore.PAGES)
     }
 }

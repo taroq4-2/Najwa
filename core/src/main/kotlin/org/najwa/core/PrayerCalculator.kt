@@ -95,13 +95,21 @@ class PrayerCalculator {
         val fajrLimit = if(prefs.method.seasonal && abs(city.latitude)<55) s.rise - seasonal(city.latitude,solarDate,true)
             else s.rise - (s.rise + 1440 - prevSet)*portion(prefs.highLatitude,fajrAngle)
         val fajr = (crossing(solarDate,city,true){-fajrAngle} ?: fajrLimit).coerceAtLeast(fajrLimit)
+        // A fixed interval after Maghrib can pass the next Fajr in a short northern night, which no Isha may. There, and
+        // only there, the person's own rule for such nights applies, as it already does to the methods with an angle.
+        fun interval(minutes: Double): Double {
+            val night=nextRise+1440-s.set
+            val limit=nextRise+1440-night*portion(prefs.highLatitude,fajrAngle)
+            val nextFajr=(crossing(solarDate.plusDays(1),city,true){-fajrAngle}?.plus(1440) ?: limit).coerceAtLeast(limit)
+            return if(s.set+minutes<nextFajr) s.set+minutes else s.set+night*portion(prefs.highLatitude,fajrAngle)
+        }
         val isha = if(prefs.method == Method.UMM_AL_QURA) {
             val ramadan = try { HijrahDate.from(date).plus(prefs.hijriOffset.toLong(),ChronoUnit.DAYS).get(ChronoField.MONTH_OF_YEAR)==9 } catch(_: java.time.DateTimeException) {
                 return PrayerDay(date,emptyList(),DayIssue.HIJRI_RANGE)
             }
-            s.set + if(ramadan) 120.0 else 90.0
+            interval(if(ramadan) 120.0 else 90.0)
         } else if(prefs.method.ishaInterval>0) {
-            s.set + prefs.method.ishaInterval
+            interval(prefs.method.ishaInterval.toDouble())
         } else {
             val limit = if(prefs.method.seasonal && abs(city.latitude)<55) s.set + seasonal(city.latitude,solarDate,false)
                 else s.set + (nextRise+1440-s.set)*portion(prefs.highLatitude,ishaAngle)

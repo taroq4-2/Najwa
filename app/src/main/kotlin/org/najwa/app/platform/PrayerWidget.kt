@@ -111,7 +111,7 @@ class PrayerWidget: AppWidgetProvider() {
                     praying -> strings.getString(R.string.widget_prayer_until,time)
                     // Roomy sizes also show when the iqama of the next prayer will be.
                     data.iqamaLabel!=null && (layout==R.layout.prayer_widget_large || layout==R.layout.prayer_widget_medium || layout==R.layout.day_widget) ->
-                        "$time · ${strings.getString(R.string.system_iqama)} ${strings.prayerTime(data.time.plusSeconds(p.iqamaMinutes.getValue(data.prayer)*60L),p)}"
+                        "$time · ${strings.getString(R.string.system_iqama)} ${strings.prayerTime(p.iqamaAt(PrayerEvent(data.prayer,data.time)),p)}"
                     else -> time
                 })
                 setViewVisibility(R.id.widget_countdown,if(data!=null)View.VISIBLE else View.GONE)
@@ -204,7 +204,7 @@ class PrayerWidget: AppWidgetProvider() {
                 val ids=manager.getAppWidgetIds(component(context))
                 val listIds=manager.getAppWidgetIds(ComponentName(context,PrayerListWidget::class.java))
                 val minimalIds=manager.getAppWidgetIds(ComponentName(context,MinimalWidget::class.java))
-                if(ids.isEmpty() && listIds.isEmpty() && minimalIds.isEmpty() && !DayWidget.present(context)) {cancelRefresh(context);return}
+                if(ids.isEmpty() && listIds.isEmpty() && minimalIds.isEmpty() && !DayWidget.present(context) && !QuickWidgets.present(context)) {cancelRefresh(context);return}
                 val p=PreferencesStore(context).read()
                 val now=Instant.now()
                 val next=widgetPrayer(now,p)

@@ -130,7 +130,11 @@ class FixRoundPlatformTest {
 
     @Test fun finishingTheMushafLogsTheKhatma() {
         QuranStore.readPage(app,1,today)
+        // Opening the last page from far away is a look at it, not a khatma.
         QuranStore.readPage(app,604,today)
+        assertEquals(0,QuranStore.read(app).khatmas)
+        assertEquals(1,QuranStore.read(app).page)
+        for(p in 2..604)QuranStore.readPage(app,p,today)
         assertEquals(1,QuranStore.read(app).khatmas)
         assertEquals(today,QuranStore.khatmaLog(app).first().first)
         assertTrue(QuranStore.takeKhatmaMoment(app))

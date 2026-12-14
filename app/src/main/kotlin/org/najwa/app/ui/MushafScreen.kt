@@ -16,7 +16,16 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.semantics.selected
+import org.najwa.app.platform.FamilyStore
+import org.najwa.core.juzPages
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -97,15 +106,15 @@ val QuranFont=FontFamily(Font(R.font.kfgqpc_hafs))
 
 /**
  * The mushaf reader: the 604 pages of the Madinah mushaf as full printed pages, fifteen justified lines in an
- * ornamented frame, turned right to left. Pinching or double-tapping enlarges the text itself, which flows anew. Where you stop is kept; a page joins
- * today's portion when you move on after reading it (or with the record button), never by flicking past it.
+ * ornamented frame, turned right to left, two facing pages on a wide screen. Pinching or double-tapping enlarges the
+ * text itself, which goes on downwards from page to page. Where you stop is kept; a page joins today's portion when
+ * you move on after reading it (or with the record button), never by flicking past it.
  */
-@Composable fun MushafScreen(startPage: Int?,openIndex: Boolean,onBack: ()->Unit) {
+@Composable fun MushafScreen(startPage: Int?,openIndex: Boolean,onBack: ()->Unit,verse: Int?=null,memorise: Boolean=false,
+                             /** The shared khatma this reading is for. */ family: String?=null) {
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
-    val data by produceState<Mushaf.Data?>(null) {value=withContext(Dispatchers.IO) {runCatching {Mushaf.load(context)}.getOrNull()}}
-    // The first search builds a normalised index of every verse; prepare it quietly while you read.
-    LaunchedEffect(data) {data?.let {d: Mushaf.Data->withContext(Dispatchers.Default) {runCatching {org.najwa.app.platform.MushafSearch.warm(d)}}}}
+    val data=rememberMushaf()
     val english=LocalConfiguration.current.locales[0].language!="ar"
     val appDark=LocalPalette.current.dark
     var mode by remember(appDark) {mutableStateOf(ReadingPrefs.resolve(context,appDark))}
@@ -116,48 +125,84 @@ val QuranFont=FontFamily(Font(R.font.kfgqpc_hafs))
     var appearance by remember {mutableStateOf(false)}
     var index by rememberSaveable {mutableStateOf(openIndex)}
     var plan by rememberSaveable {mutableStateOf(false)}
-    var search by rememberSaveable {mutableStateOf(false)}
     var chrome by rememberSaveable {mutableStateOf(false)}
     var quran by remember {mutableStateOf(QuranStore.read(context))}
     var readToday by remember {mutableStateOf(QuranStore.readToday(context))}
     var summary by remember {mutableStateOf<DaySummary?>(null)}
-    var toast by remember {mutableStateOf<Pair<String,Boolean>?>(null)}
+    var toast by remember {mutableStateOf<Pair<String,List<Int>>?>(null)}
     var auto by remember {mutableStateOf(QuranStore.autoRecord(context))}
-    var view by remember {mutableStateOf(MushafViewPrefs.view(context))}
+    var view by remember {mutableStateOf(if(memorise) MushafView.PAGE else MushafViewPrefs.view(context))}
     var largeSize by remember {mutableFloatStateOf(MushafViewPrefs.largeSize(context))}
-    var memorize by rememberSaveable {mutableStateOf(false)}
+    var memorize by rememberSaveable {mutableStateOf(memorise)}
     val revealed=remember {mutableStateMapOf<Int,Int>()}
+    // How many words each page holds, to know when all have been shown.
+    val words=remember {mutableStateMapOf<Int,Int>()}
     var verseAction by remember {mutableStateOf<Int?>(null)}
-    var flash by remember {mutableStateOf<Int?>(null)}
+    var flash by remember {mutableStateOf(verse)}
     var marksVersion by remember {mutableIntStateOf(0)}
     var khatmaMoment by remember {mutableStateOf(false)}
-    // One place to stop: the reader opens at the khatma bookmark (the index also offers the last page you opened).
-    val bookmarkPage=(quran.page+1).coerceIn(1,Mushaf.PAGES)
-    val pager=rememberPagerState(initialPage=((startPage ?: bookmarkPage)-1).coerceIn(0,Mushaf.PAGES-1)) {Mushaf.PAGES}
-    val page=pager.currentPage+1
+    var wirdDone by remember {mutableStateOf(false)}
+    var share by remember {mutableStateOf(family?.let {FamilyStore.find(context,it)})}
+    // One place to stop: the reader opens at the page asked for, or at the khatma bookmark.
+    var page by rememberSaveable {mutableIntStateOf((startPage ?: (quran.page+1)).coerceIn(1,Mushaf.PAGES))}
+    // On a wide screen held sideways the mushaf lies open: the odd page on the right, as printed.
+    val wide=LocalConfiguration.current.let {it.screenWidthDp>=840 && it.screenWidthDp>it.screenHeightDp}
+    var spreadOn by remember {mutableStateOf(MushafViewPrefs.spread(context))}
+    val large=view==MushafView.LARGE
+    val spread=wide && spreadOn && !large
+    fun open(p: Int)=if(!spread) listOf(p) else (if(p%2==1) p else p-1).let {listOf(it,it+1)}
+    val pager=key(spread,large) {rememberPagerState(initialPage=if(spread) (page+1)/2-1 else page-1) {if(spread) Mushaf.PAGES/2 else Mushaf.PAGES}}
+    val flow=key(large) {rememberLazyListState(page-1)}
     // The size of the flowing text while a pinch is under way starts from here.
     var pinchBase by remember {mutableFloatStateOf(0f)}
     fun toPage() {view=MushafView.PAGE;MushafViewPrefs.setView(context,view)}
     fun toLarge(size: Float) {largeSize=size.coerceIn(MushafViewPrefs.MIN_SIZE,MushafViewPrefs.MAX_SIZE);view=MushafView.LARGE}
     val bookmarked=remember(marksVersion) {AyahMarks.bookmarks(context)}
-    val highlighted=remember(marksVersion) {AyahMarks.highlights(context)}
+    val highlighted=remember(marksVersion) {AyahMarks.colours(context)}
+    val noted=remember(marksVersion) {AyahMarks.notes(context).keys}
+    val ribbons=remember(marksVersion) {AyahMarks.pages(context).toSet()}
+    /** The shared khatma a page counts for, when it is in this phone's share. */
+    fun shared(p: Int)=share?.takeIf {k->k.myJuz.any {p in juzPages(it)}}
+    fun isRead(p: Int)=shared(p)?.let {p in it.read} ?: (p in readToday)
 
     fun refresh() {
-        quran=QuranStore.read(context);readToday=QuranStore.readToday(context)
+        quran=QuranStore.read(context);readToday=QuranStore.readToday(context);share=family?.let {FamilyStore.find(context,it)}
         scope.launch {summary=withContext(Dispatchers.IO) {runCatching {WorshipSummary.build(context,WorshipSettingsStore.read(context))}.getOrNull()}}
     }
-    fun record(p: Int,automatic: Boolean) {
-        QuranStore.readPage(context,p)
+    var entered by remember {mutableLongStateOf(SystemClock.elapsedRealtime())}
+    var previous by remember {mutableIntStateOf(page)}
+    suspend fun show(p: Int,animated: Boolean) {
+        if(large) {if(animated) flow.animateScrollToItem(p-1) else flow.scrollToItem(p-1)}
+        else {val at=if(spread) (p+1)/2-1 else p-1;if(animated) pager.animateScrollToPage(at) else pager.scrollToPage(at)}
+    }
+    /** Elsewhere in the mushaf: not a page turned after reading. */
+    fun go(t: ReaderTarget) {
+        previous=t.page;entered=SystemClock.elapsedRealtime();page=t.page;flash=t.verse
+        if(t.memorise) {memorize=true;view=MushafView.PAGE}
+        scope.launch {show(t.page,false)}
+    }
+    fun turn(by: Int) {
+        val next=if(by>0) open(page).last()+1 else open(page).first()-1
+        if(next in 1..Mushaf.PAGES)scope.launch {show(next,true)}
+    }
+    fun record(pages: List<Int>,automatic: Boolean) {
+        val before=QuranStore.wird(context).done
+        pages.forEach {p->shared(p)?.let {QuranStore.readShared(context,p,it.id)} ?: QuranStore.readPage(context,p)}
         refresh()
-        toast=context.getString(R.string.mushaf_auto_recorded,Counts.format(context,p.toLong())) to true
+        toast=context.getString(R.string.mushaf_auto_recorded,pages.joinToString("–") {Counts.format(context,it.toLong())}) to pages
+        if(!before && QuranStore.wird(context).done)wirdDone=true
         if(QuranStore.takeKhatmaMoment(context))khatmaMoment=true
-        if(!automatic && p<Mushaf.PAGES)scope.launch {pager.animateScrollToPage(p)}
+        if(!automatic)turn(1)
+    }
+    fun unread(pages: List<Int>) {
+        pages.reversed().forEach {p->shared(p)?.let {QuranStore.unreadShared(context,p,it.id)} ?: QuranStore.undoPage(context,p)}
+        refresh();toast=null
     }
     LaunchedEffect(Unit) {
         refresh()
         // Once: say how to bring the tools back.
         val prefs=context.getSharedPreferences("reading",android.content.Context.MODE_PRIVATE)
-        if(!prefs.getBoolean("tapHint",false)) {toast=context.getString(R.string.mushaf_tap_hint) to false;prefs.edit().putBoolean("tapHint",true).apply()}
+        if(!prefs.getBoolean("tapHint",false)) {toast=context.getString(R.string.mushaf_tap_hint) to emptyList();prefs.edit().putBoolean("tapHint",true).apply()}
     }
     // Reading is full screen: the status and navigation bars hide with the tools and return with them (or a swipe).
     val view0=androidx.compose.ui.platform.LocalView.current
@@ -173,12 +218,11 @@ val QuranFont=FontFamily(Font(R.font.kfgqpc_hafs))
         onDispose {controller?.show(bars)}
     }
     LaunchedEffect(toast) {if(toast!=null) {delay(4200);toast=null}}
-    LaunchedEffect(flash) {if(flash!=null) {delay(3500);flash=null}}
+    LaunchedEffect(flash,data) {if(flash!=null && data!=null) {delay(3500);flash=null}}
+    LaunchedEffect(wirdDone) {if(wirdDone) {delay(3500);wirdDone=false}}
 
     // Where you are is saved on every turn. Moving forward after time on a page records it, once a day.
     // Time with the screen off or the app in the background does not count as reading.
-    var entered by remember {mutableLongStateOf(SystemClock.elapsedRealtime())}
-    var previous by remember {mutableIntStateOf(page)}
     val lifecycle=androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         var pausedAt=0L
@@ -192,56 +236,85 @@ val QuranFont=FontFamily(Font(R.font.kfgqpc_hafs))
         lifecycle.addObserver(observer)
         onDispose {lifecycle.removeObserver(observer)}
     }
+    LaunchedEffect(pager,flow,large,spread) {
+        snapshotFlow {
+            // Flowing downwards, the page being read is the one that reaches the upper third of the screen.
+            if(large) flow.layoutInfo.let {i->i.visibleItemsInfo.lastOrNull {it.offset<=i.viewportSize.height/3}?.index ?: flow.firstVisibleItemIndex}+1
+            else if(spread) pager.currentPage*2+1 else pager.currentPage+1
+        }.collect {p->if(!(spread && page==p+1))page=p}
+    }
     LaunchedEffect(page) {
         QuranStore.setLastViewed(context,page)
         val dwell=SystemClock.elapsedRealtime()-entered
-        if(auto && page==previous+1 && dwell>=QuranStore.autoRecordMillis && previous !in readToday) record(previous,true)
+        // Two pages open together need the time of two.
+        val pages=open(previous);val fresh=pages.filter {!isRead(it)}
+        if(auto && open(page).first()==pages.last()+1 && fresh.isNotEmpty() && dwell>=QuranStore.autoRecordMillis*pages.size) record(fresh,true)
         previous=page;entered=SystemClock.elapsedRealtime()
     }
     // A slow ring shows the page being read; when full, turning the page will record it.
     var dwellShown by remember {mutableFloatStateOf(0f)}
-    LaunchedEffect(page,auto,readToday) {
+    val allRead=open(page).all {isRead(it)}
+    LaunchedEffect(page,auto,allRead,spread) {
         dwellShown=0f
-        if(!auto || page in readToday)return@LaunchedEffect
-        while(dwellShown<1f) {delay(1000);dwellShown=((SystemClock.elapsedRealtime()-entered).toFloat()/QuranStore.autoRecordMillis).coerceAtMost(1f)}
+        if(!auto || allRead)return@LaunchedEffect
+        while(dwellShown<1f) {delay(1000);dwellShown=((SystemClock.elapsedRealtime()-entered).toFloat()/(QuranStore.autoRecordMillis*open(page).size)).coerceAtMost(1f)}
+    }
+    // A keyboard: the arrows turn the pages as a hand would.
+    val focus=remember {FocusRequester()}
+    LaunchedEffect(data,index,plan,appearance) {if(data!=null && !index && !plan && !appearance)runCatching {focus.requestFocus()}}
+    fun key(e: KeyEvent): Boolean {
+        if(e.type!=KeyEventType.KeyDown)return false
+        when(e.key) {
+            Key.DirectionLeft,Key.PageDown -> turn(1)
+            Key.DirectionRight,Key.PageUp -> turn(-1)
+            Key.Spacebar -> if(large) scope.launch {flow.animateScrollBy(flow.layoutInfo.viewportSize.height*.85f)} else turn(1)
+            Key.DirectionDown -> if(large) scope.launch {flow.animateScrollBy(flow.layoutInfo.viewportSize.height*.3f)} else return false
+            Key.DirectionUp -> if(large) scope.launch {flow.animateScrollBy(-flow.layoutInfo.viewportSize.height*.3f)} else return false
+            Key.F -> if(e.isCtrlPressed) index=true else return false
+            Key.Escape -> onBack()
+            else -> return false
+        }
+        return true
     }
 
-    Box(Modifier.fillMaxSize().background(r.desk)) {
+    Box(Modifier.fillMaxSize().background(r.desk).onKeyEvent(::key).focusRequester(focus).focusable()) {
         val d=data
         if(d==null) {
             Text(stringResource(R.string.mushaf_loading),color=r.muted,fontSize=14.sp,modifier=Modifier.align(Alignment.Center))
             return@Box
         }
         // The page fills the screen; a tap brings the tools over it and another tap hides them again.
+        // Pages always turn right to left, whatever the interface language.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            // Pages always turn right to left, whatever the interface language.
-            HorizontalPager(pager,modifier=Modifier.fillMaxSize(),beyondViewportPageCount=1,key={it}) {i->
-                val p=i+1
-                val decor=PageDecor(bookmarked,highlighted,flash,if(memorize) revealed[p] ?: 0 else null,tajweed)
-                // Pinch out on the printed page and the verses flow in large text; pinch in far enough and the page returns.
-                Box(Modifier.fillMaxSize().pointerInput(Unit) {detectTapGestures(onTap={chrome=!chrome})}
-                    .textPinch(onStart={pinchBase=if(view==MushafView.LARGE) largeSize else MushafViewPrefs.PAGE_SIZE},
-                        onScale={f->
-                            val size=pinchBase*f
-                            if(view==MushafView.PAGE) {if(f>1.08f)toLarge(size)} else largeSize=size.coerceIn(MushafViewPrefs.MIN_SIZE-4f,MushafViewPrefs.MAX_SIZE)
-                        },
-                        onEnd={
-                            if(view==MushafView.LARGE && largeSize<MushafViewPrefs.MIN_SIZE) toPage()
-                            else if(view==MushafView.LARGE) {MushafViewPrefs.setLargeSize(context,largeSize);MushafViewPrefs.setView(context,view)}
-                        })
-                    .padding(horizontal=8.dp,vertical=6.dp),contentAlignment=Alignment.Center) {
-                    if(view==MushafView.LARGE) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        LargeReadingPage(d,p,r,largeSize,decor,onDoubleTap={toPage()}) {verse->verseAction=verse}
+            // Pinch out on the printed page and the verses flow in large text; pinch in far enough and the page returns.
+            Box(Modifier.fillMaxSize().pointerInput(Unit) {detectTapGestures(onTap={chrome=!chrome})}
+                .textPinch(onStart={pinchBase=if(view==MushafView.LARGE) largeSize else MushafViewPrefs.PAGE_SIZE},
+                    onScale={f->
+                        val size=pinchBase*f
+                        if(view==MushafView.PAGE) {if(f>1.08f)toLarge(size)} else largeSize=size.coerceIn(MushafViewPrefs.MIN_SIZE-4f,MushafViewPrefs.MAX_SIZE)
+                    },
+                    onEnd={
+                        if(view==MushafView.LARGE && largeSize<MushafViewPrefs.MIN_SIZE) toPage()
+                        else if(view==MushafView.LARGE) {MushafViewPrefs.setLargeSize(context,largeSize);MushafViewPrefs.setView(context,view)}
+                    }),contentAlignment=Alignment.TopCenter) {
+                // Enlarged, the reading goes on downwards: the next page is under this one.
+                if(large)LargeReadingFlow(d,flow,r,largeSize,PageDecor(bookmarked+noted,highlighted,flash,null,tajweed),onTap={chrome=!chrome},onDoubleTap={toPage()}) {v->verseAction=v}
+                else HorizontalPager(pager,modifier=Modifier.fillMaxSize(),beyondViewportPageCount=1,key={it}) {i->
+                    @Composable fun sheet(p: Int,modifier: Modifier)=Box(modifier.fillMaxHeight().padding(horizontal=8.dp,vertical=6.dp),contentAlignment=Alignment.Center) {
+                        val decor=PageDecor(bookmarked+noted,highlighted,flash,if(memorize) revealed[p] ?: 0 else null,tajweed)
+                        MushafSheet(d,p,r,bookmark=p==quran.page+1,ribbon=p in ribbons,read=isRead(p),decor=decor,onDoubleTap={if(!memorize)toLarge(MushafViewPrefs.DOUBLE_TAP_SIZE)},
+                            onWords={words[p]=it},
+                            onTap={word->
+                                // Memorization: each tap shows the next word; otherwise a tap shows or hides the tools.
+                                if(memorize && word!=null && (revealed[p] ?: 0)<(words[p] ?: Int.MAX_VALUE)) revealed[p]=(revealed[p] ?: 0)+1 else chrome=!chrome
+                            },
+                            onLongPress={word,endOfVerse->
+                                if(memorize) {if(endOfVerse>=0) revealed[p]=maxOf(revealed[p] ?: 0,endOfVerse+1)}
+                                else if(word!=null) verseAction=word.token.verse
+                            })
                     }
-                    else MushafSheet(d,p,r,bookmark=p==quran.page+1,read=p in readToday,decor=decor,onDoubleTap={toLarge(MushafViewPrefs.DOUBLE_TAP_SIZE)},
-                        onTap={word->
-                            // Memorization: each tap shows the next word; otherwise a tap shows or hides the tools.
-                            if(memorize && word!=null) revealed[p]=(revealed[p] ?: 0)+1 else chrome=!chrome
-                        },
-                        onLongPress={word,endOfVerse->
-                            if(memorize) {if(endOfVerse>=0) revealed[p]=maxOf(revealed[p] ?: 0,endOfVerse+1)}
-                            else if(word!=null) verseAction=word.token.verse
-                        })
+                    if(spread)Row(Modifier.fillMaxSize()) {sheet(i*2+1,Modifier.weight(1f));sheet(i*2+2,Modifier.weight(1f))}
+                    else sheet(i+1,Modifier.fillMaxWidth())
                 }
             }
         }
@@ -250,7 +323,7 @@ val QuranFont=FontFamily(Font(R.font.kfgqpc_hafs))
             Surface(color=r.desk.copy(alpha=.97f),shape=RoundedCornerShape(bottomStart=24.dp,bottomEnd=24.dp),shadowElevation=6.dp,
                 modifier=Modifier.fillMaxWidth()) {
                 Column(Modifier.statusBarsPadding().padding(bottom=12.dp)) {
-                    ReaderTopBar(d,page,r,english,mode,onBack=onBack,onIndex={index=true},onPlan={plan=true},onSearch={search=true},
+                    ReaderTopBar(d,page,r,english,mode,onBack=onBack,onIndex={index=true},onPlan={plan=true},
                         onAppearance={appearance=true})
                     if(view==MushafView.LARGE)Row(Modifier.padding(horizontal=16.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
                         Text(stringResource(R.string.mushaf_text_size),color=r.muted,fontSize=12.sp,modifier=Modifier.weight(1f))
@@ -267,32 +340,51 @@ val QuranFont=FontFamily(Font(R.font.kfgqpc_hafs))
             Surface(color=r.desk.copy(alpha=.97f),shape=RoundedCornerShape(topStart=24.dp,topEnd=24.dp),shadowElevation=6.dp,
                 modifier=Modifier.fillMaxWidth()) {
                 Box(Modifier.navigationBarsPadding().padding(vertical=4.dp)) {
-                    ReaderBottomBar(page,page in readToday,auto,dwellShown,view==MushafView.LARGE,r,onRecord={record(page,false)},onResetZoom={toPage()})
+                    ReaderBottomBar(open(page).size,allRead,auto,dwellShown,large,page in ribbons,r,onRibbon={AyahMarks.togglePage(context,page);marksVersion++},
+                        onRecord={record(open(page).filter {!isRead(it)},false)},onResetZoom={toPage()})
                 }
             }
         }
+        // How well the page was recited decides when it comes back.
+        if(memorize && !large && (chrome || open(page).any {p->(revealed[p] ?: 0)>=(words[p] ?: Int.MAX_VALUE)})) Row(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom=if(chrome)84.dp else 18.dp,start=16.dp,end=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            listOf(R.string.memo_again to false,R.string.memo_well to true).forEach {(label,well)->
+                Surface(onClick={
+                    val next=open(page).map {AyahMarks.reviewed(context,it,well)}.minOf {it.due}
+                    toast=context.getString(R.string.memo_next,dayText(context,next)) to emptyList()
+                    open(page).forEach {revealed.remove(it)};if(well)turn(1)
+                },shape=RoundedCornerShape(50),color=if(well) r.marker else r.band,border=BorderStroke(1.dp,r.marker),shadowElevation=4.dp) {
+                    Text(stringResource(label),color=if(well) r.page else r.accentInk,fontSize=14.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=20.dp,vertical=13.dp))
+                }
+            }
+        }
+        // The day's portion just completed, said for a moment.
+        AnimatedVisibility(wirdDone,modifier=Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top=if(chrome)150.dp else 18.dp),enter=fadeIn()+slideInVertically {-it},exit=fadeOut()) {
+            Surface(shape=RoundedCornerShape(50),color=r.marker,shadowElevation=6.dp) {
+                Text("✦  "+stringResource(R.string.mushaf_wird_done),color=r.page,fontSize=14.sp,fontWeight=FontWeight.Bold,
+                    modifier=Modifier.padding(horizontal=20.dp,vertical=12.dp).semantics {liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})
+            }
+        }
         // A quiet confirmation with undo after every recorded page (read out by screen readers).
-        toast?.let {(text,undo)->
+        toast?.let {(text,pages)->
             Surface(shape=RoundedCornerShape(50),color=r.ink,modifier=Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
                 .padding(bottom=if(chrome)84.dp else 20.dp,start=24.dp,end=24.dp).semantics {liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite}) {
                 Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(start=18.dp,end=6.dp)) {
                     Text(text,color=r.page,fontSize=13.sp,modifier=Modifier.padding(vertical=12.dp))
-                    if(undo)TextButton(onClick={QuranStore.undoLast(context);refresh();toast=null}) {
+                    if(pages.isNotEmpty())TextButton(onClick={unread(pages)}) {
                         Text(stringResource(R.string.undo),color=r.marker,fontWeight=FontWeight.Bold,fontSize=13.sp)
                     }
                 }
             }
         }
-        if(index)MushafIndex(d,quran,english,r,onDismiss={index=false}) {p->index=false;scope.launch {pager.scrollToPage(p-1)}}
-        if(plan)PlanDialog(quran,auto,r,english,view,memorize,onGoal={refresh()},
+        if(index)MushafJump(d,page,r,onDismiss={index=false}) {t->index=false;go(t)}
+        if(plan)PlanDialog(quran,auto,r,english,view,memorize,if(wide) spreadOn else null,onSpread={spreadOn=it;MushafViewPrefs.setSpread(context,it)},onGoal={refresh()},
             onAuto={auto=it;QuranStore.setAutoRecord(context,it)},
             onView={view=it;MushafViewPrefs.setView(context,it)},
-            onMemorize={memorize=it;revealed.clear()}) {plan=false}
-        if(search)MushafSearchDialog(d,r,onDismiss={search=false}) {hit->
-            search=false;flash=hit.verse;scope.launch {pager.scrollToPage(hit.page-1)}}
-        verseAction?.let {v->VerseActions(d,v,r,onDismiss={verseAction=null}) {marksVersion++}}
+            onMemorize={memorize=it;revealed.clear();if(it)view=MushafView.PAGE}) {plan=false}
+        verseAction?.let {v->VerseActions(d,v,r,onDismiss={verseAction=null},onMemorise={verseAction=null;go(ReaderTarget(d.pageOf(v),v,memorise=true))}) {marksVersion++}}
         if(appearance)ReadingAppearanceDialog(mode,tajweed,onMode={mode=it;styleTick++},onTajweed={tajweed=it}) {appearance=false}
-        if(khatmaMoment)KhatmaMoment(r,onNext={khatmaMoment=false;scope.launch {pager.scrollToPage(0)};plan=true}) {khatmaMoment=false}
+        if(khatmaMoment)KhatmaMoment(r,onNext={khatmaMoment=false;go(ReaderTarget(1));plan=true}) {khatmaMoment=false}
     }
 }
 
@@ -306,7 +398,7 @@ val QuranFont=FontFamily(Font(R.font.kfgqpc_hafs))
 }
 
 @Composable private fun ReaderTopBar(d: Mushaf.Data,page: Int,r: ReadingColors,english: Boolean,mode: ReadingMode,
-                                    onBack: ()->Unit,onIndex: ()->Unit,onPlan: ()->Unit,onSearch: ()->Unit,onAppearance: ()->Unit) {
+                                    onBack: ()->Unit,onIndex: ()->Unit,onPlan: ()->Unit,onAppearance: ()->Unit) {
     val context=LocalContext.current
     Row(Modifier.fillMaxWidth().padding(start=12.dp,end=12.dp,top=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         RoundAction("back",stringResource(R.string.mushaf_back),r,onBack)
@@ -318,8 +410,7 @@ val QuranFont=FontFamily(Font(R.font.kfgqpc_hafs))
                 fontWeight=if(english)FontWeight.Bold else null,maxLines=1,overflow=TextOverflow.Ellipsis)
             Text(Counts.digits(context,stringResource(R.string.mushaf_where,d.juzOf(page),page)),color=r.muted,fontSize=12.sp)
         }
-        RoundAction("search",stringResource(R.string.mushaf_search),r,onSearch)
-        RoundAction("mushaf",stringResource(R.string.mushaf_index),r,onIndex)
+        RoundAction("search",stringResource(R.string.mushaf_go),r,onIndex)
         // Reading appearance: paper, night or your colours, and tajweed colouring.
         RoundAction("palette",stringResource(R.string.reading_appearance),r,onAppearance)
         RoundAction("calendar",stringResource(R.string.mushaf_settings),r,onPlan)
@@ -344,7 +435,7 @@ private fun num(english: Boolean,n: Long): String =
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.mushaf_wird_pages,Counts.format(context,read.toLong()),Counts.format(context,goal.toLong())),color=r.ink,fontSize=13.sp)
             Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.mushaf_khatma,q.page*100/QuranStore.PAGES),color=r.muted,fontSize=12.sp)
+            Text(numberText(R.string.mushaf_khatma,q.page*100/QuranStore.PAGES),color=r.muted,fontSize=12.sp)
         }
         Spacer(Modifier.height(7.dp))
         val shown by animateFloatAsState((read.toFloat()/goal).coerceIn(0f,1f),tween(500),label="wird")
@@ -381,8 +472,9 @@ private fun num(english: Boolean,n: Long): String =
     }
 }
 
-@Composable private fun ReaderBottomBar(page: Int,read: Boolean,auto: Boolean,dwell: Float,zoomed: Boolean,r: ReadingColors,
-                                       onRecord: ()->Unit,onResetZoom: ()->Unit) {
+@Composable private fun ReaderBottomBar(open: Int,read: Boolean,auto: Boolean,dwell: Float,zoomed: Boolean,ribbon: Boolean,r: ReadingColors,
+                                       onRibbon: ()->Unit,onRecord: ()->Unit,onResetZoom: ()->Unit) {
+    val bookmark=stringResource(R.string.mushaf_mark_add)
     Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
         if(read) {
             Seal(r,Modifier.size(22.dp))
@@ -399,10 +491,15 @@ private fun num(english: Boolean,n: Long): String =
             Text(stringResource(R.string.mushaf_auto_title),color=r.muted,fontSize=12.sp)
         }
         Spacer(Modifier.weight(1f))
+        Surface(onClick=onRibbon,shape=CircleShape,color=if(ribbon) r.marker else r.band,border=BorderStroke(.8.dp,r.frame),
+            modifier=Modifier.size(44.dp).semantics {contentDescription=bookmark;selected=ribbon}) {
+            Box(contentAlignment=Alignment.Center) {Glyph("bookmark",if(ribbon) r.page else r.accentInk,Modifier.size(19.dp))}
+        }
+        Spacer(Modifier.width(8.dp))
         if(zoomed)TextButton(onClick=onResetZoom) {Text(stringResource(R.string.mushaf_view_page),color=r.accentInk,fontSize=13.sp)}
         else if(!read)OutlinedButton(onClick=onRecord,shape=RoundedCornerShape(50),border=BorderStroke(1.dp,r.marker),
             contentPadding=PaddingValues(horizontal=16.dp,vertical=6.dp)) {
-            Text(stringResource(R.string.mushaf_record),color=r.accentInk,fontSize=13.sp,fontWeight=FontWeight.Bold)
+            Text(stringResource(if(open>1) R.string.mushaf_record_two else R.string.mushaf_record),color=r.accentInk,fontSize=13.sp,fontWeight=FontWeight.Bold)
         }
     }
 }
@@ -540,11 +637,11 @@ private object PageCache {
 }
 
 /** What the reader adds to a page: verse marks and highlights, a search result to flash, and memorization progress. */
-data class PageDecor(val bookmarked: Set<Int> = emptySet(),val highlighted: Set<Int> = emptySet(),val flash: Int? = null,val revealed: Int? = null,
+data class PageDecor(val bookmarked: Set<Int> = emptySet(),/** Verse → its colour of the four. */ val highlighted: Map<Int,Int> = emptyMap(),val flash: Int? = null,val revealed: Int? = null,
                      /** Colour the letters by tajweed rule (see [org.najwa.core.Tajweed]). */ val tajweed: Boolean=false)
 
-@Composable private fun MushafSheet(d: Mushaf.Data,page: Int,r: ReadingColors,bookmark: Boolean,read: Boolean,decor: PageDecor,
-                                   onDoubleTap: ()->Unit,
+@Composable private fun MushafSheet(d: Mushaf.Data,page: Int,r: ReadingColors,bookmark: Boolean,ribbon: Boolean,read: Boolean,decor: PageDecor,
+                                   onDoubleTap: ()->Unit,onWords: (Int)->Unit,
                                    onTap: (Placed?)->Unit,onLongPress: (Placed?,Int)->Unit) {
     val context=LocalContext.current
     val density=LocalDensity.current.density
@@ -564,6 +661,7 @@ data class PageDecor(val bookmarked: Set<Int> = emptySet(),val highlighted: Set<
                 listOf(page+2,page-2).filter {it in 1..Mushaf.PAGES && PageCache.get(keyOf(it))==null}.forEach {PageCache.put(keyOf(it),build(it))}
             }
         }
+        LaunchedEffect(layout) {layout?.let {set->onWords(set.rows.sumOf {it?.size ?: 0})}}
         val paints=remember(typeface,r) {SheetPaints(typeface,r)}
         val wDp=with(LocalDensity.current) {w.toDp()};val hDp=with(LocalDensity.current) {h.toDp()}
         // For screen readers: the page, its surahs and its verses, read in order.
@@ -576,7 +674,7 @@ data class PageDecor(val bookmarked: Set<Int> = emptySet(),val highlighted: Set<
             .pointerInput(page) {detectTapGestures(onTap={pt->onTap(layout?.wordAt(pt.x,pt.y))},onDoubleTap={onDoubleTap()},onLongPress={pt->
                 val set=layout;val word=set?.wordAt(pt.x,pt.y)
                 onLongPress(word,if(word!=null && set!=null) set.ordinalEndOfVerse(word.token.verse) else -1)})}) {
-            drawSheet(g,page,r,bookmark,read,d,paints)
+            drawSheet(g,page,r,bookmark,ribbon,read,d,paints)
             layout?.let {drawPageText(it,d,r,paints,decor)}
         }
     }
@@ -622,7 +720,7 @@ private fun drawTajweedWord(nc: android.graphics.Canvas,w: Placed,set: Typeset,b
 }
 
 /** Paper, binding shade, the ornamented frame, margin titles, page number, bookmark ribbon and the read seal. */
-private fun DrawScope.drawSheet(g: Geometry,page: Int,r: ReadingColors,bookmark: Boolean,read: Boolean,d: Mushaf.Data,p: SheetPaints) {
+private fun DrawScope.drawSheet(g: Geometry,page: Int,r: ReadingColors,bookmark: Boolean,ribbon: Boolean,read: Boolean,d: Mushaf.Data,p: SheetPaints) {
     val dp=density
     // Paper resting on the desk.
     drawRoundRect(Color.Black.copy(alpha=if(r.page.lum()>.5f).06f else .3f),Offset(0f,2*dp),size,CornerRadius(6*dp))
@@ -661,9 +759,13 @@ private fun DrawScope.drawSheet(g: Geometry,page: Int,r: ReadingColors,bookmark:
         p.margin.textSize=13*dp
         p.margin.textAlign=Paint.Align.RIGHT
         val names=d.surahsOn(page).joinToString(" · ") {"سورة ${it.name}"}
+        // The quarter that begins here, as in the margin of the mushaf.
+        val place=MushafLayout.juzName(d.juzOf(page))+" · "+MushafLayout.hizbName(d.quarterOn(page) ?: (d.hizbOf(page)-1)*4)
+        val both=p.margin.measureText(names)+p.margin.measureText(place)+14*dp
+        if(both>f.width)p.margin.textSize*=f.width/both
         nc.drawText(names,f.right-2*dp,f.top-10*dp,p.margin)
         p.margin.textAlign=Paint.Align.LEFT
-        nc.drawText(MushafLayout.juzName(d.juzOf(page)),f.left+2*dp,f.top-10*dp,p.margin)
+        nc.drawText(place,f.left+2*dp,f.top-10*dp,p.margin)
     }
     val pc=Offset(size.width/2,f.bottom+16*dp)
     drawPath(star(pc,12.5f*dp,10.4f*dp,8),r.band)
@@ -673,6 +775,15 @@ private fun DrawScope.drawSheet(g: Geometry,page: Int,r: ReadingColors,bookmark:
         cv.nativeCanvas.drawText(Mushaf.arabicDigits(page),pc.x,pc.y+4.3f*dp,p.marker)
     }
     if(read)drawSeal(Offset(pc.x-34*dp,pc.y),8*dp,r)
+    if(d.hasSajdah(page))drawIntoCanvas {cv->
+        p.heading.textSize=14*dp
+        cv.nativeCanvas.drawText("۩ سجدة",pc.x+52*dp,pc.y+5*dp,p.heading)
+    }
+    // The person's own bookmark, beside the khatma's.
+    if(ribbon) {
+        val rx=f.left+f.width*.14f;val rw=13*dp;val rh=34*dp
+        drawPath(Path().apply {moveTo(rx,0f);lineTo(rx+rw,0f);lineTo(rx+rw,rh);lineTo(rx+rw/2,rh-5*dp);lineTo(rx,rh);close()},r.marker)
+    }
 
     // The khatma bookmark: a ribbon hanging over the top edge at the page you reached.
     if(bookmark) {
@@ -719,7 +830,7 @@ private fun DrawScope.drawPageText(set: Typeset,d: Mushaf.Data,r: ReadingColors,
                 words.groupBy {it.token.verse}.forEach {(v,ws)->
                     val tone=when {
                         v==decor.flash -> r.marker.copy(alpha=.32f)
-                        v in decor.highlighted -> r.marker.copy(alpha=.17f)
+                        v in decor.highlighted -> markColours[decor.highlighted.getValue(v)].copy(alpha=if(r.page.lum()>.5f) .38f else .30f)
                         else -> null
                     }
                     if(tone!=null) {
@@ -799,74 +910,6 @@ private fun DrawScope.drawHeading(s: Mushaf.Surah,left: Float,right: Float,cy: F
 
 /* ───────────────────────── Index and plan ───────────────────────── */
 
-@Composable private fun MushafIndex(d: Mushaf.Data,q: QuranStore.State,english: Boolean,r: ReadingColors,onDismiss: ()->Unit,onPage: (Int)->Unit) {
-    Dialog(onDismissRequest=onDismiss) {
-        Surface(shape=RoundedCornerShape(26.dp),color=r.page,border=BorderStroke(1.dp,r.frame),modifier=Modifier.fillMaxWidth().heightIn(max=640.dp)) {
-            Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.mushaf_index),color=r.ink,fontSize=18.sp,fontWeight=FontWeight.Bold)
-                Spacer(Modifier.height(10.dp))
-                // Back to the khatma bookmark first.
-                val resume=(q.page+1).coerceIn(1,Mushaf.PAGES)
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(r.band).border(.8.dp,r.frame,RoundedCornerShape(16.dp))
-                    .clickable {onPage(resume)}.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Canvas(Modifier.size(width=12.dp,height=22.dp)) {
-                        drawPath(Path().apply {moveTo(0f,0f);lineTo(size.width,0f);lineTo(size.width,size.height);lineTo(size.width/2,size.height*.78f);lineTo(0f,size.height);close()},Color(0xFF8E3B2E))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(stringResource(R.string.mushaf_resume,if(english)"$resume" else Mushaf.arabicDigits(resume)),color=r.ink,fontSize=15.sp,fontWeight=FontWeight.Bold)
-                        Text(stringResource(R.string.mushaf_khatma_mark),color=r.muted,fontSize=12.sp)
-                    }
-                }
-                // The last page you opened, when it differs from the bookmark.
-                val context=LocalContext.current
-                val last=QuranStore.lastViewed(context)
-                if(last!=resume)TextButton(onClick={onPage(last)}) {
-                    Text(stringResource(R.string.mushaf_last_opened,Counts.format(context,last.toLong())),color=r.accentInk,fontSize=13.sp)
-                }
-                MarksList(d,r,onPage)
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.mushaf_juz_hint),color=r.muted,fontSize=12.sp,modifier=Modifier.padding(bottom=6.dp))
-                Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    (1..30).chunked(10).forEach {row->
-                        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                            row.forEach {j->
-                                val here=d.juzOf(resume)==j
-                                Box(Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(10.dp)).background(if(here)r.marker else r.band)
-                                    .clickable {onPage(d.pageOfJuz(j))},contentAlignment=Alignment.Center) {
-                                    Text(if(english)"$j" else Mushaf.arabicDigits(j),color=if(here)r.page else r.accentInk,fontSize=13.sp,fontWeight=FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                LazyColumn(Modifier.weight(1f,false)) {
-                    items(d.surahs) {s->
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {onPage(s.page)}
-                            .padding(horizontal=6.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.size(36.dp),contentAlignment=Alignment.Center) {
-                                Canvas(Modifier.fillMaxSize()) {
-                                    drawPath(star(center,size.minDimension/2,size.minDimension/2*.84f,8),r.band)
-                                    drawPath(star(center,size.minDimension/2,size.minDimension/2*.84f,8),r.marker,style=Stroke(1.dp.toPx()))
-                                }
-                                Text(if(english)"${s.number}" else Mushaf.arabicDigits(s.number),color=r.accentInk,fontSize=12.sp,fontWeight=FontWeight.Bold)
-                            }
-                            Column(Modifier.weight(1f)) {
-                                if(english)Text(s.latin,color=r.ink,fontSize=16.sp,fontWeight=FontWeight.Bold)
-                                else Text(s.name,color=r.ink,fontSize=21.sp,fontFamily=QuranFont)
-                                Text(stringResource(R.string.mushaf_surah_info,stringResource(if(s.meccan)R.string.mushaf_meccan else R.string.mushaf_medinan),s.verses),
-                                    color=r.muted,fontSize=12.sp)
-                            }
-                            Text(stringResource(R.string.mushaf_page_short,s.page),color=r.muted,fontSize=12.sp)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable private fun StepButton(text: String,label: String,r: ReadingColors,onClick: ()->Unit) {
     Surface(onClick=onClick,shape=CircleShape,color=r.band,border=BorderStroke(.8.dp,r.frame),
         modifier=Modifier.size(44.dp).semantics {contentDescription=label}) {
@@ -874,7 +917,7 @@ private fun DrawScope.drawHeading(s: Mushaf.Surah,left: Float,right: Float,cy: F
     }
 }
 
-@Composable private fun PlanDialog(q: QuranStore.State,auto: Boolean,r: ReadingColors,english: Boolean,view: MushafView,memorize: Boolean,
+@Composable private fun PlanDialog(q: QuranStore.State,auto: Boolean,r: ReadingColors,english: Boolean,view: MushafView,memorize: Boolean,spread: Boolean?,onSpread: (Boolean)->Unit,
                                   onGoal: (Int)->Unit,onAuto: (Boolean)->Unit,onView: (MushafView)->Unit,onMemorize: (Boolean)->Unit,onDismiss: ()->Unit) {
     val context=LocalContext.current
     var goal by remember {mutableIntStateOf(q.goal)}
@@ -900,6 +943,12 @@ private fun DrawScope.drawHeading(s: Mushaf.Surah,left: Float,right: Float,cy: F
                     }
                 }
                 Text(stringResource(R.string.mushaf_reflow_help),color=r.muted,fontSize=12.sp)
+                if(spread!=null)Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(top=10.dp)) {
+                    Text(stringResource(R.string.mushaf_spread),color=r.ink,fontSize=15.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                    var s by remember {mutableStateOf(spread)}
+                    Switch(s,{s=it;onSpread(it)},colors=SwitchDefaults.colors(checkedTrackColor=r.marker,checkedThumbColor=r.page,
+                        uncheckedTrackColor=r.band,uncheckedBorderColor=r.frame,uncheckedThumbColor=r.muted))
+                }
                 Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(top=10.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.mushaf_memorize),color=r.ink,fontSize=15.sp,fontWeight=FontWeight.Bold)

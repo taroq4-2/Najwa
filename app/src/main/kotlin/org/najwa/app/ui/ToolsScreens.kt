@@ -176,8 +176,8 @@ private tailrec fun Context.findActivity(): android.app.Activity?=when(this) {
             val accent=if(aligned)c.mint else c.amber
             val description=when {
                 aligned -> stringResource(R.string.qibla_aligned)
-                offset!=null -> stringResource(if(offset>0)R.string.qibla_turn_right else R.string.qibla_turn_left,abs(offset).roundToInt())
-                else -> stringResource(R.string.qibla_degrees,bearing.roundToInt())
+                offset!=null -> numberText(if(offset>0)R.string.qibla_turn_right else R.string.qibla_turn_left,abs(offset).roundToInt())
+                else -> numberText(R.string.qibla_degrees,bearing.roundToInt())
             }
             val letterColor=c.secondary.toArgb()
             val northColor=c.amber.toArgb()
@@ -224,7 +224,7 @@ private tailrec fun Context.findActivity(): android.app.Activity?=when(this) {
             }
             Text(description,color=if(aligned)c.mint else c.text,fontSize=18.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center,
                 modifier=Modifier.semantics {liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite})
-            Text(stringResource(R.string.qibla_details,bearing.roundToInt(),String.format(Locale.US,"%,d",distance.roundToInt()),
+            Text(numberText(R.string.qibla_details,bearing.roundToInt(),String.format(Locale.US,"%,d",distance.roundToInt()),
                 if(here!=null)stringResource(R.string.qibla_here) else p.city.name),
                 color=c.secondary,fontSize=13.sp,textAlign=TextAlign.Center)
         }
@@ -246,7 +246,7 @@ private tailrec fun Context.findActivity(): android.app.Activity?=when(this) {
     locateError?.let {Text(stringResource(it),color=c.amber,fontSize=12.sp,modifier=Modifier.padding(top=6.dp))}
     Spacer(Modifier.height(10.dp))
     when {
-        !hasCompass -> Text(stringResource(R.string.qibla_no_compass,bearing.roundToInt()),color=c.amber,fontSize=13.sp)
+        !hasCompass -> Text(numberText(R.string.qibla_no_compass,bearing.roundToInt()),color=c.amber,fontSize=13.sp)
         reading.interference -> Text(stringResource(R.string.qibla_interference),color=c.amber,fontSize=12.sp)
         reading.calibrate -> Text(stringResource(R.string.qibla_calibrate_now),color=c.amber,fontSize=12.sp)
         else -> Text(stringResource(R.string.qibla_calibrate),color=c.secondary,fontSize=12.sp)
@@ -320,6 +320,7 @@ private tailrec fun Context.findActivity(): android.app.Activity?=when(this) {
             if(passwordOk)runCatching {save.launch("najwa-backup-${LocalDate.now()}.json")}.onFailure {message=R.string.backup_save_failed to false}
         }
     }
+    AutoBackupCard(runtime)
     SettingsCard(stringResource(R.string.backup_restore_title),stringResource(R.string.backup_restore_help)) {
         Action(stringResource(R.string.backup_restore),Modifier.fillMaxWidth()) {
             runCatching {open.launch(arrayOf("application/json","text/plain","application/octet-stream"))}.onFailure {message=R.string.backup_invalid to false}
@@ -351,6 +352,53 @@ private tailrec fun Context.findActivity(): android.app.Activity?=when(this) {
                 org.najwa.app.platform.Counts.format(context,preview.logDays.toLong()),org.najwa.app.platform.Counts.format(context,preview.mosques.toLong())))
         },confirmButton={if(preview!=null)TextButton(onClick={pending=null;restore(text)}) {Text(stringResource(R.string.backup_replace))}},
             dismissButton={TextButton(onClick={pending=null}) {Text(stringResource(R.string.action_cancel))}})
+    }
+}
+
+/** A copy a day, encrypted, in a folder of the person's choice. The password is typed here and never kept. */
+@Composable private fun AutoBackupCard(runtime: NajwaRuntime) {
+    val c=LocalPalette.current
+    val context=LocalContext.current
+    val scope=rememberCoroutineScope()
+    var on by remember {mutableStateOf(org.najwa.app.platform.AutoBackup.on(context))}
+    var last by remember {mutableStateOf(org.najwa.app.platform.AutoBackup.last(context))}
+    var password by remember {mutableStateOf("")}
+    var again by remember {mutableStateOf("")}
+    var busy by remember {mutableStateOf(false)}
+    var problem by remember {mutableStateOf(false)}
+    val valid=password.length>=6 && password==again
+    fun run(folder: android.net.Uri?=null) {
+        busy=true
+        val chars=password.toCharArray()
+        password="";again=""
+        scope.launch {
+            problem=!withContext(Dispatchers.IO) {
+                (folder==null || org.najwa.app.platform.AutoBackup.start(context,folder,chars)) && org.najwa.app.platform.AutoBackup.run(runtime,context)
+            }
+            chars.fill(' ')
+            on=org.najwa.app.platform.AutoBackup.on(context);last=org.najwa.app.platform.AutoBackup.last(context);busy=false
+        }
+    }
+    val choose=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) {uri->if(uri!=null)run(uri)}
+    SettingsCard(stringResource(R.string.autobackup_title),stringResource(R.string.autobackup_help)) {
+        if(on) {
+            Text("${stringResource(R.string.autobackup_last)}: "+(last?.let {
+                org.najwa.app.platform.Counts.digits(context,java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM,java.time.format.FormatStyle.SHORT)
+                    .withLocale(context.resources.configuration.locales[0]).format(it.atZone(java.time.ZoneId.systemDefault())))} ?: "—"),color=c.text,fontSize=14.sp)
+            Action(stringResource(R.string.autobackup_now),Modifier.fillMaxWidth(),true) {if(!busy)run()}
+            TextButton(onClick={org.najwa.app.platform.AutoBackup.stop(context);on=false;last=null;problem=false}) {Text(stringResource(R.string.autobackup_stop),color=c.amber)}
+        } else {
+            listOf(password to R.string.backup_password,again to R.string.backup_password_again).forEachIndexed {i,(value,label)->
+                OutlinedTextField(value,{if(i==0)password=it else again=it},label={Text(stringResource(label))},singleLine=true,
+                    visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions=KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Password),modifier=Modifier.fillMaxWidth())
+            }
+            if(again.isNotEmpty() && !valid)Text(stringResource(R.string.backup_password_mismatch),color=c.amber,fontSize=12.sp)
+            Action(stringResource(R.string.autobackup_folder),Modifier.fillMaxWidth(),valid) {
+                if(valid && !busy)runCatching {choose.launch(null)}.onFailure {problem=true}
+            }
+        }
+        if(problem)Text(stringResource(R.string.autobackup_failed),color=c.amber,fontSize=13.sp)
     }
 }
 

@@ -86,8 +86,10 @@ class NajwaRuntime(private val context: Context,private val clock: ()->Instant =
             before?.let {WorshipBackup.restore(context,it)}
             return false
         }
-        update(restored)
-        return preferences==restored.normalized()
+        // A copy from elsewhere never opens the lock screen: details hidden here stay hidden.
+        val wanted=restored.copy(showLockScreenDetails=restored.showLockScreenDetails && preferences.showLockScreenDetails).normalized()
+        update(wanted)
+        return preferences==wanted
     }
     @Synchronized fun reconcile(refreshAlarms: Boolean=false) {
         val available=begin()
@@ -269,7 +271,7 @@ class NajwaRuntime(private val context: Context,private val clock: ()->Instant =
             if(event!=null && alarms.exactAccess && audio.capable()) {
                 val trial=preferences.copy(autoSilent=true,adhanNotifications=true,iqamaNotifications=true,fridayReminder=false,preAdhanReminder=false,
                     adhanPrayers=dailyPrayers,iqamaPrayers=dailyPrayers,jumuah=false,
-                    enabled=setOf(event.prayer),silenceMinutes=preferences.silenceMinutes.mapValues {5},iqamaMinutes=preferences.iqamaMinutes.mapValues {1})
+                    enabled=setOf(event.prayer),silenceMinutes=preferences.silenceMinutes.mapValues {5},iqamaMinutes=preferences.iqamaMinutes.mapValues {1},iqamaClock=emptyMap())
                 val tasks=prayerSchedule(listOf(event),trial)
                 val due=dispatchablePrayers(emptyList(),tasks,clock(),trial,at)
                 dispatch(due,trial,true)
@@ -288,7 +290,7 @@ class NajwaRuntime(private val context: Context,private val clock: ()->Instant =
         mosques.upsert(m)
         if(apply || preferences.activeMosque==m.id)applyMosque(m)
     }
-    @Synchronized fun applyMosque(m: Mosque) = update(preferences.copy(iqamaMinutes=m.iqamaMinutes,activeMosque=m.id,
+    @Synchronized fun applyMosque(m: Mosque) = update(preferences.copy(iqamaMinutes=m.iqamaMinutes,iqamaClock=emptyMap(),activeMosque=m.id,
         fridaySilenceMinutes=m.jumuahSilence ?: preferences.fridaySilenceMinutes))
     @Synchronized fun deleteMosque(id: String) {
         mosques.delete(id)
@@ -311,6 +313,16 @@ class NajwaRuntime(private val context: Context,private val clock: ()->Instant =
     }
     @Synchronized fun setSunnah(date: java.time.LocalDate,prayer: SunnahPrayer,done: Boolean) =
         prayerLog.write(prayerLog.read().withSunnah(date,prayer,done))
+    /** The lawful excuse: turned on or off from today, or one day marked in the log. */
+    @Synchronized fun setExcuse(on: Boolean,today: java.time.LocalDate) = changeLog {if(on) it.startExcuse(today) else it.endExcuse(today)}
+    @Synchronized fun setExcusedDay(date: java.time.LocalDate,on: Boolean,today: java.time.LocalDate) = changeLog {it.withExcused(date,on,today)}
+    /** A missed prayer joins those to make up, once. */
+    @Synchronized fun oweMissed(date: java.time.LocalDate,prayer: Prayer,today: java.time.LocalDate) = changeLog {it.oweMissed(date,prayer,today)}
+    private fun changeLog(change: (PrayerLog)->PrayerLog) {
+        prayerLog.write(change(prayerLog.read()))
+        org.najwa.app.platform.PrayerLogWidget.update(context)
+        org.najwa.app.platform.DayWidget.update(context)
+    }
     /** The make-up prayer total; a decrease counts toward today's qada share. */
     @Synchronized fun setQada(value: Int) {
         val before=prayerLog.read()

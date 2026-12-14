@@ -100,7 +100,7 @@ import androidx.compose.ui.unit.*
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(checked,role=Role.Switch,onValueChange=onChange).padding(vertical=4.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {Text(label,color=c.text,fontSize=15.sp,fontWeight=FontWeight.Bold);Text(uiText(subtitle),color=c.secondary,fontSize=12.sp)}
-        Switch(checked,null,modifier=Modifier.clearAndSetSemantics {})
+        Switch(checked,null,colors=silenceSwitchColors(),modifier=Modifier.clearAndSetSemantics {})
     }
 }
 @Composable fun ExpandableSettings(title: String,subtitle: String,initiallyExpanded: Boolean=false,content: @Composable ColumnScope.()->Unit) {

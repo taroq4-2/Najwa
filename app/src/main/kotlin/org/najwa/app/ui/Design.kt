@@ -106,6 +106,18 @@ data class Accent(val tint: Color,val ink: Color)
                 val tip=24f-outer
                 path(outer to 6f,tip to 12f,outer to 18f)
             }
+            "up"->path(6f to 15f,12f to 9f,18f to 15f)
+            "close"->{line(6f,6f,18f,18f);line(18f,6f,6f,18f)}
+            "chart"->{line(5f,20f,5f,13f);line(12f,20f,12f,4f);line(19f,20f,19f,9f)}
+            "people"->{drawCircle(color,3.4f*unit,Offset(9*unit,8*unit),style=Stroke(stroke));drawArc(color,180f,180f,false,Offset(3*unit,14*unit),Size(12*unit,12*unit),style=Stroke(stroke,cap=StrokeCap.Round))
+                drawCircle(color,2.6f*unit,Offset(17*unit,9*unit),style=Stroke(stroke));drawArc(color,-80f,80f,false,Offset(12.5f*unit,14.5f*unit),Size(9*unit,10*unit),style=Stroke(stroke,cap=StrokeCap.Round))}
+            "flame"->{val p=Path();p.moveTo(12*unit,2.5f*unit);p.cubicTo(13*unit,7*unit,19*unit,9*unit,18.5f*unit,15*unit);p.cubicTo(18*unit,19*unit,15*unit,21.5f*unit,12*unit,21.5f*unit)
+                p.cubicTo(9*unit,21.5f*unit,5.5f*unit,19*unit,5.5f*unit,15*unit);p.cubicTo(5.5f*unit,12*unit,7.5f*unit,10.5f*unit,8.5f*unit,8.5f*unit);p.cubicTo(9*unit,11*unit,11.5f*unit,9*unit,12*unit,2.5f*unit);drawPath(p,color,style=Stroke(stroke,join=androidx.compose.ui.graphics.StrokeJoin.Round))}
+            "pushpin"->{path(9f to 3f,15f to 3f,15f to 10f,18f to 14f,6f to 14f,9f to 10f,9f to 3f);line(12f,14f,12f,21f)}
+            "bookmark"->path(6f to 3f,18f to 3f,18f to 21f,12f to 16f,6f to 21f,6f to 3f)
+            "note"->{path(5f to 3f,19f to 3f,19f to 21f,5f to 21f,5f to 3f);line(8.5f,8f,15.5f,8f);line(8.5f,12f,15.5f,12f);line(8.5f,16f,12.5f,16f)}
+            "filter"->{line(4f,7f,20f,7f);line(7f,12f,17f,12f);line(10f,17f,14f,17f)}
+            "sort"->{line(8f,4f,8f,20f);path(4f to 8f,8f to 4f,12f to 8f);line(16f,4f,16f,20f);path(12f to 16f,16f to 20f,20f to 16f)}
             "down"->path(6f to 9f,12f to 15f,18f to 9f)
             "dot"->drawCircle(color,4.5f*unit)
             "widget"->{path(3f to 3f,10f to 3f,10f to 10f,3f to 10f,3f to 3f);path(14f to 3f,21f to 3f,21f to 10f,14f to 10f,14f to 3f);path(3f to 14f,10f to 14f,10f to 21f,3f to 21f,3f to 14f);path(14f to 14f,21f to 14f,21f to 21f,14f to 21f,14f to 14f)}

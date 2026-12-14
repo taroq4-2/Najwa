@@ -35,7 +35,9 @@ class QuranWidget: AppWidgetProvider() {
                 v.setTextViewText(R.id.quran_where,Counts.digits(context,strings.getString(R.string.mushaf_where,d.juzOf(page),page)))
                 v.setProgressBar(R.id.quran_bar,1000,(wird.read.coerceAtMost(wird.goal)*1000/wird.goal.coerceAtLeast(1)),false)
                 v.setTextViewText(R.id.quran_note,if(wird.done) strings.getString(R.string.day_wird_done)
-                    else strings.getString(R.string.next_left,Counts.pages(context,wird.left)))
+                    // Today's portion in numbers, then what is left of it.
+                    else strings.getString(R.string.day_of_five,Counts.format(context,wird.read.toLong()),Counts.format(context,wird.goal.toLong()))+" · "+
+                        strings.getString(R.string.next_left,Counts.pages(context,wird.left)))
                 listOf(R.id.quran_label,R.id.quran_where,R.id.quran_note).forEach {v.setTextColor(it,colors.secondary)}
                 v.setTextColor(R.id.quran_surah,colors.text)
                 val open=PendingIntent.getActivity(context,254,Intent(context,MainActivity::class.java).setAction(ACTION_QURAN).putExtra("page",page)

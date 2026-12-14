@@ -161,26 +161,28 @@ object WorshipRecorder {
     }
     fun onAdhkarRestart(context: Context,category: String,date: LocalDate=WorshipDay.today(context)) = WorshipStore.nextSession(context,category,date)
 
-    /** A finished tasbeeh round: only phrases with linked evidence are recorded. */
-    fun onTasbeehRound(context: Context,phrase: Int,target: Int,date: LocalDate=WorshipDay.today(context)) {
+    /** A finished tasbeeh round: only phrases with linked evidence are recorded. Returns its record, so an undo takes it back. */
+    fun onTasbeehRound(context: Context,phrase: Int,target: Int,date: LocalDate=WorshipDay.today(context)): String? {
         val action=when(phrase) {
             0->WorshipActions.TASBIH
             5->WorshipActions.TASBIH_BIHAMDIHI
             6->WorshipActions.SALAWAT
-            else->return
+            else->return null
         }
-        if(target<=0)return
-        WorshipStore.put(context,date,WorshipStore.Entry(WorshipStore.newId(context,"t:"),action,target.toLong(),TimeWindow.DAY))
+        if(target<=0)return null
+        val id=WorshipStore.newId(context,"t:")
+        WorshipStore.put(context,date,WorshipStore.Entry(id,action,target.toLong(),TimeWindow.DAY))
         DayWidget.update(context)
+        return id
     }
 
     /** The last reading range recorded today, which an undo takes back. */
     fun lastQuranRange(context: Context,date: LocalDate=WorshipDay.today(context))=
         WorshipStore.entries(context,date).lastOrNull {it.action==WorshipStore.QURAN_RANGE}
 
-    /** Pages [from]..from+pages-1 confirmed as read; returns the record id so it can be undone. */
-    fun onQuranRead(context: Context,from: Int,pages: Int,date: LocalDate=WorshipDay.today(context)): String {
-        val id=WorshipStore.newId(context,"q:")
+    /** Pages [from]..from+pages-1 confirmed as read ("k:family:" for a shared khatma); returns the record id so it can be undone. */
+    fun onQuranRead(context: Context,from: Int,pages: Int,date: LocalDate=WorshipDay.today(context),prefix: String="q:"): String {
+        val id=WorshipStore.newId(context,prefix)
         WorshipStore.put(context,date,WorshipStore.Entry(id,WorshipStore.QURAN_RANGE,pages.toLong(),TimeWindow.ANY_TIME,from))
         DayWidget.update(context)
         return id

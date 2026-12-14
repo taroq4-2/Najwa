@@ -28,11 +28,11 @@ import org.najwa.app.R
             val prayerName=localizedPrayerName(prayer)
             val silenceLabel=stringResource(R.string.en_duration_switch,prayerName)
             val minutes=values.getValue(prayer)
-            val editLabel=stringResource(R.string.en_duration_edit_desc,title,prayerName,minutes)
+            val editLabel=numberText(R.string.en_duration_edit_desc,title,prayerName,minutes)
             Row(verticalAlignment=Alignment.CenterVertically) {
-                if(enabledPrayers!=null)Switch(prayer in enabledPrayers,{onEnabled?.invoke(prayer,it)},modifier=Modifier.padding(end=8.dp).semantics {contentDescription=silenceLabel})
+                if(enabledPrayers!=null)Switch(prayer in enabledPrayers,{onEnabled?.invoke(prayer,it)},colors=silenceSwitchColors(),modifier=Modifier.padding(end=8.dp).semantics {contentDescription=silenceLabel})
                 Text(prayerName,Modifier.weight(1f),color=c.text)
-                OutlinedButton(onClick={editing=prayer},modifier=Modifier.semantics {contentDescription=editLabel}) {Text(stringResource(R.string.en_duration_edit,minutes))}
+                OutlinedButton(onClick={editing=prayer},modifier=Modifier.semantics {contentDescription=editLabel}) {Text(numberText(R.string.en_duration_edit,minutes))}
             }
         }
         TextButton(onClick={onChange(defaults)}) {Text(stringResource(R.string.en_duration_restore))}
@@ -43,7 +43,7 @@ import org.najwa.app.R
         val lowest=minimumFor?.invoke(prayer) ?: minimum
         val valid=minutes!=null && minutes in lowest..120
         AlertDialog(onDismissRequest={editing=null},title={Text("$title · ${localizedPrayerName(prayer)}")},text={
-            OutlinedTextField(input,{input=it},label={Text(stringResource(R.string.en_duration_since_adhan))},supportingText={Text(stringResource(R.string.en_duration_range,lowest))},isError=!valid,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+            OutlinedTextField(input,{input=it},label={Text(stringResource(R.string.en_duration_since_adhan))},supportingText={Text(numberText(R.string.en_duration_range,lowest))},isError=!valid,singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
         },confirmButton={TextButton(enabled=valid,onClick={onChange(values+(prayer to minutes!!));editing=null}) {Text(stringResource(R.string.en_duration_save))}},dismissButton={TextButton(onClick={editing=null}) {Text(stringResource(R.string.en_duration_cancel))}})
     }
 }

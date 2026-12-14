@@ -88,6 +88,14 @@ internal object CityCatalog {
         return country to Place(f[0], f[1], citySearchKey("${f[1]}|${f[2]}|${f[6]}"), f[3].toDouble(), f[4].toDouble(), f[5], f[6])
     }
 
+    /** The main city of the phone's time zone, before any location is known: Cairo for Africa/Cairo. */
+    fun guess(context: Context,zone: String): City? {
+        val country=countryForZone(context,zone,countries(context)) ?: return null
+        // The files list the largest places first.
+        val places=load(context,country)
+        return (places.firstOrNull {it.zone==zone || catalogZone(country.code,it.zone)==zone} ?: places.firstOrNull())?.city(country)
+    }
+
     /** The catalogue country whose civil time zone is [zone], or null. */
     fun countryForZone(context: Context, zone: String, countries: List<CatalogCountry>): CatalogCountry? {
         val code=forZone(zone) ?: context.assets.open("cities-world/zones.tsv").bufferedReader().useLines { lines ->

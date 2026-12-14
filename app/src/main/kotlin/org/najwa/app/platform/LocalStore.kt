@@ -80,7 +80,9 @@ class PreferencesStore(context: Context) {
             afterPrayerCard=j.optBoolean("afterPrayerCard",false),
             digits=runCatching {org.najwa.core.Digits.valueOf(j.optString("digits"))}.getOrDefault(org.najwa.core.Digits.AUTO),
             sleepReminder=j.optBoolean("sleepReminder",false),sleepReminderMinutes=j.optInt("sleepReminderMinutes",90).coerceIn(15,300),
-            weeklySummary=j.optBoolean("weeklySummary",false)).normalized()
+            weeklySummary=j.optBoolean("weeklySummary",false),
+            iqamaClock=j.optJSONObject("iqamaClock")?.let {o->dailyPrayers.associateWith {o.optInt(it.name,-1)}.filterValues {it in 0..1439}} ?: emptyMap(),
+            simpleMode=j.optBoolean("simpleMode",false),manasikTrial=j.optBoolean("manasikTrial",false)).normalized()
     }
     private fun readPrayerSelection(j: JSONObject,key: String): Set<Prayer> {
         val values=j.optJSONArray(key) ?: return dailyPrayers
@@ -114,6 +116,8 @@ class PreferencesStore(context: Context) {
         .put("broadcastEvents",p.broadcastEvents).put("activeMosque",p.activeMosque ?: "")
         .put("wirdReminder",p.wirdReminder).put("wirdReminderAfter",p.wirdReminderAfter.name).put("afterPrayerCard",p.afterPrayerCard).put("digits",p.digits.name)
         .put("sleepReminder",p.sleepReminder).put("sleepReminderMinutes",p.sleepReminderMinutes).put("weeklySummary",p.weeklySummary)
+        .put("iqamaClock",JSONObject().apply {p.iqamaClock.forEach {(prayer,minutes)->put(prayer.name,minutes)}})
+        .put("simpleMode",p.simpleMode).put("manasikTrial",p.manasikTrial)
         .apply {p.secondCity?.let {c->put("secondCity",JSONObject().put("name",c.name).put("lat",c.latitude).put("lon",c.longitude)
             .put("zone",c.zone).put("country",c.countryCode ?: "").put("catalogId",c.catalogId ?: ""))}}
 }

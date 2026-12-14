@@ -70,7 +70,7 @@ import org.najwa.core.Screen
                 Choice(category,categories,{it}) {category=it}
                 OutlinedTextField(device,{device=it.take(200)},label={Text(uiText("نوع الهاتف وإصدار النظام"))},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(details,{details=it.take(2000);invalid=false},label={Text(uiText("تفاصيل الرسالة"))},minLines=3,maxLines=6,
-                    isError=invalid,supportingText={Text(if(invalid)uiText("أدخل تفاصيل رسالتك.") else stringResource(R.string.contact_character_count,details.length,2000))},modifier=Modifier.fillMaxWidth())
+                    isError=invalid,supportingText={Text(if(invalid)uiText("أدخل تفاصيل رسالتك.") else numberText(R.string.contact_character_count,details.length,2000))},modifier=Modifier.fillMaxWidth())
                 Action("إرسال بالبريد",Modifier.fillMaxWidth(),true) {
                     if(details.isBlank())invalid=true else {
                         focus.clearFocus()

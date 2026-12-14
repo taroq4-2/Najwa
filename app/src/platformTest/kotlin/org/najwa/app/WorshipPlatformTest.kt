@@ -246,8 +246,10 @@ class WorshipPlatformTest {
         QuranStore.undoLast(app,today)
         assertEquals(10,QuranStore.read(app).page)
         assertEquals(1,QuranStore.today(app,today))
-        // Finishing the last page completes a khatma.
+        // Finishing the last page completes a khatma, once the reading has come to it.
         QuranStore.readPage(app,604,today)
+        assertEquals(0,QuranStore.read(app).khatmas)
+        for(p in 11..604)QuranStore.readPage(app,p,today)
         assertEquals(1,QuranStore.read(app).khatmas)
         assertEquals(0,QuranStore.read(app).page)
     }

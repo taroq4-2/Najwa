@@ -87,7 +87,7 @@ fun reminderSchedule(days: List<PrayerDay>, p: Preferences): List<ScheduledPraye
         if(p.prayerLog && p.afterPrayerCard) dailyPrayers.forEach {prayer->
             val e=event(prayer)
             val at=if(p.autoSilent && prayer in p.enabled) e.time.plusSeconds(p.silenceFor(e)*60L)
-                else e.time.plusSeconds((p.iqamaMinutes.getValue(prayer)+10)*60L)
+                else e.time.plusSeconds((if(p.isJumuah(e)) p.silenceFor(e) else p.iqamaFor(e)+10)*60L)
             add(prayer,Reminder.AFTER_PRAYER,at)
         }
         // Sleep adhkar, a chosen time after Isha.
@@ -136,6 +136,11 @@ data class Mosque(val id: String, val name: String, val iqamaMinutes: Map<Prayer
     init { require(name.isNotBlank()); require(iqamaMinutes.keys==dailyPrayers && iqamaMinutes.values.all {it in 1..120}) }
 }
 
+/** A name from a link or a file without hidden characters: no line breaks, no marks that turn the text around. */
+fun cleanName(text: String, limit: Int): String = text.take(limit*4).filterNot {
+    it.isISOControl() || it in '\u200B'..'\u200F' || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' || it=='\uFEFF'
+}.trim().take(limit).trim()
+
 object MosqueCode {
     /** Opens a small page that shows the times and hands them to Najwa. The data stays in the fragment,
      * which browsers never send to the server. */
@@ -154,7 +159,7 @@ object MosqueCode {
         require(raw.size>=3 && raw[0]=="N1")
         val minutes=raw[2].split(',').map {it.trim().toInt()}
         require(minutes.size==5)
-        Mosque(UUID.nameUUIDFromBytes(code.toByteArray()).toString(),raw[1].trim().take(60),order.zip(minutes).toMap(),raw.getOrNull(3)?.toIntOrNull()?.takeIf {it in 5..120})
+        Mosque(UUID.nameUUIDFromBytes(code.toByteArray()).toString(),cleanName(raw[1],60),order.zip(minutes).toMap(),raw.getOrNull(3)?.toIntOrNull()?.takeIf {it in 5..120})
     }.getOrNull()
 }
 
@@ -169,7 +174,46 @@ enum class SunnahPrayer { RAWATIB, DUHA, WITR, QIYAM }
  * plus a count of prayers to make up. [days] keeps the prayed set (older logs only have this). */
 data class PrayerLog(val days: Map<LocalDate,Set<Prayer>> = emptyMap(), val qada: Int = 0,
                      val detail: Map<LocalDate,Map<Prayer,PrayerStatus>> = emptyMap(),
-                     val sunnah: Map<LocalDate,Set<SunnahPrayer>> = emptyMap()) {
+                     val sunnah: Map<LocalDate,Set<SunnahPrayer>> = emptyMap(),
+                     /** Days of a lawful excuse: they neither break a streak nor add to it, and nothing is asked about them. */
+                     val excused: Set<LocalDate> = emptySet(),
+                     /** The first day of an excuse that has not ended. */
+                     val excusedSince: LocalDate? = null,
+                     /** The day an excuse ended: it stays excused, yet its remaining prayers are asked about again. */
+                     val resumed: LocalDate? = null,
+                     /** Missed prayers already counted among those to make up ("day:prayer"); true while correcting the log still takes it back. */
+                     val owed: Map<String,Boolean> = emptyMap()) {
+    fun isExcused(day: LocalDate) = day in excused || excusedSince?.let {!day.isBefore(it)}==true
+    /** Nothing is asked about this day's prayers. */
+    fun excusedNow(day: LocalDate) = isExcused(day) && (excusedSince!=null || resumed!=day)
+    fun startExcuse(day: LocalDate) = if(excusedSince==null) copy(excusedSince=day,resumed=null) else this
+    fun endExcuse(today: LocalDate): PrayerLog {
+        // Turned on and off in one day: a slip, nothing is kept.
+        val kept=if(excusedSince!=null && excusedSince<today) keepExcuse(today) else this
+        return kept.copy(excusedSince=null,resumed=if(today in kept.excused) today else kept.resumed)
+    }
+    /** One day, marked or cleared from the log. */
+    fun withExcused(day: LocalDate, on: Boolean, today: LocalDate): PrayerLog {
+        if(on) return copy(excused=trimExcused(excused+day,today))
+        val ended=if(excusedSince!=null && !day.isBefore(excusedSince)) keepExcuse(today.minusDays(1)).copy(excusedSince=today) else this
+        return ended.copy(excused=ended.excused-day,excusedSince=if(ended.excusedSince==day) null else ended.excusedSince)
+    }
+    private fun keepExcuse(last: LocalDate): PrayerLog {
+        val from=excusedSince ?: return this
+        val days=(0L until 400L).map {last.minusDays(it)}.takeWhile {!it.isBefore(from)}
+        return copy(excused=trimExcused(excused+days,last))
+    }
+    private fun trimExcused(days: Set<LocalDate>, day: LocalDate) = days.filterTo(mutableSetOf()) {it>day.minusDays(400)}
+    /** The prayers these days could count: an excused day asks for none. */
+    fun expected(today: LocalDate, count: Int) = (0 until count).sumOf {val d=today.minusDays(it.toLong());if(isExcused(d)) days[d]?.size ?: 0 else 5}
+    fun isOwed(date: LocalDate, prayer: Prayer) = owedKey(date,prayer) in owed
+    /** Adds a missed prayer to those to make up, once. */
+    fun oweMissed(date: LocalDate, prayer: Prayer, today: LocalDate): PrayerLog {
+        if(status(date,prayer)!=PrayerStatus.MISSED || isOwed(date,prayer) || qada>=100_000) return this
+        val oldest=today.minusDays(400).toString()
+        return copy(qada=qada+1,owed=(owed+(owedKey(date,prayer) to true)).filterKeys {it.take(10)>oldest})
+    }
+    private fun owedKey(date: LocalDate, prayer: Prayer) = "$date:${prayer.name}"
     fun prayed(date: LocalDate, prayer: Prayer) = prayer in days[date].orEmpty()
     /** Null when nothing is recorded; a plain "prayed" from older logs reads as on time. */
     fun status(date: LocalDate, prayer: Prayer): PrayerStatus? =
@@ -181,14 +225,19 @@ data class PrayerLog(val days: Map<LocalDate,Set<Prayer>> = emptyMap(), val qada
         val set=days[date].orEmpty().let {if(status?.prayed==true) it+prayer else it-prayer}
         val marks=detail[date].orEmpty().let {if(status==null) it-prayer else it+(prayer to status)}
         val keep={d: LocalDate->d>date.minusDays(400)}
+        // A missed prayer corrected in the log leaves the count of those to make up, unless some were made up since.
+        val key=owedKey(date,prayer)
+        val takenBack=status!=PrayerStatus.MISSED && owed[key]==true
         return copy(days=(if(set.isEmpty()) days-date else days+(date to set)).filterKeys(keep),
-            detail=(if(marks.isEmpty()) detail-date else detail+(date to marks)).filterKeys(keep))
+            detail=(if(marks.isEmpty()) detail-date else detail+(date to marks)).filterKeys(keep),
+            qada=if(takenBack) (qada-1).coerceAtLeast(0) else qada,owed=if(takenBack) owed-key else owed)
     }
     fun withSunnah(date: LocalDate, prayer: SunnahPrayer, done: Boolean): PrayerLog {
         val set=sunnah[date].orEmpty().let {if(done) it+prayer else it-prayer}
         return copy(sunnah=(if(set.isEmpty()) sunnah-date else sunnah+(date to set)).filterKeys {it>date.minusDays(400)})
     }
-    fun withQada(value: Int) = copy(qada=value.coerceIn(0,100_000))
+    /** Which one was made up is not known, so a later correction of the log takes nothing more away. */
+    fun withQada(value: Int) = value.coerceIn(0,100_000).let {copy(qada=it,owed=if(it<qada) owed.mapValues {false} else owed)}
     /** Prayers marked in the [count] days ending on [today]. */
     fun total(today: LocalDate, count: Int) = (0 until count).sumOf {days[today.minusDays(it.toLong())]?.size ?: 0}
     /** Prayers prayed in congregation in the [count] days ending on [today]. */
@@ -196,8 +245,10 @@ data class PrayerLog(val days: Map<LocalDate,Set<Prayer>> = emptyMap(), val qada
     /** Days in the last [count] on which [prayer] was prayed. */
     fun prayerDays(prayer: Prayer, today: LocalDate, count: Int) = (0 until count).count {prayed(today.minusDays(it.toLong()),prayer)}
     /** Like [prayerDays], but today only counts once [prayer] is marked, so a prayer not yet due is not a miss. */
-    fun recentDays(prayer: Prayer, today: LocalDate, count: Int) =
-        prayerDays(prayer,if(prayed(today,prayer)) today else today.minusDays(1),count)
+    fun recentDays(prayer: Prayer, today: LocalDate, count: Int): Int {
+        val last=if(prayed(today,prayer)) today else today.minusDays(1)
+        return (0 until count).map {last.minusDays(it.toLong())}.count {!isExcused(it) && prayed(it,prayer)}
+    }
     /** The prayer most often left unmarked lately, when one clearly lags (null if all are equal). */
     fun weakest(today: LocalDate, count: Int = 14): Prayer? {
         val rates=dailyPrayers.associateWith {recentDays(it,today,count)}
@@ -208,21 +259,30 @@ data class PrayerLog(val days: Map<LocalDate,Set<Prayer>> = emptyMap(), val qada
     fun streak(today: LocalDate): Int {
         var day=if(days[today]?.size==5) today else today.minusDays(1)
         var n=0
-        while(days[day]?.size==5) {n++;day=day.minusDays(1)}
+        repeat(400) {
+            if(days[day]?.size==5) n++ else if(!isExcused(day)) return n
+            day=day.minusDays(1)
+        }
         return n
     }
     /** Consecutive days on which [prayer] was prayed, ending today or yesterday. */
     fun prayerStreak(prayer: Prayer, today: LocalDate): Int {
         var day=if(prayed(today,prayer)) today else today.minusDays(1)
         var n=0
-        while(prayed(day,prayer)) {n++;day=day.minusDays(1)}
+        repeat(400) {
+            if(prayed(day,prayer)) n++ else if(!isExcused(day)) return n
+            day=day.minusDays(1)
+        }
         return n
     }
     /** The longest run of complete days ever recorded. */
     fun bestStreak(): Int {
         var best=0;var run=0;var previous: LocalDate?=null
         for(day in days.filterValues {it.size==5}.keys.sorted()) {
-            run=if(previous!=null && day==previous.plusDays(1)) run+1 else 1
+            // Days of excuse in between neither break the run nor add to it.
+            var gap=previous?.plusDays(1)
+            while(gap!=null && gap<day && isExcused(gap)) gap=gap.plusDays(1)
+            run=if(gap==day) run+1 else 1
             best=maxOf(best,run);previous=day
         }
         return best

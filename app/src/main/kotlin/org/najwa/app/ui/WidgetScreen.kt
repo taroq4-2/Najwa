@@ -41,8 +41,8 @@ import java.time.Instant
         OptionGrid(WidgetTheme.entries.toList(),p.widgetTheme,{it.label}) {onSave(p.copy(widgetTheme=it))}
         Text(uiText("التلقائي يختار لونًا مناسبًا لإضاءة خلفية الهاتف عند توفرها، وإلا يتبع سمة النظام."),color=c.secondary,fontSize=12.sp)
         val transparencyLabel=stringResource(R.string.widget_transparency_label)
-        val transparencyState=stringResource(R.string.widget_transparency_value,100-opacity.toInt())
-        Text(stringResource(R.string.widget_transparency_display,100-opacity.toInt()),color=c.text,fontSize=14.sp)
+        val transparencyState=numberText(R.string.widget_transparency_value,100-opacity.toInt())
+        Text(numberText(R.string.widget_transparency_display,100-opacity.toInt()),color=c.text,fontSize=14.sp)
         Slider(value=opacity,onValueChange={opacity=it},onValueChangeFinished={onSave(p.copy(widgetOpacity=opacity.toInt()))},valueRange=0f..100f,steps=19,modifier=Modifier.semantics {contentDescription=transparencyLabel;stateDescription=transparencyState})
         Text(uiText("من خلفية كاملة حتى شفافة تمامًا. عند الشفافية العالية اختر المظهر الذي يناسب لون خلفية هاتفك ليبقى النص واضحًا."),color=c.secondary,fontSize=12.sp)
     }
@@ -104,6 +104,9 @@ import java.time.Instant
     data class Item(val cls: Class<*>,val label: Int,val description: Int,val suggested: Boolean)
     val items=listOf(
         Item(org.najwa.app.platform.DayWidget::class.java,R.string.widget_day_label,R.string.widget_desc_day,worship),
+        Item(org.najwa.app.platform.NowWidget::class.java,R.string.widget_now_title,R.string.widget_now_desc,false),
+        Item(org.najwa.app.platform.AdhkarWidget::class.java,R.string.widget_adhkar_title,R.string.widget_adhkar_desc,false),
+        Item(org.najwa.app.platform.VerseWidget::class.java,R.string.widget_verse_title,R.string.widget_verse_desc,false),
         Item(org.najwa.app.platform.PrayerWidget::class.java,R.string.widget_gallery_title,R.string.widget_desc_prayer,!worship),
         Item(org.najwa.app.platform.PrayerListWidget::class.java,R.string.widget_gallery_title,R.string.widget_desc_list,false),
         Item(org.najwa.app.platform.MinimalWidget::class.java,R.string.widget_gallery_title,R.string.widget_desc_minimal,false),

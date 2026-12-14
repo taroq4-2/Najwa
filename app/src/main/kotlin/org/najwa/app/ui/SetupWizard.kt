@@ -29,7 +29,7 @@ import org.najwa.core.Method
 import org.najwa.core.Preferences
 
 /** What the person chose in the wizard; applied once at the end. */
-data class SetupChoices(val adhan: Boolean,val iqama: Boolean,val friday: Boolean,val silence: Boolean)
+data class SetupChoices(val adhan: Boolean,val iqama: Boolean,val friday: Boolean,val silence: Boolean,val adhkar: Boolean=false)
 
 private const val STEPS=4
 
@@ -40,14 +40,33 @@ private const val STEPS=4
  */
 @Composable fun SetupWizard(runtime: NajwaRuntime,prefs: Preferences,cityConfirmed: Boolean,
     onChooseCity: ()->Unit,onConfirmCity: ()->Unit,onSave: (Preferences)->Unit,
-    onFinish: (SetupChoices,Boolean)->Unit,onSkip: ()->Unit) {
+    onFinish: (SetupChoices,Boolean)->Unit,onSkip: ()->Unit,onRestored: ()->Unit={}) {
     val context=LocalContext.current
     val c=LocalPalette.current
     var step by rememberSaveable {mutableIntStateOf(0)}
     var adhan by rememberSaveable {mutableStateOf(true)}
-    var iqama by rememberSaveable {mutableStateOf(true)}
+    var iqama by rememberSaveable {mutableStateOf(false)}
     var friday by rememberSaveable {mutableStateOf(true)}
     var silence by rememberSaveable {mutableStateOf(false)}
+    var adhkar by rememberSaveable {mutableStateOf(false)}
+    var restoring by rememberSaveable {mutableStateOf(false)}
+    // A first guess from the phone's own time zone, instead of a city far away.
+    LaunchedEffect(Unit) {
+        val zone=java.util.TimeZone.getDefault().id
+        if(!cityConfirmed && prefs.city==Preferences().city && zone!=prefs.city.zone)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {runCatching {org.najwa.app.platform.CityCatalog.guess(context,zone)}.getOrNull()}
+                ?.let {onSave(prefs.copy(city=it,method=org.najwa.core.suggestedMethod(it.countryCode) ?: prefs.method))}
+    }
+    if(restoring) {
+        // From another phone: everything at once; what the file chose is what this setup then shows.
+        androidx.activity.compose.BackHandler {restoring=false}
+        BackupScreen(runtime,{restoring=false}) {
+            val r=runtime.preferences
+            adhan=r.adhanNotifications;iqama=r.iqamaNotifications;friday=r.fridayReminder;silence=r.autoSilent;adhkar=r.adhkarReminders
+            onRestored()
+        }
+        return
+    }
     var error by remember {mutableStateOf<String?>(null)}
     var asked by rememberSaveable {mutableStateOf(false)}
     val request=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -67,7 +86,7 @@ private const val STEPS=4
     val exactOk=access.exact
     val policyOk=access.ringer
     val fixed=runtime.audio.fixed
-    val alerts=adhan || iqama || friday
+    val alerts=adhan || iqama || friday || adhkar
 
     StepHeader(step)
     when(step) {
@@ -100,6 +119,8 @@ private const val STEPS=4
                 if(!cityConfirmed)onConfirmCity()
                 step=1
             }
+            Spacer(Modifier.height(8.dp))
+            Action(stringResource(R.string.backup_restore),Modifier.fillMaxWidth()) {restoring=true}
         }
         1 -> {
             WizardTitle(stringResource(R.string.setup_features_title))
@@ -109,6 +130,7 @@ private const val STEPS=4
                     FeatureRow("bell",uiText("تنبيه الأذان"),uiText("إشعار مع صوت للصلوات المختارة"),adhan) {adhan=it}
                     FeatureRow("dot",uiText("تذكير الإقامة"),uiText("إشعار مرئي دون صوت أو اهتزاز"),iqama) {iqama=it}
                     FeatureRow("check",uiText("تذكير يوم الجمعة"),stringResource(R.string.alerts_friday_subtitle),friday) {friday=it}
+                    FeatureRow("beads",stringResource(R.string.adhkar_reminders),stringResource(R.string.adhkar_reminders_help),adhkar) {adhkar=it}
                     FeatureRow("sound",stringResource(R.string.settings_quick_silence),
                         if(fixed)stringResource(R.string.en_setup_fixed_volume) else stringResource(R.string.settings_quick_silence_help),
                         silence && !fixed,enabled=!fixed) {silence=it}
@@ -145,6 +167,7 @@ private const val STEPS=4
                     if(adhan)SummaryRow("bell",uiText("تنبيه الأذان"),null,alertsReady)
                     if(iqama)SummaryRow("dot",uiText("تذكير الإقامة"),null,alertsReady)
                     if(friday)SummaryRow("check",uiText("تذكير يوم الجمعة"),null,alertsReady)
+                    if(adhkar)SummaryRow("beads",stringResource(R.string.adhkar_reminders),null,notificationsOk)
                     if(silence && !fixed)SummaryRow("sound",stringResource(R.string.settings_quick_silence),null,policyOk && exactOk)
                 }
             }
@@ -159,9 +182,9 @@ private const val STEPS=4
                 }
             }
             Spacer(Modifier.height(18.dp))
-            Action(stringResource(R.string.setup_start),Modifier.fillMaxWidth(),true) {onFinish(SetupChoices(adhan,iqama,friday,silence && !fixed),false)}
+            Action(stringResource(R.string.setup_start),Modifier.fillMaxWidth(),true) {onFinish(SetupChoices(adhan,iqama,friday,silence && !fixed,adhkar),false)}
             Spacer(Modifier.height(8.dp))
-            Action(stringResource(R.string.setup_advanced),Modifier.fillMaxWidth()) {onFinish(SetupChoices(adhan,iqama,friday,silence && !fixed),true)}
+            Action(stringResource(R.string.setup_advanced),Modifier.fillMaxWidth()) {onFinish(SetupChoices(adhan,iqama,friday,silence && !fixed,adhkar),true)}
             TextButton(onClick={step=2},modifier=Modifier.fillMaxWidth()) {Text(stringResource(R.string.setup_back))}
         }
     }
@@ -181,7 +204,7 @@ private data class PermissionItem(val title: Int,val help: Int,val action: Int,v
             Box(Modifier.weight(1f).height(5.dp).background(if(i<=step)c.green else c.track,RoundedCornerShape(3.dp)))
         }
     }
-    Text(stringResource(R.string.setup_step,step+1,STEPS),color=c.secondary,fontSize=12.sp,modifier=Modifier.padding(top=8.dp,bottom=18.dp))
+    Text(numberText(R.string.setup_step,step+1,STEPS),color=c.secondary,fontSize=12.sp,modifier=Modifier.padding(top=8.dp,bottom=18.dp))
 }
 
 @Composable private fun WizardTitle(text: String) {
@@ -196,7 +219,7 @@ private data class PermissionItem(val title: Int,val help: Int,val action: Int,v
             Text(title,color=c.text,fontWeight=FontWeight.Bold,fontSize=15.sp)
             Text(subtitle,color=c.secondary,fontSize=12.sp)
         }
-        Switch(checked,onChange,enabled=enabled,modifier=Modifier.semantics {contentDescription=title})
+        Switch(checked,onChange,enabled=enabled,colors=silenceSwitchColors(),modifier=Modifier.semantics {contentDescription=title})
     }
 }
 

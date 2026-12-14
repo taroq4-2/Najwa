@@ -100,7 +100,9 @@ import java.util.Locale
                         append(" · ");append(context.hijriLabel(day.date,p.hijriOffset).substringBefore(' '))
                     }
                 }
-                Text(dayLabel,Modifier.weight(1.3f),color=if(isToday)c.mint else c.text,fontSize=11.sp,lineHeight=14.sp,
+                val fast=fastingReason(day.date,p).takeIf {it!=FastReason.MONDAY && it!=FastReason.THURSDAY}
+                val fastLabel=stringResource(R.string.timetable_fast_day)
+                Text(dayLabel,Modifier.weight(1.3f).then(if(fast!=null) Modifier.background(c.amber.copy(alpha=.16f),RoundedCornerShape(6.dp)).semantics {contentDescription="${day.date.dayOfMonth} · $fastLabel"} else Modifier),color=if(isToday)c.mint else c.text,fontSize=11.sp,lineHeight=14.sp,
                     fontWeight=if(isToday)FontWeight.Bold else FontWeight.Normal,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,style=tight)
                 prayers.forEach {prayer->
                     val time=day.events.firstOrNull {it.prayer==prayer}?.time
@@ -125,11 +127,16 @@ import java.util.Locale
         }
         Action(stringResource(R.string.timetable_print),Modifier.weight(1f)) {printTimetable(context,p,days,title)}
     }
+    if(days.any {day->fastingReason(day.date,p).let {it!=null && it!=FastReason.MONDAY && it!=FastReason.THURSDAY}})
+        Row(Modifier.padding(top=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(14.dp).background(c.amber.copy(alpha=.3f),RoundedCornerShape(4.dp)))
+            Text(stringResource(R.string.timetable_fast_note),color=c.secondary,fontSize=12.sp)
+        }
     Text(stringResource(R.string.timetable_note),color=c.secondary,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
 }
 
 private fun shortTime(time: java.time.Instant,p: Preferences,locale: Locale): String =
-    time.atZone(p.city.zoneId).format(DateTimeFormatter.ofPattern(if(p.hour24)"HH:mm" else "h:mm",Locale.US))
+    org.najwa.app.platform.Counts.digits(org.najwa.app.platform.Counts.lastArabic,time.atZone(p.city.zoneId).format(DateTimeFormatter.ofPattern(if(p.hour24)"HH:mm" else "h:mm",Locale.US)))
 
 /** Renders the month as a tall PNG (Arabic shaping is handled by the platform text renderer). */
 private fun timetableImage(context: Context,p: Preferences,ym: YearMonth,days: List<PrayerDay>,title: String): File {
@@ -227,16 +234,21 @@ private fun printTimetable(context: Context,p: Preferences,days: List<PrayerDay>
     val c=LocalPalette.current
     val scope=rememberCoroutineScope()
     var log by remember {mutableStateOf(runtime.log())}
-    val today=LocalDate.now(p.city.zoneId)
+    val appContext=LocalContext.current
+    // The worship day, from Fajr to Fajr, like the home card and the widgets.
+    val today=org.najwa.app.platform.WorshipDay.today(appContext)
     var selected by rememberSaveable {mutableStateOf(today.toString())}
     val day=LocalDate.parse(selected)
     var picking by remember {mutableStateOf<Prayer?>(null)}
     // Worship companion: after marking a prayer today, offer its adhkar (nothing is marked automatically).
-    val appContext=androidx.compose.ui.platform.LocalContext.current
     val companion=remember {org.najwa.app.platform.WorshipSettingsStore.read(appContext).enabled}
     var justPrayed by remember {mutableStateOf<Prayer?>(null)}
     val locale=androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     fun refresh() {log=runtime.log()}
+    fun change(block: ()->Unit) {scope.launch {withContext(prayerDispatcher) {block()};refresh()}}
+    /** Dhuhr of a Friday is Jumu'ah. */
+    @Composable fun nameOn(date: LocalDate,prayer: Prayer)=localizedPrayerName(prayer,date.atTime(12,0).atZone(p.city.zoneId).toInstant(),p)
+    @Composable fun text(id: Int,vararg args: Any)=org.najwa.app.platform.Counts.digits(appContext,stringResource(id,*args))
     val order=dailyPrayers.sortedBy {it.ordinal}
     BackLink(stringResource(R.string.tools_back),onBack)
     PageHeading(stringResource(R.string.log_title),stringResource(R.string.log_intro))
@@ -245,14 +257,16 @@ private fun printTimetable(context: Context,p: Preferences,days: List<PrayerDay>
     Panel(Modifier.fillMaxWidth(),radius=24) {
         Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Text(if(day==today)stringResource(R.string.log_today) else day.format(DateTimeFormatter.ofPattern("EEEE d MMMM",locale)),
+                Text(if(day==today)stringResource(R.string.log_today) else org.najwa.app.platform.Counts.digits(appContext,day.format(DateTimeFormatter.ofPattern("EEEE d MMMM",locale))),
                     Modifier.weight(1f),color=c.text,fontSize=17.sp,fontWeight=FontWeight.Bold)
-                Text(String.format(Locale.ROOT,"%d/5",log.days[day]?.size ?: 0),color=c.mint,fontSize=17.sp,fontWeight=FontWeight.Bold)
+                if(day!=today)TextButton(onClick={selected=today.toString()}) {Text(stringResource(R.string.log_today))}
+                Text(if(log.isExcused(day) && log.days[day].isNullOrEmpty()) stringResource(R.string.excuse_day) else digits(log.days[day]?.size ?: 0)+"/"+digits(5),
+                    color=c.mint,fontSize=17.sp,fontWeight=FontWeight.Bold)
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                 order.forEach {prayer->
                     val status=log.status(day,prayer)
-                    val name=localizedPrayerName(prayer)
+                    val name=nameOn(day,prayer)
                     val statusLabel=status?.let {stringResource(statusText(it))} ?: stringResource(R.string.log_status_none)
                     Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp),
                         modifier=Modifier.clip(RoundedCornerShape(14.dp)).clickable(role=Role.Button) {picking=prayer}
@@ -260,6 +274,13 @@ private fun printTimetable(context: Context,p: Preferences,days: List<PrayerDay>
                         StatusDot(status,46)
                         Text(name,color=c.text,fontSize=12.sp,maxLines=1)
                     }
+                }
+            }
+            // A prayer marked missed can join those to make up, once.
+            order.filter {log.status(day,it)==PrayerStatus.MISSED && !log.isOwed(day,it)}.forEach {prayer->
+                TextButton(onClick={change {runtime.oweMissed(day,prayer,today)}}) {
+                    Glyph("plus",c.mint,Modifier.size(16.dp));Spacer(Modifier.width(6.dp))
+                    Text("${nameOn(day,prayer)} · ${stringResource(R.string.log_missed_add_qada)}",fontSize=13.sp)
                 }
             }
             // Sunnah prayers of the day.
@@ -284,12 +305,32 @@ private fun printTimetable(context: Context,p: Preferences,days: List<PrayerDay>
         }
     }
     Spacer(Modifier.height(14.dp))
+    var fasted by remember(day) {mutableStateOf(org.najwa.app.platform.FastStore.fasted(appContext,day))}
+    val fasts=remember(day,fasted) {
+        val month=hijriMonth(day,p);val year=hijriDate(day,p)?.get(java.time.temporal.ChronoField.YEAR)
+        org.najwa.app.platform.FastStore.days(appContext).count {hijriMonth(it,p)==month && hijriDate(it,p)?.get(java.time.temporal.ChronoField.YEAR)==year}
+    }
+    Panel(Modifier.fillMaxWidth(),radius=22) {
+        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            PreferenceSwitch(stringResource(R.string.fast_log),stringResource(R.string.fast_log_count,digits(fasts)),fasted) {
+                org.najwa.app.platform.FastStore.set(appContext,day,it);fasted=it
+            }
+            SettingsDivider()
+            // A lawful excuse: today from its start to its end, an earlier day by itself. Only counted, never judged.
+            val now=day==today
+            PreferenceSwitch(stringResource(if(now) R.string.excuse_title else R.string.excuse_that_day),stringResource(if(now) R.string.excuse_help else R.string.excuse_that_day_help),
+                if(now) log.excusedNow(today) else log.isExcused(day)) {on->change {if(now) runtime.setExcuse(on,today) else runtime.setExcusedDay(day,on,today)}}
+            log.excusedSince?.takeIf {now}?.let {Text(stringResource(R.string.excuse_since,org.najwa.app.platform.Counts.digits(appContext,it.format(DateTimeFormatter.ofPattern("EEEE d MMMM",locale)))),
+                color=c.mint,fontSize=12.sp,fontWeight=FontWeight.Bold)}
+        }
+    }
+    Spacer(Modifier.height(14.dp))
 
     // 2) Three numbers that matter.
     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-        StatTile(stringResource(R.string.log_week),"${log.total(today,7)}/35",Modifier.weight(1f))
-        StatTile(stringResource(R.string.log_streak),"${log.streak(today)}",Modifier.weight(1f))
-        StatTile(stringResource(R.string.log_jamaah_month),"${log.jamaah(today,30)}",Modifier.weight(1f))
+        StatTile(stringResource(R.string.log_week),digits(log.total(today,7))+"/"+digits(log.expected(today,7)),Modifier.weight(1f))
+        StatTile(stringResource(R.string.log_streak),digits(log.streak(today)),Modifier.weight(1f))
+        StatTile(stringResource(R.string.log_jamaah_month),digits(log.jamaah(today,30)),Modifier.weight(1f))
     }
     Spacer(Modifier.height(14.dp))
 
@@ -300,8 +341,8 @@ private fun printTimetable(context: Context,p: Preferences,days: List<PrayerDay>
         Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             IconBadge("sparkle",accent("amber"))
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                if(weakest!=null)Text(stringResource(R.string.log_insight_weakest,localizedPrayerName(weakest),log.recentDays(weakest,today,14)),color=c.text,fontSize=14.sp)
-                if(fajrStreak>1)Text(stringResource(R.string.log_insight_fajr,fajrStreak),color=c.mint,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                if(weakest!=null)Text(text(R.string.log_insight_weakest,localizedPrayerName(weakest),log.recentDays(weakest,today,14)),color=c.text,fontSize=14.sp)
+                if(fajrStreak>1)Text(text(R.string.log_insight_fajr,fajrStreak),color=c.mint,fontSize=13.sp,fontWeight=FontWeight.Bold)
             }
         }
     }
@@ -309,19 +350,21 @@ private fun printTimetable(context: Context,p: Preferences,days: List<PrayerDay>
     // 4) Five weeks at a glance; tap a day to edit it above.
     SettingsCard(stringResource(R.string.log_map_title),stringResource(R.string.log_map_help)) {
         val start=today.minusDays(34)
+        val excused=stringResource(R.string.excuse_day)
         (0 until 5).forEach {week->
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 (0 until 7).forEach {d->
                     val date=start.plusDays((week*7+d).toLong())
                     val count=log.days[date]?.size ?: 0
                     val isSelected=date==day
+                    val off=count<5 && log.isExcused(date)
                     Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp))
-                        .background(if(count==0)c.track else c.green.copy(alpha=.25f+.15f*count))
+                        .background(if(off)accent("violet").tint else if(count==0)c.track else c.green.copy(alpha=.25f+.15f*count))
                         .border(if(isSelected)2.dp else 0.dp,if(isSelected)c.mint else Color.Transparent,RoundedCornerShape(8.dp))
                         .clickable(role=Role.Button) {selected=date.toString()}
-                        .semantics {contentDescription="${date.format(DateTimeFormatter.ofPattern("d MMMM",locale))} · $count/5"},
+                        .semantics {contentDescription="${date.format(DateTimeFormatter.ofPattern("d MMMM",locale))} · ${if(off) excused else "$count/5"}"},
                         contentAlignment=Alignment.Center) {
-                        Text("${date.dayOfMonth}",color=if(count>=3)c.bg else c.secondary,fontSize=11.sp,fontWeight=if(date==today)FontWeight.Bold else FontWeight.Normal)
+                        Text(digits(date.dayOfMonth),color=if(count>=3 && !off)c.bg else c.secondary,fontSize=11.sp,fontWeight=if(date==today)FontWeight.Bold else FontWeight.Normal)
                     }
                 }
             }
@@ -337,7 +380,7 @@ private fun printTimetable(context: Context,p: Preferences,days: List<PrayerDay>
                 Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(c.track)) {
                     Box(Modifier.fillMaxWidth(n/30f).fillMaxHeight().background(if(n>=27)c.green else if(n>=15)c.mint.copy(alpha=.7f) else c.amber,CircleShape))
                 }
-                Text(String.format(Locale.ROOT,"%d/30",n),color=c.secondary,fontSize=12.sp)
+                Text(digits(n)+"/"+digits(30),color=c.secondary,fontSize=12.sp)
             }
         }
     }
@@ -345,7 +388,7 @@ private fun printTimetable(context: Context,p: Preferences,days: List<PrayerDay>
     // 6) Milestones of consecutive complete days.
     val best=log.bestStreak()
     val gold=accent("amber")
-    SettingsCard(stringResource(R.string.log_milestones),stringResource(R.string.log_best,best)) {
+    SettingsCard(stringResource(R.string.log_milestones),text(R.string.log_best,best)) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             listOf(7,30,40,100).forEach {goal->
                 val reached=best>=goal
@@ -353,7 +396,7 @@ private fun printTimetable(context: Context,p: Preferences,days: List<PrayerDay>
                     .border(1.dp,if(reached)gold.ink else c.border,RoundedCornerShape(16.dp)).padding(vertical=10.dp),
                     horizontalAlignment=Alignment.CenterHorizontally) {
                     Glyph(if(reached)"star" else "dot",if(reached)gold.ink else c.secondary,Modifier.size(18.dp))
-                    Text("$goal",color=if(reached)gold.ink else c.text,fontSize=18.sp,fontWeight=FontWeight.Bold)
+                    Text(digits(goal),color=if(reached)gold.ink else c.text,fontSize=18.sp,fontWeight=FontWeight.Bold)
                     Text(stringResource(R.string.log_days),color=c.secondary,fontSize=11.sp)
                 }
             }
@@ -367,6 +410,35 @@ private fun printTimetable(context: Context,p: Preferences,days: List<PrayerDay>
             Text(org.najwa.app.platform.Counts.format(androidx.compose.ui.platform.LocalContext.current,log.qada.toLong()),Modifier.weight(1f),color=c.mint,fontSize=30.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
             OutlinedButton(onClick={scope.launch {withContext(prayerDispatcher) {runtime.setQada(log.qada+1)};refresh()}}) {Text("+",fontSize=18.sp)}
         }
+        // The daily share, where the prayers are made up.
+        var share by remember {mutableIntStateOf(org.najwa.app.platform.QadaPlan.perDay(appContext))}
+        fun plan(n: Int) {org.najwa.app.platform.QadaPlan.setPerDay(appContext,n);share=org.najwa.app.platform.QadaPlan.perDay(appContext);org.najwa.app.platform.DayWidget.update(appContext)}
+        val left=remember(log.qada,share) {org.najwa.app.platform.QadaPlan.leftToday(appContext,log.qada)}
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.qada_plan_title),color=c.text,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                Text(if(share==0) stringResource(R.string.settings_off) else stringResource(R.string.next_left,digits(left)),color=c.secondary,fontSize=12.sp)
+            }
+            OutlinedButton(onClick={plan(share-1)},enabled=share>0) {Text("−",fontSize=16.sp)}
+            Text(digits(share),color=c.text,fontSize=16.sp,fontWeight=FontWeight.Bold)
+            OutlinedButton(onClick={plan(share+1)},enabled=share<20) {Text("+",fontSize=16.sp)}
+        }
+    }
+    // 8) The week in one line, to keep or to send.
+    if(day==today) {
+        val w=remember(log) {org.najwa.app.platform.WeeklySummary.build(appContext)}
+        val week=stringResource(R.string.weekly_text,digits(w.prayers),digits(w.possible),org.najwa.app.platform.Counts.pages(appContext,w.pages),digits(w.adhkarDays),digits(w.khatmaPercent))
+        val send=stringResource(R.string.share_text)
+        Panel(Modifier.fillMaxWidth(),radius=22) {
+            Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.weekly_title),color=c.text,fontSize=16.sp,fontWeight=FontWeight.Bold)
+                    Text(week,color=c.secondary,fontSize=13.sp)
+                }
+                IconButton(onClick={shareText(appContext,week)},Modifier.semantics {contentDescription=send}) {Glyph("share",c.mint,Modifier.size(20.dp))}
+            }
+        }
+        Spacer(Modifier.height(14.dp))
     }
     SettingsCard(stringResource(R.string.log_options)) {
         PreferenceSwitch(stringResource(R.string.log_check_setting),stringResource(R.string.log_check_setting_help),p.logCheckIn) {onSave(p.copy(logCheckIn=it))}
@@ -375,25 +447,31 @@ private fun printTimetable(context: Context,p: Preferences,days: List<PrayerDay>
     Text(stringResource(R.string.log_privacy),color=c.secondary,fontSize=12.sp)
 
     picking?.let {prayer->
-        val current=log.status(day,prayer)
-        AlertDialog(onDismissRequest={picking=null},title={Text(stringResource(R.string.log_how,localizedPrayerName(prayer)))},text={
-            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                PrayerStatus.entries.forEach {status->
-                    Surface(onClick={picking=null;justPrayed=if(status.prayed && day==today)prayer else null
-                        scope.launch {withContext(prayerDispatcher) {runtime.setStatus(day,prayer,status)};refresh()}},
-                        shape=RoundedCornerShape(14.dp),color=if(status==current)c.selected else c.surface,
-                        border=BorderStroke(1.dp,if(status==current)c.green else c.border),modifier=Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                            StatusDot(status,30)
-                            Text(stringResource(statusText(status)),color=c.text,fontSize=15.sp)
-                        }
+        StatusDialog(prayer,log.status(day,prayer),{picking=null},nameOn(day,prayer)) {status->
+            picking=null
+            justPrayed=if(status?.prayed==true && day==today)prayer else null
+            change {runtime.setStatus(day,prayer,status)}
+        }
+    }
+}
+
+/** How a prayer was prayed; null clears its mark. */
+@Composable fun StatusDialog(prayer: Prayer,current: PrayerStatus?,onDismiss: ()->Unit,name: String=localizedPrayerName(prayer),onPick: (PrayerStatus?)->Unit) {
+    val c=LocalPalette.current
+    AlertDialog(onDismissRequest=onDismiss,title={Text(stringResource(R.string.log_how,name))},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            PrayerStatus.entries.forEach {status->
+                Surface(onClick={onPick(status)},shape=RoundedCornerShape(14.dp),color=if(status==current)c.selected else c.surface,
+                    border=BorderStroke(1.dp,if(status==current)c.green else c.border),modifier=Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                        StatusDot(status,30)
+                        Text(stringResource(statusText(status)),color=c.text,fontSize=15.sp)
                     }
                 }
             }
-        },confirmButton={TextButton(onClick={picking=null}) {Text(stringResource(R.string.close))}},
-            dismissButton={if(current!=null)TextButton(onClick={picking=null;scope.launch {withContext(prayerDispatcher) {runtime.setStatus(day,prayer,null)};refresh()}}) {
-                Text(stringResource(R.string.log_clear),color=c.amber)}})
-    }
+        }
+    },confirmButton={TextButton(onClick=onDismiss) {Text(stringResource(R.string.close))}},
+        dismissButton={if(current!=null)TextButton(onClick={onPick(null)}) {Text(stringResource(R.string.log_clear),color=c.amber)}})
 }
 
 private fun statusText(s: PrayerStatus)=when(s) {

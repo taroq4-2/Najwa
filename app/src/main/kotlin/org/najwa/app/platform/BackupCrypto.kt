@@ -24,12 +24,15 @@ object BackupCrypto {
         } finally {spec.clearPassword()}
     }
 
-    fun encrypt(plain: String,password: CharArray): String {
-        val random=SecureRandom()
-        val salt=ByteArray(16).also(random::nextBytes)
-        val iv=ByteArray(12).also(random::nextBytes)
+    fun salt()=ByteArray(16).also {SecureRandom().nextBytes(it)}
+    /** The file key made from a password, for copies saved by themselves ([AutoBackup]). */
+    fun derive(password: CharArray,salt: ByteArray): ByteArray=key(password,salt,ROUNDS).encoded
+
+    fun encrypt(plain: String,password: CharArray): String=salt().let {encrypt(plain,it,derive(password,it))}
+    fun encrypt(plain: String,salt: ByteArray,key: ByteArray): String {
+        val iv=ByteArray(12).also {SecureRandom().nextBytes(it)}
         val cipher=Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE,key(password,salt,ROUNDS),GCMParameterSpec(128,iv))
+        cipher.init(Cipher.ENCRYPT_MODE,SecretKeySpec(key,"AES"),GCMParameterSpec(128,iv))
         val data=cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
         fun b64(b: ByteArray)=Base64.encodeToString(b,Base64.NO_WRAP)
         return JSONObject().put("najwaEncrypted",1).put("kdf","PBKDF2WithHmacSHA256").put("rounds",ROUNDS)
@@ -41,7 +44,7 @@ object BackupCrypto {
         val j=JSONObject(text)
         fun bytes(k: String)=Base64.decode(j.getString(k),Base64.NO_WRAP)
         val cipher=Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE,key(password,bytes("salt"),j.optInt("rounds",ROUNDS)),GCMParameterSpec(128,bytes("iv")))
+        cipher.init(Cipher.DECRYPT_MODE,key(password,bytes("salt"),j.optInt("rounds",ROUNDS).also {require(it in 10_000..2_000_000)}),GCMParameterSpec(128,bytes("iv")))
         String(cipher.doFinal(bytes("data")),Charsets.UTF_8)
     }.getOrNull()
 }

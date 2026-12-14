@@ -32,7 +32,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 
 @Composable fun HomeScreen(p: Preferences,now: Instant,day: PrayerDay,t: Timeline?,capable: Boolean,onCity: ()->Unit,onSilence: ()->Unit,activeUntil: Instant?=null,onQibla: ()->Unit={},
-    tomorrow: PrayerDay?=null,logged: Set<Prayer> = emptySet(),onTogglePrayed: ((Prayer)->Unit)?=null,onTool: (Screen)->Unit={},mosqueName: String?=null,onAdhkar: (Int)->Unit={},onKahf: ()->Unit={}) {
+    tomorrow: PrayerDay?=null,logged: Set<Prayer> = emptySet(),onTogglePrayed: ((Prayer)->Unit)?=null,onTool: (Screen)->Unit={},mosqueName: String?=null,onAdhkar: (Int)->Unit={},onKahf: (Int)->Unit={},
+    statuses: Map<Prayer,PrayerStatus> = emptyMap(),onStatus: ((Prayer,PrayerStatus?)->Unit)?=null,alertsOff: Boolean=false,onAllow: ()->Unit={},onLogged: ()->Unit={}) {
     val c=LocalPalette.current
     val largeText=LocalDensity.current.fontScale>1.4f
     val focus=t?.let {prayerCountdown(listOf(it.previous,it.next),now,p)}
@@ -71,6 +72,19 @@ import androidx.compose.ui.semantics.Role
         Text(localizedUiHijriDate(day.date,p.hijriOffset),Modifier.weight(1f),color=c.mint,fontSize=12.sp,lineHeight=18.sp,fontWeight=FontWeight.Bold)
         Text(localizedUiDate(day.date),color=c.secondary,fontSize=11.sp,lineHeight=18.sp)
     }
+    // Alerts are wanted but the phone does not allow them: said where it matters, with the way to fix it.
+    if(alertsOff)Surface(onClick=onAllow,color=accent("coral").tint,shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth().padding(bottom=12.dp)) {
+        Row(Modifier.padding(horizontal=14.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            Glyph("bell",accent("coral").ink,Modifier.size(20.dp))
+            Text(stringResource(R.string.home_alerts_off),Modifier.weight(1f),color=c.text,fontSize=13.sp,fontWeight=FontWeight.Bold)
+            Text(stringResource(R.string.settings_fix),color=accent("coral").ink,fontSize=13.sp,fontWeight=FontWeight.Bold)
+        }
+    }
+    val simple=p.simpleMode
+    val large=p.largeDisplay || simple
+    var marking by remember {mutableStateOf<Prayer?>(null)}
+    marking?.let {prayer->StatusDialog(prayer,statuses[prayer],{marking=null}) {marking=null;onStatus?.invoke(prayer,it)}}
+    val next: @Composable ()->Unit={
     val heroShape=RoundedCornerShape(28.dp)
     // The hero card follows the theme: deep green at night, a soft daylight card in light mode.
     val light=!c.dark
@@ -116,7 +130,8 @@ import androidx.compose.ui.semantics.Role
                 }
                 Text(localizedPrayerName(focus.prayer,if(iqama)focus.start ?: focus.time else focus.time,p),Modifier.padding(top=7.dp).semantics {heading()},
                     color=heroText,fontSize=34.sp,fontWeight=FontWeight.Bold,lineHeight=42.sp)
-                Text("${localizedUiTime(focus.time,p)} · ${p.city.name}",color=heroDetail,
+                // While waiting for the iqama, the mosque it belongs to.
+                Text("${localizedUiTime(focus.time,p)} · ${mosqueName?.takeIf {iqama} ?: p.city.name}",color=heroDetail,
                     fontSize=12.sp,lineHeight=18.sp,maxLines=2,overflow=TextOverflow.Ellipsis,
                     style=LocalTextStyle.current.copy(fontFeatureSettings="tnum"))
                 Spacer(Modifier.height(14.dp))
@@ -160,17 +175,23 @@ import androidx.compose.ui.semantics.Role
             }
         }
     }
+    }
     // Quick tools straight under the countdown, then the day.
-    Spacer(Modifier.height(14.dp))
+    val context=LocalContext.current
+    val minute=now.epochSecond/60
+    val today: @Composable ()->Unit={
     ToolsGrid(p) {if(it==Screen.QIBLA)onQibla() else onTool(it)}
+    if(Manasik.visible(p) && !simple)ManasikCard {onTool(Screen.MANASIK)}
     RamadanCard(p,now,day,tomorrow)
-    KahfCard(day,onKahf)
+    if(!simple) {
+    KahfCard(remember(minute) {org.najwa.app.platform.WorshipDay.today(context,now)},onKahf)
     Spacer(Modifier.height(16.dp))
     // Worship companion: one optional card summarising today's confirmed records (off restores the 1.6 home).
-    val context=androidx.compose.ui.platform.LocalContext.current
-    val minute=now.epochSecond/60
     val worship=remember(minute) {org.najwa.app.platform.WorshipSettingsStore.read(context)}
-    if(worship.enabled && worship.summary)DaySummaryCard(worship,(minute+logged.hashCode()).toInt(),onPrayers={onTool(Screen.PRAYER_LOG)},onQuran={onTool(Screen.QURAN)},onAdhkar=onAdhkar,onMushaf={onTool(Screen.MUSHAF)})
+    if(worship.enabled && worship.summary)DaySummaryCard(worship,(minute+logged.hashCode()).toInt(),onPrayers={onTool(Screen.PRAYER_LOG)},onQuran={onTool(Screen.QURAN)},onAdhkar=onAdhkar,onMushaf={onTool(Screen.MUSHAF)},onLogged=onLogged)
+    }
+    }
+    val times: @Composable ()->Unit={
     // Then the day's times, the tools, and the quieter extras.
     Row(Modifier.fillMaxWidth().padding(top=12.dp),verticalAlignment=Alignment.CenterVertically) {
         Text(stringResource(R.string.en_home_today_times),Modifier.weight(1f).semantics {heading()},color=c.text,fontSize=18.sp,fontWeight=FontWeight.Bold)
@@ -187,33 +208,30 @@ import androidx.compose.ui.semantics.Role
                 Box(Modifier.size(36.dp).background(if(highlighted)accent.copy(alpha=.14f) else c.bg,RoundedCornerShape(14.dp)),
                     contentAlignment=Alignment.Center) {
                     // A tick here would read as "prayed"; the prayed mark is the round button at the end of the row.
-                    Glyph(when {event.prayer==Prayer.SUNRISE->"sun";highlighted->"dot";else->"clock"},color,Modifier.size(17.dp))
+                    Glyph(when {event.prayer==Prayer.SUNRISE->"sunrise";highlighted->"dot";else->"clock"},color,Modifier.size(17.dp))
                 }
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
-                    Text(localizedPrayerName(event.prayer,event.time,p),color=color,fontSize=if(p.largeDisplay)19.sp else 15.sp,fontWeight=if(highlighted)FontWeight.Bold else FontWeight.Normal)
-                    if(p.showIqamaCountdown && event.prayer.isPrayer)Text(stringResource(R.string.en_home_iqama_row,
-                        localizedUiTime(event.time.plusSeconds(p.iqamaMinutes.getValue(event.prayer)*60L),p)),color=c.secondary,fontSize=12.sp)
+                    Text(localizedPrayerName(event.prayer,event.time,p),color=color,fontSize=if(large)19.sp else 15.sp,fontWeight=if(highlighted)FontWeight.Bold else FontWeight.Normal)
+                    // Jumu'ah has no iqama of its own; a fixed clock time shows as it is.
+                    if(p.showIqamaCountdown && event.prayer.isPrayer && !p.isJumuah(event))Text(stringResource(R.string.en_home_iqama_row,
+                        localizedUiTime(p.iqamaAt(event),p)),color=c.secondary,fontSize=12.sp)
                 }
                 Column(horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.spacedBy(2.dp)) {
-                    Text(localizedUiTime(event.time,p),color=color,fontSize=if(p.largeDisplay)20.sp else 16.sp,fontWeight=FontWeight.Bold,
+                    Text(localizedUiTime(event.time,p),color=color,fontSize=if(large)20.sp else 16.sp,fontWeight=FontWeight.Bold,
                         style=LocalTextStyle.current.copy(fontFeatureSettings="tnum"))
                     if(highlighted)Text(if(iqama)stringResource(R.string.en_home_iqama_soon) else stringResource(R.string.en_home_next),
                         color=accent,fontSize=11.sp,fontWeight=FontWeight.Medium)
                 }
-                // Private prayer log: a tap marks a prayer whose time has come as prayed.
-                if(onTogglePrayed!=null && event.prayer.isPrayer && event.time<=now) {
-                    val done=event.prayer in logged
-                    val label=stringResource(R.string.log_mark,localizedPrayerName(event.prayer))
-                    Box(Modifier.size(32.dp).clip(RoundedCornerShape(50)).background(if(done)c.green else c.bg)
-                        .border(1.dp,if(done)c.green else c.border,RoundedCornerShape(50))
-                        .clickable(role=Role.Checkbox) {onTogglePrayed(event.prayer)}.semantics {contentDescription=label;selected=done},
-                        contentAlignment=Alignment.Center) {if(done)Glyph("check",c.bg,Modifier.size(16.dp))}
-                }
+                // Private prayer log: a tap marks a prayer whose time has come; holding offers how it was prayed.
+                if(onTogglePrayed!=null && event.prayer.isPrayer && event.time<=now)
+                    PrayedMark(event.prayer,event.prayer in logged,statuses[event.prayer],{onTogglePrayed(event.prayer)},if(onStatus!=null) {{marking=event.prayer}} else null)
+                // The mark keeps its place before its time, so the hours stay in one column.
+                else if(onTogglePrayed!=null)Spacer(Modifier.size(32.dp))
             }
             if(index<day.events.lastIndex)SettingsDivider()
         }
     }
-    if(p.showExtraTimes)extraTimes(day,tomorrow)?.let {extra->
+    if(p.showExtraTimes && !simple)extraTimes(day,tomorrow)?.let {extra->
         Panel(Modifier.fillMaxWidth().padding(top=10.dp),radius=21) {
             listOf(R.string.extra_duha to extra.duha,R.string.extra_midnight to extra.midnight,R.string.extra_last_third to extra.lastThird).forEachIndexed {i,(label,time)->
                 if(i>0)SettingsDivider()
@@ -224,11 +242,43 @@ import androidx.compose.ui.semantics.Role
             }
         }
     }
-    SecondCityCard(p,now)
-    Spacer(Modifier.height(6.dp))
-    if(p.dailyDua)DuaOfDay(now.atZone(p.city.zoneId).toLocalDate())
+    if(!simple)SecondCityCard(p,now)
+    }
+    val dua: @Composable ()->Unit={if(p.dailyDua && !simple)DuaOfDay(now.atZone(p.city.zoneId).toLocalDate())}
+    if(!simple && LocalConfiguration.current.screenWidthDp>=900) {
+        // The prayer and its times on one side, the rest of the day on the other.
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.weight(1f)) {next();times()}
+            Column(Modifier.weight(1f)) {today();dua()}
+        }
+    } else {
+        next()
+        Spacer(Modifier.height(14.dp))
+        today()
+        times()
+        Spacer(Modifier.height(6.dp))
+        dua()
+    }
     Text(listOfNotNull("${p.city.name} · ${localizedMethodName(p.method)}",mosqueName?.let {stringResource(R.string.home_mosque,it)}).joinToString(" · "),
         color=c.secondary,fontSize=11.sp,modifier=Modifier.padding(top=12.dp,bottom=8.dp))
+}
+
+/** The round mark of a prayer: empty, or how it was prayed. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable private fun PrayedMark(prayer: Prayer,done: Boolean,status: PrayerStatus?,onTap: ()->Unit,onHold: (()->Unit)?) {
+    val c=LocalPalette.current
+    val label=stringResource(R.string.log_mark,localizedPrayerName(prayer))
+    val how=stringResource(R.string.log_how,localizedPrayerName(prayer))
+    val (fill,glyph)=when {
+        status==PrayerStatus.MISSED -> c.bg to "minus"
+        !done -> c.bg to ""
+        status==PrayerStatus.JAMAAH -> c.amber to "mosque"
+        status==PrayerStatus.LATE -> accent("blue").ink to "check"
+        else -> c.green to "check"
+    }
+    Box(Modifier.size(32.dp).clip(RoundedCornerShape(50)).background(fill).border(1.dp,if(done)fill else c.border,RoundedCornerShape(50))
+        .combinedClickable(role=Role.Checkbox,onLongClickLabel=if(onHold!=null)how else null,onLongClick=onHold,onClick=onTap).semantics {contentDescription=label;selected=done},
+        contentAlignment=Alignment.Center) {if(glyph.isNotEmpty())Glyph(glyph,if(glyph=="minus")accent("coral").ink else c.bg,Modifier.size(16.dp))}
 }
 
 /** Four quick tools in one row under the countdown: a round badge and a short name each. */
@@ -253,19 +303,23 @@ import androidx.compose.ui.semantics.Role
     }
 }
 
-/** On Friday, Surah Al-Kahf: opens the mushaf at its first page, and gives thanks once its pages are read today. */
-@Composable private fun KahfCard(day: PrayerDay,onKahf: ()->Unit) {
-    if(day.date.dayOfWeek!=java.time.DayOfWeek.FRIDAY)return
+/** On Friday as the worship day counts it, Surah Al-Kahf: opens at the first page not read yet, and gives thanks once all twelve are read. */
+@Composable private fun KahfCard(day: java.time.LocalDate,onKahf: (Int)->Unit) {
+    if(day.dayOfWeek!=java.time.DayOfWeek.FRIDAY)return
     val c=LocalPalette.current
-    val context=androidx.compose.ui.platform.LocalContext.current
-    val read=remember(day.date) {org.najwa.app.platform.QuranStore.readToday(context).let {pages->(org.najwa.app.platform.KAHF_PAGE..org.najwa.app.platform.KAHF_LAST_PAGE).all {it in pages}}}
+    val context=LocalContext.current
+    val pages=org.najwa.app.platform.KAHF_PAGE..org.najwa.app.platform.KAHF_LAST_PAGE
+    val done=remember(day) {org.najwa.app.platform.QuranStore.readToday(context).filter {it in pages}}
+    val read=done.size==pages.count()
+    val resume=pages.firstOrNull {it !in done} ?: pages.first
     Spacer(Modifier.height(12.dp))
-    Surface(onClick=onKahf,color=c.surface,shape=RoundedCornerShape(20.dp),border=BorderStroke(1.dp,if(read)c.green else c.border)) {
+    Surface(onClick={onKahf(resume)},color=c.surface,shape=RoundedCornerShape(20.dp),border=BorderStroke(1.dp,if(read)c.green else c.border)) {
         Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(40.dp).background(c.selected,RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center) {Glyph(if(read)"check" else "mushaf",c.mint,Modifier.size(20.dp))}
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.kahf_card_title),color=c.text,fontSize=14.sp,fontWeight=FontWeight.Bold)
-                Text(stringResource(if(read)R.string.kahf_card_done else R.string.kahf_card_text),color=c.secondary,fontSize=12.sp)
+                Text(if(read) stringResource(R.string.kahf_card_done) else if(done.isEmpty()) stringResource(R.string.kahf_card_text)
+                    else stringResource(R.string.day_of_five,digits(done.size),digits(pages.count()))+" · "+stringResource(R.string.mushaf_resume,digits(resume)),color=c.secondary,fontSize=12.sp)
             }
             Glyph("chevron",modifier=Modifier.size(16.dp))
         }

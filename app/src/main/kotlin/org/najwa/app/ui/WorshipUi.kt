@@ -7,6 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -43,6 +45,8 @@ import org.najwa.core.EvidenceStatus
 import org.najwa.core.GoalKind
 import org.najwa.core.VirtueKind
 import org.najwa.core.StepKind
+import org.najwa.core.Screen
+import org.najwa.core.PrayerStatus
 import org.najwa.app.platform.Counts
 import java.text.NumberFormat
 import kotlinx.coroutines.launch
@@ -76,12 +80,12 @@ private fun num(v: Long)=numbers.format(v)
     val lit by animateFloatAsState(target,if(reduced) snap() else tween(180),label="path")
     val rtl=LocalLayoutDirection.current==LayoutDirection.Rtl
     val left=(total-done).coerceAtLeast(0)
-    val description=stringResource(R.string.path_description,done,total)
+    val description=numberText(R.string.path_description,done,total)
     Column(modifier.semantics {contentDescription=description},horizontalAlignment=Alignment.CenterHorizontally) {
         if(large) {
             // Counts follow the digits chosen in Appearance.
             Text(Counts.format(context,done.toLong()),color=text,fontSize=56.sp,fontWeight=FontWeight.Bold)
-            Text(stringResource(R.string.path_of,total),color=secondary,fontSize=13.sp)
+            Text(Counts.digits(context,stringResource(R.string.path_of,total)),color=secondary,fontSize=13.sp)
             Spacer(Modifier.height(8.dp))
         }
         Box(contentAlignment=Alignment.CenterEnd) {
@@ -112,7 +116,7 @@ private fun num(v: Long)=numbers.format(v)
 }
 
 /** One compact card on the home screen: today's prayers, reading and adhkar, and — when rules are active — the hoped-for reward. */
-@Composable fun DaySummaryCard(settings: WorshipSettings,refresh: Int,onPrayers: ()->Unit,onQuran: ()->Unit,onAdhkar: (Int)->Unit,onMushaf: ()->Unit=onQuran) {
+@Composable fun DaySummaryCard(settings: WorshipSettings,refresh: Int,onPrayers: ()->Unit,onQuran: ()->Unit,onAdhkar: (Int)->Unit,onMushaf: ()->Unit=onQuran,onLogged: ()->Unit={}) {
     val c=LocalPalette.current
     val context=LocalContext.current
     // Built off the main thread from the shared day snapshot; the card appears once it is ready.
@@ -133,11 +137,9 @@ private fun num(v: Long)=numbers.format(v)
                     modifier=Modifier.background(gold.tint,CircleShape).padding(horizontal=10.dp,vertical=3.dp))
             }
             // What now: the one step the day engine picks for this moment.
-            NextStepBanner(s,onAdhkar,onMushaf,onPrayers) {prayer->
+            NextStepBanner(s,onAdhkar,onMushaf,onPrayers) {prayer,status->
                 // "I prayed" straight from the card: recorded in the log like the log screen does.
-                scope.launch {kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    (context.applicationContext as org.najwa.app.NajwaApplication).runtime.setPrayed(s.date,prayer,true)}
-                    marked++}
+                scope.launch {recordPrayer(context,s.date,prayer,status);marked++;onLogged()}
             }
             // Reward and goal share one block so the same number never appears twice.
             val goal=s.goal
@@ -166,8 +168,18 @@ private fun num(v: Long)=numbers.format(v)
                             Text(stringResource(R.string.day_goal_remaining,Counts.format(context,target-earned),Counts.format(context,target)),color=c.secondary,fontSize=12.sp)
                         }
                     }
-                    if((s.virtues.hasanat ?: 0)>0)Text(stringResource(R.string.day_sources,Counts.format(context,s.sources.quran),
-                        Counts.format(context,s.sources.adhkar),Counts.format(context,s.sources.prayers)),color=c.text,fontSize=12.sp)
+                    // Where it came from; each source opens its own page.
+                    if((s.virtues.hasanat ?: 0)>0)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        listOf<Triple<Int,Long,()->Unit>>(Triple(R.string.day_src_quran,s.sources.quran,onMushaf),
+                            Triple(R.string.day_src_adhkar,s.sources.adhkar) {onAdhkar(if(s.adhkarNow==StepKind.MORNING_ADHKAR)0 else 1)},
+                            Triple(R.string.day_src_prayers,s.sources.prayers,onPrayers)).forEach {(name,count,go)->
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(c.surface).clickable(onClick=go).padding(horizontal=8.dp,vertical=7.dp),
+                                horizontalAlignment=Alignment.CenterHorizontally) {
+                                Text(Counts.format(context,count),color=c.text,fontSize=13.sp,fontWeight=FontWeight.Bold,maxLines=1)
+                                Text(stringResource(name),color=c.secondary,fontSize=11.sp,maxLines=1)
+                            }
+                        }
+                    }
                     if(s.virtues.hasanat!=null)Text(stringResource(R.string.day_reward_note),color=c.secondary,fontSize=11.sp)
                 }
             }
@@ -187,7 +199,7 @@ private fun num(v: Long)=numbers.format(v)
             if(s.virtues.qualified.isNotEmpty()) Surface(onClick={details=true},shape=RoundedCornerShape(16.dp),color=c.surface,border=BorderStroke(1.dp,c.border)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     Glyph("sparkle",c.secondary,Modifier.size(18.dp))
-                    Text(stringResource(R.string.day_forgiveness_line,s.virtues.expiationActions),Modifier.weight(1f),color=c.text,fontSize=13.sp)
+                    Text(numberText(R.string.day_forgiveness_line,s.virtues.expiationActions),Modifier.weight(1f),color=c.text,fontSize=13.sp)
                     Text(stringResource(R.string.day_details),color=c.mint,fontSize=13.sp,fontWeight=FontWeight.Bold)
                 }
             }
@@ -196,8 +208,27 @@ private fun num(v: Long)=numbers.format(v)
     if(details)EvidenceDialog(s) {details=false}
 }
 
+/** The next step by itself, where one act of worship has just ended; nothing once the day is complete. */
+@Composable fun NextStepCard(onAdhkar: (Int)->Unit,onTool: (Screen)->Unit) {
+    val context=LocalContext.current
+    val scope=rememberCoroutineScope()
+    var marked by remember {mutableIntStateOf(0)}
+    val s by produceState<DaySummary?>(null,marked) {
+        value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {runCatching {org.najwa.app.platform.DaySnapshot.get(context)}.getOrNull()}
+    }
+    s?.takeIf {it.next.kind!=StepKind.DONE}?.let {day->
+        Column {NextStepBanner(day,onAdhkar,{onTool(Screen.MUSHAF)},{onTool(Screen.PRAYER_LOG)}) {prayer,status->
+            scope.launch {recordPrayer(context,day.date,prayer,status);marked++}
+        }}
+    }
+}
+
+private suspend fun recordPrayer(context: android.content.Context,date: java.time.LocalDate,prayer: org.najwa.core.Prayer,status: PrayerStatus) =
+    kotlinx.coroutines.withContext(org.najwa.app.prayerDispatcher) {(context.applicationContext as org.najwa.app.NajwaApplication).runtime.setStatus(date,prayer,status)}
+
 /** The day engine's next step, with a button that opens it (or records the prayer). */
-@Composable private fun NextStepBanner(s: DaySummary,onAdhkar: (Int)->Unit,onMushaf: ()->Unit,onPrayers: ()->Unit,onPrayed: (org.najwa.core.Prayer)->Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable private fun NextStepBanner(s: DaySummary,onAdhkar: (Int)->Unit,onMushaf: ()->Unit,onPrayers: ()->Unit,onPrayed: (org.najwa.core.Prayer,PrayerStatus)->Unit) {
     val c=LocalPalette.current
     val context=LocalContext.current
     val n=s.next
@@ -215,27 +246,10 @@ private fun num(v: Long)=numbers.format(v)
     }
     val a=accent(tone)
     val prayerName=n.prayer?.let {stringResource(org.najwa.app.platform.prayerNameResource(it))}.orEmpty()
-    val title=when(n.kind) {
-        StepKind.PRAYER -> stringResource(R.string.next_prayer,prayerName)
-        StepKind.AFTER_PRAYER_ADHKAR -> stringResource(R.string.next_after_prayer,prayerName)
-        StepKind.MORNING_ADHKAR -> stringResource(R.string.reminder_morning_title)
-        StepKind.EVENING_ADHKAR -> stringResource(R.string.reminder_evening_title)
-        StepKind.WIRD -> stringResource(R.string.day_wird_title)
-        StepKind.QADA -> stringResource(R.string.next_qada)
-        StepKind.SLEEP_ADHKAR -> stringResource(R.string.sleep_adhkar_title)
-        StepKind.LOG_PRAYERS -> stringResource(R.string.next_log_prayers)
-        StepKind.DONE -> stringResource(R.string.next_done)
-    }
-    val detail=when(n.kind) {
-        StepKind.PRAYER -> stringResource(R.string.next_prayer_detail)
-        StepKind.WIRD -> stringResource(R.string.next_left,Counts.pages(context,n.left))
-        StepKind.QADA -> stringResource(R.string.next_left,Counts.format(context,n.left.toLong()))
-        StepKind.LOG_PRAYERS -> stringResource(R.string.next_unrecorded,Counts.format(context,n.left.toLong()))
-        StepKind.DONE -> null
-        else -> stringResource(R.string.next_left,Counts.adhkar(context,n.left))
-    }
+    val title=org.najwa.app.platform.StepText.title(context,n)
+    val detail=org.najwa.app.platform.StepText.detail(context,n)
     val open: (()->Unit)?=when(n.kind) {
-        StepKind.PRAYER -> {{onPrayed(n.prayer!!)}}
+        StepKind.PRAYER -> {{onPrayed(n.prayer!!,PrayerStatus.ON_TIME)}}
         StepKind.AFTER_PRAYER_ADHKAR -> {{onAdhkar(2)}}
         StepKind.MORNING_ADHKAR -> {{onAdhkar(0)}}
         StepKind.EVENING_ADHKAR -> {{onAdhkar(1)}}
@@ -257,8 +271,13 @@ private fun num(v: Long)=numbers.format(v)
         StepKind.LOG_PRAYERS -> stringResource(R.string.next_record)
         else -> stringResource(if(started) R.string.next_continue else R.string.next_open)
     }
-    Surface(onClick={open?.invoke()},enabled=open!=null,shape=RoundedCornerShape(18.dp),color=a.tint,
-        modifier=Modifier.semantics {liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite}) {
+    var ways by remember(n.prayer) {mutableStateOf(false)}
+    val how=if(n.kind==StepKind.PRAYER) stringResource(R.string.log_how,prayerName) else null
+    // A tap opens the step, or records the prayer on time; holding offers how it was prayed.
+    Surface(shape=RoundedCornerShape(18.dp),color=a.tint,
+        modifier=Modifier.semantics {liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite}.clip(RoundedCornerShape(18.dp))
+            .combinedClickable(enabled=open!=null,role=androidx.compose.ui.semantics.Role.Button,onClickLabel=action,onLongClickLabel=how,
+                onLongClick=if(how!=null) {{ways=true}} else null) {open?.invoke()}) {
         Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             IconBadge(glyph,a,38)
             Column(Modifier.weight(1f)) {
@@ -270,8 +289,9 @@ private fun num(v: Long)=numbers.format(v)
                 modifier=Modifier.background(c.surface,CircleShape).padding(horizontal=14.dp,vertical=6.dp))
         }
     }
-    // A prayer can also be recorded as in congregation, late or missed from the log.
-    if(n.kind==StepKind.PRAYER)TextButton(onClick=onPrayers) {Text(stringResource(R.string.next_prayer_other),color=c.secondary,fontSize=12.sp)}
+    if(ways && n.prayer!=null)StatusDialog(n.prayer!!,null,{ways=false}) {ways=false;if(it!=null)onPrayed(n.prayer!!,it)}
+    // A prayer can also be recorded as in congregation, late or missed.
+    if(n.kind==StepKind.PRAYER)TextButton(onClick={ways=true}) {Text(stringResource(R.string.next_prayer_ways),color=c.secondary,fontSize=12.sp)}
 }
 
 @Composable private fun goalValue(kind: GoalKind,value: Long)=when(kind) {

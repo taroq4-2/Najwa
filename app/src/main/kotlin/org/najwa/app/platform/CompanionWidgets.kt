@@ -18,7 +18,6 @@ import org.najwa.core.Prayer
 import org.najwa.core.PrayerStatus
 import java.time.Instant
 import java.time.LocalDate
-import java.util.Locale
 
 private fun openApp(context: Context,code: Int,action: String)=PendingIntent.getActivity(context,code,
     Intent(context,MainActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -79,7 +78,7 @@ class PrayerLogWidget: AppWidgetProvider() {
             val done=order.count {log.prayed(today,it)}
             v.setTextViewText(R.id.log_title,strings.getString(R.string.widget_log_title))
             v.setTextColor(R.id.log_title,colors.text)
-            v.setTextViewText(R.id.log_count,String.format(Locale.ROOT,"%d/5",done))
+            v.setTextViewText(R.id.log_count,Counts.digits(context,"$done/5"))
             v.setTextColor(R.id.log_count,if(done==5)colors.adhan else colors.secondary)
             order.forEachIndexed {i,prayer->
                 val status=log.status(today,prayer)
@@ -102,7 +101,7 @@ class PrayerLogWidget: AppWidgetProvider() {
             val streak=log.streak(today)
             v.setTextViewText(R.id.log_footer,when {
                 !p.prayerLog->strings.getString(R.string.widget_log_disabled)
-                done==5->strings.getString(R.string.widget_log_complete,streak)
+                done==5->Counts.digits(context,strings.getString(R.string.widget_log_complete,streak))
                 else->strings.getString(R.string.widget_log_hint)
             })
             v.setTextColor(R.id.log_footer,colors.secondary)
@@ -139,9 +138,9 @@ class TasbeehWidget: AppWidgetProvider() {
                 v.setInt(R.id.widget_root,"setBackgroundResource",if(colors.light)R.drawable.widget_background_light else R.drawable.widget_background)
                 v.setTextViewText(R.id.tasbeeh_phrase,Adhkar.tasbeeh[s.currentPhrase.coerceIn(0,Adhkar.tasbeeh.lastIndex)])
                 v.setTextColor(R.id.tasbeeh_phrase,colors.text)
-                v.setTextViewText(R.id.tasbeeh_count,String.format(Locale.ROOT,"%d",s.count))
+                v.setTextViewText(R.id.tasbeeh_count,Counts.format(context,s.count.toLong()))
                 v.setTextColor(R.id.tasbeeh_count,colors.adhan)
-                v.setTextViewText(R.id.tasbeeh_target,if(s.currentTarget>0)strings.getString(R.string.tasbeeh_of,String.format(Locale.ROOT,"%d",s.currentTarget))
+                v.setTextViewText(R.id.tasbeeh_target,if(s.currentTarget>0)strings.getString(R.string.tasbeeh_of,Counts.format(context,s.currentTarget.toLong()))
                     else strings.getString(R.string.tasbeeh_open))
                 v.setTextColor(R.id.tasbeeh_target,colors.secondary)
                 v.setTextViewText(R.id.tasbeeh_open,strings.getString(R.string.widget_tasbeeh_open))

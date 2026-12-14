@@ -46,6 +46,7 @@ class PrayerNotifications(
         const val WIRD_AGAIN="org.najwa.notification.WIRD_AGAIN"
         const val ENABLE_RAMADAN="org.najwa.notification.ENABLE_RAMADAN"
         const val RETURN_HOME="org.najwa.notification.RETURN_HOME"
+        const val USE_SECOND="org.najwa.notification.USE_SECOND"
         const val HEALTH_ID=560
         private const val TRAVEL_ID=470
         const val STOP_ADHAN="org.najwa.notification.STOP_ADHAN"
@@ -207,6 +208,8 @@ class PrayerNotifications(
         val strings=context.prayerLanguage()
         val prayer=strings.prayerName(task.event,p)
         val time=strings.prayerTime(task.event.time,p)
+        // On Friday the khutbah follows the adhan: no iqama hour is promised.
+        val jumuah=p.isJumuah(task.event)
         val minutesLeft=((task.event.time.toEpochMilli()-task.at.toEpochMilli())/60_000L).toInt().coerceAtLeast(1)
         val title=when {
             friday -> strings.getString(R.string.system_friday_title)
@@ -224,7 +227,7 @@ class PrayerNotifications(
         val text=when {
             friday -> "${strings.getString(R.string.prayer_jumuah)} ≈ $time · ${p.city.name}"
             before -> "$adhanLabel $time · ${p.city.name}"
-            adhan -> "$adhanLabel $time · $iqamaLabel $iqamaTime"
+            adhan -> if(jumuah) "$adhanLabel $time" else "$adhanLabel $time · $iqamaLabel $iqamaTime"
             else -> "$iqamaLabel ${strings.prayerTime(task.at,p)} · ${p.city.name}"
         }
         val message=when {
@@ -240,7 +243,7 @@ class PrayerNotifications(
             if(message.isNotBlank()) {add("");add(message)}
         }.joinToString("\n")
         val remaining=iqamaAt.toEpochMilli()-now.toEpochMilli()
-        val countdown=adhan && remaining>0
+        val countdown=adhan && !jumuah && remaining>0
         val open=PendingIntent.getActivity(context,201,Intent(context,MainActivity::class.java).putExtra("open_home",true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val icon=if(adhan)R.drawable.ic_status_adhan else R.drawable.ic_status_iqama
         val publicVersion=NotificationCompat.Builder(context,channel)
@@ -292,7 +295,7 @@ fun PrayerNotifications.showLive(task: ScheduledPrayer,p: Preferences,test: Bool
     val context=appContext
     if(!enabled(PrayerNotifications.LIVE))return NotificationDelivery.BLOCKED
     val now=Instant.now()
-    val iqamaAt=task.event.time.toEpochMilli()+p.iqamaMinutes.getValue(task.event.prayer)*60_000L
+    val iqamaAt=p.iqamaAt(task.event).toEpochMilli()
     if(iqamaAt<=now.toEpochMilli())return NotificationDelivery.BLOCKED
     val strings=context.prayerLanguage()
     val prayer=strings.prayerName(task.event,p)
@@ -394,9 +397,9 @@ fun PrayerNotifications.showReminder(task: ScheduledPrayer,p: Preferences): Noti
     if(reminder==Reminder.KAHF && (KAHF_PAGE..KAHF_LAST_PAGE).all {it in QuranStore.readToday(context)})return NotificationDelivery.ALREADY_POSTED
     fun adhkarText()=if(adhkarLeft<adhkarSize) strings.getString(R.string.next_left,Counts.adhkar(context,adhkarLeft)) else strings.getString(R.string.reminder_adhkar_text)
     val (title,text)=when(reminder) {
-        Reminder.SUHOOR -> strings.getString(R.string.reminder_suhoor_title) to strings.getString(R.string.reminder_suhoor_text,p.suhoorMinutes)
+        Reminder.SUHOOR -> strings.getString(R.string.reminder_suhoor_title) to Counts.digits(context,strings.getString(R.string.reminder_suhoor_text,p.suhoorMinutes))
         Reminder.TARAWEEH -> strings.getString(R.string.reminder_taraweeh_title) to strings.getString(R.string.reminder_taraweeh_text)
-        Reminder.SUNRISE -> strings.getString(R.string.reminder_sunrise_title,p.sunriseLeadMinutes) to strings.getString(R.string.reminder_sunrise_text)
+        Reminder.SUNRISE -> Counts.digits(context,strings.getString(R.string.reminder_sunrise_title,p.sunriseLeadMinutes)) to strings.getString(R.string.reminder_sunrise_text)
         Reminder.DUHA -> strings.getString(R.string.reminder_duha_title) to strings.getString(R.string.reminder_duha_text)
         Reminder.QIYAM -> strings.getString(R.string.reminder_qiyam_title) to strings.getString(R.string.reminder_qiyam_text)
         Reminder.MORNING_ADHKAR -> strings.getString(R.string.reminder_morning_title) to adhkarText()
@@ -517,7 +520,7 @@ private fun PrayerNotifications.showWeekly(p: Preferences): NotificationDelivery
 private fun PrayerNotifications.showAfterPrayer(task: ScheduledPrayer,p: Preferences): NotificationDelivery {
     val context=appContext
     val date=task.event.time.atZone(p.city.zoneId).toLocalDate()
-    if(!p.prayerLog || !p.afterPrayerCard || PrayerLogStore(context).read().status(date,task.event.prayer)!=null)return NotificationDelivery.ALREADY_POSTED
+    if(!p.prayerLog || !p.afterPrayerCard || PrayerLogStore(context).read().let {it.status(date,task.event.prayer)!=null || it.excusedNow(date)})return NotificationDelivery.ALREADY_POSTED
     val strings=context.prayerLanguage()
     val name=strings.prayerName(task.event,p)
     val id=AFTER_PRAYER_ID+task.event.prayer.ordinal
@@ -541,7 +544,7 @@ const val LOG_CHECK_ID=600
 private fun PrayerNotifications.showLogCheck(task: ScheduledPrayer,p: Preferences): NotificationDelivery {
     val context=appContext
     val date=task.event.time.atZone(p.city.zoneId).toLocalDate()
-    if(!p.prayerLog || PrayerLogStore(context).read().status(date,task.event.prayer)!=null)return NotificationDelivery.ALREADY_POSTED
+    if(!p.prayerLog || PrayerLogStore(context).read().let {it.status(date,task.event.prayer)!=null || it.excusedNow(date)})return NotificationDelivery.ALREADY_POSTED
     val strings=context.prayerLanguage()
     val name=strings.prayerName(task.event,p)
     val id=LOG_CHECK_ID+task.event.prayer.ordinal
@@ -575,7 +578,7 @@ private fun PrayerNotifications.spokenAnnouncement(task: ScheduledPrayer,p: Pref
     if(!p.announceAdhan) null else appContext.prayerLanguage().let {it.getString(R.string.announce_adhan,it.prayerName(task.event,p))}
 
 /** Posted when the phone's time zone no longer matches the chosen city (travel). */
-fun PrayerNotifications.showTravel(context: Context,zone: String,city: String) {
+fun PrayerNotifications.showTravel(context: Context,zone: String,city: String,second: org.najwa.core.City?=null) {
     val strings=context.prayerLanguage()
     if(!enabled(PrayerNotifications.STATUS))return
     val open=PendingIntent.getActivity(context,203,Intent(context,MainActivity::class.java).setAction(ACTION_CHOOSE_CITY)
@@ -585,7 +588,11 @@ fun PrayerNotifications.showTravel(context: Context,zone: String,city: String) {
         .setContentText(strings.getString(R.string.travel_text,city,zone))
         // The traveller's concession, pointed out without ruling on it.
         .setStyle(NotificationCompat.BigTextStyle().bigText(strings.getString(R.string.travel_text,city,zone)+"\n"+strings.getString(R.string.travel_rukhsa)))
-        .setContentIntent(open).setAutoCancel(true).build()
+        .setContentIntent(open).setAutoCancel(true).apply {
+            // The second city keeps this clock: one tap moves the prayer times there.
+            if(second!=null)addAction(0,strings.getString(R.string.travel_use_second,second.name),PendingIntent.getBroadcast(context,473,
+                Intent(context,NotificationActionReceiver::class.java).setAction(PrayerNotifications.USE_SECOND),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        }.build()
     runCatching {context.getSystemService(NotificationManager::class.java).notify(470,notification)}
 }
 
@@ -610,4 +617,4 @@ const val ACTION_TASBEEH="org.najwa.action.TASBEEH"
 const val ACTION_QURAN="org.najwa.action.QURAN"
 
 private fun iqamaDeadline(task: ScheduledPrayer,p: Preferences) =
-    task.event.time.toEpochMilli()+p.iqamaMinutes.getValue(task.event.prayer)*60_000L
+    p.iqamaAt(task.event).toEpochMilli()

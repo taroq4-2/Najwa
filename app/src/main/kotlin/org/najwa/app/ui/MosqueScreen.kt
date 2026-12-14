@@ -48,13 +48,13 @@ internal fun saveQr(context: Context,bitmap: Bitmap,name: String): File {
     return File(dir,"$name.png").also {file->file.outputStream().use {bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}}
 }
 
-@Composable fun QrDialog(title: String,link: String,shareText: String,onDismiss: ()->Unit) {
+@Composable fun QrDialog(title: String,link: String,shareText: String,note: String?=null,onDismiss: ()->Unit) {
     val context=LocalContext.current
     val bitmap=remember(link) {runCatching {qrBitmap(link)}.getOrNull()}
     AlertDialog(onDismissRequest=onDismiss,title={Text(title)},text={
         Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
             bitmap?.let {Image(it.asImageBitmap(),null,Modifier.size(240.dp).background(androidx.compose.ui.graphics.Color.White,RoundedCornerShape(12.dp)).padding(6.dp))}
-            Text(stringResource(R.string.qr_help),color=LocalPalette.current.secondary,fontSize=12.sp)
+            Text(note ?: stringResource(R.string.qr_help),color=LocalPalette.current.secondary,fontSize=12.sp)
         }
     },confirmButton={
         TextButton(onClick={
@@ -133,7 +133,7 @@ internal fun saveQr(context: Context,bitmap: Bitmap,name: String): File {
             Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.mosque_incoming_help),color=c.secondary,fontSize=13.sp)
                 dailyPrayers.sortedBy {it.ordinal}.forEach {prayer->
-                    Row {Text(localizedPrayerName(prayer),Modifier.weight(1f),color=c.text);Text(stringResource(R.string.minutes_short,m.iqamaMinutes.getValue(prayer)),color=c.mint)}
+                    Row {Text(localizedPrayerName(prayer),Modifier.weight(1f),color=c.text);Text(numberText(R.string.minutes_short,m.iqamaMinutes.getValue(prayer)),color=c.mint)}
                 }
             }
         },confirmButton={TextButton(onClick={incoming=null;run {runtime.saveMosque(m,true)}}) {Text(stringResource(R.string.mosque_save_use))}},

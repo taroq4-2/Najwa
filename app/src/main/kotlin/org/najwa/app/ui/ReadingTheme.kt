@@ -173,7 +173,7 @@ object ReadingPrefs {
                             Text(stringResource(R.string.tajweed_title),color=c.text,fontSize=15.sp,fontWeight=FontWeight.Bold)
                             Text(stringResource(R.string.tajweed_help),color=c.secondary,fontSize=12.sp)
                         }
-                        Switch(colouring,{colouring=it})
+                        Switch(colouring,{colouring=it},colors=silenceSwitchColors())
                     }
                     if(colouring)Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
                         listOf(Tajweed.Rule.SILENT to R.string.tajweed_silent,Tajweed.Rule.NASAL to R.string.tajweed_nasal,

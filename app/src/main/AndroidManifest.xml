@@ -22,6 +22,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="najwa" android:host="mosque" />
+                <data android:scheme="najwa" android:host="khatma" />
             </intent-filter>
         </activity>
         <receiver android:name=".platform.AlarmReceiver" android:exported="false" />
@@ -65,6 +66,18 @@
         <receiver android:name=".platform.TasbeehWidget" android:exported="false" android:label="@string/widget_tasbeeh_label">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/tasbeeh_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.NowWidget" android:exported="false" android:label="@string/widget_now_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/now_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.VerseWidget" android:exported="false" android:label="@string/widget_verse_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/verse_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.AdhkarWidget" android:exported="false" android:label="@string/widget_adhkar_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/adhkar_widget_info" />
         </receiver>
         <receiver android:name=".platform.SystemReceiver" android:exported="false">
             <intent-filter>

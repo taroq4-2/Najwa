@@ -26,7 +26,8 @@ class ReleaseBoundaryTest {
                 assertTrue(label,day.events.zipWithNext().all {it.first.time<it.second.time})
                 assertEquals(label,date,day.events.single {it.prayer==Prayer.DHUHR}.time.atZone(city.zoneId).toLocalDate())
                 val tasks=prayerSchedule(day.events,p)
-                assertEquals(label,15,tasks.size)
+                // On Friday the khutbah follows the adhan: no iqama after dhuhr.
+                assertEquals(label,if(date.dayOfWeek==DayOfWeek.FRIDAY)14 else 15,tasks.size)
                 assertEquals(label,tasks.size,tasks.map {it.id}.distinct().size)
                 assertTrue(label,tasks.none {it.event.prayer==Prayer.SUNRISE})
                 assertTrue(label,tasks.zipWithNext().all {it.first.at<=it.second.at})

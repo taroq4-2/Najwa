@@ -56,6 +56,10 @@ class MainActivity: ComponentActivity() {
         if(intent.action==Intent.ACTION_VIEW && intent.data?.scheme=="najwa" && intent.data?.host=="mosque") {
             action.value=org.najwa.app.ui.ACTION_MOSQUE;actionData.value=intent.dataString;actionRequest.intValue++;return
         }
+        // A shared khatma (najwa://khatma#code) is shown first, and kept only when you choose.
+        if(intent.action==Intent.ACTION_VIEW && intent.data?.scheme=="najwa" && intent.data?.host=="khatma") {
+            action.value=org.najwa.app.ui.ACTION_FAMILY;actionData.value=intent.dataString;actionRequest.intValue++;return
+        }
         // A card's own button opened the app: close the card.
         intent.getIntExtra("cancel_notification",-1).takeIf {it>=0}?.let {getSystemService(android.app.NotificationManager::class.java).cancel(it)}
         val requested=intent.action?.takeIf {it in setOf(ACTION_SILENCE_NOW,ACTION_QIBLA,ACTION_CHOOSE_CITY,ACTION_ADHKAR,ACTION_HEALTH,ACTION_PRAYER_LOG,ACTION_TASBEEH,ACTION_QURAN)} ?: return
@@ -96,6 +100,7 @@ class MainActivity: ComponentActivity() {
             app.runtime.reconcile()
             org.najwa.app.platform.PrayerWidget.updateAll(app)
             runOnUiThread { if(!isDestroyed)resumed.intValue++ }
+            org.najwa.app.platform.AutoBackup.runIfDue(app.runtime,app)
         }
     }
 }

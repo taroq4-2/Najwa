@@ -1,6 +1,7 @@
 package org.najwa.app.platform
 
 import android.content.Context
+import org.najwa.core.MushafText
 
 /**
  * The mushaf text for the in-app reader: the King Fahd Complex (KFGQPC) Hafs text, from the Complex's certified
@@ -13,6 +14,9 @@ object Mushaf {
     data class Verse(val sura: Int,val aya: Int,val text: String)
 
     class Data(val verses: List<Verse>,val surahs: List<Surah>,private val pageStarts: IntArray,private val juzStarts: IntArray) {
+        /** Where each of the 240 quarters of a hizb begins, and the verses of sajdah, as indexes into [verses]. */
+        val quarterStarts=IntArray(MushafText.quarters.size) {MushafText.quarters[it].let {q->surahs[q/1000-1].start+q%1000-1}}
+        val sajdahs=verses.indices.filter {MushafText.SAJDAH in verses[it].text}
         /** Verses printed on [page] (1..604). */
         fun page(page: Int): List<Verse> {
             val p=page.coerceIn(1,PAGES)
@@ -22,6 +26,13 @@ object Mushaf {
         fun firstIndex(page: Int)=pageStarts[page.coerceIn(1,PAGES)-1]
         fun surahsOn(page: Int)=page(page).map {it.sura}.distinct().map {surahs[it-1]}
         fun juzOf(page: Int): Int {val first=pageStarts[page.coerceIn(1,PAGES)-1];return juzStarts.indexOfLast {it<=first}+1}
+        private fun range(page: Int)=firstIndex(page).let {it until it+page(page).size}
+        /** The hizb (1..60) a page opens in. */
+        fun hizbOf(page: Int)=quarterStarts.indexOfLast {it<=firstIndex(page)}/4+1
+        fun pageOfHizb(hizb: Int)=pageOf(quarterStarts[(hizb.coerceIn(1,60)-1)*4])
+        /** The quarter that begins on this page (0..239), as the mushaf's margin marks it. */
+        fun quarterOn(page: Int)=range(page).let {r->quarterStarts.indexOfFirst {it in r}}.takeIf {it>=0}
+        fun hasSajdah(page: Int)=range(page).let {r->sajdahs.any {it in r}}
         fun pageOfJuz(juz: Int)=pageOf(juzStarts[juz.coerceIn(1,30)-1])
         fun pageOf(verseIndex: Int)=pageStarts.indexOfLast {it<=verseIndex}+1
         /** The Complex's text keeps the basmalah as a heading, outside verse 1 (except Al-Fatiha, where it is verse 1). */

@@ -61,8 +61,12 @@ class PrayerLogStore(context: Context) {
                 val a=sunnah.getJSONArray(key)
                 LocalDate.parse(key) to (0 until a.length()).mapNotNull {runCatching {SunnahPrayer.valueOf(a.getString(it))}.getOrNull()}.toSet()
             }.getOrNull()
-        }.toMap())
+        }.toMap(),
+        j.optJSONArray("excused")?.let {a->(0 until a.length()).mapNotNull {day(a.optString(it))}.toSet()} ?: emptySet(),
+        day(j.optString("excusedSince")),day(j.optString("resumed")),
+        j.optJSONObject("owed")?.let {o->o.keys().asSequence().associateWith {o.optBoolean(it,false)}} ?: emptyMap())
     }.getOrDefault(PrayerLog())
+    private fun day(text: String)=runCatching {LocalDate.parse(text)}.getOrNull()
     fun write(log: PrayerLog) {
         file.write(JSONObject().put("qada",log.qada).put("days",JSONObject().apply {
             log.days.forEach {(date,prayers)->put(date.toString(),JSONArray(prayers.map {it.name}))}
@@ -70,7 +74,8 @@ class PrayerLogStore(context: Context) {
             log.detail.forEach {(date,marks)->put(date.toString(),JSONObject().apply {marks.forEach {(prayer,status)->put(prayer.name,status.name)}})}
         }).put("sunnah",JSONObject().apply {
             log.sunnah.forEach {(date,done)->put(date.toString(),JSONArray(done.map {it.name}))}
-        }))
+        }).put("excused",JSONArray(log.excused.map {it.toString()})).put("excusedSince",log.excusedSince?.toString() ?: "")
+            .put("resumed",log.resumed?.toString() ?: "").put("owed",JSONObject().apply {log.owed.forEach {(key,open)->put(key,open)}}))
     }
 }
 

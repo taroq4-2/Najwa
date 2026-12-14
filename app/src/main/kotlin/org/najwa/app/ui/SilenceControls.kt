@@ -20,7 +20,8 @@ import java.time.Instant
     BackLink(uiText("الرجوع إلى الإعدادات"),onBack)
     SilenceContent(p,s,now,runtime.audio.capable() && runtime.alarms.exactAccess,runtime.audio.fixed,onSave,onAccess,onRestore,onSilenceNow)
     if(p.autoSilent)BackgroundReadiness(resumed)
-    if(org.najwa.app.BuildConfig.TRIAL_BUILD) {
+    // One run of the whole chain (adhan, silence, iqama, sound back), so it can be trusted before the next prayer.
+    if(runtime.audio.capable() && runtime.alarms.exactAccess) {
         SettingsCard(stringResource(R.string.trial_title),stringResource(R.string.trial_description)) {
             Action(stringResource(R.string.trial_start),Modifier.fillMaxWidth(),onClick={
                 org.najwa.app.prayerExecutor.execute { runtime.scheduledTrial() }
@@ -53,8 +54,8 @@ import java.time.Instant
         }
     }
     val sessionActive=s?.state==SessionState.ACTIVE && s.deadline>now.toEpochMilli()
-    if(!sessionActive && !fixed)SettingsCard(stringResource(R.string.silence_now_title),stringResource(R.string.silence_now_help,org.najwa.app.MANUAL_SILENCE_MINUTES)) {
-        Action(stringResource(R.string.silence_now_action,org.najwa.app.MANUAL_SILENCE_MINUTES),Modifier.fillMaxWidth(),ready) {if(ready)onSilenceNow() else onAccess()}
+    if(!sessionActive && !fixed)SettingsCard(stringResource(R.string.silence_now_title),numberText(R.string.silence_now_help,org.najwa.app.MANUAL_SILENCE_MINUTES)) {
+        Action(numberText(R.string.silence_now_action,org.najwa.app.MANUAL_SILENCE_MINUTES),Modifier.fillMaxWidth(),ready) {if(ready)onSilenceNow() else onAccess()}
         Text(stringResource(R.string.silence_now_tile_hint),color=c.secondary,fontSize=12.sp)
     }
     PrayerDurations(stringResource(R.string.en_silent_prayers_title),stringResource(R.string.en_silent_prayers_help),p.silenceMinutes,defaultSilenceMinutes(),5,
@@ -63,7 +64,7 @@ import java.time.Instant
     if(p.jumuah)SettingsCard(stringResource(R.string.jumuah_silence_title),stringResource(R.string.jumuah_silence_help)) {
         val options=(listOf(45,DEFAULT_FRIDAY_SILENCE_MINUTES,75,90)+p.fridaySilenceMinutes).filter {it>=p.minimumSilence(Prayer.DHUHR)}.distinct().sorted()
         val ctx=androidx.compose.ui.platform.LocalContext.current
-        OptionGrid(options,p.fridaySilenceMinutes,{ctx.getString(R.string.minutes_short,it)},3) {onSave(p.copy(fridaySilenceMinutes=it))}
+        OptionGrid(options,p.fridaySilenceMinutes,{org.najwa.app.platform.Counts.digits(ctx,ctx.getString(R.string.minutes_short,it))},3) {onSave(p.copy(fridaySilenceMinutes=it))}
     }
     SettingsCard(stringResource(R.string.en_silent_phone_mode)) {
         val modes=listOf(Ringer.SILENT,Ringer.VIBRATE)
@@ -78,4 +79,5 @@ private fun modeName(mode: Ringer)=stringResource(when(mode) {
     Ringer.VIBRATE->R.string.en_silent_mode_vibrate
     Ringer.NORMAL->R.string.en_silent_mode_normal
 })
-@Composable private fun silenceSwitchColors() = LocalPalette.current.let { c -> SwitchDefaults.colors(checkedThumbColor=c.bg,checkedTrackColor=c.green,uncheckedThumbColor=c.secondary,uncheckedTrackColor=c.track,uncheckedBorderColor=c.border) }
+/** The switch of the whole app: the off state stays visible on every theme. */
+@Composable internal fun silenceSwitchColors() = LocalPalette.current.let { c -> SwitchDefaults.colors(checkedThumbColor=c.bg,checkedTrackColor=c.green,uncheckedThumbColor=c.secondary,uncheckedTrackColor=c.track,uncheckedBorderColor=c.border) }

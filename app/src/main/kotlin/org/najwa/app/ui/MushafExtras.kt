@@ -2,10 +2,12 @@ package org.najwa.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,13 +32,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.najwa.app.R
 import org.najwa.app.platform.AyahMarks
 import org.najwa.app.platform.Counts
 import org.najwa.app.platform.Mushaf
-import org.najwa.app.platform.MushafSearch
 import org.najwa.app.platform.MushafLayout
 import org.najwa.app.platform.QuranStore
 
@@ -53,15 +52,24 @@ object MushafViewPrefs {
     const val DOUBLE_TAP_SIZE=34f
     /** The printed page's text, in sp, as the start of a pinch. */
     const val PAGE_SIZE=24f
+    /** Two facing pages on a wide screen held sideways. */
+    fun spread(context: android.content.Context)=prefs(context).getBoolean("spread",true)
+    fun setSpread(context: android.content.Context,on: Boolean)=prefs(context).edit().putBoolean("spread",on).apply()
     fun largeSize(context: android.content.Context)=prefs(context).getFloat("largeSize",32f).coerceIn(MIN_SIZE,MAX_SIZE)
     fun setLargeSize(context: android.content.Context,size: Float)=prefs(context).edit().putFloat("largeSize",size.coerceIn(MIN_SIZE,MAX_SIZE)).apply()
 }
 
 /**
- * Large reading: the same page's verses as flowing text in a large size, with headings and verse numbers. Easier on
+ * Large reading: the verses as flowing text in a large size, each page followed by the next one below it. Easier on
  * the eyes, and read verse by verse by screen readers.
  */
-@Composable fun LargeReadingPage(d: Mushaf.Data,page: Int,r: ReadingColors,size: Float,marks: PageDecor,onDoubleTap: ()->Unit,onLongPress: (Int)->Unit) {
+@Composable internal fun LargeReadingFlow(d: Mushaf.Data,state: LazyListState,r: ReadingColors,size: Float,marks: PageDecor,onTap: ()->Unit,onDoubleTap: ()->Unit,onLongPress: (Int)->Unit) {
+    LazyColumn(Modifier.widthIn(max=820.dp).fillMaxSize().background(r.page),state,contentPadding=PaddingValues(top=16.dp,bottom=60.dp)) {
+        items(Mushaf.PAGES,key={it}) {i->LargeReadingPage(d,i+1,r,size,marks,onTap,onDoubleTap,onLongPress)}
+    }
+}
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable private fun LargeReadingPage(d: Mushaf.Data,page: Int,r: ReadingColors,size: Float,marks: PageDecor,onTap: ()->Unit,onDoubleTap: ()->Unit,onLongPress: (Int)->Unit) {
     val verses=d.page(page)
     val base=d.firstIndex(page)
     // Verses run on in one paragraph per surah, as in a printed mushaf; a surah that starts here opens with its heading.
@@ -70,9 +78,7 @@ object MushafViewPrefs {
         verses.forEachIndexed {n,v->if(v.aya==1 || out.isEmpty())out+=mutableListOf(n) else out.last()+=n}
         out
     }
-    Column(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(r.page).verticalScroll(rememberScrollState())
-        .padding(horizontal=18.dp,vertical=16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-        Text(Mushaf.arabicDigits(page),color=r.muted,fontSize=13.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
+    Column(Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         runs.forEach {run->
             val first=verses[run.first()]
             if(first.aya==1) {
@@ -80,15 +86,20 @@ object MushafViewPrefs {
                 Surface(shape=RoundedCornerShape(12.dp),color=r.band,border=BorderStroke(.8.dp,r.frame),modifier=Modifier.fillMaxWidth()) {
                     Text("سورة ${s.name}",color=r.accentInk,fontSize=(size*.8f).sp,fontFamily=QuranFont,textAlign=TextAlign.Center,modifier=Modifier.padding(vertical=6.dp))
                 }
-                if(first.sura!=1 && first.sura!=9)Text(d.basmalah,color=r.ink,fontSize=size.sp,fontFamily=QuranFont,
-                    textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth())
+                if(first.sura!=1 && first.sura!=9)BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    // One line at any size, as it is printed: the largest sizes shrink it to the width.
+                    val wide=androidx.compose.ui.text.rememberTextMeasurer().measure(d.basmalah,
+                        androidx.compose.ui.text.TextStyle(fontSize=size.sp,fontFamily=QuranFont),softWrap=false).size.width
+                    Text(d.basmalah,color=r.ink,fontSize=(size*minOf(1f,constraints.maxWidth*.97f/wide)).sp,fontFamily=QuranFont,
+                        maxLines=1,softWrap=false,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth())
+                }
             }
             val text=buildAnnotatedString {
                 run.forEach {n->
                     val v=verses[n];val index=base+n
                     val tone=when {
                         index==marks.flash -> r.marker.copy(alpha=.3f)
-                        index in marks.highlighted -> r.marker.copy(alpha=.16f)
+                        index in marks.highlighted -> markColours[marks.highlighted.getValue(index)].copy(alpha=.36f)
                         else -> androidx.compose.ui.graphics.Color.Unspecified
                     }
                     val start=length
@@ -105,49 +116,31 @@ object MushafViewPrefs {
                 }
             }
             var layout by remember {mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null)}
+            // A verse reached by the search comes into view, however long its page is.
+            val shown=remember {androidx.compose.foundation.relocation.BringIntoViewRequester()}
+            LaunchedEffect(marks.flash,layout!=null) {
+                val set=layout;val at=marks.flash?.let {v->text.getStringAnnotations("verse",0,text.length).firstOrNull {it.item==v.toString()}}
+                if(set!=null && at!=null) {
+                    val line=set.getLineForOffset(at.start)
+                    shown.bringIntoView(androidx.compose.ui.geometry.Rect(0f,set.getLineTop(line),set.size.width.toFloat(),set.getLineBottom(line)+set.size.width*.3f))
+                }
+            }
             Text(text,color=r.ink,fontSize=size.sp,lineHeight=(size*2f).sp,fontFamily=QuranFont,
                 style=LocalTextStyle.current.copy(textDirection=TextDirection.Rtl,textAlign=TextAlign.Justify),
                 onTextLayout={layout=it},
-                modifier=Modifier.fillMaxWidth().pointerInput(text) {
-                    detectTapGestures(onDoubleTap={onDoubleTap()},onLongPress={pos->
+                modifier=Modifier.fillMaxWidth().bringIntoViewRequester(shown).pointerInput(text) {
+                    detectTapGestures(onTap={onTap()},onDoubleTap={onDoubleTap()},onLongPress={pos->
                         val offset=layout?.getOffsetForPosition(pos) ?: return@detectTapGestures
                         text.getStringAnnotations("verse",offset,offset).firstOrNull()?.item?.toIntOrNull()?.let(onLongPress)
                     })
                 })
         }
-    }
-}
-
-/** Search the mushaf: results by surah and verse, each opening its page with the verse lit for a moment. */
-@Composable fun MushafSearchDialog(d: Mushaf.Data,r: ReadingColors,onDismiss: ()->Unit,onOpen: (MushafSearch.Hit)->Unit) {
-    val context=LocalContext.current
-    var query by remember {mutableStateOf("")}
-    val hits by produceState(emptyList<MushafSearch.Hit>(),query) {
-        value=if(query.trim().length<2) emptyList() else withContext(Dispatchers.Default) {MushafSearch.search(d,query)}
-    }
-    Dialog(onDismissRequest=onDismiss) {
-        Surface(shape=RoundedCornerShape(26.dp),color=r.page,border=BorderStroke(1.dp,r.frame),modifier=Modifier.fillMaxWidth().heightIn(max=640.dp)) {
-            Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.mushaf_search),color=r.ink,fontSize=18.sp,fontWeight=FontWeight.Bold)
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(query,{query=it},singleLine=true,placeholder={Text(stringResource(R.string.mushaf_search_hint),fontSize=13.sp)},
-                    modifier=Modifier.fillMaxWidth(),colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=r.marker,unfocusedBorderColor=r.frame,
-                        focusedTextColor=r.ink,unfocusedTextColor=r.ink,cursorColor=r.marker))
-                Spacer(Modifier.height(8.dp))
-                if(query.trim().length>=2)Text(if(hits.isEmpty()) stringResource(R.string.mushaf_search_none)
-                    else stringResource(R.string.mushaf_search_count,Counts.format(context,hits.size.toLong())),color=r.muted,fontSize=12.sp)
-                LazyColumn(Modifier.weight(1f,false)) {
-                    items(hits) {h->
-                        val v=d.verses[h.verse]
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {onOpen(h)}.padding(horizontal=6.dp,vertical=8.dp)) {
-                            Text("${d.surahs[h.sura-1].name} · ${Mushaf.arabicDigits(h.aya)} · ${stringResource(R.string.mushaf_page_short,h.page)}",
-                                color=r.accentInk,fontSize=12.sp,fontWeight=FontWeight.Bold)
-                            Text(d.displayText(v),color=r.ink,fontSize=17.sp,fontFamily=QuranFont,maxLines=2,
-                                overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
+        // Where this page ends and the next begins.
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp),modifier=Modifier.padding(vertical=6.dp)) {
+            HorizontalDivider(Modifier.weight(1f),color=r.frame)
+            if(d.hasSajdah(page))Text("۩ سجدة",color=r.marker,fontSize=13.sp)
+            Text(Mushaf.arabicDigits(page),color=r.muted,fontSize=13.sp)
+            HorizontalDivider(Modifier.weight(1f),color=r.frame)
         }
     }
 }
@@ -184,33 +177,45 @@ internal fun verseCard(context: android.content.Context,text: String,reference: 
     return file
 }
 
-/** What a long press on a verse offers: bookmark, highlight, share as an image, copy. */
-@Composable fun VerseActions(d: Mushaf.Data,verse: Int,r: ReadingColors,onDismiss: ()->Unit,onChanged: ()->Unit) {
+/** What a long press on a verse offers: keep it, colour it, write about it, share or copy it, and learn it by heart. */
+@Composable fun VerseActions(d: Mushaf.Data,verse: Int,r: ReadingColors,onDismiss: ()->Unit,onMemorise: ()->Unit={},onChanged: ()->Unit) {
     val context=LocalContext.current
     val v=d.verses[verse]
     val surah=d.surahs[v.sura-1]
     var marked by remember {mutableStateOf(verse in AyahMarks.bookmarks(context))}
-    var lit by remember {mutableStateOf(verse in AyahMarks.highlights(context))}
+    var colour by remember {mutableStateOf(AyahMarks.colours(context)[verse])}
+    var note by remember {mutableStateOf(AyahMarks.notes(context)[verse].orEmpty())}
     Dialog(onDismissRequest=onDismiss) {
         Surface(shape=RoundedCornerShape(26.dp),color=r.page,border=BorderStroke(1.dp,r.frame),modifier=Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Text("${surah.name} · ${Mushaf.arabicDigits(v.aya)}",color=r.accentInk,fontSize=14.sp,fontWeight=FontWeight.Bold)
                 Text(d.displayText(v),color=r.ink,fontSize=20.sp,fontFamily=QuranFont,maxLines=6,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.mushaf_highlight),color=r.muted,fontSize=13.sp,modifier=Modifier.weight(1f))
+                    val names=listOf(R.string.mark_gold,R.string.mark_green,R.string.mark_blue,R.string.mark_rose).map {stringResource(it)}
+                    markColours.forEachIndexed {i,tone->
+                        Box(Modifier.size(48.dp).clip(CircleShape).selectable(colour==i) {colour=if(colour==i) null else i;AyahMarks.colour(context,verse,colour);onChanged()}
+                            .semantics {contentDescription=names[i]},contentAlignment=Alignment.Center) {
+                            Box(Modifier.size(32.dp).background(tone,CircleShape).border(if(colour==i)3.dp else 1.dp,if(colour==i) r.ink else r.frame,CircleShape))
+                        }
+                    }
+                }
+                OutlinedTextField(note,{note=it.take(AyahMarks.NOTE_LIMIT);AyahMarks.note(context,verse,note);onChanged()},placeholder={Text(stringResource(R.string.note_hint),fontSize=14.sp)},
+                    maxLines=5,modifier=Modifier.fillMaxWidth(),colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=r.marker,unfocusedBorderColor=r.frame,
+                        focusedTextColor=r.ink,unfocusedTextColor=r.ink,cursorColor=r.marker,focusedPlaceholderColor=r.muted,unfocusedPlaceholderColor=r.muted))
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     VerseChip(stringResource(if(marked) R.string.mushaf_mark_remove else R.string.mushaf_mark_add),marked,r,Modifier.weight(1f)) {
                         AyahMarks.toggle(context,AyahMarks.Kind.BOOKMARK,verse);marked=!marked;onChanged()}
-                    VerseChip(stringResource(R.string.mushaf_highlight),lit,r,Modifier.weight(1f)) {
-                        AyahMarks.toggle(context,AyahMarks.Kind.HIGHLIGHT,verse);lit=!lit;onChanged()}
+                    VerseChip(stringResource(R.string.mushaf_memorize),false,r,Modifier.weight(1f),onMemorise)
                 }
+                VerseChip(stringResource(R.string.share_text),false,r,Modifier.fillMaxWidth()) {shareText(context,cited(d,verse));onDismiss()}
                 VerseChip(stringResource(R.string.mushaf_share_image),false,r,Modifier.fillMaxWidth()) {
                     val reference="${surah.name} ${Mushaf.arabicDigits(v.aya)}"
                     runCatching {shareImage(context,verseCard(context,d.displayText(v)+" "+MushafLayout.verseMark(v.aya),reference),reference)}
                     onDismiss()
                 }
                 VerseChip(stringResource(R.string.mushaf_copy),false,r,Modifier.fillMaxWidth()) {
-                    val clip=context.getSystemService(android.content.ClipboardManager::class.java)
-                    clip?.setPrimaryClip(android.content.ClipData.newPlainText("ayah","${d.displayText(v)} ﴿${Mushaf.arabicDigits(v.aya)}﴾ [${surah.name}: ${Mushaf.arabicDigits(v.aya)}]"))
-                    android.widget.Toast.makeText(context,context.getString(R.string.mushaf_copied),android.widget.Toast.LENGTH_SHORT).show()
+                    copyText(context,cited(d,verse),R.string.mushaf_copied)
                     onDismiss()
                 }
             }
@@ -221,23 +226,6 @@ internal fun verseCard(context: android.content.Context,text: String,reference: 
 @Composable private fun VerseChip(text: String,on: Boolean,r: ReadingColors,modifier: Modifier,onClick: ()->Unit) {
     Surface(onClick=onClick,shape=RoundedCornerShape(16.dp),color=if(on)r.marker else r.band,border=BorderStroke(.8.dp,if(on)r.marker else r.frame),modifier=modifier) {
         Text(text,color=if(on)r.page else r.accentInk,fontSize=14.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center,modifier=Modifier.padding(vertical=10.dp))
-    }
-}
-
-/** Bookmarked verses, for the index. */
-@Composable fun MarksList(d: Mushaf.Data,r: ReadingColors,onOpen: (Int)->Unit) {
-    val context=LocalContext.current
-    val marks=remember {AyahMarks.bookmarks(context).sorted()}
-    Text(stringResource(R.string.mushaf_marks),color=r.muted,fontSize=12.sp,modifier=Modifier.padding(top=8.dp,bottom=4.dp))
-    if(marks.isEmpty())Text(stringResource(R.string.mushaf_marks_none),color=r.muted,fontSize=12.sp)
-    marks.take(20).forEach {i->
-        val v=d.verses[i]
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {onOpen(d.pageOf(i))}.padding(horizontal=6.dp,vertical=6.dp),
-            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            Text("◆",color=r.marker,fontSize=14.sp)
-            Text("${d.surahs[v.sura-1].name} · ${Mushaf.arabicDigits(v.aya)}",color=r.ink,fontSize=14.sp,modifier=Modifier.weight(1f))
-            Text(stringResource(R.string.mushaf_page_short,d.pageOf(i)),color=r.muted,fontSize=12.sp)
-        }
     }
 }
 

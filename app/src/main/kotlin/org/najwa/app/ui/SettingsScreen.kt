@@ -87,7 +87,7 @@ import kotlinx.coroutines.withContext
             Text(uiText("عند غياب الشروق أو الغروب، يعرض نجوى تعذّر الحساب ويوقف جدولة الصمت."),color=c.secondary,fontSize=12.sp)
             Text(stringResource(R.string.elevation_title),color=c.secondary,fontSize=13.sp)
             val ctx=LocalContext.current
-            OptionGrid((listOf(0,500,1000,2000)+p.elevation).distinct().sorted(),p.elevation,{if(it==0)ctx.getString(R.string.elevation_sea) else ctx.getString(R.string.elevation_meters,it)},4) {onSave(p.copy(elevation=it))}
+            OptionGrid((listOf(0,500,1000,2000)+p.elevation).distinct().sorted(),p.elevation,{if(it==0)ctx.getString(R.string.elevation_sea) else org.najwa.app.platform.Counts.digits(ctx,ctx.getString(R.string.elevation_meters,it))},4) {onSave(p.copy(elevation=it))}
             Text(stringResource(R.string.elevation_help),color=c.secondary,fontSize=12.sp)
         }
     }
@@ -135,7 +135,7 @@ import kotlinx.coroutines.withContext
 @Composable fun AppearanceScreen(p: Preferences,onSave: (Preferences)->Unit,onBack: ()->Unit,onWidget: ()->Unit={}) {
     val c=LocalPalette.current
     BackLink("الرجوع إلى الإعدادات",onBack)
-    PageHeading(stringResource(R.string.section_display),stringResource(R.string.display_intro))
+    PageHeading(stringResource(R.string.settings_appearance),stringResource(R.string.display_intro))
     var languageDialog by rememberSaveable {mutableStateOf(false)}
     val context=androidx.compose.ui.platform.LocalContext.current
     val activity=androidx.activity.compose.LocalActivity.current as? MainActivity
@@ -160,6 +160,11 @@ import kotlinx.coroutines.withContext
     }
     SettingsCard(stringResource(R.string.large_display_title)) {
         PreferenceSwitch(stringResource(R.string.large_display),stringResource(R.string.large_display_help),p.largeDisplay) {onSave(p.copy(largeDisplay=it))}
+    }
+    SettingsCard(stringResource(R.string.home_options)) {
+        PreferenceSwitch(stringResource(R.string.simple_mode),stringResource(R.string.simple_mode_help),p.simpleMode) {onSave(p.copy(simpleMode=it))}
+        // Off until the person asks for it: no scholar has reviewed the guide yet.
+        PreferenceSwitch(stringResource(R.string.man_trial),stringResource(R.string.man_trial_help),p.manasikTrial) {onSave(p.copy(manasikTrial=it))}
     }
     Panel(Modifier.fillMaxWidth()) {
         if(activity!=null) {

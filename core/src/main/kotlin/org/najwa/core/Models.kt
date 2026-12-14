@@ -99,7 +99,14 @@ data class Preferences(
     val sleepReminderMinutes: Int = 90,
     /** The week in one gentle line after Jumu'ah. */
     val weeklySummary: Boolean = false,
+    /** An iqama at the same hour every day (minutes from midnight in the city), in place of minutes after the adhan. */
+    val iqamaClock: Map<Prayer,Int> = emptyMap(),
+    /** Home keeps to the next prayer, the day's times and the tools, written large. */
+    val simpleMode: Boolean = false,
+    /** The guide to Hajj and Umrah, before a scholar has reviewed it. */
+    val manasikTrial: Boolean = false,
 ) { init {
+    require(iqamaClock.all {it.key.isPrayer && it.value in 0..1439})
     require(durationMinutes in 5..120); require(customFajr in 1.0..30.0 && customIsha in 1.0..30.0)
     require(mode != Ringer.NORMAL); require(enabled.none { !it.isPrayer })
     require(iqamaMinutes.keys == Prayer.entries.filter { it.isPrayer }.toSet())
@@ -125,7 +132,19 @@ fun Preferences.isFriday(event: PrayerEvent) = event.time.atZone(city.zoneId).da
 /** Dhuhr on Friday, when Jumu'ah mode is on. */
 fun Preferences.isJumuah(event: PrayerEvent) = jumuah && event.prayer==Prayer.DHUHR && isFriday(event)
 /** Silence for [event], counted from adhan; Jumu'ah has its own window. */
-fun Preferences.silenceFor(event: PrayerEvent) = if(isJumuah(event)) fridaySilenceMinutes else silenceMinutes.getValue(event.prayer)
+fun Preferences.silenceFor(event: PrayerEvent) = if(isJumuah(event)) fridaySilenceMinutes
+    else maxOf(silenceMinutes.getValue(event.prayer),if(clockIqama(event)==null) 0 else (iqamaFor(event)+SILENCE_AFTER_IQAMA_MINUTES).coerceAtMost(120))
+/** Minutes from this adhan to the fixed hour of its iqama; null when none is set, or when the adhan has moved past it
+ * or more than two hours before it: then the usual minutes hold. */
+fun Preferences.clockIqama(event: PrayerEvent): Int? {
+    val clock=iqamaClock[event.prayer] ?: return null
+    val local=event.time.atZone(city.zoneId)
+    // An Isha before midnight may have its iqama after it.
+    return (clock-local.hour*60-local.minute+1440).mod(1440).takeIf {it in 1..120}
+}
+/** Minutes from this very adhan to its iqama: none on Friday, when the khutbah follows the adhan. */
+fun Preferences.iqamaFor(event: PrayerEvent): Int = if(isJumuah(event)) 0 else clockIqama(event) ?: iqamaMinutes.getValue(event.prayer)
+fun Preferences.iqamaAt(event: PrayerEvent): Instant = event.time.plusSeconds(iqamaFor(event)*60L)
 /** Smallest silence that still covers the iqama of [prayer]. */
 fun Preferences.minimumSilence(prayer: Prayer) = (iqamaMinutes.getValue(prayer)+SILENCE_AFTER_IQAMA_MINUTES).coerceIn(5,120)
 /** Silence windows are extended (never shortened) so the ringer cannot return before iqama. */

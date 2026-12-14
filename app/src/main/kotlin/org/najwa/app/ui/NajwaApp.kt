@@ -47,9 +47,18 @@ import java.time.Instant
     var confirmSilence by rememberSaveable {mutableStateOf(false)}
     var secondCityDialog by rememberSaveable {mutableStateOf(false)}
     var adhkarTab by rememberSaveable {mutableIntStateOf(0)}
+    // Counts each time a category is asked for by name, so the page moves to it even when already visited.
+    var adhkarAsk by rememberSaveable {mutableIntStateOf(0)}
     // The mushaf reader opens at a chosen page (0 = where you left off), or on its index.
     var mushafPage by rememberSaveable {mutableIntStateOf(0)}
     var mushafIndex by rememberSaveable {mutableStateOf(false)}
+    // A verse to light there (-1 = none), reading by heart, and the shared khatma the reading is for.
+    var mushafVerse by rememberSaveable {mutableIntStateOf(-1)}
+    var mushafHeart by rememberSaveable {mutableStateOf(false)}
+    var mushafFamily by rememberSaveable {mutableStateOf<String?>(null)}
+    var family by rememberSaveable {mutableStateOf("")}
+    var incoming by remember {mutableStateOf<org.najwa.core.FamilyKhatma?>(null)}
+    var rite by rememberSaveable {mutableStateOf("")}
     var mosqueImport by rememberSaveable {mutableStateOf<String?>(null)}
     var mosques by remember {mutableStateOf(runtime.mosqueList())}
     var log by remember {mutableStateOf(runtime.log())}
@@ -68,6 +77,7 @@ import java.time.Instant
     fun finishSetup() {setup.edit().putBoolean(setupKey,true).apply();onboarding=false}
     val screen=if(onboarding)Screen.PERMISSIONS else Screen.fromSaved(trail.last())
     fun navigate(destination: Screen) {trail=navigateScreens(trail,destination)}
+    fun adhkar(tab: Int) {adhkarTab=tab;adhkarAsk++;navigate(Screen.ADHKAR)}
     LaunchedEffect(homeRequest) {if(homeRequest>0)trail=navigateScreens(trail,Screen.HOME,true)}
     fun silenceNow() {
         scope.launch {
@@ -81,19 +91,29 @@ import java.time.Instant
             org.najwa.app.platform.ACTION_SILENCE_NOW -> {trail=navigateScreens(trail,Screen.SILENCE,true);if(actionData=="confirm")confirmSilence=true else silenceNow()}
             org.najwa.app.platform.ACTION_QIBLA -> trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.QIBLA)
             org.najwa.app.platform.ACTION_CHOOSE_CITY -> cityDialog=true
-            org.najwa.app.platform.ACTION_ADHKAR -> {adhkarTab=actionData?.toIntOrNull() ?: 0;trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.ADHKAR)}
+            org.najwa.app.platform.ACTION_ADHKAR -> {adhkarTab=actionData?.toIntOrNull() ?: 0;adhkarAsk++;trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.ADHKAR)}
             org.najwa.app.platform.ACTION_HEALTH -> trail=navigateScreens(trail,Screen.SETTINGS,true)
             org.najwa.app.platform.ACTION_PRAYER_LOG -> {log=runtime.log();trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.PRAYER_LOG)}
             org.najwa.app.platform.ACTION_TASBEEH -> trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.TASBEEH)
             org.najwa.app.platform.ACTION_QURAN -> {
                 val page=actionData?.toIntOrNull()
                 trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.QURAN)
-                if(page!=null) {mushafPage=page;mushafIndex=false;trail=navigateScreens(trail,Screen.MUSHAF)}
+                if(page!=null) {mushafPage=page;mushafIndex=false;mushafVerse=-1;mushafHeart=false;mushafFamily=null;trail=navigateScreens(trail,Screen.MUSHAF)}
             }
+            // A shared khatma that came by link: nothing is kept before a yes.
+            ACTION_FAMILY -> {trail=navigateScreens(navigateScreens(trail,Screen.QURAN,true),Screen.FAMILY);incoming=actionData?.let {org.najwa.core.FamilyKhatma.decode(it)}}
             ACTION_MOSQUE -> {mosqueImport=actionData;trail=navigateScreens(navigateScreens(trail,Screen.SETTINGS,true),Screen.MOSQUES)}
         }
     }
     fun back() {trail=backScreens(trail)}
+    fun read(t: ReaderTarget) {
+        mushafPage=t.page;mushafIndex=false;mushafVerse=t.verse ?: -1;mushafHeart=t.memorise;mushafFamily=t.family
+        navigate(Screen.MUSHAF)
+    }
+    /** From a card of the day: today's portion goes on from the khatma's next page. */
+    fun open(tool: Screen) {
+        if(tool==Screen.MUSHAF)read(ReaderTarget((org.najwa.app.platform.QuranStore.read(context).page+1).coerceIn(1,org.najwa.app.platform.QuranStore.PAGES))) else navigate(tool)
+    }
     BackHandler(!cityDialog && (onboarding || trail.size>1)) {if(onboarding)finishSetup() else back()}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     var visible by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
@@ -133,8 +153,8 @@ import java.time.Instant
             // The mushaf reader draws edge to edge and handles the system bars itself, so its page never jumps.
             Column(Modifier.fillMaxSize().background(colors.bg).then(if(screen==Screen.MUSHAF) Modifier else Modifier.safeDrawingPadding()),horizontalAlignment=Alignment.CenterHorizontally) {
                 // The mushaf reader takes the whole screen: its pages zoom and turn, so it is not inside the page scroll.
-                if(screen==Screen.MUSHAF) Box(Modifier.weight(1f).fillMaxWidth()) {MushafScreen(mushafPage.takeIf {it>0},mushafIndex,::back)}
-                else PageScroll(screen) {
+                if(screen==Screen.MUSHAF) Box(Modifier.weight(1f).fillMaxWidth()) {MushafScreen(mushafPage.takeIf {it>0},mushafIndex,::back,mushafVerse.takeIf {it>=0},mushafHeart,mushafFamily)}
+                else PageScroll(screen,!prefs.simpleMode) {
                     runtime.error?.let { Text(it,color=colors.amber,modifier=Modifier.padding(vertical=10.dp)) }
                     runtime.notice?.let {Text(it,color=colors.mint,modifier=Modifier.padding(vertical=10.dp))}
                     when(screen) {
@@ -147,12 +167,13 @@ import java.time.Instant
                                     adhanNotifications=prefs.adhanNotifications || choice.adhan,
                                     iqamaNotifications=prefs.iqamaNotifications || choice.iqama,
                                     fridayReminder=prefs.fridayReminder || choice.friday,
+                                    adhkarReminders=prefs.adhkarReminders || choice.adhkar,
                                     autoSilent=prefs.autoSilent || (choice.silence && runtime.audio.capable() && runtime.alarms.exactAccess)
                                 ))
                                 finishSetup()
                                 if(advanced)trail=navigateScreens(trail,Screen.SETTINGS,true)
                             },
-                            onSkip={finishSetup()})
+                            onSkip={finishSetup()},onRestored={prefs=runtime.preferences;log=runtime.log();mosques=runtime.mosqueList();confirmCity()})
                         else PermissionsScreen(runtime,
                             onDone={
                                 if(onboarding && cityConfirmed) {
@@ -177,12 +198,19 @@ import java.time.Instant
                         }
                         Screen.SOUND -> SoundScreen(runtime,prefs,{save(it)},{openSystemIntent(context,it)},::back)
                         Screen.SUNNAH -> SunnahScreen(prefs,{save(it)},::back)
+                        Screen.COMPANION -> CompanionScreen(prefs,{save(it)},::back)
                         Screen.ADVANCED -> AdvancedScreen(prefs,{save(it)},{secondCityDialog=true},{navigate(Screen.BACKUP)},::back)
-                        Screen.TASBEEH -> TasbeehScreen(::back)
-                        Screen.ADHKAR -> AdhkarScreen(adhkarTab)
+                        Screen.TASBEEH -> TasbeehScreen(::back) {NextStepCard(::adhkar,::open)}
+                        Screen.ADHKAR -> AdhkarScreen(adhkarTab,adhkarAsk) {pick->NextStepCard(pick,::open)}
                         Screen.TIMETABLE -> TimetableScreen(prefs,::back)
-                        Screen.PRAYER_LOG -> PrayerLogScreen(runtime,prefs,{save(it)},{adhkarTab=2;navigate(Screen.ADHKAR)}) {log=runtime.log();back()}
-                        Screen.QURAN -> QuranScreen({page,openIndex->mushafPage=page ?: 0;mushafIndex=openIndex;navigate(Screen.MUSHAF)})
+                        Screen.PRAYER_LOG -> PrayerLogScreen(runtime,prefs,{save(it)},{adhkar(2)}) {log=runtime.log();back()}
+                        Screen.QURAN -> QuranScreen(::read,onFamily={id->if(id==null) navigate(Screen.FAMILY) else {family=id;navigate(Screen.FAMILY_KHATMA)}},onStats={navigate(Screen.READING_STATS)})
+                        Screen.READING_STATS -> ReadingStatsScreen(::back)
+                        Screen.FAMILY -> FamilyListScreen({family=it;navigate(Screen.FAMILY_KHATMA)},{incoming=it},::back)
+                        Screen.FAMILY_KHATMA -> FamilyScreen(family,::read,::back)
+                        Screen.MANASIK -> ManasikScreen(prefs,{rite=it;navigate(Screen.RITE)},{navigate(Screen.IHRAM_RULES)},::back)
+                        Screen.RITE -> RiteScreen(rite,::back)
+                        Screen.IHRAM_RULES -> IhramRulesScreen(::back)
                         Screen.HOME -> {
                             // An unconfirmed city: one quiet notice with its action, above the header.
                             if(!cityConfirmed) Surface(onClick={cityDialog=true},color=colors.amber.copy(alpha=.10f),shape=RoundedCornerShape(18.dp),
@@ -197,13 +225,17 @@ import java.time.Instant
                                 onSilence={navigate(Screen.SILENCE)},onQibla={navigate(Screen.QIBLA)},activeUntil=session?.takeIf {it.state==SessionState.ACTIVE}?.let {Instant.ofEpochMilli(it.deadline)},
                                 tomorrow=days.firstOrNull {it.date==current.date.plusDays(1)},logged=if(prefs.prayerLog)log.days[current.date].orEmpty() else emptySet(),
                                 onTogglePrayed=if(prefs.prayerLog) {prayer->scope.launch {withContext(prayerDispatcher) {runtime.setPrayed(current.date,prayer,!log.prayed(current.date,prayer))};log=runtime.log()}} else null,
-                                onTool={navigate(it)},mosqueName=prefs.activeMosque?.let {id->mosques.firstOrNull {it.id==id}?.name},onAdhkar={adhkarTab=it;navigate(Screen.ADHKAR)},onKahf={mushafPage=org.najwa.app.platform.KAHF_PAGE;mushafIndex=false;navigate(Screen.MUSHAF)})
+                                onTool=::open,mosqueName=prefs.activeMosque?.let {id->mosques.firstOrNull {it.id==id}?.name},onAdhkar=::adhkar,onKahf={read(ReaderTarget(it))},
+                                statuses=if(prefs.prayerLog) dailyPrayers.mapNotNull {q->log.status(current.date,q)?.let {q to it}}.toMap() else emptyMap(),
+                                onStatus=if(prefs.prayerLog) {prayer,status->scope.launch {withContext(prayerDispatcher) {runtime.setStatus(current.date,prayer,status)};log=runtime.log()}} else null,
+                                alertsOff=!onboarding && (prefs.adhanNotifications || prefs.iqamaNotifications) && !remember(resumed,prefs) {runtime.notifications.granted},
+                                onAllow={org.najwa.app.platform.AccessPages.open(context,org.najwa.app.platform.PhoneAccess.NOTIFICATIONS,runtime)},onLogged={log=runtime.log()})
                         }
                         Screen.SILENCE -> SilenceScreen(runtime,prefs,session,now,onBack=::back,onSave={save(it)},onAccess={navigate(Screen.PERMISSIONS)},onRestore={
                             scope.launch { withContext(prayerDispatcher) {runtime.restore()};session=runtime.displayedSession() }
                         },onSilenceNow=::silenceNow,resumed=resumed)
                         Screen.QIBLA -> QiblaScreen(prefs,::back) {cityDialog=true}
-                        Screen.BACKUP -> BackupScreen(runtime,::back) {prefs=runtime.preferences}
+                        Screen.BACKUP -> BackupScreen(runtime,::back) {prefs=runtime.preferences;log=runtime.log();mosques=runtime.mosqueList()}
                         Screen.SETTINGS -> {
                             val status=remember(resumed,prefs) {SettingsStatus(
                                 runtime.notifications.granted && runtime.alarms.exactAccess,
@@ -239,6 +271,11 @@ import java.time.Instant
                 if(!onboarding)whatsNewStore.edit().putInt("seen",org.najwa.app.BuildConfig.VERSION_CODE).apply()
             }
             if(whatsNew)WhatsNewDialog {whatsNew=false}
+            incoming?.let {k->FamilyIncoming(k,{incoming=null}) {id->
+                incoming=null;family=id
+                // Afresh, so a list already open behind shows what was added.
+                trail=navigateScreens(navigateScreens(navigateScreens(trail,Screen.QURAN,true),Screen.FAMILY),Screen.FAMILY_KHATMA)
+            }}
             if(confirmSilence)AlertDialog(onDismissRequest={confirmSilence=false},
                 title={Text(stringResource(R.string.silence_confirm_title))},text={Text(stringResource(R.string.silence_confirm_text))},
                 confirmButton={TextButton(onClick={confirmSilence=false;silenceNow()}) {Text(stringResource(R.string.silence_confirm_yes))}},
@@ -248,7 +285,7 @@ import java.time.Instant
 }
 /** Keep each scroll node with its own state and content. Never replace only the
  * scroll state of a node that is still attached during a navigation transition. */
-@Composable fun ColumnScope.PageScroll(screen: Screen,content: @Composable ColumnScope.()->Unit) {
+@Composable fun ColumnScope.PageScroll(screen: Screen,wideHome: Boolean=true,content: @Composable ColumnScope.()->Unit) {
     val stateHolder=rememberSaveableStateHolder()
     LaunchedEffect(screen) {
         // Preserve a draft during configuration recreation, but clear it on leaving.
@@ -258,7 +295,9 @@ import java.time.Instant
         val scroll=rememberScrollState()
         val entrance=remember {Animatable(1f)}
         LaunchedEffect(screen) {entrance.snapTo(.92f);entrance.animateTo(1f,tween(180))}
-        Column(Modifier.weight(1f).widthIn(max=600.dp).fillMaxWidth()
+        // Home and the mushaf lie in two columns on a tablet or a wide window; the rest stays a comfortable width.
+        val two=(screen==Screen.HOME && wideHome || screen==Screen.QURAN) && LocalConfiguration.current.screenWidthDp>=900
+        Column(Modifier.weight(1f).widthIn(max=if(two)1120.dp else 600.dp).fillMaxWidth()
             .graphicsLayer {alpha=entrance.value;translationY=(1f-entrance.value)*80f}
             .verticalScroll(scroll).padding(horizontal=if(screen==Screen.HOME)17.dp else 20.dp),content=content)
     }
@@ -302,6 +341,7 @@ import java.time.Instant
 }
 
 const val ACTION_MOSQUE="org.najwa.action.MOSQUE"
+const val ACTION_FAMILY="org.najwa.action.FAMILY"
 
 /** Opens a system settings page; returns null when it could not be opened. */
 internal fun openSystemIntent(context: android.content.Context,intent: android.content.Intent?): Unit? =

@@ -78,7 +78,6 @@ import kotlin.math.sin
 /** Set while the tasbeeh screen counts with the volume keys; MainActivity forwards the key presses here. */
 object VolumeKeyCounter {@Volatile var onPress: (()->Unit)?=null}
 
-/** Same digits as the rest of the counter (Latin), whatever the interface language. */
 /** Counts in the digits chosen in Appearance. */
 private fun n(value: Int)=Counts.format(Counts.lastArabic,value.toLong())
 
@@ -97,7 +96,7 @@ private fun n(value: Int)=Counts.format(Counts.lastArabic,value.toLong())
     val c=LocalPalette.current
     Surface(onClick=onClick,shape=CircleShape,color=if(selected)c.green else c.surface,border=BorderStroke(1.dp,if(selected)c.green else c.border),
         modifier=modifier.heightIn(min=44.dp).semantics {this.selected=selected}) {
-        Row(Modifier.padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp,Alignment.CenterHorizontally)) {
             if(glyph!=null)Glyph(glyph,if(selected)c.bg else c.mint,Modifier.size(16.dp))
             Text(uiText(label),color=if(selected)c.bg else c.text,fontSize=14.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal,maxLines=1)
         }
@@ -125,7 +124,7 @@ private fun buzz(vibrator: Vibrator?,strong: Boolean) {
 
 // ───────────────────────────── Tasbeeh ─────────────────────────────
 
-@Composable fun TasbeehScreen(onBack: ()->Unit) {
+@Composable fun TasbeehScreen(onBack: ()->Unit,next: (@Composable ()->Unit)?=null) {
     val c=LocalPalette.current
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
@@ -137,13 +136,26 @@ private fun buzz(vibrator: Vibrator?,strong: Boolean) {
     var confirmReset by rememberSaveable {mutableStateOf(false)}
     val pulse=remember {Animatable(1f)}
     fun stats() {today=TasbeehStore.today(context);week=TasbeehStore.week(context)}
+    // The prayer whose adhkar are still open: the sequence counted now is theirs too.
+    var after by remember {mutableStateOf<org.najwa.core.Prayer?>(null)}
+    var finished by remember {mutableStateOf(false)}
+    var opened by remember {mutableIntStateOf(0)}
+    LaunchedEffect(opened,finished) {
+        after=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {runCatching {
+            org.najwa.app.platform.DaySnapshot.get(context).next.takeIf {it.kind==org.najwa.core.StepKind.AFTER_PRAYER_ADHKAR}?.prayer
+        }.getOrNull()}
+    }
     // The home-screen widget may have counted while the app was away.
-    OnResume {s=TasbeehStore.read(context);stats()}
+    OnResume {s=TasbeehStore.read(context);stats();opened++}
     fun change(next: TasbeehStore.State) {s=next;TasbeehStore.write(context,next);TasbeehWidget.update(context)}
+    /** Another phrase, target or mode starts its own count; the one already chosen is left as it is. */
+    fun choose(next: TasbeehStore.State) {s=next;finished=false;TasbeehStore.choose(context,next);TasbeehWidget.update(context)}
     fun tap() {
-        val (next,outcome)=TasbeehStore.tap(context)
+        val (next,outcome)=TasbeehStore.tap(context,after=after)
         s=next;stats()
-        if(next.haptics)buzz(vibrator,outcome!=TasbeehStore.Outcome.COUNTED)
+        // With no target the ring turns every 33: a firmer pulse there too.
+        if(next.haptics)buzz(vibrator,outcome!=TasbeehStore.Outcome.COUNTED || next.currentTarget==0 && next.count%33==0)
+        finished=outcome==TasbeehStore.Outcome.SEQUENCE
         message=when(outcome) {
             TasbeehStore.Outcome.SEQUENCE->context.getString(R.string.tasbeeh_sequence_done)
             TasbeehStore.Outcome.ROUND->if(next.sequenceMode) Adhkar.tasbeeh[next.currentPhrase] else context.getString(R.string.tasbeeh_round_done,n(next.rounds))
@@ -167,21 +179,21 @@ private fun buzz(vibrator: Vibrator?,strong: Boolean) {
 
     // Mode: the after-prayer sequence, or a fixed target.
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        Pill(stringResource(R.string.tasbeeh_after_prayer),s.sequenceMode,glyph="mosque") {change(s.copy(sequenceMode=true,step=0,count=0))}
-        listOf(33,99,100,0).forEach {t->
-            Pill(if(t==0)stringResource(R.string.tasbeeh_open) else n(t),!s.sequenceMode && s.target==t) {change(s.copy(sequenceMode=false,target=t,count=0))}
+        Pill(stringResource(R.string.tasbeeh_after_prayer),s.sequenceMode,glyph="mosque") {if(!s.sequenceMode)choose(s.copy(sequenceMode=true,step=0,count=0))}
+        (listOf(33,99,100)+s.target).filter {it>0}.distinct().sorted().plus(0).forEach {t->
+            Pill(if(t==0)stringResource(R.string.tasbeeh_open) else n(t),!s.sequenceMode && s.target==t) {if(s.sequenceMode || s.target!=t)choose(s.copy(sequenceMode=false,target=t,count=0))}
         }
     }
     Spacer(Modifier.height(10.dp))
     if(!s.sequenceMode) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        Adhkar.tasbeeh.forEachIndexed {i,phrase->Pill(phrase,s.phrase==i) {change(s.copy(phrase=i,count=0))}}
+        Adhkar.tasbeeh.forEachIndexed {i,phrase->Pill(phrase,s.phrase==i) {if(s.phrase!=i)choose(s.copy(phrase=i,count=0))}}
     }
     Spacer(Modifier.height(20.dp))
 
     val target=s.currentTarget
     val progress=if(target>0) s.count/target.toFloat() else (s.count%33)/33f
     val shown by animateFloatAsState(progress,tween(260),label="tasbeeh")
-    val label=stringResource(R.string.tasbeeh_tap,s.count)
+    val label=numberText(R.string.tasbeeh_tap,s.count)
     Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
         Box(Modifier.size(272.dp).scale(pulse.value).clip(CircleShape).clickable(role=Role.Button) {tap()}.semantics {contentDescription=label},
             contentAlignment=Alignment.Center) {
@@ -221,11 +233,13 @@ private fun buzz(vibrator: Vibrator?,strong: Boolean) {
             Text(message.orEmpty(),color=c.mint,fontSize=15.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
         }
     }
+    // The sequence is done: what comes next today, one tap away.
+    if(finished)next?.let {Box(Modifier.padding(bottom=14.dp)) {it()}}
     Text(stringResource(R.string.tasbeeh_stats,n(today),n(week),n(s.total)),color=c.secondary,fontSize=13.sp,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth())
     Spacer(Modifier.height(16.dp))
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
         RoundAction("undo",stringResource(R.string.tasbeeh_undo)) {s=TasbeehStore.undo(context);stats();TasbeehWidget.update(context)}
-        RoundAction("restore",stringResource(R.string.tasbeeh_reset)) {change(s.copy(count=0,step=0))}
+        RoundAction("restore",stringResource(R.string.tasbeeh_reset)) {choose(s.copy(count=0,step=0))}
         RoundAction("vibrate",stringResource(R.string.tasbeeh_haptics),s.haptics) {change(s.copy(haptics=!s.haptics))}
         RoundAction("speaker",stringResource(R.string.tasbeeh_volume_short),s.volumeKeys) {change(s.copy(volumeKeys=!s.volumeKeys))}
     }
@@ -239,7 +253,7 @@ private fun buzz(vibrator: Vibrator?,strong: Boolean) {
     }
     if(confirmReset)AlertDialog(onDismissRequest={confirmReset=false},title={Text(stringResource(R.string.tasbeeh_reset_all))},
         text={Text(stringResource(R.string.tasbeeh_reset_all_confirm))},
-        confirmButton={TextButton(onClick={confirmReset=false;change(s.copy(count=0,total=0,rounds=0,step=0))}) {Text(stringResource(R.string.tasbeeh_reset_all),color=c.amber)}},
+        confirmButton={TextButton(onClick={confirmReset=false;choose(s.copy(count=0,total=0,rounds=0,step=0))}) {Text(stringResource(R.string.tasbeeh_reset_all),color=c.amber)}},
         dismissButton={TextButton(onClick={confirmReset=false}) {Text(stringResource(R.string.action_cancel))}})
 }
 
@@ -258,8 +272,9 @@ enum class AdhkarCategory(val key: String,val title: Int,val glyph: String,val t
  * The adhkar tab (a root of the bottom bar). Each dhikr is a card of its own, turned like pages: its text in a
  * classical naskh (Quranic passages in the Complex's font), and under it one large counter. Tapping the card or the
  * counter counts; a finished dhikr turns to the next by itself. A list view keeps the whole category on one page.
+ * [ask] changes each time a category is asked for by name; opened from the bar, the adhkar of the moment come first.
  */
-@Composable fun AdhkarScreen(initialTab: Int) {
+@Composable fun AdhkarScreen(initialTab: Int,ask: Int?=null,next: (@Composable ((Int)->Unit)->Unit)?=null) {
     val c=LocalPalette.current
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
@@ -269,16 +284,28 @@ enum class AdhkarCategory(val key: String,val title: Int,val glyph: String,val t
     val ui=remember {context.getSharedPreferences("adhkar_view",android.content.Context.MODE_PRIVATE)}
     var listView by remember {mutableStateOf(ui.getBoolean("list",false))}
     var tab by rememberSaveable {mutableIntStateOf(initialTab.coerceIn(0,AdhkarCategory.entries.lastIndex))}
+    var answered by rememberSaveable {mutableIntStateOf(-1)}
+    var moment by rememberSaveable {mutableStateOf("")}
+    LaunchedEffect(ask) {
+        if(ask==null)return@LaunchedEffect
+        val now=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {runCatching {org.najwa.app.platform.DaySnapshot.get(context).adhkarNow.name}.getOrDefault("")}
+        if(ask!=answered && ask>0)tab=initialTab.coerceIn(0,AdhkarCategory.entries.lastIndex)
+        else if(now.isNotEmpty() && now!=moment)tab=if(now==org.najwa.core.StepKind.EVENING_ADHKAR.name) 1 else 0
+        answered=ask;moment=now
+    }
     val category=AdhkarCategory.entries[tab]
     val items=category.items()
-    var remaining by remember(tab) {mutableStateOf(AdhkarProgressStore.remaining(context,category.key,items.size) ?: items.map {it.count})}
+    // Another sitting: a new set began, or the counts changed elsewhere.
+    var sitting by remember {mutableIntStateOf(0)}
+    var remaining by remember(tab,sitting) {begin(context,category);mutableStateOf(AdhkarProgressStore.remaining(context,category.key,items.size) ?: items.map {it.count})}
     var streak by remember(tab) {mutableIntStateOf(AdhkarProgressStore.streak(context,category.key))}
     var scale by remember {mutableFloatStateOf(AdhkarProgressStore.textScale(context))}
     // Taps that Undo can take back, newest last (this sitting only; every count is already saved).
-    val history=remember(tab) {mutableStateListOf<Int>()}
+    val history=remember(tab,sitting) {mutableStateListOf<Int>()}
     // Focus (from the companion settings): no numbers or statistics around the dhikr.
     val focus=companion && worship.focus
     var confirmRestart by remember {mutableStateOf(false)}
+    OnResume {if((AdhkarProgressStore.remaining(context,category.key,items.size) ?: items.map {it.count})!=remaining || startsAgain(context,category))sitting++}
     var statusTick by remember {mutableIntStateOf(0)}
     // Dhikr texts use the calm reading colours (paper or night), like the mushaf.
     val appDark=LocalPalette.current.dark
@@ -286,7 +313,7 @@ enum class AdhkarCategory(val key: String,val title: Int,val glyph: String,val t
     var styleTick by remember {mutableIntStateOf(0)}
     val r=remember(mode,styleTick) {readingColors(mode)}
     val a=accent("teal")
-    val pager=key(tab) {rememberPagerState(remaining.indexOfFirst {it>0}.coerceAtLeast(0)) {items.size}}
+    val pager=key(tab,sitting) {rememberPagerState(remaining.indexOfFirst {it>0}.coerceAtLeast(0)) {items.size}}
     fun save(next: List<Int>) {
         val before=remaining
         remaining=next
@@ -313,6 +340,13 @@ enum class AdhkarCategory(val key: String,val title: Int,val glyph: String,val t
         val i=history.removeLastOrNull() ?: return
         if(remaining[i]<items[i].count)save(remaining.toMutableList().also {it[i]=it[i]+1})
         if(!listView)scope.launch {pager.animateScrollToPage(i)}
+    }
+
+    /** A new set: what was completed stays recorded; the next full reading is a record of its own. */
+    fun restart() {
+        AdhkarProgressStore.restart(context,category.key,items.map {it.count})
+        org.najwa.app.platform.DayWidget.update(context)
+        sitting++;statusTick++
     }
 
     // Title, with the switch between cards and the list.
@@ -382,6 +416,7 @@ enum class AdhkarCategory(val key: String,val title: Int,val glyph: String,val t
             }
         }
     }
+    if(done==items.size)next?.let {show->Box(Modifier.padding(bottom=14.dp)) {show {tab=it}}}
     if(!listView) {
         val height=(androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp*.42f).coerceIn(280f,520f).dp
         HorizontalPager(pager,Modifier.fillMaxWidth().height(height),pageSpacing=12.dp,key={"$tab-$it"}) {i->
@@ -436,22 +471,33 @@ enum class AdhkarCategory(val key: String,val title: Int,val glyph: String,val t
         val restartLabel=stringResource(R.string.adhkar_restart)
         TextButton(onClick={
             // Starting over loses today's progress in this category, so ask first when there is any.
-            if(companion && remaining.indices.any {remaining[it]<items[it].count})confirmRestart=true
-            else {save(items.map {it.count});scope.launch {pager.scrollToPage(0)}}
+            if(remaining.indices.any {remaining[it]<items[it].count})confirmRestart=true else restart()
         },Modifier.semantics {contentDescription=restartLabel}) {Glyph("restore",c.mint,Modifier.size(18.dp))}
     }
     Text(stringResource(R.string.adhkar_source_note),color=c.secondary,fontSize=11.sp,modifier=Modifier.padding(top=12.dp))
     if(confirmRestart)AlertDialog(onDismissRequest={confirmRestart=false},title={Text(stringResource(R.string.adhkar_restart))},
         text={Text(stringResource(R.string.restart_confirm_text))},
         confirmButton={TextButton(onClick={
-            // A new session: what was completed stays recorded; the next full reading is a separate record.
-            WorshipRecorder.onAdhkarRestart(context,category.key)
-            history.clear()
-            save(items.map {it.count})
-            scope.launch {pager.scrollToPage(0)}
             confirmRestart=false
+            restart()
         }) {Text(stringResource(R.string.restart_confirm))}},
         dismissButton={TextButton(onClick={confirmRestart=false}) {Text(stringResource(R.string.action_cancel))}})
+}
+
+/** Whether the category opens afresh: the adhkar after a prayer belong to that prayer, and those of the mosque to each visit. */
+private fun startsAgain(context: android.content.Context,category: AdhkarCategory): Boolean {
+    val size=category.items().size
+    val complete=AdhkarProgressStore.remaining(context,category.key,size)?.all {it==0}==true
+    return when(category) {
+        AdhkarCategory.MOSQUE -> complete
+        AdhkarCategory.AFTER_PRAYER -> org.najwa.app.platform.WorshipDay.currentPrayer(context)?.let {p->
+            (complete || AdhkarProgressStore.afterIsForAnother(context,p)) && !org.najwa.app.platform.AfterPrayerMarks.done(context,org.najwa.app.platform.WorshipDay.today(context),p)
+        }==true
+        else -> false
+    }
+}
+private fun begin(context: android.content.Context,category: AdhkarCategory) {
+    if(startsAgain(context,category))AdhkarProgressStore.restart(context,category.key,category.items().map {it.count})
 }
 
 /** Quranic passages (Uthmani spelling, with the wasla alif) take the Complex's font; the rest a classical naskh. */
@@ -511,7 +557,7 @@ private fun dhikrFont(text: String)=if('ٱ' in text) QuranFont else FontFamily.S
         if(left==0)Glyph("check",a.ink,Modifier.size(42.dp))
         else Column(horizontalAlignment=Alignment.CenterHorizontally) {
             Text(n(left),color=a.ink,fontSize=38.sp,fontWeight=FontWeight.Bold,lineHeight=42.sp)
-            Text(if(left==total || focus)stringResource(R.string.adhkar_tap_count) else stringResource(R.string.path_of,total),color=c.secondary,fontSize=11.sp)
+            Text(if(left==total || focus)stringResource(R.string.adhkar_tap_count) else Counts.digits(Counts.lastArabic,stringResource(R.string.path_of,total)),color=c.secondary,fontSize=11.sp)
         }
     }
 }
@@ -536,141 +582,5 @@ private fun dhikrFont(text: String)=if('ٱ' in text) QuranFont else FontFamily.S
             drawArc(a.ink,-90f,360f*shown,false,Offset(center.x-r,center.y-r),Size(r*2,r*2),style=Stroke(w,cap=StrokeCap.Round))
         }
         Text(n(total-done),color=c.text,fontSize=15.sp,fontWeight=FontWeight.Bold)
-    }
-}
-
-// ───────────────────────────── Quran reading ─────────────────────────────
-
-/** The mushaf tab: continue reading, the khatma plan and the day's portion (a root of the bottom bar). */
-@Composable fun QuranScreen(onMushaf: (Int?,Boolean)->Unit) {
-    val c=LocalPalette.current
-    val context=LocalContext.current
-    var q by remember {mutableStateOf(QuranStore.read(context))}
-    var today by remember {mutableIntStateOf(QuranStore.today(context))}
-    var streak by remember {mutableIntStateOf(QuranStore.streak(context))}
-    var pageDialog by rememberSaveable {mutableStateOf(false)}
-    var message by remember {mutableStateOf<String?>(null)}
-    val week=remember(today) {QuranStore.days(context).filterKeys {!it.isBefore(org.najwa.app.platform.WorshipDay.today(context).minusDays(6))}.values.sum()}
-    val companion=remember {WorshipSettingsStore.read(context).enabled}
-    var canUndo by remember {mutableStateOf(companion && WorshipRecorder.lastQuranRange(context)!=null)}
-    val letters=remember(today) {if(companion) org.najwa.app.platform.WorshipStore.entries(context,org.najwa.app.platform.WorshipDay.today(context))
-        .filter {it.action==org.najwa.app.platform.WorshipStore.QURAN_RANGE}.map {org.najwa.app.platform.QuranPageLetters.letters(context,it.from,it.count.toInt())}
-        .takeIf {it.isNotEmpty() && it.all {n->n!=null}}?.sumOf {it ?: 0L} else null}
-    fun refresh(next: QuranStore.State,before: QuranStore.State) {
-        val earlier=today
-        q=next;today=QuranStore.today(context);streak=QuranStore.streak(context)
-        canUndo=companion && WorshipRecorder.lastQuranRange(context)!=null
-        message=if(next.khatmas>before.khatmas)context.getString(R.string.quran_khatma_done)
-            else if(earlier<next.goal && today>=next.goal)context.getString(R.string.quran_goal_done) else null
-    }
-    // Pages read outside the app. Right after reading in the mushaf, ask first, so the same reading is not counted twice.
-    var confirmOutside by remember {mutableStateOf<Int?>(null)}
-    fun addOutside(pages: Int,confirmed: Boolean=false) {
-        val recent=QuranStore.recentMushafPages(context)
-        if(!confirmed && recent>0) {confirmOutside=pages;return}
-        val before=q;refresh(QuranStore.addPages(context,pages),before)
-    }
-    val a=accent("teal")
-    PageHeading(stringResource(R.string.quran_title),stringResource(R.string.mushaf_intro))
-    // The mushaf itself: continue where you stopped, or choose a surah or juz.
-    val last=remember {QuranStore.lastViewed(context)}
-    Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=24,selected=true) {
-        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                IconBadge("mushaf",accent("amber"),46)
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.mushaf_title),color=c.text,fontSize=18.sp,fontWeight=FontWeight.Bold)
-                    Text(stringResource(R.string.mushaf_continue_hint,n(last),n(juzOfPage(last))),color=c.secondary,fontSize=13.sp)
-                }
-            }
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                Button(onClick={onMushaf(null,false)},modifier=Modifier.weight(1f).heightIn(min=48.dp),shape=RoundedCornerShape(16.dp),
-                    colors=ButtonDefaults.buttonColors(containerColor=c.green,contentColor=c.bg)) {Text(stringResource(R.string.mushaf_continue),fontWeight=FontWeight.Bold)}
-                OptionButton(stringResource(R.string.mushaf_index),false,Modifier.weight(1f)) {onMushaf(null,true)}
-            }
-        }
-    }
-    Panel(Modifier.fillMaxWidth(),radius=24) {
-        Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-            val progress by animateFloatAsState(q.page/QuranStore.PAGES.toFloat(),tween(400),label="khatma")
-            Box(Modifier.size(112.dp),contentAlignment=Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val w=10.dp.toPx();val r=size.minDimension/2-w/2
-                    drawArc(c.track,0f,360f,false,Offset(center.x-r,center.y-r),Size(r*2,r*2),style=Stroke(w))
-                    drawArc(a.ink,-90f,360f*progress,false,Offset(center.x-r,center.y-r),Size(r*2,r*2),style=Stroke(w,cap=StrokeCap.Round))
-                }
-                Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                    Text("${n((progress*100).toInt())}%",color=c.text,fontSize=22.sp,fontWeight=FontWeight.Bold)
-                    Text(stringResource(R.string.quran_of_khatma),color=c.secondary,fontSize=11.sp)
-                }
-            }
-            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                Text(if(q.page==0)stringResource(R.string.quran_start) else stringResource(R.string.quran_khatma_at,n(q.page),n(juzOfPage(q.page))),
-                    color=c.text,fontSize=16.sp,fontWeight=FontWeight.Bold)
-                Text(stringResource(R.string.quran_khatmas,n(q.khatmas)),color=c.secondary,fontSize=13.sp)
-                if(streak>0)Text(stringResource(R.string.streak_days,n(streak)),color=a.ink,fontSize=12.sp,fontWeight=FontWeight.Bold,
-                    modifier=Modifier.background(a.tint,CircleShape).padding(horizontal=10.dp,vertical=3.dp))
-            }
-        }
-    }
-    Spacer(Modifier.height(14.dp))
-    SettingsCard(stringResource(R.string.quran_today_title),stringResource(R.string.quran_today_pages,Counts.format(context,today.toLong()),Counts.pages(context,q.goal))) {
-        val shown by animateFloatAsState((today/q.goal.toFloat()).coerceAtMost(1f),tween(300),label="today")
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.track)) {
-            Box(Modifier.fillMaxWidth(shown).fillMaxHeight().background(if(today>=q.goal)c.green else a.ink,CircleShape))
-        }
-        // Reading in the app's mushaf records itself; these buttons are for a printed mushaf or memory.
-        Text(stringResource(R.string.quran_add_outside),color=c.text,fontSize=14.sp,fontWeight=FontWeight.Bold)
-        Text(stringResource(R.string.quran_add_outside_help),color=c.secondary,fontSize=12.sp)
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            listOf(1,2,5,10).forEach {pages->
-                // A left-to-right mark keeps the plus before the number in Arabic layouts.
-                OptionButton("‎+${n(pages)}",false,Modifier.weight(1f)) {addOutside(pages)}
-            }
-        }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            OptionButton(stringResource(R.string.quran_add_juz),false,Modifier.weight(1f)) {addOutside(20)}
-            OptionButton(stringResource(R.string.quran_set_page),false,Modifier.weight(1f)) {pageDialog=true}
-        }
-        AnimatedVisibility(message!=null) {Text(message.orEmpty(),color=c.mint,fontSize=14.sp,fontWeight=FontWeight.Bold)}
-        Text(stringResource(R.string.quran_week,n(week)),color=c.secondary,fontSize=12.sp)
-        if(letters!=null && letters>0)Text(stringResource(R.string.quran_letters_today,java.text.NumberFormat.getIntegerInstance(Locale.US).format(letters)),color=c.secondary,fontSize=12.sp)
-        // A mistaken entry can be taken back; it restores the page, the day's count and its record.
-        if(canUndo)TextButton(onClick={val before=q;QuranStore.undoLast(context)?.let {refresh(it,before);message=null}}) {
-            Text(stringResource(R.string.quran_undo),color=c.mint)
-        }
-    }
-    confirmOutside?.let {pages->
-        AlertDialog(onDismissRequest={confirmOutside=null},
-            text={Text(stringResource(R.string.quran_recent_mushaf,Counts.pages(context,QuranStore.recentMushafPages(context))))},
-            confirmButton={TextButton(onClick={confirmOutside=null;addOutside(pages,true)}) {Text(stringResource(R.string.quran_add_anyway))}},
-            dismissButton={TextButton(onClick={confirmOutside=null}) {Text(stringResource(R.string.action_cancel))}})
-    }
-    // Completed khatmas, newest first.
-    val log=remember(q.khatmas) {QuranStore.khatmaLog(context)}
-    if(log.isNotEmpty())SettingsCard(stringResource(R.string.khatma_log_title)) {
-        log.take(12).forEachIndexed {i,(date,days)->
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Text(Counts.digits(context,date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG)
-                    .withLocale(context.resources.configuration.locales[0]))),Modifier.weight(1f),color=c.text,fontSize=14.sp)
-                if(days!=null)Text(stringResource(R.string.count_days,Counts.format(context,days.toLong())),color=c.secondary,fontSize=12.sp)
-                Spacer(Modifier.width(8.dp))
-                Text("#${n(log.size-i)}",color=c.mint,fontSize=12.sp,fontWeight=FontWeight.Bold)
-            }
-        }
-    }
-    SettingsCard(stringResource(R.string.quran_goal),stringResource(R.string.quran_goal_help)) {
-        // The same khatma plan as in Settings and the mushaf.
-        KhatmaPlanPicker(q.goal,appPlanColors()) {q=QuranStore.read(context);org.najwa.app.platform.DayWidget.update(context)}
-    }
-    if(pageDialog) {
-        var text by rememberSaveable {mutableStateOf(if(q.page>0)q.page.toString() else "")}
-        val value=text.toIntOrNull()
-        val valid=value!=null && value in 0..QuranStore.PAGES
-        AlertDialog(onDismissRequest={pageDialog=false},title={Text(stringResource(R.string.quran_set_page_title))},text={
-            OutlinedTextField(text,{text=it.filter(Char::isDigit).take(3)},label={Text(stringResource(R.string.quran_page_label))},singleLine=true,isError=text.isNotEmpty() && !valid,
-                keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
-        },confirmButton={TextButton(enabled=valid,onClick={val before=q;refresh(QuranStore.moveTo(context,value ?: 0),before);pageDialog=false}) {Text(stringResource(R.string.action_save))}},
-            dismissButton={TextButton(onClick={pageDialog=false}) {Text(stringResource(R.string.action_cancel))}})
     }
 }

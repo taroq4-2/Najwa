@@ -168,7 +168,7 @@ internal fun NotificationReadiness(notificationsAllowed: Boolean,exactAlarmsAllo
         if(p.preAdhanReminder) {
             val choices=(listOf(5,DEFAULT_PRE_ADHAN_MINUTES,15,20,30)+p.preAdhanMinutes).distinct().sorted()
             val ctx=LocalContext.current
-            OptionGrid(choices,p.preAdhanMinutes,{ctx.getString(R.string.minutes_short,it)},3) {onSave(p.copy(preAdhanMinutes=it))}
+            OptionGrid(choices,p.preAdhanMinutes,{org.najwa.app.platform.Counts.digits(ctx,ctx.getString(R.string.minutes_short,it))},3) {onSave(p.copy(preAdhanMinutes=it))}
         }
         HorizontalDivider(color=c.border)
         AlertSwitch(stringResource(R.string.jumuah_title),stringResource(R.string.jumuah_subtitle),p.jumuah) {onSave(p.copy(jumuah=it))}
@@ -182,7 +182,7 @@ internal fun NotificationReadiness(notificationsAllowed: Boolean,exactAlarmsAllo
     }
     // 2) Per-prayer selection as a compact table (prayer · adhan · iqama).
     ExpandableSettings(stringResource(R.string.alerts_prayers_title),
-        stringResource(R.string.alerts_prayers_summary,p.adhanPrayers.size,p.iqamaPrayers.size)) {
+        numberText(R.string.alerts_prayers_summary,p.adhanPrayers.size,p.iqamaPrayers.size)) {
         Text(uiText("تُطبّق الاختيارات عند تشغيل مفاتيح التنبيهات أعلاه."),color=c.secondary,fontSize=12.sp)
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
@@ -209,7 +209,7 @@ private fun AlertSwitch(title: String,subtitle: String,checked: Boolean,onChange
     val c=LocalPalette.current
     Row(verticalAlignment=Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {Text(title,color=c.text);Text(subtitle,color=c.secondary,fontSize=12.sp)}
-        Switch(checked,onChange,modifier=Modifier.semantics {contentDescription=title})
+        Switch(checked,onChange,colors=silenceSwitchColors(),modifier=Modifier.semantics {contentDescription=title})
     }
 }
 
@@ -232,5 +232,33 @@ private fun AlertPrayerCheck(label: String,selected: Boolean,active: Boolean,onC
     }
     ExpandableSettings(stringResource(R.string.alerts_iqama_times_title),stringResource(R.string.alerts_iqama_times_summary),initiallyExpanded=p.activeMosque==null) {
         PrayerDurations("الإقامة بعد الأذان","حدّد المدة لكل صلاة حسب مسجدك. هذه تذكيرات حسب إعدادك وليست مواقيت إقامة معتمدة.",p.iqamaMinutes,defaultIqamaMinutes(),1,framed=false) {onSave(p.copy(iqamaMinutes=it))}
+    }
+    IqamaClockSettings(p,onSave)
+}
+
+/** An iqama at the same hour whatever the adhan: chosen per prayer, with a note on a day it cannot apply. */
+@Composable private fun IqamaClockSettings(p: Preferences,onSave: (Preferences)->Unit) {
+    val c=LocalPalette.current
+    val context=LocalContext.current
+    val today=remember(p) {runCatching {PrayerCalculator().calculate(java.time.LocalDate.now(p.city.zoneId),p).events.filter {it.prayer.isPrayer}}.getOrDefault(emptyList())}
+    fun suggested(prayer: Prayer)=(today.firstOrNull {it.prayer==prayer}?.time?.atZone(p.city.zoneId)?.let {it.hour*60+it.minute} ?: 720)
+        .let {(it+p.iqamaMinutes.getValue(prayer)+4)/5*5%1440}
+    fun set(prayer: Prayer,minutes: Int?)=onSave(p.copy(iqamaClock=if(minutes==null) p.iqamaClock-prayer else p.iqamaClock+(prayer to minutes)))
+    ExpandableSettings(stringResource(R.string.iqama_clock_title),stringResource(if(p.iqamaClock.isEmpty())R.string.settings_off else R.string.settings_on),initiallyExpanded=p.iqamaClock.isNotEmpty()) {
+        Text(stringResource(R.string.iqama_clock_help),color=c.secondary,fontSize=13.sp)
+        dailyPrayers.forEach {prayer->
+            val name=localizedPrayerName(prayer)
+            val minutes=p.iqamaClock[prayer]
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Switch(minutes!=null,{set(prayer,if(it)suggested(prayer) else null)},colors=silenceSwitchColors(),modifier=Modifier.semantics {contentDescription=name})
+                Text(name,Modifier.weight(1f),color=c.text)
+                if(minutes!=null) {
+                    val at=java.time.LocalDate.now(p.city.zoneId).atTime(minutes/60,minutes%60).atZone(p.city.zoneId).toInstant()
+                    OutlinedButton(onClick={android.app.TimePickerDialog(context,{_,h,m->set(prayer,h*60+m)},minutes/60,minutes%60,p.hour24).show()}) {Text(localizedUiTime(at,p))}
+                }
+            }
+            if(minutes!=null && today.firstOrNull {it.prayer==prayer}?.let {p.clockIqama(it)==null}==true)
+                Text(stringResource(R.string.iqama_clock_far),color=c.amber,fontSize=12.sp)
+        }
     }
 }
