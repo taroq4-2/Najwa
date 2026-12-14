@@ -246,6 +246,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var readingText: UInt32 = 0x1B1B1B
     public var tajweed = false
     public var mushafFlow = false
+    /// Two facing pages when an iPad is held sideways.
+    public var mushafSpread = true
     public var mushafScale = 1.0
     public var mushafSpacing = 1.0
     public var mushafAwake = true

@@ -37,6 +37,7 @@ home)
 worship)
   shot log dark ar -NajwaRoute log; shot tasbeeh dark ar -NajwaRoute tasbeeh; shot qibla light ar -NajwaRoute qibla; shot hasanat dark ar -NajwaRoute hasanat; shot month light ar -NajwaRoute month
   shot mushaf-hub light ar -NajwaTab mushaf; shot page-2 light ar -NajwaPage 2; shot page-293 light ar -NajwaPage 293 -NajwaReading PAPER; shot page-604 dark ar -NajwaPage 604
+  for s in family familyone familynew stats jump; do shot $s light ar -NajwaScreen $s; done; shot familyone-dark dark ar -NajwaScreen familyone; shot mushaf-hub-en dark en -NajwaTab mushaf
   shot page-tajweed light ar -NajwaPage 50 -NajwaTajweed -NajwaReading PAPER; shot page-flow dark ar -NajwaPage 293 -NajwaFlow
   shot adhkar-ar light ar -NajwaAdhkar evening; shot adhkar-dark dark ar -NajwaAdhkar after; shot adhkar-en light en -NajwaAdhkar morning ;;
 settings)

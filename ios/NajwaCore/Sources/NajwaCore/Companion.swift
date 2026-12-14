@@ -56,7 +56,38 @@ public struct PrayerLog: Codable, Equatable, Sendable {
     public var detail: [String: [String: PrayerStatus]] = [:]
     public var sunnah: [String: Set<SunnahPrayer>] = [:]
     public var qada = 0
+    /// Days of a lawful excuse: they neither break a streak nor add to it, and nothing is asked about them.
+    public var excused: Set<String> = []
+    /// The first day of an excuse that has not ended.
+    public var excusedSince: String?
+    /// The day an excuse ended: it stays excused, yet its remaining prayers are asked about again.
+    public var resumed: String?
     public init() {}
+
+    public func isExcused(_ day: CivilDate) -> Bool { excused.contains(day.description) || excusedSince.map { day.description >= $0 } == true }
+    /// Nothing is asked about this day's prayers.
+    public func excusedNow(_ day: CivilDate) -> Bool { isExcused(day) && (excusedSince != nil || resumed != day.description) }
+    public mutating func startExcuse(_ day: CivilDate) { if excusedSince == nil { excusedSince = day.description; resumed = nil } }
+    public mutating func endExcuse(_ today: CivilDate) {
+        // Turned on and off in one day: a slip, nothing is kept.
+        if let raw = excusedSince, raw < today.description { keepExcuse(until: today) }
+        excusedSince = nil
+        if excused.contains(today.description) { resumed = today.description }
+    }
+    /// One day, marked or cleared from the log.
+    public mutating func setExcused(_ day: CivilDate, _ on: Bool, today: CivilDate) {
+        if on { excused.insert(day.description); trimExcused(today); return }
+        if let raw = excusedSince, day.description >= raw { keepExcuse(until: today.adding(days: -1)); excusedSince = today.description }
+        excused.remove(day.description)
+    }
+    private mutating func keepExcuse(until last: CivilDate) {
+        guard let raw = excusedSince else { return }
+        for i in 0..<400 { let d = last.adding(days: -i).description; if d < raw { break }; excused.insert(d) }
+        trimExcused(last)
+    }
+    private mutating func trimExcused(_ day: CivilDate) { let oldest = day.adding(days: -400).description; excused = excused.filter { $0 > oldest } }
+    /// The prayers these days could count: an excused day asks for none.
+    public func expected(_ today: CivilDate, _ days: Int) -> Int { (0..<days).reduce(0) { let d = today.adding(days: -$1); return $0 + (isExcused(d) ? prayedCount(d) : 5) } }
 
     public func status(_ date: CivilDate, _ prayer: Prayer) -> PrayerStatus? { detail[date.description]?[prayer.rawValue] }
     public func prayed(_ date: CivilDate, _ prayer: Prayer) -> Bool { status(date, prayer)?.prayed == true }
@@ -88,26 +119,36 @@ public struct PrayerLog: Codable, Equatable, Sendable {
     public func streak(_ today: CivilDate) -> Int {
         var day = prayedCount(today) == 5 ? today : today.adding(days: -1)
         var n = 0
-        while prayedCount(day) == 5 { n += 1; day = day.adding(days: -1) }
+        for _ in 0..<400 {
+            if prayedCount(day) == 5 { n += 1 } else if !isExcused(day) { break }
+            day = day.adding(days: -1)
+        }
         return n
     }
     /// The longest run of complete days kept in the log.
     public func bestStreak(_ today: CivilDate) -> Int {
         var best = 0, run = 0
         for i in (0..<400).reversed() {
-            if prayedCount(today.adding(days: -i)) == 5 { run += 1; best = max(best, run) } else { run = 0 }
+            let d = today.adding(days: -i)
+            if prayedCount(d) == 5 { run += 1; best = max(best, run) } else if !isExcused(d) { run = 0 }
         }
         return best
     }
     /// Consecutive days with this prayer, ending today or yesterday.
     public func prayerStreak(_ prayer: Prayer, _ today: CivilDate) -> Int {
         var day = prayed(today, prayer) ? today : today.adding(days: -1), n = 0
-        while prayed(day, prayer) { n += 1; day = day.adding(days: -1) }
+        for _ in 0..<400 {
+            if prayed(day, prayer) { n += 1 } else if !isExcused(day) { break }
+            day = day.adding(days: -1)
+        }
         return n
     }
     /// The prayer most often left unmarked lately, when one clearly lags.
     public func weakest(_ today: CivilDate, _ days: Int = 14) -> Prayer? {
-        let rates = Prayer.daily.map { p in (p, prayerDays(p, prayed(today, p) ? today : today.adding(days: -1), days)) }
+        let rates = Prayer.daily.map { p -> (Prayer, Int) in
+            let last = prayed(today, p) ? today : today.adding(days: -1)
+            return (p, (0..<days).map { last.adding(days: -$0) }.filter { !isExcused($0) && prayed($0, p) }.count)
+        }
         guard let low = rates.min(by: { $0.1 < $1.1 }), let high = rates.map(\.1).max(), low.1 < high else { return nil }
         return low.0
     }

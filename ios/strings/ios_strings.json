@@ -2259,13 +2259,13 @@
 "Gül"
 ],
 "mushaf_zoom_help_ios": [
-"في المصحف: قرّب بإصبعين لتكبير النص المتدفق، وصغّره حتى تعود إلى الصفحة.",
-"In the mushaf: pinch out for large flowing text, and pinch in until you return to the page.",
-"Di mushaf: cubit keluar untuk teks besar, cubit ke dalam untuk kembali ke halaman.",
-"مصحف میں: دو انگلیوں سے بڑا کریں، چھوٹا کر کے صفحے پر لوٹیں۔",
-"মুসহাফে: দুই আঙুলে বড় করুন, ছোট করে পৃষ্ঠায় ফিরুন।",
-"मुसहफ़ में: दो उँगलियों से बड़ा करें, छोटा करके पृष्ठ पर लौटें।",
-"Mushafta: büyütmek için açın, sayfaya dönmek için kısın."
+"في المصحف: قرّب بإصبعين لتكبير النص، ثم انزل فتظهر الصفحة التالية تحت الحالية مباشرة. وصغّره حتى تعود إلى الصفحة الكاملة.",
+"In the mushaf: pinch out for large text, then scroll down and the next page follows right below. Pinch in until you return to the full page.",
+"Di mushaf: cubit keluar untuk teks besar, lalu gulir ke bawah dan halaman berikutnya langsung menyusul. Cubit ke dalam hingga kembali ke halaman penuh.",
+"مصحف میں: دو انگلیوں سے متن بڑا کریں، پھر نیچے جائیں تو اگلا صفحہ فوراً نیچے آئے گا۔ پورے صفحے پر واپسی کے لیے چھوٹا کریں۔",
+"মুসহাফে: দুই আঙুলে লেখা বড় করুন, তারপর নিচে নামলে পরের পৃষ্ঠা ঠিক নিচেই আসবে। পুরো পৃষ্ঠায় ফিরতে ছোট করুন।",
+"मुस्हफ़ में: दो उँगलियों से पाठ बड़ा करें, फिर नीचे जाएँ तो अगला पृष्ठ ठीक नीचे आएगा। पूरे पृष्ठ पर लौटने के लिए छोटा करें।",
+"Mushafta: iki parmakla yazıyı büyütün, aşağı kaydırınca sonraki sayfa hemen altından gelir. Tam sayfaya dönmek için küçültün."
 ],
 "read_dwell_ios": [
 "المدة قبل التسجيل",
@@ -4183,5 +4183,878 @@
 "গোপনীয়তা, যোগাযোগ ও শেয়ার",
 "गोपनीयता, संपर्क और साझा करना",
 "Gizlilik, iletişim ve paylaşım"
+],
+"family_title_ios": [
+"الختمة العائلية",
+"Family khatma",
+"Khatam keluarga",
+"خاندانی ختم",
+"পারিবারিক খতম",
+"पारिवारिक ख़त्म",
+"Aile hatmi"
+],
+"family_intro_short_ios": [
+"قسّم الأجزاء الثلاثين بين أهلك أو أصدقائك",
+"Share the thirty juz among family or friends",
+"Bagi tiga puluh juz dengan keluarga atau teman",
+"تیس پارے گھر والوں یا دوستوں میں تقسیم کریں",
+"ত্রিশ পারা পরিবার বা বন্ধুদের মধ্যে ভাগ করুন",
+"तीस पारे परिवार या दोस्तों में बाँटें",
+"Otuz cüzü aile veya arkadaşlarınızla paylaşın"
+],
+"family_all_ios": [
+"الكل",
+"All",
+"Semua",
+"سب",
+"সব",
+"सभी",
+"Tümü"
+],
+"family_intro_ios": [
+"ختمة واحدة تتعاونون عليها، لكل شخص نصيبه من الأجزاء.",
+"One khatma read together, each person with their own juz.",
+"Satu khatam bersama, setiap orang dengan juznya sendiri.",
+"ایک ختم سب مل کر، ہر فرد کے اپنے پارے۔",
+"সবাই মিলে একটি খতম, প্রত্যেকের নিজের পারা।",
+"सब मिलकर एक ख़त्म, हर व्यक्ति के अपने पारे।",
+"Birlikte okunan tek hatim, herkesin kendi cüzleri."
+],
+"family_step1_ios": [
+"سمِّ الختمة واكتب أسماء المشاركين، وتُقسم الأجزاء بالتساوي.",
+"Name the khatma and its people; the juz divide evenly.",
+"Beri nama khatam dan tulis pesertanya; juz dibagi rata.",
+"ختم کا نام اور شرکا کے نام لکھیں؛ پارے برابر تقسیم ہو جائیں گے۔",
+"খতমের নাম ও অংশগ্রহণকারীদের নাম লিখুন; পারা সমানভাবে ভাগ হবে।",
+"ख़त्म का नाम और लोगों के नाम लिखें; पारे बराबर बँट जाएँगे।",
+"Hatme ad verin, katılanları yazın; cüzler eşit bölünür."
+],
+"family_step2_ios": [
+"أرسل الرابط إليهم، فيختار كلٌّ منهم اسمه.",
+"Send them the link; each one picks their name.",
+"Kirim tautannya; masing-masing memilih namanya.",
+"انہیں لنک بھیجیں؛ ہر ایک اپنا نام چنے گا۔",
+"তাদের লিংক পাঠান; প্রত্যেকে নিজের নাম বেছে নেবে।",
+"उन्हें लिंक भेजें; हर कोई अपना नाम चुनेगा।",
+"Bağlantıyı gönderin; herkes kendi adını seçer."
+],
+"family_step3_ios": [
+"بعد إتمام جزء أرسل الرابط المحدّث ليعرف الجميع.",
+"After finishing a juz, send the updated link so everyone knows.",
+"Setelah selesai satu juz, kirim tautan terbaru agar semua tahu.",
+"پارہ مکمل کرنے کے بعد تازہ لنک بھیجیں تاکہ سب کو معلوم ہو۔",
+"একটি পারা শেষ হলে হালনাগাদ লিংক পাঠান, যাতে সবাই জানে।",
+"पारा पूरा होने पर नया लिंक भेजें ताकि सबको पता चले।",
+"Bir cüz bitince güncel bağlantıyı gönderin, herkes bilsin."
+],
+"family_new_ios": [
+"ختمة عائلية جديدة",
+"New family khatma",
+"Khatam keluarga baru",
+"نیا خاندانی ختم",
+"নতুন পারিবারিক খতম",
+"नया पारिवारिक ख़त्म",
+"Yeni aile hatmi"
+],
+"family_join_ios": [
+"وصلك رابط ختمة؟",
+"Received a khatma link?",
+"Menerima tautan khatam?",
+"ختم کا لنک ملا ہے؟",
+"খতমের লিংক পেয়েছেন?",
+"ख़त्म का लिंक मिला है?",
+"Hatim bağlantısı mı aldınız?"
+],
+"family_join_help_ios": [
+"اضغط الرابط، أو انسخ الرسالة كاملة ثم ألصقها هنا.",
+"Tap the link, or copy the whole message and paste it here.",
+"Ketuk tautannya, atau salin seluruh pesan lalu tempel di sini.",
+"لنک دبائیں، یا پورا پیغام کاپی کر کے یہاں چسپاں کریں۔",
+"লিংকে চাপুন, অথবা পুরো বার্তা কপি করে এখানে পেস্ট করুন।",
+"लिंक दबाएँ, या पूरा संदेश कॉपी करके यहाँ पेस्ट करें।",
+"Bağlantıya dokunun ya da tüm mesajı kopyalayıp buraya yapıştırın."
+],
+"family_invalid_ios": [
+"لم يُعثر على ختمة صالحة في هذا النص أو الرابط.",
+"No valid khatma was found in this text or link.",
+"Tidak ditemukan khatam yang sah dalam teks atau tautan ini.",
+"اس متن یا لنک میں کوئی درست ختم نہیں ملا۔",
+"এই লেখা বা লিংকে কোনো বৈধ খতম পাওয়া যায়নি।",
+"इस पाठ या लिंक में कोई मान्य ख़त्म नहीं मिला।",
+"Bu metinde veya bağlantıda geçerli bir hatim bulunamadı."
+],
+"family_privacy_ios": [
+"لا خادم ولا حسابات: الأسماء والأجزاء تنتقل داخل الرابط الذي ترسله أنت فقط، فمن يصله الرابط يراها.",
+"No server and no accounts: names and juz travel only inside the link you send, and whoever has the link can see them.",
+"Tanpa server dan akun: nama dan juz hanya ada di tautan yang Anda kirim, dan siapa pun yang menerimanya dapat melihatnya.",
+"نہ سرور نہ اکاؤنٹ: نام اور پارے صرف اسی لنک میں جاتے ہیں جو آپ بھیجتے ہیں، اور جسے لنک ملے وہ انہیں دیکھ سکتا ہے۔",
+"কোনো সার্ভার বা অ্যাকাউন্ট নেই: নাম ও পারা শুধু আপনার পাঠানো লিংকেই থাকে, আর যার কাছে লিংক আছে সে তা দেখতে পায়।",
+"न सर्वर, न खाता: नाम और पारे केवल आपके भेजे लिंक में जाते हैं, और जिसे लिंक मिले वह उन्हें देख सकता है।",
+"Sunucu ve hesap yok: adlar ve cüzler yalnızca gönderdiğiniz bağlantının içindedir; bağlantıyı alan herkes görebilir."
+],
+"family_name_ios": [
+"اسم الختمة",
+"Khatma name",
+"Nama khatam",
+"ختم کا نام",
+"খতমের নাম",
+"ख़त्म का नाम",
+"Hatmin adı"
+],
+"family_name_hint_ios": [
+"مثل: ختمة العائلة",
+"For example: Our family",
+"Contoh: Keluarga kami",
+"مثلاً: ہمارا خاندان",
+"যেমন: আমাদের পরিবার",
+"जैसे: हमारा परिवार",
+"Örneğin: Ailemiz"
+],
+"family_you_ios": [
+"اسمك",
+"Your name",
+"Nama Anda",
+"آپ کا نام",
+"আপনার নাম",
+"आपका नाम",
+"Adınız"
+],
+"family_person_ios": [
+"اسم مشارك",
+"Participant name",
+"Nama peserta",
+"شریک کا نام",
+"অংশগ্রহণকারীর নাম",
+"सहभागी का नाम",
+"Katılımcının adı"
+],
+"family_add_ios": [
+"إضافة مشارك",
+"Add a person",
+"Tambah peserta",
+"فرد شامل کریں",
+"একজন যোগ করুন",
+"व्यक्ति जोड़ें",
+"Kişi ekle"
+],
+"family_people_ios": [
+"المشاركون",
+"Participants",
+"Peserta",
+"شرکا",
+"অংশগ্রহণকারী",
+"सहभागी",
+"Katılımcılar"
+],
+"family_split_ios": [
+"تُقسم الأجزاء الثلاثون بالترتيب والتساوي بين الأسماء المكتوبة.",
+"The thirty juz divide in order, evenly among the names written.",
+"Tiga puluh juz dibagi berurutan dan merata di antara nama yang ditulis.",
+"تیس پارے ترتیب سے لکھے گئے ناموں میں برابر تقسیم ہوتے ہیں۔",
+"ত্রিশ পারা ক্রমানুসারে লেখা নামগুলোর মধ্যে সমানভাবে ভাগ হয়।",
+"तीस पारे क्रम से लिखे नामों में बराबर बँटते हैं।",
+"Otuz cüz sırayla, yazılan adlar arasında eşit bölünür."
+],
+"family_dated_ios": [
+"تحديد يوم للختم",
+"Set a finishing day",
+"Tentukan hari selesai",
+"ختم کا دن مقرر کریں",
+"শেষ করার দিন ঠিক করুন",
+"पूरा करने का दिन तय करें",
+"Bitiş günü belirle"
+],
+"family_end_ios": [
+"يوم الختم",
+"Finishing day",
+"Hari selesai",
+"ختم کا دن",
+"শেষের দিন",
+"समापन का दिन",
+"Bitiş günü"
+],
+"family_juz_range_ios": [
+"الأجزاء %1$@",
+"Juz %1$@",
+"Juz %1$@",
+"پارے %1$@",
+"পারা %1$@",
+"पारे %1$@",
+"Cüzler %1$@"
+],
+"family_done_ios": [
+"تم %1$@ من %2$@ جزءًا",
+"%1$@ of %2$@ juz finished",
+"%1$@ dari %2$@ juz selesai",
+"%2$@ میں سے %1$@ پارے مکمل",
+"%2$@ পারার মধ্যে %1$@টি সম্পন্ন",
+"%2$@ में से %1$@ पारे पूरे",
+"%2$@ cüzden %1$@ tamamlandı"
+],
+"family_mine_done_ios": [
+"أتممت نصيبك، تقبّل الله",
+"Your share is complete, may Allah accept it",
+"Bagian Anda selesai, semoga Allah menerimanya",
+"آپ کا حصہ مکمل ہوا، اللہ قبول فرمائے",
+"আপনার অংশ সম্পন্ন, আল্লাহ কবুল করুন",
+"आपका हिस्सा पूरा हुआ, अल्लाह क़बूल करे",
+"Payınız tamamlandı, Allah kabul etsin"
+],
+"family_pages_left_ios": [
+"المتبقي من نصيبك: %1$@ صفحة",
+"Left in your share: %1$@ pages",
+"Sisa bagian Anda: %1$@ halaman",
+"آپ کے حصے میں باقی: %1$@ صفحات",
+"আপনার অংশে বাকি: %1$@ পৃষ্ঠা",
+"आपके हिस्से में शेष: %1$@ पृष्ठ",
+"Payınızda kalan: %1$@ sayfa"
+],
+"family_share_ios": [
+"إرسال الرابط المحدّث",
+"Send the updated link",
+"Kirim tautan terbaru",
+"تازہ لنک بھیجیں",
+"হালনাগাদ লিংক পাঠান",
+"नया लिंक भेजें",
+"Güncel bağlantıyı gönder"
+],
+"family_share_text_ios": [
+"«%1$@» في تطبيق نجوى. أُتم حتى الآن %2$@ من ٣٠ جزءًا. افتح الرابط، أو انسخ هذه الرسالة وألصقها في: المصحف ← الختمة العائلية.",
+"“%1$@” in the Najwa app. Finished so far: %2$@ of 30 juz. Open the link, or copy this message and paste it in: Mushaf → Family khatma.",
+"“%1$@” di aplikasi Najwa. Selesai sejauh ini: %2$@ dari 30 juz. Buka tautan, atau salin pesan ini dan tempel di: Mushaf → Khatam keluarga.",
+"نجویٰ ایپ میں ”%1$@“۔ اب تک 30 میں سے %2$@ پارے مکمل۔ لنک کھولیں، یا یہ پیغام کاپی کر کے یہاں چسپاں کریں: مصحف ← خاندانی ختم۔",
+"নাজওয়া অ্যাপে “%1$@”। এ পর্যন্ত ৩০ পারার %2$@টি সম্পন্ন। লিংক খুলুন, অথবা এই বার্তা কপি করে পেস্ট করুন: মুসহাফ → পারিবারিক খতম।",
+"नजवा ऐप में “%1$@”। अब तक 30 में से %2$@ पारे पूरे। लिंक खोलें, या यह संदेश कॉपी करके यहाँ पेस्ट करें: मुस्हफ़ → पारिवारिक ख़त्म।",
+"Najwa uygulamasında “%1$@”. Şu ana kadar 30 cüzden %2$@ tamamlandı. Bağlantıyı açın ya da bu mesajı kopyalayıp şuraya yapıştırın: Mushaf → Aile hatmi."
+],
+"family_share_note_ios": [
+"يحتاج المستلم إلى تطبيق نجوى على آيفون. بعض تطبيقات المراسلة لا تفتح الرابط بالضغط؛ عندها تُنسخ الرسالة وتُلصق في الختمة العائلية، أو يُصوَّر الرمز بالكاميرا.",
+"The other person needs Najwa on iPhone. Some messaging apps do not open the link with a tap; then copy the message and paste it in Family khatma, or point the camera at the code.",
+"Penerima memerlukan Najwa di iPhone. Beberapa aplikasi pesan tidak membuka tautan dengan ketukan; salin pesannya lalu tempel di Khatam keluarga, atau arahkan kamera ke kode.",
+"وصول کنندہ کے آئی فون پر نجویٰ ہونا ضروری ہے۔ بعض میسجنگ ایپس لنک دبانے سے نہیں کھولتیں؛ تب پیغام کاپی کر کے خاندانی ختم میں چسپاں کریں، یا کیمرے سے کوڈ اسکین کریں۔",
+"প্রাপকের আইফোনে নাজওয়া থাকতে হবে। কিছু মেসেজিং অ্যাপ চাপ দিলে লিংক খোলে না; তখন বার্তাটি কপি করে পারিবারিক খতমে পেস্ট করুন, বা ক্যামেরা দিয়ে কোডটি স্ক্যান করুন।",
+"पाने वाले के iPhone पर नजवा होना चाहिए। कुछ मैसेजिंग ऐप दबाने पर लिंक नहीं खोलते; तब संदेश कॉपी करके पारिवारिक ख़त्म में पेस्ट करें, या कैमरे से कोड स्कैन करें।",
+"Alıcının iPhone'unda Najwa olmalıdır. Bazı mesajlaşma uygulamaları bağlantıyı dokununca açmaz; o zaman mesajı kopyalayıp Aile hatmi'ne yapıştırın ya da kodu kamerayla okutun."
+],
+"family_remove_ios": [
+"حذف الختمة من جهازي",
+"Remove from my phone",
+"Hapus dari ponsel saya",
+"میرے فون سے حذف کریں",
+"আমার ফোন থেকে মুছুন",
+"मेरे फ़ोन से हटाएँ",
+"Telefonumdan kaldır"
+],
+"family_remove_ask_ios": [
+"تُحذف من جهازك وحده، وتبقى عند الآخرين وفي سجل قراءتك.",
+"It is removed from your phone only; others keep it, and your reading record stays.",
+"Hanya dihapus dari ponsel Anda; yang lain tetap memilikinya dan catatan bacaan Anda tetap ada.",
+"یہ صرف آپ کے فون سے حذف ہو گا؛ دوسروں کے پاس اور آپ کے ریکارڈ میں باقی رہے گا۔",
+"শুধু আপনার ফোন থেকে মুছবে; অন্যদের কাছে এবং আপনার পড়ার রেকর্ডে থাকবে।",
+"यह केवल आपके फ़ोन से हटेगा; दूसरों के पास और आपके पठन रिकॉर्ड में रहेगा।",
+"Yalnızca sizin telefonunuzdan kaldırılır; diğerlerinde ve okuma kaydınızda kalır."
+],
+"family_days_ios": [
+"الأيام المتبقية: %1$@",
+"Days left: %1$@",
+"Sisa hari: %1$@",
+"باقی دن: %1$@",
+"বাকি দিন: %1$@",
+"शेष दिन: %1$@",
+"Kalan gün: %1$@"
+],
+"family_late_ios": [
+"انتهى اليوم المحدد، والختمة مستمرة",
+"The chosen day has passed; the khatma goes on",
+"Hari yang dipilih telah lewat; khatam tetap berlanjut",
+"مقررہ دن گزر گیا، ختم جاری ہے",
+"নির্ধারিত দিন পার হয়েছে, খতম চলছে",
+"तय दिन बीत गया, ख़त्म जारी है",
+"Belirlenen gün geçti, hatim sürüyor"
+],
+"family_mine_ios": [
+"نصيبك",
+"Your share",
+"Bagian Anda",
+"آپ کا حصہ",
+"আপনার অংশ",
+"आपका हिस्सा",
+"Payınız"
+],
+"family_read_ios": [
+"اقرأ نصيبك من صفحة %1$@",
+"Read your share from page %1$@",
+"Baca bagian Anda dari halaman %1$@",
+"صفحہ %1$@ سے اپنا حصہ پڑھیں",
+"পৃষ্ঠা %1$@ থেকে আপনার অংশ পড়ুন",
+"पृष्ठ %1$@ से अपना हिस्सा पढ़ें",
+"Payınızı %1$@. sayfadan okuyun"
+],
+"family_apart_ios": [
+"تُحسب صفحاته في وردك اليومي، ولا تغيّر موضع ختمتك الخاصة.",
+"Its pages count in your daily portion and never move your own khatma.",
+"Halamannya dihitung dalam porsi harian Anda dan tidak mengubah posisi khatam pribadi.",
+"اس کے صفحات روزانہ کے ورد میں شمار ہوتے ہیں اور آپ کے ذاتی ختم کی جگہ نہیں بدلتے۔",
+"এর পৃষ্ঠাগুলো দৈনিক অংশে গণ্য হয়, আপনার নিজের খতমের স্থান বদলায় না।",
+"इसके पृष्ठ दैनिक हिस्से में गिने जाते हैं और आपके निजी ख़त्म की जगह नहीं बदलते।",
+"Sayfaları günlük payınıza sayılır, kendi hatminizin yerini değiştirmez."
+],
+"family_who_ios": [
+"من أنت في هذه الختمة؟",
+"Who are you in this khatma?",
+"Siapa Anda dalam khatam ini?",
+"اس ختم میں آپ کون ہیں؟",
+"এই খতমে আপনি কে?",
+"इस ख़त्म में आप कौन हैं?",
+"Bu hatimde siz kimsiniz?"
+],
+"family_who_help_ios": [
+"اختر اسمك ليظهر نصيبك وتُحسب صفحاته.",
+"Choose your name to see your share and count its pages.",
+"Pilih nama Anda untuk melihat bagian Anda dan menghitung halamannya.",
+"اپنا نام چنیں تاکہ آپ کا حصہ نظر آئے اور صفحات شمار ہوں۔",
+"আপনার অংশ দেখতে ও পৃষ্ঠা গণনা করতে নিজের নাম বাছুন।",
+"अपना हिस्सा देखने और पृष्ठ गिनने के लिए अपना नाम चुनें।",
+"Payınızı görmek ve sayfaları saymak için adınızı seçin."
+],
+"family_follow_ios": [
+"متابعة فقط دون نصيب",
+"Follow only, without a share",
+"Hanya mengikuti, tanpa bagian",
+"صرف دیکھنا، بغیر حصے کے",
+"শুধু অনুসরণ, অংশ ছাড়া",
+"केवल देखना, बिना हिस्से के",
+"Yalnızca takip et, pay alma"
+],
+"family_pace_ios": [
+"%1$@ صفحة في اليوم",
+"%1$@ pages a day",
+"%1$@ halaman sehari",
+"روزانہ %1$@ صفحات",
+"দিনে %1$@ পৃষ্ঠা",
+"रोज़ %1$@ पृष्ठ",
+"Günde %1$@ sayfa"
+],
+"family_complete_ios": [
+"تمت الختمة، تقبّل الله منكم",
+"The khatma is complete, may Allah accept it from you all",
+"Khatam selesai, semoga Allah menerimanya dari kalian",
+"ختم مکمل ہوا، اللہ آپ سب سے قبول فرمائے",
+"খতম সম্পন্ন, আল্লাহ আপনাদের সবার থেকে কবুল করুন",
+"ख़त्म पूरा हुआ, अल्लाह आप सबसे क़बूल करे",
+"Hatim tamamlandı, Allah hepinizden kabul etsin"
+],
+"family_again_ios": [
+"ابدأ ختمة أخرى",
+"Begin another khatma",
+"Mulai khatam lagi",
+"ایک اور ختم شروع کریں",
+"আরেকটি খতম শুরু করুন",
+"एक और ख़त्म शुरू करें",
+"Yeni bir hatim başlat"
+],
+"family_again_help_ios": [
+"بالأشخاص أنفسهم، ويأخذ كل واحد نصيب من بعده. أرسل لهم الرابط الجديد.",
+"The same people, each taking the next person's share. Send them the new link.",
+"Orang yang sama, masing-masing mengambil bagian orang berikutnya. Kirim tautan barunya.",
+"وہی لوگ، ہر ایک اگلے کا حصہ لے گا۔ انہیں نیا لنک بھیجیں۔",
+"একই মানুষ, প্রত্যেকে পরের জনের অংশ নেবে। তাদের নতুন লিংক পাঠান।",
+"वही लोग, हर कोई अगले का हिस्सा लेगा। उन्हें नया लिंक भेजें।",
+"Aynı kişiler; herkes bir sonrakinin payını alır. Yeni bağlantıyı gönderin."
+],
+"family_tap_juz_ios": [
+"اضغط رقم الجزء إذا أتمّه صاحبه أو قُرئ خارج التطبيق.",
+"Tap a juz when its reader finished it, or it was read outside the app.",
+"Ketuk juz jika pembacanya telah selesai, atau dibaca di luar aplikasi.",
+"پارہ مکمل ہو یا ایپ سے باہر پڑھا گیا ہو تو اس کے نمبر کو دبائیں۔",
+"পাঠক শেষ করলে বা অ্যাপের বাইরে পড়া হলে পারার নম্বরে চাপুন।",
+"पारा पूरा हो या ऐप के बाहर पढ़ा गया हो तो उसकी संख्या दबाएँ।",
+"Okuyan bitirdiyse veya uygulama dışında okunduysa cüze dokunun."
+],
+"family_finished_ios": [
+"الأجزاء المنتهية",
+"Finished juz",
+"Juz yang selesai",
+"مکمل پارے",
+"সম্পন্ন পারা",
+"पूरे पारे",
+"Biten cüzler"
+],
+"family_incoming_ios": [
+"لن يُحفظ شيء قبل أن تختار.",
+"Nothing is kept until you choose.",
+"Tidak ada yang disimpan sebelum Anda memilih.",
+"آپ کے انتخاب سے پہلے کچھ محفوظ نہیں ہو گا۔",
+"আপনি বেছে নেওয়ার আগে কিছুই সংরক্ষিত হবে না।",
+"आपके चुनने से पहले कुछ भी सहेजा नहीं जाएगा।",
+"Siz seçmeden hiçbir şey kaydedilmez."
+],
+"family_update_ios": [
+"هذه الختمة موجودة عندك. التحديث يضيف ما أتمّه الآخرون، ولا يحذف ما أتممته.",
+"You already have this khatma. The update adds what others finished and removes nothing of yours.",
+"Anda sudah memiliki khatam ini. Pembaruan menambahkan yang diselesaikan orang lain dan tidak menghapus milik Anda.",
+"یہ ختم آپ کے پاس موجود ہے۔ تازہ کاری دوسروں کے مکمل پارے شامل کرتی ہے اور آپ کا کچھ نہیں مٹاتی۔",
+"এই খতম আপনার কাছে আছে। হালনাগাদে অন্যদের শেষ করা পারা যোগ হবে, আপনার কিছু মুছবে না।",
+"यह ख़त्म आपके पास है। अपडेट दूसरों के पूरे पारे जोड़ता है और आपका कुछ नहीं हटाता।",
+"Bu hatim sizde var. Güncelleme başkalarının bitirdiklerini ekler, sizinkileri silmez."
+],
+"family_nothing_new_ios": [
+"لا جديد في هذا الرابط.",
+"Nothing new in this link.",
+"Tidak ada yang baru di tautan ini.",
+"اس لنک میں کچھ نیا نہیں۔",
+"এই লিংকে নতুন কিছু নেই।",
+"इस लिंक में कुछ नया नहीं।",
+"Bu bağlantıda yeni bir şey yok."
+],
+"family_news_ios": [
+"أجزاء أُتمّت حديثًا: %1$@",
+"Newly finished juz: %1$@",
+"Juz yang baru selesai: %1$@",
+"نئے مکمل پارے: %1$@",
+"নতুন সম্পন্ন পারা: %1$@",
+"नए पूरे पारे: %1$@",
+"Yeni biten cüzler: %1$@"
+],
+"family_update_do_ios": [
+"تحديث الختمة",
+"Update the khatma",
+"Perbarui khatam",
+"ختم تازہ کریں",
+"খতম হালনাগাদ করুন",
+"ख़त्म अपडेट करें",
+"Hatmi güncelle"
+],
+"family_full_ios": [
+"بلغت الحد الأقصى من الختمات المشتركة. احذف واحدة قديمة أولًا.",
+"You have reached the limit of shared khatmas. Remove an old one first.",
+"Batas khatam bersama tercapai. Hapus yang lama dahulu.",
+"مشترکہ ختم کی حد پوری ہو گئی۔ پہلے کوئی پرانا حذف کریں۔",
+"যৌথ খতমের সীমা পূর্ণ। আগে পুরোনো একটি মুছুন।",
+"साझा ख़त्म की सीमा पूरी हो गई। पहले कोई पुराना हटाएँ।",
+"Ortak hatim sınırına ulaştınız. Önce eski birini kaldırın."
+],
+"mushaf_pin_ios": [
+"تثبيت للوصول السريع",
+"Pin for quick access",
+"Sematkan untuk akses cepat",
+"فوری رسائی کے لیے پن کریں",
+"দ্রুত খুলতে পিন করুন",
+"जल्दी खोलने के लिए पिन करें",
+"Hızlı erişim için sabitle"
+],
+"mushaf_unpin_ios": [
+"إلغاء التثبيت",
+"Unpin",
+"Lepas sematan",
+"پن ہٹائیں",
+"পিন সরান",
+"पिन हटाएँ",
+"Sabitlemeyi kaldır"
+],
+"index_surahs_ios": [
+"السور",
+"Surahs",
+"Surah",
+"سورتیں",
+"সূরা",
+"सूरह",
+"Sureler"
+],
+"index_juz_ios": [
+"الأجزاء والأحزاب",
+"Juz and hizb",
+"Juz dan hizb",
+"پارے اور حزب",
+"পারা ও হিযব",
+"पारे और हिज़्ब",
+"Cüz ve hizip"
+],
+"index_all_ios": [
+"كل السور",
+"All surahs",
+"Semua surah",
+"تمام سورتیں",
+"সব সূরা",
+"सभी सूरह",
+"Tüm sureler"
+],
+"index_from_start_ios": [
+"من الفاتحة",
+"From Al-Fatihah",
+"Dari Al-Fatihah",
+"الفاتحہ سے",
+"আল-ফাতিহা থেকে",
+"अल-फ़ातिहा से",
+"Fatiha'dan"
+],
+"index_from_end_ios": [
+"من الناس",
+"From An-Nas",
+"Dari An-Nas",
+"الناس سے",
+"আন-নাস থেকে",
+"अन-नास से",
+"Nas'tan"
+],
+"index_from_ios": [
+"يبدأ من %1$@ · الآية %2$@",
+"Starts at %1$@ · verse %2$@",
+"Mulai dari %1$@ · ayat %2$@",
+"آغاز: %1$@ · آیت %2$@",
+"শুরু: %1$@ · আয়াত %2$@",
+"आरंभ: %1$@ · आयत %2$@",
+"Başlangıç: %1$@ · ayet %2$@"
+],
+"index_hizbs_ios": [
+"أحزاب الجزء %1$@ وأرباعه",
+"Hizbs and quarters of juz %1$@",
+"Hizb dan seperempat juz %1$@",
+"پارہ %1$@ کے حزب اور ربع",
+"পারা %1$@-এর হিযব ও চতুর্থাংশ",
+"पारा %1$@ के हिज़्ब और चौथाई",
+"%1$@. cüzün hizipleri ve çeyrekleri"
+],
+"index_sajdahs_ios": [
+"مواضع السجدة (%1$@)",
+"Places of sajdah (%1$@)",
+"Tempat sajdah (%1$@)",
+"سجدے کے مقامات (%1$@)",
+"সিজদার স্থান (%1$@)",
+"सजदे के स्थान (%1$@)",
+"Secde yerleri (%1$@)"
+],
+"hizb_0_ios": [
+"الحزب %1$@",
+"Hizb %1$@",
+"Hizb %1$@",
+"حزب %1$@",
+"হিযব %1$@",
+"हिज़्ब %1$@",
+"Hizip %1$@"
+],
+"hizb_1_ios": [
+"ربع الحزب %1$@",
+"¼ of hizb %1$@",
+"¼ hizb %1$@",
+"¼ حزب %1$@",
+"¼ হিযব %1$@",
+"¼ हिज़्ब %1$@",
+"¼ hizip %1$@"
+],
+"hizb_2_ios": [
+"نصف الحزب %1$@",
+"½ of hizb %1$@",
+"½ hizb %1$@",
+"½ حزب %1$@",
+"½ হিযব %1$@",
+"½ हिज़्ब %1$@",
+"½ hizip %1$@"
+],
+"hizb_3_ios": [
+"ثلاثة أرباع الحزب %1$@",
+"¾ of hizb %1$@",
+"¾ hizb %1$@",
+"¾ حزب %1$@",
+"¾ হিযব %1$@",
+"¾ हिज़्ब %1$@",
+"¾ hizip %1$@"
+],
+"mushaf_search_all_ios": [
+"سورة أو آية أو رقم صفحة",
+"Surah, verse or page number",
+"Surah, ayat atau nomor halaman",
+"سورت، آیت یا صفحہ نمبر",
+"সূরা, আয়াত বা পৃষ্ঠা নম্বর",
+"सूरह, आयत या पृष्ठ संख्या",
+"Sure, ayet veya sayfa numarası"
+],
+"mushaf_search_tips_ios": [
+"جرّب اسم سورة، أو كلمات من آية، أو «الكهف ١٠»، أو «جزء ٥»، أو رقم صفحة.",
+"Try a surah name, words of a verse in Arabic, “Kahf 10”, “juz 5” or a page number.",
+"Coba nama surah, kata ayat dalam bahasa Arab, “Kahf 10”, “juz 5”, atau nomor halaman.",
+"سورت کا نام، آیت کے عربی الفاظ، “Kahf 10”، “juz 5” یا صفحہ نمبر آزمائیں۔",
+"সূরার নাম, আয়াতের আরবি শব্দ, “Kahf 10”, “juz 5” বা পৃষ্ঠা নম্বর লিখে দেখুন।",
+"सूरह का नाम, आयत के अरबी शब्द, “Kahf 10”, “juz 5” या पृष्ठ संख्या आज़माएँ।",
+"Sure adı, ayetin Arapça kelimeleri, “Kahf 10”, “juz 5” veya sayfa numarası deneyin."
+],
+"mushaf_open_page_ios": [
+"صفحة %1$@",
+"Page %1$@",
+"Halaman %1$@",
+"صفحہ %1$@",
+"পৃষ্ঠা %1$@",
+"पृष्ठ %1$@",
+"Sayfa %1$@"
+],
+"mushaf_go_ios": [
+"الفهرس والبحث",
+"Index and search",
+"Indeks dan pencarian",
+"فہرست اور تلاش",
+"সূচি ও অনুসন্ধান",
+"सूची और खोज",
+"Dizin ve arama"
+],
+"mushaf_go_page_ios": [
+"انتقال",
+"Go",
+"Buka",
+"جائیں",
+"যান",
+"जाएँ",
+"Git"
+],
+"mushaf_stopped_ios": [
+"توقفت عند",
+"You stopped at",
+"Terakhir dibaca",
+"آپ یہاں رکے تھے",
+"আপনি থেমেছিলেন",
+"आप यहाँ रुके थे",
+"Kaldığınız yer"
+],
+"mushaf_to_khatma_ios": [
+"موضع الختمة: صفحة %1$@",
+"Khatma position: page %1$@",
+"Posisi khatam: halaman %1$@",
+"ختم کی جگہ: صفحہ %1$@",
+"খতমের স্থান: পৃষ্ঠা %1$@",
+"ख़त्म का स्थान: पृष्ठ %1$@",
+"Hatim yeri: sayfa %1$@"
+],
+"mushaf_at_hand_ios": [
+"وصول سريع",
+"Quick access",
+"Akses cepat",
+"فوری رسائی",
+"দ্রুত প্রবেশ",
+"त्वरित पहुँच",
+"Hızlı erişim"
+],
+"mushaf_pin_hint_ios": [
+"اضغط مطولًا على أي سورة لتثبيتها هنا.",
+"Touch and hold any surah to pin it here.",
+"Sentuh dan tahan surah mana pun untuk menyematkannya di sini.",
+"کسی بھی سورت کو دبا کر رکھیں تاکہ وہ یہاں پن ہو جائے۔",
+"এখানে পিন করতে যেকোনো সূরা চেপে ধরুন।",
+"यहाँ पिन करने के लिए किसी भी सूरह को दबाकर रखें।",
+"Buraya sabitlemek için bir sureye basılı tutun."
+],
+"mushaf_sajdah_ios": [
+"۩ سجدة",
+"۩ Sajdah",
+"۩ Sajdah",
+"۩ سجدہ",
+"۩ সিজদা",
+"۩ सजदा",
+"۩ Secde"
+],
+"verse_place_ios": [
+"%1$@ · الآية %2$@ · صفحة %3$@",
+"%1$@ · verse %2$@ · page %3$@",
+"%1$@ · ayat %2$@ · halaman %3$@",
+"%1$@ · آیت %2$@ · صفحہ %3$@",
+"%1$@ · আয়াত %2$@ · পৃষ্ঠা %3$@",
+"%1$@ · आयत %2$@ · पृष्ठ %3$@",
+"%1$@ · ayet %2$@ · sayfa %3$@"
+],
+"note_hint_ios": [
+"اكتب ملاحظة لك على هذه الآية",
+"Write yourself a note on this verse",
+"Tulis catatan untuk ayat ini",
+"اس آیت پر اپنا نوٹ لکھیں",
+"এই আয়াতে নিজের নোট লিখুন",
+"इस आयत पर अपना नोट लिखें",
+"Bu ayete kendiniz için not yazın"
+],
+"note_delete_ios": [
+"حذف الملاحظة",
+"Delete note",
+"Hapus catatan",
+"نوٹ حذف کریں",
+"নোট মুছুন",
+"नोट हटाएँ",
+"Notu sil"
+],
+"stats_title_ios": [
+"إحصاءات القراءة",
+"Reading statistics",
+"Statistik bacaan",
+"تلاوت کے اعداد و شمار",
+"পড়ার পরিসংখ্যান",
+"पठन के आँकड़े",
+"Okuma istatistikleri"
+],
+"stats_week_ios": [
+"صفحات آخر ٧ أيام",
+"Pages in the last 7 days",
+"Halaman 7 hari terakhir",
+"پچھلے 7 دن کے صفحات",
+"গত ৭ দিনের পৃষ্ঠা",
+"पिछले 7 दिनों के पृष्ठ",
+"Son 7 günün sayfaları"
+],
+"stats_month_ios": [
+"صفحات آخر ٣٠ يومًا",
+"Pages in the last 30 days",
+"Halaman 30 hari terakhir",
+"پچھلے 30 دن کے صفحات",
+"গত ৩০ দিনের পৃষ্ঠা",
+"पिछले 30 दिनों के पृष्ठ",
+"Son 30 günün sayfaları"
+],
+"stats_streak_ios": [
+"أيام متتالية الآن",
+"Days in a row now",
+"Hari berturut-turut saat ini",
+"اب تک مسلسل دن",
+"এখন টানা দিন",
+"अभी लगातार दिन",
+"Şu anki kesintisiz gün"
+],
+"stats_best_ios": [
+"أطول مدة متتالية",
+"Longest run of days",
+"Rangkaian hari terpanjang",
+"سب سے طویل تسلسل",
+"দীর্ঘতম টানা দিন",
+"सबसे लंबा सिलसिला",
+"En uzun kesintisiz süre"
+],
+"stats_average_ios": [
+"متوسط الصفحات في يوم القراءة",
+"Average pages on a reading day",
+"Rata-rata halaman per hari membaca",
+"تلاوت کے دن کا اوسط",
+"পড়ার দিনে গড় পৃষ্ঠা",
+"पठन के दिन का औसत",
+"Okuma günü başına ortalama sayfa"
+],
+"stats_khatmas_ios": [
+"ختمات تامة",
+"Completed khatmas",
+"Khatam selesai",
+"مکمل ختم",
+"সম্পন্ন খতম",
+"पूरे ख़त्म",
+"Tamamlanan hatim"
+],
+"stats_days_ios": [
+"قرأت في %1$@ من آخر %2$@ يومًا",
+"You read on %1$@ of the last %2$@ days",
+"Anda membaca pada %1$@ dari %2$@ hari terakhir",
+"پچھلے %2$@ دنوں میں سے %1$@ دن تلاوت کی",
+"গত %2$@ দিনের মধ্যে %1$@ দিন পড়েছেন",
+"पिछले %2$@ दिनों में से %1$@ दिन पढ़ा",
+"Son %2$@ günün %1$@ gününde okudunuz"
+],
+"stats_last30_ios": [
+"آخر ٣٠ يومًا",
+"Last 30 days",
+"30 hari terakhir",
+"پچھلے 30 دن",
+"গত ৩০ দিন",
+"पिछले 30 दिन",
+"Son 30 gün"
+],
+"stats_gold_ios": [
+"اللون الذهبي: يوم بلغت فيه وردك الحالي.",
+"Gold: a day that reached your present portion.",
+"Emas: hari yang mencapai porsi Anda saat ini.",
+"سنہری: وہ دن جب موجودہ ورد پورا ہوا۔",
+"সোনালি: যেদিন বর্তমান অংশ পূর্ণ হয়েছে।",
+"सुनहरा: जिस दिन वर्तमान हिस्सा पूरा हुआ।",
+"Altın: şimdiki payınıza ulaştığınız gün."
+],
+"stats_months_ios": [
+"حسب الشهر",
+"By month",
+"Per bulan",
+"مہینے کے لحاظ سے",
+"মাস অনুযায়ী",
+"महीने के अनुसार",
+"Aylara göre"
+],
+"stats_note_ios": [
+"من سجلك على هذا الجهاز، لآخر ٤٠٠ يوم.",
+"From your record on this phone, for the last 400 days.",
+"Dari catatan Anda di ponsel ini, 400 hari terakhir.",
+"اس فون پر آپ کے ریکارڈ سے، پچھلے 400 دن۔",
+"এই ফোনে আপনার রেকর্ড থেকে, গত ৪০০ দিন।",
+"इस फ़ोन पर आपके रिकॉर्ड से, पिछले 400 दिन।",
+"Bu telefondaki kaydınızdan, son 400 gün."
+],
+"excuse_title_ios": [
+"عذر شرعي",
+"Lawful excuse",
+"Uzur syar'i",
+"شرعی عذر",
+"শরয়ি ওজর",
+"शरई उज़्र",
+"Şer'î özür"
+],
+"excuse_help_ios": [
+"ما دام مفعّلًا لا يسألك نجوى عن الصلاة ولا تنقطع سلسلتك. الأذان ومواقيته كما هي. يبقى على جهازك وحده، ولأحكامه اسأل أهل العلم.",
+"While it is on, Najwa does not ask about prayers and your streak is not broken. The adhan and its times stay. It is kept on your phone only; for its rulings, ask people of knowledge.",
+"Selama aktif, Najwa tidak menanyakan salat dan rangkaian Anda tidak terputus. Azan dan waktunya tetap. Hanya tersimpan di ponsel Anda; untuk hukumnya, tanyakan kepada ahli ilmu.",
+"جب تک آن ہے، نجویٰ نماز کے بارے میں نہیں پوچھے گا اور تسلسل نہیں ٹوٹے گا۔ اذان اور اوقات ویسے ہی رہیں گے۔ یہ صرف آپ کے فون پر رہتا ہے؛ احکام کے لیے اہلِ علم سے پوچھیں۔",
+"চালু থাকলে নাজওয়া নামাজ সম্পর্কে জিজ্ঞাসা করে না এবং ধারাবাহিকতা ভাঙে না। আজান ও সময় আগের মতোই থাকে। এটি শুধু আপনার ফোনে থাকে; বিধানের জন্য আলেমদের জিজ্ঞাসা করুন।",
+"चालू रहने पर नजवा नमाज़ के बारे में नहीं पूछता और सिलसिला नहीं टूटता। अज़ान और समय वैसे ही रहते हैं। यह केवल आपके फ़ोन पर रहता है; अहकाम के लिए आलिमों से पूछें।",
+"Açıkken Najwa namazları sormaz ve seriniz bozulmaz. Ezan ve vakitler aynı kalır. Yalnızca telefonunuzda saklanır; hükümleri için ilim ehline sorun."
+],
+"excuse_that_day_ios": [
+"كان هذا اليوم يوم عذر",
+"This was a day of excuse",
+"Hari ini adalah hari uzur",
+"یہ عذر کا دن تھا",
+"এটি ওজরের দিন ছিল",
+"यह उज़्र का दिन था",
+"Bu bir özür günüydü"
+],
+"excuse_that_day_help_ios": [
+"لا يقطع السلسلة ولا يُحتسب نقصًا.",
+"It does not break the streak or count as a lack.",
+"Tidak memutus rangkaian atau dihitung sebagai kekurangan.",
+"یہ تسلسل نہیں توڑتا اور کمی شمار نہیں ہوتا۔",
+"এটি ধারাবাহিকতা ভাঙে না বা ঘাটতি গণ্য হয় না।",
+"यह सिलसिला नहीं तोड़ता और कमी नहीं गिना जाता।",
+"Seriyi bozmaz, eksik sayılmaz."
+],
+"excuse_since_ios": [
+"منذ %1$@",
+"Since %1$@",
+"Sejak %1$@",
+"%1$@ سے",
+"%1$@ থেকে",
+"%1$@ से",
+"%1$@ gününden beri"
+],
+"excuse_day_ios": [
+"يوم عذر",
+"Day of excuse",
+"Hari uzur",
+"عذر کا دن",
+"ওজরের দিন",
+"उज़्र का दिन",
+"Özür günü"
+],
+"mushaf_record_two_ios": [
+"سجّل الصفحتين",
+"Record both pages",
+"Catat dua halaman",
+"دونوں صفحات درج کریں",
+"দুই পৃষ্ঠা রেকর্ড করুন",
+"दोनों पृष्ठ दर्ज करें",
+"İki sayfayı kaydet"
+],
+"mushaf_spread_ios": [
+"صفحتان متقابلتان عند إمالة الآيباد",
+"Two facing pages when iPad is sideways",
+"Dua halaman berhadapan saat iPad mendatar",
+"آئی پیڈ افقی ہو تو آمنے سامنے دو صفحات",
+"আইপ্যাড আড়াআড়ি হলে মুখোমুখি দুই পৃষ্ঠা",
+"iPad आड़ा हो तो आमने-सामने दो पृष्ठ",
+"iPad yatayken karşılıklı iki sayfa"
 ]
 }

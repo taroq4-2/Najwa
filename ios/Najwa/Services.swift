@@ -205,14 +205,14 @@ enum NotificationScheduler {
             c.body = T("notify_pre_body", p.preAdhanMinutes, time) + " · " + place
             c.categoryIdentifier = infoCategory
         case .afterPrayer:
-            if state.log.status(day, q) != nil { return nil }
+            if state.log.status(day, q) != nil || state.log.excusedNow(day) { return nil }
             c.title = T("after_prayer_title", prayer)
             c.body = T("after_prayer_text")
             c.sound = nil
             c.categoryIdentifier = prayerCategory
             page("adhkar/after")
         case .logCheck:
-            if state.log.status(day, q) != nil { return nil }
+            if state.log.status(day, q) != nil || state.log.excusedNow(day) { return nil }
             c.title = T("log_check_title", prayer)
             c.body = T(q == .fajr ? "log_check_fajr_text" : "log_check_text", prayer)
             c.categoryIdentifier = checkCategory
@@ -221,7 +221,7 @@ enum NotificationScheduler {
             // The week that ends on the Friday it arrives; counted now only when that Friday is today.
             let w = WeekSummary.build(state, day)
             c.title = T("weekly_title")
-            c.body = !soonToday ? T("weekly_open_ios") : T("weekly_text", NajwaFormat.number(w.prayed, p), NajwaFormat.number(35, p), T("quran_pages", NajwaFormat.number(w.pages, p)), NajwaFormat.number(w.adhkarDays, p), NajwaFormat.number(w.khatmaPercent, p))
+            c.body = !soonToday ? T("weekly_open_ios") : T("weekly_text", NajwaFormat.number(w.prayed, p), NajwaFormat.number(state.log.expected(day, 7), p), T("quran_pages", NajwaFormat.number(w.pages, p)), NajwaFormat.number(w.adhkarDays, p), NajwaFormat.number(w.khatmaPercent, p))
             page("log")
         case .ramadan:
             c.title = T("ramadan_prompt_title"); c.body = T("ramadan_prompt_text")

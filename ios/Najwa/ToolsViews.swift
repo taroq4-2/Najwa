@@ -45,7 +45,7 @@ struct LogView: View {
                 // Away from today, its title leads back to it.
                 Button { withAnimation(still ? nil : .snappy) { offset = 0 } } label: { VStack(spacing: 1) {
                     Text(offset == 0 ? T("log_today") : NajwaFormat.weekdayDate(day.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!, digits: model.prefs.digits)).font(.headline)
-                    Text(T("day_of_five", model.number(log.prayedCount(day)), model.number(5))).font(.caption).foregroundStyle(Ui.secondary)
+                    Text(log.isExcused(day) ? T("excuse_day_ios") : T("day_of_five", model.number(log.prayedCount(day)), model.number(5))).font(.caption).foregroundStyle(Ui.secondary)
                     if offset > 0 { Label(T("log_today"), systemImage: "arrow.uturn.forward").font(.caption2.weight(.semibold)).foregroundStyle(Ui.mint) }
                 } }.buttonStyle(.plain).disabled(offset == 0)
                 Spacer()
@@ -82,11 +82,12 @@ struct LogView: View {
                     }
                 }
             }
+            excuse(day)
             insight(log)
             HStack(spacing: 10) {
                 stat("log_streak", model.number(log.streak(model.day)), "flame.fill", Madar.coral)
                 stat("log_best_ios", model.number(log.bestStreak(model.day)), "trophy.fill", Ui.amber)
-                stat("log_last_days", model.number(log.total(model.day, 7)) + "/" + model.number(35), "calendar", Ui.mint)
+                stat("log_last_days", model.number(log.total(model.day, 7)) + "/" + model.number(log.expected(model.day, 7)), "calendar", Ui.mint)
                 stat("log_status_jamaah", model.number(log.jamaah(model.day, 30)), "person.2.fill", Color(hex: 0xC89A4E))
             }
             heatMap(proxy)
@@ -108,7 +109,7 @@ struct LogView: View {
             }
             if offset == 0 {
                 let w = WeekSummary.build(model.worship, model.day)
-                let text = T("weekly_text", model.number(w.prayed), model.number(35), T("quran_pages", model.number(w.pages)), model.number(w.adhkarDays), model.number(w.khatmaPercent))
+                let text = T("weekly_text", model.number(w.prayed), model.number(log.expected(model.day, 7)), T("quran_pages", model.number(w.pages)), model.number(w.adhkarDays), model.number(w.khatmaPercent))
                 GlassCard {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack { Text(t: "weekly_title").font(.headline); Spacer(); ShareLink(item: text) { Image(systemName: "square.and.arrow.up").foregroundStyle(Ui.mint).frame(width: 44, height: 44).contentShape(Rectangle()) }.padding(.trailing, -12).padding(.vertical, -10).accessibilityLabel(T("share_link_ios")) }
@@ -118,6 +119,28 @@ struct LogView: View {
             }
             Text(t: "log_privacy_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
         } }
+    }
+    /// A lawful excuse: today from its start to its end, an earlier day by itself. Only counted, never judged.
+    private func excuse(_ day: CivilDate) -> some View {
+        let today = model.day, log = model.worship.log
+        return GlassCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle(isOn: Binding(get: { offset == 0 ? log.excusedNow(today) : log.isExcused(day) }, set: { on in
+                    model.record { s in
+                        if offset > 0 { s.log.setExcused(day, on, today: today) } else if on { s.log.startExcuse(today) } else { s.log.endExcuse(today) }
+                    }
+                    Haptic.tap(model.prefs.haptics)
+                })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t: offset == 0 ? "excuse_title_ios" : "excuse_that_day_ios").font(.headline)
+                        Text(t: offset == 0 ? "excuse_help_ios" : "excuse_that_day_help_ios").font(.caption).foregroundStyle(Ui.secondary)
+                    }
+                }
+                if offset == 0, let raw = log.excusedSince, let since = CivilDate(iso: raw) {
+                    Text(T("excuse_since_ios", NajwaFormat.weekdayDate(since.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!, digits: model.prefs.digits))).font(.caption.weight(.semibold)).foregroundStyle(Ui.mint)
+                }
+            }
+        }
     }
     /// The prayer that needs care, the Fajr run, and each prayer over a month.
     private func insight(_ log: PrayerLog) -> some View {
@@ -194,14 +217,17 @@ struct LogView: View {
                 Text(t: "log_map_title_ios").font(.headline)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
                     ForEach((0..<49).reversed(), id: \.self) { i in
-                        let d = model.day.adding(days: -i), n = model.worship.log.prayedCount(d)
+                        let d = model.day.adding(days: -i), n = model.worship.log.prayedCount(d), off = n < 5 && model.worship.log.isExcused(d)
                         Button { withAnimation(still ? nil : .snappy) { offset = i; proxy.scrollTo("day", anchor: .top) } } label: { RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(n == 0 ? Color.primary.opacity(0.07) : Madar.green.opacity(0.18 + Double(n) * 0.16))
+                            .fill(off ? SettingsPage.silence.color.opacity(0.22) : n == 0 ? Color.primary.opacity(0.07) : Madar.green.opacity(0.18 + Double(n) * 0.16))
                             .frame(height: 26)
                             .overlay { if n == 5 { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white) } else { Text(model.number(d.day)).font(.system(size: 10)).foregroundStyle(Ui.secondary) } }
                             .overlay { if i == offset { RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Madar.green, lineWidth: 2) } } }
-                        .buttonStyle(.plain).accessibilityLabel("\(model.number(d.day)) · " + T("day_of_five", model.number(n), model.number(5)))
+                        .buttonStyle(.plain).accessibilityLabel("\(model.number(d.day)) · " + (off ? T("excuse_day_ios") : T("day_of_five", model.number(n), model.number(5))))
                     }
+                }
+                if model.worship.log.excusedSince != nil || !model.worship.log.excused.isEmpty {
+                    HStack(spacing: 6) { RoundedRectangle(cornerRadius: 4).fill(SettingsPage.silence.color.opacity(0.35)).frame(width: 14, height: 14); Text(t: "excuse_day_ios") }.font(.caption).foregroundStyle(Ui.secondary)
                 }
                 Text(t: "log_map_help").font(.caption).foregroundStyle(Ui.secondary)
             }

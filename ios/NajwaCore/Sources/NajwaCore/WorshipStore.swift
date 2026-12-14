@@ -56,6 +56,18 @@ public struct QuranState: Codable, Equatable, Sendable {
     }
     public var khatmaStart: String?
     public var khatmaLog: [Khatma] = []
+    /// The person's own words about a verse.
+    public var notes: [Int: String] = [:]
+    /// Surahs kept at hand, and those opened last, by number.
+    public var pinned: [Int] = [], recent: [Int] = []
+    public mutating func opened(_ surah: Int) {
+        guard (1...114).contains(surah) else { return }
+        recent = Array(([surah] + recent.filter { $0 != surah }).prefix(8))
+    }
+    public mutating func note(_ verse: Int, _ text: String) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        notes[verse] = t.isEmpty ? nil : String(t.prefix(2_000))
+    }
     /// Where "continue reading" leads, from everywhere: the page last open, or the khatma's next one.
     public var resume: Int { min(max(viewed > 0 ? viewed : page + 1, 1), Mushaf.pages) }
     public struct Khatma: Codable, Equatable, Hashable, Sendable { public var date: String, days: Int; public init(date: String, days: Int) { self.date = date; self.days = days } }
@@ -85,6 +97,8 @@ public struct WorshipState: Codable, Equatable, Sendable {
     public var fasts: Set<String> = []
     /// The journey of Umrah or Hajj.
     public var manasik = ManasikState()
+    /// Khatmas shared with family or friends, apart from the person's own.
+    public var families: [FamilyKhatma] = []
     public init() {}
 
     // MARK: Adhkar
@@ -301,15 +315,35 @@ public struct WorshipState: Codable, Equatable, Sendable {
         recordRange(page, 1, day, before)
         return completed
     }
-    private mutating func recordRange(_ from: Int, _ count: Int, _ day: CivilDate, _ before: QuranState) {
+    /// A page read for a shared khatma: it counts for the day and for the share, and never moves the person's own khatma.
+    public mutating func readShared(_ page: Int, _ day: CivilDate, family id: String) {
+        guard let i = families.firstIndex(where: { $0.id == id }), (1...Mushaf.pages).contains(page) else { return }
+        families[i].mark(page)
+        recordRange(page, 1, day, quran, prefix: "k:\(id):")
+    }
+    private mutating func unmarkShared(_ r: WorshipRecord) {
+        for i in families.indices where r.id.hasPrefix("k:\(families[i].id):") { families[i].unmark(r.from) }
+    }
+    /// Takes back a page of a shared khatma.
+    public mutating func unreadShared(_ page: Int, _ day: CivilDate, family id: String) {
+        let list = records[day.description] ?? []
+        if let r = list.last(where: { $0.id.hasPrefix("k:\(id):") && $0.from == page }) {
+            if quran.undo?.id == r.id { undoRead(day); return }
+            quran.days[day.description] = max((quran.days[day.description] ?? 0) - 1, 0)
+            put(list.filter { $0.id != r.id }, day)
+        }
+        if let i = families.firstIndex(where: { $0.id == id }) { families[i].unmark(page) }
+    }
+    private mutating func recordRange(_ from: Int, _ count: Int, _ day: CivilDate, _ before: QuranState, prefix: String = "q:") {
         quran.days[day.description, default: 0] += count
         quran.days = quran.days.filter { $0.key > day.adding(days: -400).description }
-        let id = newId("q:")
+        let id = newId(prefix)
         put((records[day.description] ?? []) + [WorshipRecord(id, WorshipRecord.range, count, .anyTime, from: from)], day)
         quran.undo = QuranState.UndoPoint(id: id, page: before.page, khatmas: before.khatmas, count: count, planEnd: before.planEnd, khatmaStart: before.khatmaStart, finished: quran.khatmas > before.khatmas)
     }
     public mutating func undoRead(_ day: CivilDate) {
-        guard let u = quran.undo, (records[day.description] ?? []).contains(where: { $0.id == u.id }) else { return }
+        guard let u = quran.undo, let r = (records[day.description] ?? []).first(where: { $0.id == u.id }) else { return }
+        if r.id.hasPrefix("k:") { unmarkShared(r) }
         quran.page = u.page
         quran.khatmas = u.khatmas
         quran.planEnd = u.planEnd
@@ -326,6 +360,7 @@ public struct WorshipState: Codable, Equatable, Sendable {
         if quran.undo?.id == r.id { undoRead(day); return }
         quran.days[day.description] = max((quran.days[day.description] ?? 0) - 1, 0)
         put(list.filter { $0.id != r.id }, day)
+        if r.id.hasPrefix("k:") { unmarkShared(r); return }
         // The khatma this page completed today is taken back with it.
         if page == Mushaf.pages, quran.khatmaLog.first?.date == day.description, quran.khatmas > 0 {
             let k = quran.khatmaLog.removeFirst()
@@ -341,6 +376,14 @@ public struct WorshipState: Codable, Equatable, Sendable {
         if quran.undo?.page == page { quran.undo = nil }
     }
     public func quranStreak(_ day: CivilDate) -> Int { Self.streak(Set(quran.days.filter { $0.value > 0 }.keys), day) }
+    /// The longest run of days with reading, among those kept.
+    public func quranBest(_ day: CivilDate) -> Int {
+        var best = 0, run = 0
+        for i in (0..<400).reversed() { if pagesToday(day.adding(days: -i)) > 0 { run += 1; best = max(best, run) } else { run = 0 } }
+        return best
+    }
+    /// Pages read over the last days, today with them.
+    public func pages(_ day: CivilDate, last days: Int) -> Int { (0..<days).reduce(0) { $0 + pagesToday(day.adding(days: -$1)) } }
 
     // MARK: Prayers
 
@@ -507,7 +550,8 @@ public struct DaySummary: Sendable {
         let have = Set(adhkar.map { tail($0.id) })
         var full = [AdhkarCategory.morning, .evening, .sleep].flatMap { WorshipRecorder.adhkar($0, Adhkar.items($0).map { _ in 0 }, session: 0) }
             .filter { !have.contains(tail($0.id)) }
-        if p.prayerLog { full += Prayer.daily.filter { state.log.status(day, $0) != .missed }.map { WorshipRecorder.fatihah($0, day) } }
+        let excused = state.log.excusedNow(day)
+        if p.prayerLog && !excused { full += Prayer.daily.filter { state.log.status(day, $0) != .missed }.map { WorshipRecorder.fatihah($0, day) } }
         let due = max(goal - pages, 0)
         if due > 0, let m = mushaf { full.append(WorshipRecord("q:due", Act.letter, m.letters(from: state.quran.page + 1, count: due), .anyTime)) }
         let items = AdhkarCategory.allCases.reduce(0) { $0 + state.done($1, day) }
@@ -516,7 +560,7 @@ public struct DaySummary: Sendable {
         }
         let target = personal?.kind == .hasanat ? personal!.target : max(total(all + full), virtues.hasanat)
 
-        let current = p.prayerLog ? DayEngine.currentPrayer(now, times, nextFajr: nextFajr) : nil
+        let current = p.prayerLog && !excused ? DayEngine.currentPrayer(now, times, nextFajr: nextFajr) : nil
         var d = DayProgress()
         d.morningLeft = state.left(.morning, day); d.eveningLeft = state.left(.evening, day); d.sleepLeft = state.left(.sleep, day)
         d.wirdLeft = due
@@ -530,7 +574,7 @@ public struct DaySummary: Sendable {
                 d.afterLeft = state.afterLeft(current, day)
             }
         }
-        if p.prayerLog {
+        if p.prayerLog && !excused {
             d.unrecordedEarlier = Prayer.daily.filter { q in
                 guard q != current, state.log.status(day, q) == nil, let end = DayEngine.windowEnd(q, times, nextFajr: nextFajr) else { return false }
                 return now > end

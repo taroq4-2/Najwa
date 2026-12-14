@@ -264,7 +264,8 @@ final class FeatureTests: FeatureBase {
     func test05Mushaf() {
         start()
         tab("Mushaf"); sleep(3)
-        let first = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Al-Fatihah' OR label CONTAINS 'Al-Faatiha' OR label CONTAINS 'Fatiha'")).firstMatch
+        let first = app.buttons.matching(NSPredicate(format: "(label CONTAINS 'Al-Fatihah' OR label CONTAINS 'Al-Faatiha' OR label CONTAINS 'Fatiha') AND NOT (label BEGINSWITH 'From')")).firstMatch
+        for _ in 0..<4 where !(first.exists && first.isHittable) { app.swipeUp(); sleep(1) }
         if first.waitForExistence(timeout: 5) { first.tap() } else { XCTFail("no surah in the index") }
         sleep(2); shot("reader")
         tap("Record page"); sleep(1)
@@ -480,6 +481,57 @@ final class FeatureTests3: FeatureBase {
         shot("zoom-back")
         tap("Close"); sleep(1)
         expect("flow", "0")
+    }
+
+    /// Enlarged, the next page comes from below and the mushaf knows which one is being read.
+    func test28EnlargedPagesFollowDownwards() {
+        start()
+        app.open(URL(string: "najwa://page/50")!); sleep(4)
+        tap("Large reading"); sleep(2); shot("down-start")
+        expect("viewed", "50")
+        for _ in 0..<12 where number("viewed") < 52 { app.swipeUp(); usleep(900_000) }
+        shot("down-next")
+        XCTAssertGreaterThanOrEqual(number("viewed"), 52, "two pages further down")
+        for _ in 0..<24 where number("viewed") > 49 { app.swipeDown(); usleep(900_000) }
+        XCTAssertLessThanOrEqual(number("viewed"), 49, "and up to the page before the first")
+        shot("down-before")
+    }
+    func test29IndexInsideTheReaderAndNotes() {
+        start()
+        app.open(URL(string: "najwa://page/50")!); sleep(4)
+        tap("Index and search"); sleep(2); shot("jump")
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap(); field.typeText("page 293"); sleep(2)
+        tap("Page 293"); sleep(2)
+        expect("viewed", "293"); expect("pages", "0")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).press(forDuration: 1.2); sleep(1)
+        let note = app.descendants(matching: .any)["verse.note"].firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 4))
+        note.tap(); note.typeText("review"); tap("Copy verse"); sleep(1)
+        expect("notes", "1")
+    }
+    func test30FamilyKhatma() {
+        start()
+        tab("Mushaf"); sleep(2)
+        tap("Family khatma"); sleep(1); shot("family")
+        tap("New family khatma"); sleep(1)
+        func write(_ id: String, _ text: String) { let f = app.descendants(matching: .any)[id].firstMatch; XCTAssertTrue(f.waitForExistence(timeout: 4), id); f.tap(); f.typeText(text) }
+        write("family.name", "Circle"); write("family.person.0", "Ali"); write("family.person.1", "Sara"); shot("family-new")
+        tap("Save"); sleep(1)
+        expect("families", "1/0")
+        tap("Circle"); sleep(1); shot("family-one")
+        let read = app.buttons["family.read"].firstMatch
+        XCTAssertTrue(read.waitForExistence(timeout: 4)); read.tap(); sleep(3)
+        tap("Record page"); sleep(1); tap("Close"); sleep(1)
+        expect("pages", "1"); expect("page", "0")
+        tap("Juz 30"); expect("families", "1/1")
+    }
+    func test31Excuse() {
+        start()
+        app.open(URL(string: "najwa://log")!); sleep(2)
+        flip("Lawful excuse"); expect("excused", "1"); shot("excuse")
+        flip("Lawful excuse"); expect("excused", "0")
     }
 
     func test19ReadingColoursAndTajweed() {

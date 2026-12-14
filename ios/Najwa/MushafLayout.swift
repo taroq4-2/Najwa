@@ -459,20 +459,41 @@ struct MushafPageCanvas: UIViewRepresentable {
     }
 }
 
-/// The enlarged page: the same equal lines in larger letters, scrolled. Only the lines near the screen are held.
+/// The enlarged mushaf: equal lines in larger letters, one page under another. The next page is already below the one being
+/// read, and the one before it above. Only the lines near the screen are held.
 final class MushafScroll: UIScrollView {
     var mushaf: Mushaf!
     var page = 1, fontSize: CGFloat = 24, spacing: CGFloat = 1
+    /// Goes on to the neighbouring pages; a sample stays on its one page.
+    var continuous = false
     var palette = ReadingPalette.paper, tajweed = false, highlights: [Int: Int] = [:], ribbons: Set<Int> = [], selected: Int?
     var edges = UIEdgeInsets(top: 20, left: 16, bottom: 120, right: 16)
     var onVerse: ((Int) -> Void)?
     var onTap: (() -> Void)?
-    private struct Made: Equatable { let page: Int, width: CGFloat, font: CGFloat, spacing: CGFloat }
+    /// The page being read changed by scrolling.
+    var onPage: ((Int) -> Void)?
+    /// What is written under each page.
+    var footer: ((Int) -> String)?
+
+    /// One page in the column.
+    private struct Part {
+        let page: Int, flow: MushafPageLayout, rowHeight: CGFloat
+        var y: CGFloat
+        let foot: CGFloat
+        var text: CGFloat { rowHeight * CGFloat(flow.rows.count) }
+        var end: CGFloat { y + text + foot }
+    }
+    private struct Made: Equatable { let width: CGFloat, height: CGFloat, font: CGFloat, spacing: CGFloat }
+    private struct Key: Hashable { let page: Int, slice: Int }
     private var made: Made?
-    private var flow = MushafPageLayout(rows: [], fontSize: 24, space: 6)
-    private var rowHeight: CGFloat = 40
-    private var slices: [Int: MushafPageView] = [:]
-    private var reached: Int?
+    private var parts: [Part] = []
+    private var slices: [Key: MushafPageView] = [:]
+    private var feet: [Int: UILabel] = [:]
+    /// The page last asked for, and those said by scrolling that have not come back yet.
+    private var given: Int?
+    private var said: [Int] = []
+    private var reading = 1
+    private var lastTarget: Int?
     private var pending: Int?
     private static let each = 5
 
@@ -482,74 +503,165 @@ final class MushafScroll: UIScrollView {
         super.init(frame: frame)
         backgroundColor = .clear
         alwaysBounceVertical = true
+        scrollsToTop = false
+        showsVerticalScrollIndicator = false
         contentInsetAdjustmentBehavior = .never
         // A tap anywhere, margins included, shows or hides the controls.
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    private func row(of verse: Int) -> Int? { flow.rows.firstIndex { if case .line(let w) = $0 { w.contains { $0.verse == verse } } else { false } } }
-    /// How many words come before the line at the top of the screen, so the same words stay there when the size changes.
-    private var topWord: Int {
-        let first = max(Int((contentOffset.y - edges.top) / max(rowHeight, 1)), 0)
-        return flow.rows.prefix(first).reduce(0) { if case .line(let w) = $1 { $0 + w.count } else { $0 } }
+    /// Called with every change from outside.
+    func show(target: Int?) {
+        if target != lastTarget { lastTarget = target; if let target { pending = target } }
+        if page != given {
+            // A page this view said itself is only coming back; any other is a wish to go there.
+            if let i = said.firstIndex(of: page) { said.removeSubrange(0...i) } else { said = []; made = nil; parts = []; reading = page }
+            given = page
+        }
+        arrange()
+        for v in slices.values { dress(v) }
+        for v in feet.values { v.textColor = palette.muted }
     }
-    private func row(ofWord n: Int) -> Int {
+
+    private func arrange() {
+        // The first call comes before the view has its size.
+        guard mushaf != nil, bounds.width > 80, bounds.height > 80 else { return }
+        let wish = Made(width: bounds.width - edges.left - edges.right, height: bounds.height, font: fontSize, spacing: spacing)
+        if made != wish {
+            // The same words stay at the top when the size changes.
+            let top = parts.first { $0.end > contentOffset.y + edges.top }
+            let word = top.map { p in wordsBefore(Int(max(contentOffset.y + edges.top - p.y, 0) / max(p.rowHeight, 1)), p.flow) } ?? 0
+            let start = top?.page ?? page
+            made = wish
+            for v in slices.values { v.removeFromSuperview() }
+            for v in feet.values { v.removeFromSuperview() }
+            slices = [:]; feet = [:]
+            parts = [part(start, at: edges.top)]
+            if continuous && start > 1 { prepend() }
+            fill(from: origin(start))
+            measure()
+            if let p = parts.first(where: { $0.page == start }) { contentOffset.y = reach(p.y - edges.top + (word > 0 ? p.rowHeight * CGFloat(row(ofWord: word, p.flow)) : 0)) }
+        }
+        if let target = pending {
+            pending = nil
+            for p in parts {
+                guard let r = row(of: target, p.flow) else { continue }
+                // Never above its own page, so that page is the one being read.
+                contentOffset.y = reach(max(p.y + p.rowHeight * CGFloat(r) - bounds.height * 0.3, p.y - edges.top))
+                break
+            }
+        }
+        extend()
+        place()
+        tell()
+    }
+    override func layoutSubviews() { super.layoutSubviews(); arrange() }
+
+    // MARK: The column of pages
+
+    private func part(_ page: Int, at y: CGFloat) -> Part {
+        let flow = MushafPageLayout.enlarged(mushaf, page: page, width: bounds.width - edges.left - edges.right, fontSize: fontSize)
+        return Part(page: page, flow: flow, rowHeight: flow.fontSize * (1.66 + 0.28 * spacing), y: y, foot: continuous ? 64 : 0)
+    }
+    private func origin(_ page: Int) -> CGFloat { parts.first { $0.page == page }?.y ?? edges.top }
+    private func reach(_ y: CGFloat) -> CGFloat { min(max(y, 0), max(contentSize.height - bounds.height, 0)) }
+    /// Pages below, until there is more than a screen of them.
+    private func fill(from y: CGFloat) {
+        guard continuous else { return }
+        while let last = parts.last, last.page < Mushaf.pages, last.end < y + bounds.height * 2.2 { parts.append(part(last.page + 1, at: last.end)) }
+    }
+    /// The page before the first; returns how far everything moved down.
+    @discardableResult private func prepend() -> CGFloat {
+        guard let first = parts.first, first.page > 1 else { return 0 }
+        let new = part(first.page - 1, at: edges.top), by = new.end - edges.top
+        for i in parts.indices { parts[i].y += by }
+        parts.insert(new, at: 0)
+        for v in slices.values { v.frame.origin.y += by }
+        for v in feet.values { v.frame.origin.y += by }
+        return by
+    }
+    private func measure() {
+        guard let last = parts.last else { return }
+        // The last page can come up to the top like any other.
+        let under = continuous && last.page == Mushaf.pages ? max(edges.bottom, bounds.height - (last.end - last.y) - edges.top) : edges.bottom
+        let size = CGSize(width: bounds.width, height: last.end + under)
+        if contentSize != size { contentSize = size }
+    }
+    private func extend() {
+        guard continuous, !parts.isEmpty else { return }
+        fill(from: contentOffset.y)
+        measure()
+        if contentOffset.y < bounds.height * 0.75 {
+            let by = prepend()
+            if by > 0 { measure(); contentOffset.y += by }
+        }
+    }
+    /// The page a quarter of the way down the screen is the one being read.
+    private func tell() {
+        guard continuous else { return }
+        let line = contentOffset.y + bounds.height * 0.25
+        guard let now = (parts.first { $0.end > line } ?? parts.last)?.page, now != reading else { return }
+        reading = now
+        said.append(now)
+        // Not while the interface is being drawn.
+        DispatchQueue.main.async { [weak self] in self?.onPage?(now) }
+    }
+
+    // MARK: Words and rows
+
+    private func row(of verse: Int, _ flow: MushafPageLayout) -> Int? { flow.rows.firstIndex { if case .line(let w) = $0 { w.contains { $0.verse == verse } } else { false } } }
+    private func wordsBefore(_ row: Int, _ flow: MushafPageLayout) -> Int { flow.rows.prefix(row).reduce(0) { if case .line(let w) = $1 { $0 + w.count } else { $0 } } }
+    private func row(ofWord n: Int, _ flow: MushafPageLayout) -> Int {
         var seen = 0
         for (i, r) in flow.rows.enumerated() { if case .line(let w) = r { seen += w.count; if seen > n { return i } } }
         return max(flow.rows.count - 1, 0)
     }
-    func show(target: Int?) {
-        // Kept until the view has its size: the first call comes before it does.
-        if let target { pending = target }
-        guard mushaf != nil, bounds.width > 80 else { return }
-        let width = bounds.width - edges.left - edges.right
-        let wish = Made(page: page, width: width, font: fontSize, spacing: spacing)
-        if made != wish {
-            let keep = made?.page == page && contentOffset.y > edges.top ? topWord : nil
-            flow = MushafPageLayout.enlarged(mushaf, page: page, width: width, fontSize: fontSize)
-            rowHeight = flow.fontSize * (1.66 + 0.28 * spacing)
-            made = wish
-            for v in slices.values { v.removeFromSuperview() }
-            slices = [:]
-            contentSize = CGSize(width: bounds.width, height: edges.top + rowHeight * CGFloat(flow.rows.count) + edges.bottom)
-            if let keep { contentOffset.y = min(edges.top + rowHeight * CGFloat(row(ofWord: keep)), max(contentSize.height - bounds.height, 0)) } else { contentOffset.y = 0 }
-        }
-        if let target = pending, reached != target, let r = row(of: target) {
-            reached = target
-            contentOffset.y = min(max(edges.top + rowHeight * CGFloat(r) - bounds.height * 0.3, 0), max(contentSize.height - bounds.height, 0))
-        }
-        place()
-        for (n, v) in slices { dress(v, n) }
-    }
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        if let made, mushaf != nil, made.width != bounds.width - edges.left - edges.right { show(target: nil) } else if made == nil || pending != reached { show(target: nil) } else { place() }
-    }
+
+    // MARK: What is on the screen
+
     private func place() {
-        guard !flow.rows.isEmpty else { return }
-        let height = rowHeight * CGFloat(Self.each), last = (flow.rows.count - 1) / Self.each
-        let from = min(max(Int((contentOffset.y - edges.top - bounds.height * 0.5) / height), 0), last)
-        let to = min(max(Int((contentOffset.y - edges.top + bounds.height * 1.5) / height), from), last)
-        for (n, v) in slices where n < from || n > to { v.removeFromSuperview(); slices[n] = nil }
-        for n in from...to where slices[n] == nil {
-            let rows = n * Self.each..<min((n + 1) * Self.each, flow.rows.count)
-            let bleed = rowHeight * 0.45
-            let v = MushafPageView(frame: CGRect(x: edges.left, y: edges.top + height * CGFloat(n) - bleed, width: bounds.width - edges.left - edges.right, height: rowHeight * CGFloat(rows.count) + bleed * 2))
-            v.mushaf = mushaf
-            v.slice = MushafPageView.Slice(layout: flow, rows: rows, rowHeight: rowHeight, bleed: bleed)
-            // Taps go to the scroll view; the slice keeps its long press for the verse.
-            v.gestureRecognizers?.filter { $0 is UITapGestureRecognizer }.forEach { $0.isEnabled = false }
-            let m = mushaf!
-            v.accessibilityLabel = rows.map {
-                switch flow.rows[$0] { case .line(let w): w.map(\.text).joined(separator: " "); case .heading(let s): "سُورَةُ " + m.surahs[s - 1].name; case .basmalah: m.basmalah }
-            }.joined(separator: " ")
-            dress(v, n)
-            addSubview(v)
-            slices[n] = v
+        let from = contentOffset.y - bounds.height * 0.5, to = contentOffset.y + bounds.height * 1.5
+        var wanted = Set<Key>(), under = Set<Int>()
+        for p in parts where p.end > from && p.y < to && !p.flow.rows.isEmpty {
+            let height = p.rowHeight * CGFloat(Self.each), last = (p.flow.rows.count - 1) / Self.each
+            let a = min(max(Int((from - p.y) / height), 0), last), b = min(max(Int((to - p.y) / height), a), last)
+            for n in a...b {
+                let key = Key(page: p.page, slice: n)
+                wanted.insert(key)
+                if slices[key] == nil { slices[key] = slice(p, n, height) }
+            }
+            if continuous { under.insert(p.page); if feet[p.page] == nil { feet[p.page] = foot(p) } }
         }
+        for (k, v) in slices where !wanted.contains(k) { v.removeFromSuperview(); slices[k] = nil }
+        for (k, v) in feet where !under.contains(k) { v.removeFromSuperview(); feet[k] = nil }
     }
-    private func dress(_ v: MushafPageView, _ n: Int) {
+    private func slice(_ p: Part, _ n: Int, _ height: CGFloat) -> MushafPageView {
+        let rows = n * Self.each..<min((n + 1) * Self.each, p.flow.rows.count), bleed = p.rowHeight * 0.45
+        let v = MushafPageView(frame: CGRect(x: edges.left, y: p.y + height * CGFloat(n) - bleed, width: bounds.width - edges.left - edges.right, height: p.rowHeight * CGFloat(rows.count) + bleed * 2))
+        v.mushaf = mushaf
+        v.slice = MushafPageView.Slice(layout: p.flow, rows: rows, rowHeight: p.rowHeight, bleed: bleed)
+        // Taps go to the scroll view; the slice keeps its long press for the verse.
+        v.gestureRecognizers?.filter { $0 is UITapGestureRecognizer }.forEach { $0.isEnabled = false }
+        let m = mushaf!
+        v.accessibilityLabel = rows.map {
+            switch p.flow.rows[$0] { case .line(let w): w.map(\.text).joined(separator: " "); case .heading(let s): "سُورَةُ " + m.surahs[s - 1].name; case .basmalah: m.basmalah }
+        }.joined(separator: " ")
+        dress(v)
+        addSubview(v)
+        return v
+    }
+    /// The end of a page: its number between two short lines.
+    private func foot(_ p: Part) -> UILabel {
+        let l = UILabel(frame: CGRect(x: edges.left, y: p.y + p.text, width: bounds.width - edges.left - edges.right, height: p.foot))
+        l.text = "———  " + (footer?(p.page) ?? "\(p.page)") + "  ———"
+        l.textAlignment = .center
+        l.font = .preferredFont(forTextStyle: .caption1)
+        l.textColor = palette.muted
+        addSubview(l)
+        return l
+    }
+    private func dress(_ v: MushafPageView) {
         v.palette = palette; v.tajweed = tajweed; v.highlights = highlights; v.ribbons = ribbons; v.selected = selected
         v.onVerse = onVerse; v.onTap = onTap
     }
@@ -563,11 +675,15 @@ struct MushafFlow: UIViewRepresentable {
     var edges = UIEdgeInsets(top: 20, left: 16, bottom: 120, right: 16)
     var onTap: () -> Void = {}
     var onVerse: (Int) -> Void = { _ in }
+    /// Given, the pages follow one another downwards, and it hears which one is being read.
+    var onPage: ((Int) -> Void)?
+    var footer: ((Int) -> String)?
     func makeUIView(context: Context) -> MushafScroll { MushafScroll() }
     func updateUIView(_ v: MushafScroll, context: Context) {
         v.mushaf = mushaf; v.page = page; v.fontSize = size; v.spacing = spacing
         v.palette = palette; v.tajweed = tajweed; v.highlights = highlights; v.ribbons = ribbons; v.selected = selected
         v.edges = edges; v.onTap = onTap; v.onVerse = onVerse
+        v.continuous = onPage != nil; v.onPage = onPage; v.footer = footer
         v.show(target: target)
     }
 }

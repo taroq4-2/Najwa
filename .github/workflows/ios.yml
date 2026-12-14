@@ -54,7 +54,7 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        set: [home, worship, settings, ipad, island, features, features2, features3, widgets]
+        set: [home, worship, settings, ipad, tablet, island, features, features2, features3, widgets]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -72,14 +72,15 @@ jobs:
           grep -E "error:|BUILD (SUCCEEDED|FAILED)|TEST BUILD" build.log | sort -u | head -60
           grep -qE "TEST BUILD SUCCEEDED" build.log
       - name: Screenshots
-        if: "!contains(fromJSON('[\"island\",\"features\",\"features2\",\"features3\",\"widgets\"]'), matrix.set)"
+        if: "!contains(fromJSON('[\"island\",\"features\",\"features2\",\"features3\",\"widgets\",\"tablet\"]'), matrix.set)"
         run: bash ios/scripts/shots.sh ${{ matrix.set }}
       - name: The real timer, every feature, and the widgets on the Home Screen
-        if: "contains(fromJSON('[\"island\",\"features\",\"features2\",\"features3\",\"widgets\"]'), matrix.set)"
+        if: "contains(fromJSON('[\"island\",\"features\",\"features2\",\"features3\",\"widgets\",\"tablet\"]'), matrix.set)"
         run: |
           cd ios
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if x['name']=='iPhone 18 Pro'))")
-          case "${{ matrix.set }}" in island) ONLY="-only-testing:NajwaUITests/IslandTests";; features) ONLY="-only-testing:NajwaUITests/FeatureTests -only-testing:NajwaAppTests";; features2) ONLY="-only-testing:NajwaUITests/FeatureTests2";; features3) ONLY="-only-testing:NajwaUITests/FeatureTests3";; *) ONLY="-only-testing:NajwaUITests/WidgetTests";; esac
+          NAME="iPhone 18 Pro"; if [ "${{ matrix.set }}" = tablet ]; then NAME="iPad Pro 11"; fi
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if x['name']=='$NAME' or x['name'].startswith('$NAME-')))")
+          case "${{ matrix.set }}" in island) ONLY="-only-testing:NajwaUITests/IslandTests";; features) ONLY="-only-testing:NajwaUITests/FeatureTests -only-testing:NajwaAppTests";; features2) ONLY="-only-testing:NajwaUITests/FeatureTests2";; features3) ONLY="-only-testing:NajwaUITests/FeatureTests3";; tablet) ONLY="-only-testing:NajwaUITests/TabletTests";; *) ONLY="-only-testing:NajwaUITests/WidgetTests";; esac
           xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID" -b
           if [ "${{ matrix.set }}" = island ] || [ "${{ matrix.set }}" = widgets ]; then
             xcrun simctl spawn "$ID" defaults write -g AppleLanguages -array ar; xcrun simctl spawn "$ID" defaults write -g AppleLocale ar_SA

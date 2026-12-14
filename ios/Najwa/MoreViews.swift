@@ -348,6 +348,14 @@ enum Backup {
         w.quran.memo = w.quran.memo.filter { (1...604).contains($0.key) && CivilDate(iso: $0.value.due) != nil && CivilDate(iso: $0.value.last) != nil }
             .mapValues { var m = $0; m.step = min(max(m.step, 0), QuranState.Memo.gaps.count - 1); return m }
         w.manasik.sanitize()
+        w.quran.notes = Dictionary(uniqueKeysWithValues: w.quran.notes.filter { (0..<6236).contains($0.key) }.sorted { $0.key < $1.key }.prefix(2_000).map { ($0.key, String($0.value.prefix(2_000))) })
+        func surahs(_ list: [Int], _ n: Int) -> [Int] { var seen = Set<Int>(); return Array(list.filter { (1...114).contains($0) && seen.insert($0).inserted }.prefix(n)) }
+        w.quran.pinned = surahs(w.quran.pinned, 114); w.quran.recent = surahs(w.quran.recent, 8)
+        var ids = Set<String>()
+        w.families = Array(w.families.compactMap { $0.sanitized() }.filter { ids.insert($0.id).inserted }.prefix(20))
+        w.log.excused = Set(w.log.excused.filter { CivilDate(iso: $0) != nil }.sorted().suffix(400))
+        if let s = w.log.excusedSince, CivilDate(iso: s) == nil { w.log.excusedSince = nil }
+        if let s = w.log.resumed, CivilDate(iso: s) == nil { w.log.resumed = nil }
         w.fasts = Set(w.fasts.filter { CivilDate(iso: $0) != nil }.sorted().suffix(800))
         w.tasbeeh.step = min(max(w.tasbeeh.step, 0), 2)
         w.tasbeeh.phrase = min(max(w.tasbeeh.phrase, 0), max(Adhkar.tasbeeh.count - 1, 0))

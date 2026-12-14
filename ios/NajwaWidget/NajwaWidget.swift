@@ -68,11 +68,31 @@ struct ClearWidget: Widget {
 struct DayWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "NajwaDayWidget", intent: NajwaWidgetIntent.self, provider: DayProvider()) { entry in
-            DayWidgetView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.prayer.stage, spot: entry.prayer.spot) }
+            WideDayView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.prayer.stage, spot: entry.prayer.spot) }
         }
         .configurationDisplayName("widget_day_label")
         .description("widget_day_description")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .supportedFamilies([.systemMedium, .systemLarge, .systemExtraLarge])
+    }
+}
+
+/// On iPad's widest size, the prayer stands beside the day's hasanat and prayers.
+struct WideDayView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: DayEntry
+    var body: some View {
+        if family == .systemExtraLarge {
+            HStack(spacing: 18) {
+                NajwaWidgetView(entry: entry.prayer, family: .systemLarge).frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 12) {
+                    panel { HasanatWidgetView(entry: entry, family: .systemMedium) }
+                    panel { LogWidgetView(entry: entry) }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        } else { DayWidgetView(entry: entry) }
+    }
+    private func panel<V: View>(@ViewBuilder _ content: () -> V) -> some View {
+        content().padding(12).frame(maxWidth: .infinity, maxHeight: .infinity).background(.black.opacity(0.16), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 

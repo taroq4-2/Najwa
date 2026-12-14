@@ -23,6 +23,7 @@ final class AppModel: ObservableObject {
     @Published var khatmaMoment = false
     /// A mosque code waiting for the person's yes.
     @Published var pendingMosque: MosqueProfile?
+    @Published var pendingFamily: FamilyKhatma?
     /// An outside request for silence waiting for the person's yes.
     @Published var pendingSilence: Int?
     /// The khatma plan sheet, asked for from outside the Quran page.
@@ -213,11 +214,12 @@ final class AppModel: ObservableObject {
         let d = SettingsStore.defaults
         return Date().timeIntervalSince1970 - d.double(forKey: "najwa.mushaf.at") < 1800 ? d.integer(forKey: "najwa.mushaf.recent") : 0
     }
-    func readPage(_ page: Int) {
+    func readPage(_ page: Int, family: String? = nil) {
         let n = recentMushaf + 1, saved = SettingsStore.defaults
         saved.set(n, forKey: "najwa.mushaf.recent"); saved.set(Date().timeIntervalSince1970, forKey: "najwa.mushaf.at")
         let d = day
-        if record({ $0.readPage(page, d) }) { khatmaMoment = true }
+        if let family { record { $0.readShared(page, d, family: family) } }
+        else if record({ $0.readPage(page, d) }) { khatmaMoment = true }
     }
 
     /// Ramadan mode with its reminders and a khatma in thirty days.
@@ -272,6 +274,9 @@ final class AppModel: ObservableObject {
             reader = nil
             // Never applied without asking: a link may come from anywhere.
             if let m = Mosque.decode(url.absoluteString) { pendingMosque = profile(m) } else { notice = T("mosque_import_invalid") }
+        case "khatma":
+            reader = nil
+            if let k = FamilyKhatma.decode(url.absoluteString) { pendingFamily = k } else { notice = T("family_invalid_ios") }
         case "silence":
             guard prefs.silenceButton else { return }
             reader = nil
@@ -445,6 +450,18 @@ struct NajwaApp: App {
                     try? note.write(to: URL.documentsDirectory.appending(path: "timer.txt"), atomically: true, encoding: .utf8)
                 }
         }
+        // The menu bar of iPad, and its keys.
+        .commands {
+            CommandMenu(T("tab_mushaf")) {
+                Button(T("mushaf_continue")) { model.openPage = model.worship.quran.resume; model.tab = .mushaf }.keyboardShortcut("r")
+            }
+            CommandGroup(after: .sidebar) {
+                Button(T("tab.home")) { show(.home) }.keyboardShortcut("1")
+                Button(T("tab_mushaf")) { show(.mushaf) }.keyboardShortcut("2")
+                Button(T("tab_adhkar")) { show(.adhkar) }.keyboardShortcut("3")
+                Button(T("tab.settings")) { show(.settings) }.keyboardShortcut("4")
+            }
+        }
         .onChange(of: phase) { _, p in
             if p == .background { model.planNow() }
             if p == .active {
@@ -457,6 +474,10 @@ struct NajwaApp: App {
             }
         }
     }
+}
+
+private extension NajwaApp {
+    func show(_ tab: AppTab) { model.reader = nil; model.tab = tab }
 }
 
 struct RootView: View {
@@ -477,6 +498,7 @@ struct RootView: View {
         }
         .sheet(isPresented: Binding(get: { model.khatmaMoment && !model.reading }, set: { model.khatmaMoment = $0 })) { KhatmaMomentView() }
         .sheet(item: $model.pendingMosque) { m in MosqueIncomingView(mosque: m) }
+        .sheet(item: $model.pendingFamily) { k in FamilyIncomingView(incoming: k) }
         .confirmationDialog(T("silence_confirm_title"), isPresented: Binding(get: { model.pendingSilence != nil }, set: { if !$0 { model.pendingSilence = nil } }), titleVisibility: .visible) {
             Button(T("silence_confirm_yes")) { if let m = model.pendingSilence { PrayerSilence.run(model.prefs, minutes: m) }; model.pendingSilence = nil }
             Button(T("action_cancel"), role: .cancel) { model.pendingSilence = nil }
@@ -495,7 +517,7 @@ struct MainTabs: View {
             Tab(T("tab.settings"), systemImage: "gearshape", value: AppTab.settings) { SettingsView() }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .fullScreenCover(item: $model.reader) { MushafReader(start: $0.page, verse: $0.verse, memorise: $0.memorise) }
+        .fullScreenCover(item: $model.reader) { MushafReader(start: $0.page, verse: $0.verse, memorise: $0.memorise, family: $0.family) }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory(isEnabled: model.tab != .home) { NextPrayerBar() }
     }

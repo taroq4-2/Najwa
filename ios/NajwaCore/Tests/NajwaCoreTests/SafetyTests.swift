@@ -585,3 +585,157 @@ final class SafetyTests: XCTestCase {
         XCTAssertEqual(Tolerant.decode(Data("{}".utf8), WorshipState())?.manasik, ManasikState())
     }
 }
+
+/// The mushaf's index, the shared khatma and the days of excuse.
+final class ReadingTests: XCTestCase {
+    private let day = CivilDate(year: 2026, month: 12, day: 15)
+    private func mushaf() throws -> Mushaf {
+        try XCTUnwrap(Mushaf(folder: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../app/src/main/assets/quran").standardizedFileURL))
+    }
+    private func verse(_ m: Mushaf, _ s: Int, _ a: Int) -> Int { m.surahs[s - 1].start + a - 1 }
+
+    func testTheQuartersAreThoseMarkedInTheText() throws {
+        let m = try mushaf(), starts = m.quarterStarts
+        XCTAssertEqual(starts.count, 240)
+        XCTAssertEqual(starts, starts.sorted())
+        let marked = Set(m.verses.indices.filter { m.verses[$0].text.contains("\u{06DE}") })
+        XCTAssertTrue(marked.isSubset(of: Set(starts)), "every printed mark is in the table")
+        for i in Set(starts).subtracting(marked) { XCTAssertEqual(m.verses[i].aya, 1, "only an opening has no mark") }
+        for j in 1...30 { XCTAssertEqual(m.page(ofJuz: j), m.page(ofVerse: starts[(j - 1) * 8])) }
+        XCTAssertEqual(m.hizb(of: 1), 1); XCTAssertEqual(m.hizb(of: 604), 60)
+        XCTAssertEqual(m.page(ofHizb: 60), m.page(ofVerse: verse(m, 87, 1)))
+    }
+    func testThePlacesOfSajdah() throws {
+        let m = try mushaf()
+        XCTAssertEqual(m.sajdahs.count, 15)
+        XCTAssertTrue(m.sajdahs.contains(verse(m, 32, 15))); XCTAssertTrue(m.sajdahs.contains(verse(m, 96, 19)))
+        XCTAssertTrue(m.hasSajdah(m.page(ofVerse: verse(m, 41, 38)))); XCTAssertFalse(m.hasSajdah(1))
+    }
+    func testThePagesOfAJuzNeedNoText() throws {
+        let m = try mushaf()
+        for j in 1...30 {
+            let end = j == 30 ? m.verses.count - 1 : m.quarterStarts[j * 8] - 1
+            XCTAssertEqual(Mushaf.juzPages(j), m.page(ofJuz: j)...m.page(ofVerse: end), "juz \(j)")
+        }
+    }
+    func testGoingSomewhereByName() throws {
+        let m = try mushaf()
+        XCTAssertEqual(m.jumps("18:10"), [.verse(verse(m, 18, 10))])
+        XCTAssertEqual(m.jumps("الكهف ١٠").first, .verse(verse(m, 18, 10)))
+        XCTAssertEqual(m.jumps("سورة الكهف 10").first, .verse(verse(m, 18, 10)))
+        XCTAssertEqual(m.jumps("جزء ٥"), [.juz(5)]); XCTAssertEqual(m.jumps("juz 30"), [.juz(30)])
+        XCTAssertEqual(m.jumps("حزب 12"), [.hizb(12)]); XCTAssertEqual(m.jumps("صفحة ٣٠٠"), [.page(300)])
+        XCTAssertEqual(m.jumps("18"), [.surah(18), .page(18), .juz(18)]); XCTAssertEqual(m.jumps("604"), [.page(604)])
+        for bad in ["", " ", "0", "605", "2:287", "115:1", "جزء 31", "حزب 61", "1:2:3", "99999999999999999999"] { XCTAssertEqual(m.jumps(bad), [], bad) }
+        XCTAssertEqual(m.surahs(named: "سورة الكهف").map(\.number), [18])
+    }
+    func testWhatWasFoundIsShownInItsVerse() throws {
+        let m = try mushaf()
+        for q in ["الرحمن", "الصلاة", "الزكاة", "الحياة الدنيا", "يا أيها الذين آمنوا", "الليل", "النبيين", "السماوات", "رب العالمين"] {
+            let found = m.search(q)
+            XCTAssertFalse(found.isEmpty, q)
+            for i in found { XCTAssertNotNil(Mushaf.match(q, in: m.verses[i].text), "\(q) in \(m.verses[i])") }
+        }
+        XCTAssertNil(Mushaf.match("ا", in: m.verses[0].text)); XCTAssertNil(Mushaf.match("زلزلة", in: m.verses[0].text))
+    }
+
+    // MARK: The shared khatma
+
+    private func family(_ names: [String] = ["أحمد", "سارة", "Omar"]) -> FamilyKhatma { FamilyKhatma(name: "ختمة العائلة", end: "2027-01-10", shares: FamilyKhatma.split(names), mine: 0) }
+    func testThirtyJuzDivideAmongAnyNumber() {
+        for n in 1...30 {
+            let shares = FamilyKhatma.split((1...n).map { "p\($0)" }), sizes = shares.map(\.juz.count)
+            XCTAssertEqual(shares.flatMap(\.juz), Array(1...30)); XCTAssertLessThanOrEqual(sizes.max()! - sizes.min()!, 1)
+        }
+    }
+    func testTheLinkCarriesTheKhatmaAndNotThePages() throws {
+        var k = family()
+        k.set(3, done: true); k.read = [1, 2]
+        let back = try XCTUnwrap(FamilyKhatma.decode("السلام عليكم\n" + k.link + "\nمن نجوى"))
+        XCTAssertEqual(back.id, k.id); XCTAssertEqual(back.name, k.name); XCTAssertEqual(back.end, k.end); XCTAssertEqual(back.shares, k.shares); XCTAssertEqual(back.done, [3])
+        XCTAssertNil(back.mine); XCTAssertTrue(back.read.isEmpty)
+        XCTAssertEqual(FamilyKhatma.decode(k.code)?.id, k.id)
+        XCTAssertNil(URL(string: k.link)?.query, "nothing in a query")
+    }
+    func testABadLinkIsRefused() {
+        func code(_ raw: String) -> String { Data(raw.utf8).base64EncodedString().replacingOccurrences(of: "=", with: "") }
+        let all = (1...30).map(String.init).joined(separator: ",")
+        XCTAssertNotNil(FamilyKhatma.decode(code("K1|abcdef|x|||a=\(all)")))
+        for raw in ["", "K2|abcdef|x|||a=\(all)", "K1|abcdef|x|||a=1,2", "K1|abcdef|x|||a=\(all),30", "K1|a|x|||a=\(all)", "K1|abcdef||||a=\(all)", "K1|abcdef|x|2026-99-01||a=\(all)", "K1|abcdef|x||31|a=\(all)", "K1|abcdef|x|||=\(all)"] {
+            XCTAssertNil(FamilyKhatma.decode(code(raw)), raw)
+        }
+        XCTAssertNil(FamilyKhatma.decode(String(repeating: "A", count: 50_000)))
+        XCTAssertFalse(FamilyKhatma.plain("a|b~c=d\u{202E}", 40).contains { "|~=\u{202E}".contains($0) })
+    }
+    func testAnUpdateAddsAndNeverRemoves() {
+        var mine = family(), theirs = mine
+        mine.set(1, done: true); theirs.set(11, done: true); theirs.mine = 1
+        mine.merge(theirs)
+        XCTAssertEqual(mine.done, [1, 11]); XCTAssertEqual(mine.mine, 0)
+        mine.merge(family()); XCTAssertEqual(mine.done, [1, 11], "another khatma changes nothing")
+        let next = mine.nextRound()
+        XCTAssertNotEqual(next.id, mine.id); XCTAssertTrue(next.isValid); XCTAssertTrue(next.done.isEmpty); XCTAssertEqual(next.shares[0].juz, mine.shares[1].juz)
+    }
+    func testReadingForTheFamilyLeavesOnesOwnKhatma() {
+        var s = WorshipState()
+        s.readPage(1, day)
+        let k = family(); s.families = [k]
+        s.readShared(5, day, family: k.id)
+        XCTAssertEqual(s.quran.page, 1); XCTAssertEqual(s.pagesToday(day), 2); XCTAssertEqual(s.families[0].read, [5])
+        s.undoRead(day)
+        XCTAssertEqual(s.quran.page, 1); XCTAssertEqual(s.pagesToday(day), 1); XCTAssertTrue(s.families[0].read.isEmpty)
+        for p in Mushaf.juzPages(1) { s.readShared(p, day, family: k.id) }
+        XCTAssertEqual(s.families[0].done, [1]); XCTAssertEqual(s.quran.page, 1)
+        s.unreadShared(7, day, family: k.id)
+        XCTAssertFalse(s.families[0].done.contains(1)); XCTAssertEqual(s.families[0].left.first, 7)
+        XCTAssertEqual(s.pagesToday(day), Mushaf.juzPages(1).count)
+        s.readShared(5, day, family: "nobody"); XCTAssertEqual(s.pagesToday(day), Mushaf.juzPages(1).count)
+    }
+    func testNewThingsAreKeptAndOldFilesOpen() throws {
+        var s = WorshipState()
+        s.families = [family()]; s.quran.note(5, "  ملاحظة "); s.quran.opened(18); s.quran.opened(2); s.quran.opened(18); s.log.startExcuse(day)
+        XCTAssertEqual(s.quran.notes[5], "ملاحظة"); XCTAssertEqual(s.quran.recent, [18, 2])
+        let back = try XCTUnwrap(Tolerant.decode(try JSONEncoder().encode(s), WorshipState()))
+        XCTAssertEqual(back.families, s.families); XCTAssertEqual(back.quran.notes, s.quran.notes); XCTAssertEqual(back.log.excusedSince, day.description)
+        let old = try XCTUnwrap(Tolerant.decode(Data(#"{"quran":{"page":12}}"#.utf8), WorshipState()))
+        XCTAssertEqual(old.quran.page, 12); XCTAssertTrue(old.families.isEmpty); XCTAssertNil(old.log.excusedSince)
+        s.quran.note(5, " "); XCTAssertNil(s.quran.notes[5])
+    }
+    func testTheLongestRunOfReading() {
+        var s = WorshipState()
+        for i in [1, 2, 3, 4, 8, 9] { s.quran.days[day.adding(days: -i).description] = 2 }
+        XCTAssertEqual(s.quranBest(day), 4); XCTAssertEqual(s.pages(day, last: 7), 8)
+    }
+
+    // MARK: Days of excuse
+
+    private func pray(_ log: inout PrayerLog, _ d: CivilDate) { for p in Prayer.daily { log.set(d, p, .onTime) } }
+    func testAnExcuseNeitherBreaksNorAddsToAStreak() {
+        var log = PrayerLog()
+        for i in [1, 2, 6, 7] { pray(&log, day.adding(days: -i)) }
+        XCTAssertEqual(log.streak(day), 2)
+        for i in 3...5 { log.setExcused(day.adding(days: -i), true, today: day) }
+        XCTAssertEqual(log.streak(day), 4); XCTAssertEqual(log.prayerStreak(.fajr, day), 4)
+        XCTAssertEqual(log.expected(day, 7), 20)
+        log.setExcused(day.adding(days: -4), false, today: day)
+        XCTAssertEqual(log.streak(day), 2)
+    }
+    func testAnExcuseFromItsStartToItsEnd() {
+        var log = PrayerLog()
+        log.startExcuse(day.adding(days: -3))
+        XCTAssertTrue(log.excusedNow(day)); XCTAssertFalse(log.isExcused(day.adding(days: -4)))
+        log.endExcuse(day)
+        XCTAssertNil(log.excusedSince); XCTAssertFalse(log.excusedNow(day), "its remaining prayers are asked about")
+        XCTAssertTrue(log.isExcused(day)); XCTAssertTrue(log.isExcused(day.adding(days: -3))); XCTAssertFalse(log.isExcused(day.adding(days: 1)))
+        // On and off in one day is a slip.
+        var slip = PrayerLog()
+        slip.startExcuse(day); slip.endExcuse(day)
+        XCTAssertEqual(slip, PrayerLog())
+    }
+    func testADayTakenOutOfAnExcuseThatGoesOn() {
+        var log = PrayerLog()
+        log.startExcuse(day.adding(days: -4))
+        log.setExcused(day.adding(days: -2), false, today: day)
+        XCTAssertFalse(log.isExcused(day.adding(days: -2))); XCTAssertTrue(log.isExcused(day.adding(days: -3))); XCTAssertTrue(log.isExcused(day.adding(days: -1))); XCTAssertTrue(log.excusedNow(day))
+    }
+}

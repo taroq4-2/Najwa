@@ -45,6 +45,12 @@ enum DemoData {
         s.quran.viewed = 251
         s.quran.bookmarks = [.init(page: 293, date: Date())]
         s.setRemaining(.morning, Adhkar.morning.map { _ in 0 }, day)
+        s.quran.pinned = [18, 67]; s.quran.recent = [36, 2, 55]
+        s.quran.notes = [2149: "أراجعها مع الأبناء"]
+        s.log.setExcused(day.adding(days: -20), true, today: day)
+        var circle = FamilyKhatma(id: "demo123456", name: "ختمة العائلة", end: day.adding(days: 12).description, shares: FamilyKhatma.split(["أبو محمد", "أم محمد", "محمد", "سارة", "عبد الله"]), mine: 0)
+        for j in [1, 2, 7, 13, 14, 19, 25] { circle.set(j, done: true) }
+        s.families = [circle]
         for back in 1..<13 { s.adhkarDone["morning", default: []].insert(day.adding(days: -back).description) }
         s.tasbeeh.sequence = true; s.tasbeeh.step = 1; s.tasbeeh.count = 21; s.tasbeeh.total = 4870
         s.tasbeeh.days[day.description] = 154
@@ -162,6 +168,11 @@ struct DemoScreen: View {
         case "adhkar": AdhkarSettingsView()
         case "home": HomeLayoutView()
         case "backup": BackupView()
+        case "family": FamilyListView()
+        case "familyone": FamilyView(id: "demo123456")
+        case "familynew": FamilyCreateView()
+        case "stats": ReadingStatsView()
+        case "jump": MushafJump(page: 293) { _ in }
         default: InfoView(kind: .about)
         }
     }
