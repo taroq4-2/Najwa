@@ -125,6 +125,8 @@ jobs:
           # The app or its extensions, not the test runner (which stops itself when a wait stalls).
           if ls crashes/ 2>/dev/null | grep -v "UITests-Runner" | grep -q "^Najwa"; then echo "Najwa crashed"; exit 1; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: pictures
+        continue-on-error: true
         if: always()
         with:
           name: shots-${{ matrix.set }}
@@ -134,3 +136,15 @@ jobs:
             ios/build.log
             ios/test.log
           if-no-files-found: ignore
+      # GitHub did not answer the first time: the pictures are sent once more.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.pictures.outcome == 'failure'
+        with:
+          name: shots-${{ matrix.set }}
+          path: |
+            ios/shots/
+            ios/crashes/
+            ios/build.log
+            ios/test.log
+          if-no-files-found: ignore
+          overwrite: true

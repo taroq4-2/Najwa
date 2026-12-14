@@ -40,6 +40,7 @@ final class IslandTests: XCTestCase {
         }
     }
 
+    private let plain = ["-NajwaPlain", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     /// Launches, lets the hook listen, leaves the app; again if no alert came.
     @MainActor private func alert(_ arguments: [String]) -> XCUIElement? {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -64,7 +65,11 @@ final class IslandTests: XCTestCase {
 
     /// The prayer alert in Arabic, as it arrives and opened.
     @MainActor func testAlertInArabic() throws {
-        let row = try XCTUnwrap(alert(["-AppleLanguages", "(ar)", "-AppleLocale", "ar"]), "the alert is shown")
+        guard let row = alert(["-AppleLanguages", "(ar)", "-AppleLocale", "ar"]) else {
+            // A plain alert tells the app's fault from a simulator that shows no alerts at all.
+            if alert(plain) == nil { throw XCTSkip("the simulator shows no alerts, not even a plain one") }
+            XCTFail("a plain alert is shown and Najwa's is not"); return
+        }
         shot("island-alert")
         usleep(1_200_000); shot("island-alert2")
         if row.exists { row.press(forDuration: 2) }
@@ -75,7 +80,7 @@ final class IslandTests: XCTestCase {
 
     /// An alert of nothing but a title and a picture, to compare.
     @MainActor func testPlainAlertWithPicture() throws {
-        let row = try XCTUnwrap(alert(["-NajwaPlain", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]), "the alert is shown")
+        guard let row = alert(plain) else { throw XCTSkip("the simulator shows no alerts, not even a plain one") }
         usleep(1_500_000)
         shot("island-plain")
         if row.exists { row.press(forDuration: 2) }

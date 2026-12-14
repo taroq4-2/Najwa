@@ -270,7 +270,10 @@ final class FeatureTests: FeatureBase {
         start()
         tab("Mushaf"); sleep(3)
         let first = app.buttons.matching(NSPredicate(format: "(label CONTAINS 'Al-Fatihah' OR label CONTAINS 'Al-Faatiha' OR label CONTAINS 'Fatiha') AND NOT (label BEGINSWITH 'From')")).firstMatch
-        for _ in 0..<4 where !(first.exists && first.isHittable) { app.swipeUp(); sleep(1) }
+        // Short drags: a quick swipe can throw the list far past the first surah.
+        for _ in 0..<12 where !(first.exists && first.isHittable && first.frame.midY < app.frame.maxY - 175) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42))); sleep(1)
+        }
         if first.waitForExistence(timeout: 5) { first.tap() } else { XCTFail("no surah in the index") }
         sleep(2); shot("reader")
         tap("Record page"); sleep(1)
@@ -581,8 +584,15 @@ final class FeatureTests3: FeatureBase {
         XCTAssertFalse(app.buttons["manasik.card"].exists)
         settings("homeLayout")
         flip("Hajj and Umrah guide"); sleep(1)
+        let guide = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Hajj and Umrah guide'")).firstMatch
+        until("the guide is on") { (guide.value as? String) == "1" }
+        // Opening a link starts the app again with the same arguments: without this it would erase the choice just made.
+        app.launchArguments.removeAll { $0 == "-NajwaReset" }
         app.open(URL(string: "najwa://manasik")!); sleep(3); shot("manasik")
-        app.buttons["manasik.open.umrah.tawaf"].tap(); sleep(1)
+        let tawaf = app.buttons["manasik.open.umrah.tawaf"]
+        XCTAssertTrue(tawaf.waitForExistence(timeout: 8), "the guide opens")
+        for turn in 1..<6 where !(tawaf.isHittable && tawaf.frame.midY < app.frame.maxY - 175) { scroll(turn) }
+        tawaf.tap(); sleep(1)
         let counter = app.buttons["manasik.counter"]
         XCTAssertTrue(counter.waitForExistence(timeout: 6))
         for _ in 0..<3 { counter.tap() }
