@@ -27,7 +27,7 @@ shot() { # name, appearance, language, args...
   xcrun simctl ui "$P" appearance "$look"
   xcrun simctl terminate "$P" org.najwa.app 2>/dev/null
   xcrun simctl launch "$P" org.najwa.app -AppleLanguages "($lang)" -AppleLocale "$lang" -NajwaDemo "$@" >/dev/null
-  sleep 5; xcrun simctl io "$P" screenshot "shots/$name.png" >/dev/null 2>&1
+  sleep 9; xcrun simctl io "$P" screenshot "shots/$name.png" >/dev/null 2>&1
 }
 case "$SET" in
 home)
@@ -41,7 +41,7 @@ worship)
   shot adhkar-ar light ar -NajwaAdhkar evening; shot adhkar-dark dark ar -NajwaAdhkar after; shot adhkar-en light en -NajwaAdhkar morning ;;
 settings)
   shot settings-ar light ar -NajwaTab settings; shot settings-en dark en -NajwaTab settings
-  for s in timer alerts silence widgets links companion appearance mosques reminders backup calculation iqama sounds adhkar home reading; do shot set-$s light ar -NajwaScreen $s; done
+  for s in timer alerts silence silenceauto widgets links companion appearance mosques reminders backup calculation iqama sounds adhkar home reading about; do shot set-$s light ar -NajwaScreen $s; done
   shot set-timer-dark dark ar -NajwaScreen timer -NajwaLook BAR; shot setup light ar -NajwaSetup ;;
 ipad)
   shot ipad-home light ar; shot ipad-mushaf light ar -NajwaPage 293; shot ipad-adhkar dark ar -NajwaAdhkar evening; shot ipad-widgets dark ar -NajwaWidgets ;;

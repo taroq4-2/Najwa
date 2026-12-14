@@ -900,13 +900,13 @@
 "iPhone ilk zamanlayıcıda Canlı Etkinlikler için bir kez sorar."
 ],
 "setup_silence_note_ios": [
-"لإسكات هاتفك أثناء الصلاة أضف اختصارًا واحدًا لاحقًا من الإعدادات ← «الصمت أثناء الصلاة»، دون إنشاء تركيز.",
-"To silence your phone at prayer, add one shortcut later in Settings → Silence during prayer. No Focus to make.",
-"Untuk menyenyapkan ponsel saat salat, tambahkan satu pintasan nanti di Pengaturan → Senyap saat salat. Tanpa membuat Fokus.",
-"نماز میں فون خاموش کرنے کے لیے بعد میں ترتیبات ← نماز کے دوران خاموشی سے ایک شارٹ کٹ شامل کریں۔ فوکس بنانے کی ضرورت نہیں۔",
-"নামাজে ফোন নীরব করতে পরে সেটিংস → নামাজের সময় নীরবতা থেকে একটি শর্টকাট যোগ করুন। ফোকাস বানাতে হবে না।",
-"नमाज़ में फ़ोन ख़ामोश करने के लिए बाद में सेटिंग्स → नमाज़ के दौरान ख़ामोशी से एक शॉर्टकट जोड़ें। फ़ोकस बनाना ज़रूरी नहीं।",
-"Namazda telefonu susturmak için daha sonra Ayarlar → Namazda sessizlik'ten bir kestirme ekleyin. Odak oluşturmak gerekmez."
+"لإسكات هاتفك أثناء الصلاة أضف اختصارًا واحدًا لاحقًا من الإعدادات ← «صمت الهاتف وقت الصلاة»، دون إنشاء تركيز.",
+"To silence your phone at prayer, add one shortcut later in Settings → Silence the phone at prayer. No Focus to make.",
+"Untuk menyenyapkan ponsel saat salat, tambahkan satu pintasan nanti di Pengaturan → Senyapkan ponsel saat salat. Tanpa membuat Fokus.",
+"نماز میں فون خاموش کرنے کے لیے بعد میں ترتیبات ← نماز کے وقت فون خاموش سے ایک شارٹ کٹ شامل کریں۔ فوکس بنانے کی ضرورت نہیں۔",
+"নামাজে ফোন নীরব করতে পরে সেটিংস → নামাজের সময় ফোন নীরব থেকে একটি শর্টকাট যোগ করুন। ফোকাস বানাতে হবে না।",
+"नमाज़ में फ़ोन ख़ामोश करने के लिए बाद में सेटिंग्स → नमाज़ के वक़्त फ़ोन ख़ामोश से एक शॉर्टकट जोड़ें। फ़ोकस बनाना ज़रूरी नहीं।",
+"Namazda telefonu susturmak için daha sonra Ayarlar → Namazda telefonu sustur'ten bir kestirme ekleyin. Odak oluşturmak gerekmez."
 ],
 "setup_done_help_ios": [
 "هذا ما اخترته، وشكل مؤقت الصلاة على جهازك.",
@@ -1827,40 +1827,13 @@
 "Okuma ve mushaf"
 ],
 "group_prayer_ios": [
-"الصلاة",
-"Prayer",
-"Salat",
-"نماز",
-"নামাজ",
-"नमाज़",
-"Namaz"
-],
-"group_prayer_help_ios": [
-"المدينة والمواقيت والإقامة والمؤقت والصمت",
-"City, times, iqama, timer and silence",
-"Kota, waktu, iqamah, pengatur waktu, senyap",
-"شہر، اوقات، اقامت، ٹائمر، خاموشی",
-"শহর, সময়, ইকামত, টাইমার, নীরবতা",
-"शहर, समय, इक़ामत, टाइमर, मौन",
-"Şehir, vakitler, kamet, zamanlayıcı, sessizlik"
-],
-"group_adhan_ios": [
-"الأذان والتنبيهات",
-"Adhan and alerts",
-"Azan dan pengingat",
-"اذان اور الرٹس",
-"আজান ও সতর্কতা",
-"अज़ान और सूचनाएँ",
-"Ezan ve uyarılar"
-],
-"group_adhan_help_ios": [
-"متى ينبهك نجوى، وبأي صوت",
-"When Najwa alerts you, and with what sound",
-"Kapan Najwa mengingatkan dan suaranya",
-"نجویٰ کب اور کس آواز سے بتائے",
-"নাজওয়া কখন ও কোন শব্দে জানাবে",
-"नजवा कब और किस ध्वनि से बताए",
-"Necva ne zaman, hangi sesle uyarsın"
+"الصلاة والتنبيهات",
+"Prayer and alerts",
+"Salat dan pengingat",
+"نماز اور الرٹس",
+"নামাজ ও সতর্কতা",
+"नमाज़ और अलर्ट",
+"Namaz ve uyarılar"
 ],
 "group_quran_ios": [
 "القرآن والأذكار والحسنات",
@@ -1871,15 +1844,6 @@
 "क़ुरआन, अज़कार और हसनात",
 "Kur'an, zikir ve hasenat"
 ],
-"group_quran_help_ios": [
-"الخطوط والألوان والأحجام والحفظ والختمة والأهداف",
-"Fonts, colours, sizes, memorising, khatma and goals",
-"Huruf, warna, ukuran, hafalan, khatam, target",
-"خطوط، رنگ، سائز، حفظ، ختم اور اہداف",
-"ফন্ট, রং, আকার, হিফজ, খতম ও লক্ষ্য",
-"फ़ॉन्ट, रंग, आकार, हिफ़्ज़, ख़त्म और लक्ष्य",
-"Yazı, renk, boyut, ezber, hatim ve hedefler"
-],
 "group_look_ios": [
 "الشكل والويدجت",
 "Look and widgets",
@@ -1888,24 +1852,6 @@
 "চেহারা ও উইজেট",
 "रूप और विजेट",
 "Görünüm ve araçlar"
-],
-"group_look_help_ios": [
-"اللون والسمة والأرقام وترتيب الرئيسية وشفافية الويدجت",
-"Colour, theme, digits, home order and widget transparency",
-"Warna, tema, angka, urutan beranda, transparansi widget",
-"رنگ، تھیم، ہندسے، ہوم ترتیب، وجیٹ شفافیت",
-"রং, থিম, সংখ্যা, হোম ক্রম, উইজেট স্বচ্ছতা",
-"रंग, थीम, अंक, होम क्रम, विजेट पारदर्शिता",
-"Renk, tema, rakamlar, ana ekran, saydamlık"
-],
-"group_more_help_ios": [
-"الربط مع iPhone وبياناتك ومعلومات التطبيق",
-"iPhone connections, your data and about",
-"Koneksi iPhone, data, dan info",
-"آئی فون رابطے، ڈیٹا اور معلومات",
-"iPhone সংযোগ, তথ্য ও পরিচিতি",
-"iPhone कनेक्शन, डेटा और जानकारी",
-"iPhone bağlantıları, veriler ve hakkında"
 ],
 "iqama_intro_ios": [
 "هذه المواعيد يتبعها العدّاد والجزيرة التفاعلية والتنبيهات والويدجت معًا.",
@@ -2230,15 +2176,6 @@
 "নীরব নামাজ ও আজকের সময়",
 "मौन नमाज़ें और आज के समय",
 "Sessiz namazlar ve bugünkü süreler"
-],
-"silence_prayers_help_ios": [
-"يتبعها زر الصمت في الأذان وإجراء الاختصارات «نهاية صمت الصلاة».",
-"The Silence button and the Shortcuts action follow these.",
-"Tombol senyap dan tindakan Pintasan mengikuti ini.",
-"خاموشی بٹن اور شارٹ کٹ ایکشن اسی پر چلتے ہیں۔",
-"নীরব বোতাম ও শর্টকাট অ্যাকশন এগুলো অনুসরণ করে।",
-"मौन बटन और शॉर्टकट क्रिया इन्हीं पर चलते हैं।",
-"Sessiz düğmesi ve Kestirme eylemi bunları izler."
 ],
 "silence_now_ios": [
 "اصمت الآن",
@@ -2591,15 +2528,6 @@
 "एक टैप में जोड़ें",
 "Tek dokunuşla ekle"
 ],
-"silence_quick_title_ios": [
-"مرة واحدة فقط",
-"Only once",
-"Cukup sekali",
-"صرف ایک بار",
-"শুধু একবার",
-"सिर्फ़ एक बार",
-"Yalnızca bir kez"
-],
 "silence_quick1_ios": [
 "اضغط الزر أدناه: يُنسخ الاسم ويُفتح اختصار جديد.",
 "Tap the button below: the name is copied and a new shortcut opens.",
@@ -2653,15 +2581,6 @@
 "নাম কপি করে নতুন শর্টকাট খুলুন",
 "नाम कॉपी करें और नया शॉर्टकट खोलें",
 "Adı kopyala ve yeni kestirme aç"
-],
-"silence_advanced_ios": [
-"تشغيله وحده مع كل صلاة (اختياري)",
-"Run it by itself at each prayer (optional)",
-"Jalankan otomatis tiap salat (opsional)",
-"ہر نماز پر خود چلے (اختیاری)",
-"প্রতি নামাজে নিজে চলুক (ঐচ্ছিক)",
-"हर नमाज़ पर अपने आप (वैकल्पिक)",
-"Her namazda kendiliğinden çalışsın (isteğe bağlı)"
 ],
 "silence_every1_ios": [
 "الاختصارات ← الأتمتة ← + ← «وقت من اليوم»، واحدة لكل صلاة.",
@@ -2853,13 +2772,13 @@
 "“Odağı Ayarla” ekleyin: Rahatsız Etme Açık, Saat'e kadar, “Ayarlanmış Tarih”i seçin."
 ],
 "silence_portable3_ios": [
-"اضغط «تجربة» أعلاه: ينقل نجوى عدد الدقائق إلى الاختصار بنفسه.",
-"Tap Test above: Najwa hands the minutes to the shortcut itself.",
-"Ketuk Uji di atas: Najwa memberikan menitnya ke pintasan.",
-"اوپر آزمائیں دبائیں: نجویٰ منٹ خود شارٹ کٹ کو دیتا ہے۔",
-"উপরে পরীক্ষা চাপুন: নাজওয়া নিজেই মিনিট পাঠায়।",
-"ऊपर आज़माएँ दबाएँ: नजवा मिनट ख़ुद शॉर्टकट को देता है।",
-"Yukarıdan Dene'ye dokunun: Najwa dakikaları kestirmeye kendisi verir."
+"ارجع إلى صفحة الصمت واضغط «تجربة الاختصار»: ينقل نجوى عدد الدقائق بنفسه.",
+"Go back to the silence page and tap Test: Najwa hands the minutes to the shortcut itself.",
+"Kembali ke halaman senyap lalu ketuk Uji: Najwa memberikan menitnya ke pintasan.",
+"خاموشی کے صفحے پر واپس جا کر آزمائیں دبائیں: نجویٰ منٹ خود شارٹ کٹ کو دیتا ہے۔",
+"নীরবতার পৃষ্ঠায় ফিরে পরীক্ষা চাপুন: নাজওয়া নিজেই মিনিট পাঠায়।",
+"ख़ामोशी वाले पृष्ठ पर लौटकर आज़माएँ दबाएँ: नजवा मिनट ख़ुद शॉर्टकट को देता है।",
+"Sessizlik sayfasına dönüp Dene'ye dokunun: Najwa dakikaları kestirmeye kendisi verir."
 ],
 "silence_portable_help_ios": [
 "لا يحتاج إجراء نجوى، فيصلح رابطه للمشاركة مع أي جهاز. لا يعمل مع أتمتة «وقت من اليوم».",
@@ -4084,5 +4003,185 @@
 "সূত্র: তাখরিজসহ হিসনুল মুসলিম এবং ইবনে উসাইমিনের হজ ও উমরাহর বিবরণ, যেমন IslamQA প্রকাশ করেছে।",
 "स्रोत: हवालों सहित हिस्नुल मुस्लिम, और इब्न उसैमीन की हज व उमरा की विधि, जैसा IslamQA ने प्रकाशित किया।",
 "Kaynaklar: tahriciyle Hısnu’l-Müslim ve IslamQA’nın yayımladığı, İbn Useymin’in Hac ve Umre’nin yapılışı."
+],
+"silence_phone_ios": [
+"صمت الهاتف وقت الصلاة",
+"Silence the phone at prayer",
+"Senyapkan ponsel saat salat",
+"نماز کے وقت فون خاموش",
+"নামাজের সময় ফোন নীরব",
+"नमाज़ के वक़्त फ़ोन ख़ामोश",
+"Namazda telefonu sustur"
+],
+"silence_set_up_ios": [
+"إعداد",
+"Set up",
+"Siapkan",
+"سیٹ کریں",
+"সেট করুন",
+"सेट करें",
+"Kur"
+],
+"silence_card_setup_ios": [
+"لم يُعَدّ بعد. إعداده مرة واحدة فقط",
+"Not set up yet. You do it only once",
+"Belum disiapkan. Cukup sekali saja",
+"ابھی سیٹ نہیں۔ صرف ایک بار کرنا ہے",
+"এখনও সেট করা হয়নি। একবারই করতে হবে",
+"अभी सेट नहीं है। सिर्फ़ एक बार करना है",
+"Henüz kurulmadı. Yalnızca bir kez yapılır"
+],
+"silence_card_ready_ios": [
+"جاهز. اختر الصلوات وطريقة البدء",
+"Ready. Choose the prayers and how it starts",
+"Siap. Pilih salat dan cara memulainya",
+"تیار۔ نمازیں اور شروع ہونے کا طریقہ چنیں",
+"প্রস্তুত। নামাজ ও শুরুর উপায় বেছে নিন",
+"तैयार। नमाज़ें और शुरू होने का तरीक़ा चुनें",
+"Hazır. Namazları ve nasıl başlayacağını seçin"
+],
+"silence_ready_short_ios": [
+"يدخل هاتفك «عدم الإزعاج» ثم يعود وحده بعد الصلاة.",
+"Your phone enters Do Not Disturb, then returns by itself after the prayer.",
+"Ponsel masuk mode Jangan Ganggu, lalu kembali sendiri setelah salat.",
+"فون ڈو ناٹ ڈسٹرب میں جاتا ہے اور نماز کے بعد خود واپس آ جاتا ہے۔",
+"ফোন Do Not Disturb-এ যায়, নামাজের পর নিজেই ফিরে আসে।",
+"फ़ोन Do Not Disturb में जाता है और नमाज़ के बाद अपने आप लौट आता है।",
+"Telefon Rahatsız Etme moduna girer, namazdan sonra kendiliğinden döner."
+],
+"silence_first1_ios": [
+"اضغط الزر، ثم «إضافة الاختصار».",
+"Tap the button, then “Add Shortcut”.",
+"Ketuk tombol, lalu “Tambah Pintasan”.",
+"بٹن پر ٹیپ کریں، پھر «Add Shortcut»۔",
+"বোতামে চাপুন, তারপর “Add Shortcut”।",
+"बटन दबाएँ, फिर “Add Shortcut”।",
+"Düğmeye, sonra “Kestirme Ekle”ye dokunun."
+],
+"silence_first2_ios": [
+"عُد إلى نجوى وجرّبه دقيقة، واسمح بما يسألك عنه iPhone.",
+"Come back to Najwa, try it for one minute, and allow what iPhone asks.",
+"Kembali ke Najwa, coba satu menit, dan izinkan yang diminta iPhone.",
+"نجویٰ پر واپس آ کر ایک منٹ آزمائیں اور آئی فون جو پوچھے اس کی اجازت دیں۔",
+"নাজওয়ায় ফিরে এক মিনিট পরীক্ষা করুন এবং iPhone যা জিজ্ঞাসা করে তার অনুমতি দিন।",
+"नजवा पर लौटकर एक मिनट आज़माएँ और iPhone जो पूछे उसकी अनुमति दें।",
+"Najwa'ya dönün, bir dakika deneyin ve iPhone'un sorduklarına izin verin."
+],
+"silence_when_ios": [
+"كيف يبدأ الصمت؟",
+"How does it start?",
+"Bagaimana dimulai?",
+"خاموشی کیسے شروع ہو؟",
+"কীভাবে শুরু হবে?",
+"यह कैसे शुरू हो?",
+"Nasıl başlasın?"
+],
+"silence_when_help_ios": [
+"يمكنك استعمال الطريقتين معًا. وينتهي الصمت وحده في كلتيهما.",
+"You can use both. Either way it ends by itself.",
+"Keduanya bisa dipakai. Senyap berakhir sendiri.",
+"دونوں طریقے ساتھ استعمال ہو سکتے ہیں۔ خاموشی خود ختم ہو جاتی ہے۔",
+"দুটোই ব্যবহার করা যায়। নীরবতা নিজেই শেষ হয়।",
+"दोनों साथ चल सकते हैं। ख़ामोशी अपने आप ख़त्म होती है।",
+"İkisini birlikte kullanabilirsiniz. Sessizlik kendiliğinden biter."
+],
+"silence_by_button_ios": [
+"بضغطة من تنبيه الأذان",
+"With a tap on the adhan alert",
+"Dengan ketukan di pengingat azan",
+"اذان کے الرٹ پر ایک ٹیپ سے",
+"আজানের সতর্কতায় এক চাপে",
+"अज़ान के अलर्ट पर एक टैप से",
+"Ezan uyarısında bir dokunuşla"
+],
+"silence_by_button_help_ios": [
+"يظهر زر «صمت» في التنبيه ومؤقت الصلاة",
+"Shows a Silence button on the alert and the prayer timer",
+"Menampilkan tombol Senyap di pengingat dan pengatur waktu",
+"الرٹ اور نماز کے ٹائمر پر خاموشی کا بٹن دکھاتا ہے",
+"সতর্কতা ও নামাজের টাইমারে নীরব বোতাম দেখায়",
+"अलर्ट और नमाज़ टाइमर पर ख़ामोश बटन दिखाता है",
+"Uyarıda ve namaz sayacında Sessiz düğmesi gösterir"
+],
+"silence_by_itself_help_ios": [
+"دون أن تلمس الهاتف. خطوات تُعدّها مرة واحدة",
+"Without touching the phone. A few steps, once",
+"Tanpa menyentuh ponsel. Beberapa langkah, sekali saja",
+"فون چھوئے بغیر۔ چند قدم، صرف ایک بار",
+"ফোন না ছুঁয়ে। কয়েকটি ধাপ, একবারই",
+"फ़ोन छुए बिना। कुछ क़दम, सिर्फ़ एक बार",
+"Telefona dokunmadan. Birkaç adım, bir kez"
+],
+"silence_auto_first_ios": [
+"أضف الاختصار وجرّبه في الصفحة السابقة أولًا.",
+"First add the shortcut and try it on the page before this one.",
+"Tambahkan dan coba pintasan di halaman sebelumnya dahulu.",
+"پہلے پچھلے صفحے پر شارٹ کٹ شامل کر کے آزمائیں۔",
+"আগে আগের পৃষ্ঠায় শর্টকাট যোগ করে পরীক্ষা করুন।",
+"पहले पिछले पृष्ठ पर शॉर्टकट जोड़कर आज़माएँ।",
+"Önce önceki sayfada kestirmeyi ekleyip deneyin."
+],
+"silence_by_time_ios": [
+"بوقت ثابت من اليوم",
+"At a set time of day",
+"Pada jam tertentu",
+"دن کے مقررہ وقت پر",
+"দিনের নির্দিষ্ট সময়ে",
+"दिन के तय समय पर",
+"Günün belirli bir saatinde"
+],
+"silence_by_hand_ios": [
+"إنشاء الاختصار يدويًا",
+"Make the shortcut by hand",
+"Buat pintasan sendiri",
+"شارٹ کٹ خود بنائیں",
+"নিজে শর্টকাট বানান",
+"शॉर्टकट ख़ुद बनाएँ",
+"Kestirmeyi elle oluştur"
+],
+"silence_more_ios": [
+"خيارات متقدمة",
+"Advanced options",
+"Opsi lanjutan",
+"اعلیٰ اختیارات",
+"উন্নত বিকল্প",
+"उन्नत विकल्प",
+"Gelişmiş seçenekler"
+],
+"silence_more_help_ios": [
+"اسم الاختصار وإنشاؤه يدويًا",
+"The shortcut’s name, and making it by hand",
+"Nama pintasan dan cara membuatnya sendiri",
+"شارٹ کٹ کا نام اور اسے خود بنانا",
+"শর্টকাটের নাম ও নিজে বানানো",
+"शॉर्टकट का नाम और उसे ख़ुद बनाना",
+"Kestirmenin adı ve elle oluşturma"
+],
+"connections_row_ios": [
+"سيري والاختصارات والساعة",
+"Siri, Shortcuts and watch",
+"Siri, Pintasan, dan jam",
+"سری، شارٹ کٹس اور گھڑی",
+"সিরি, শর্টকাট ও ঘড়ি",
+"सीरी, शॉर्टकट और घड़ी",
+"Siri, Kestirmeler ve saat"
+],
+"data_row_ios": [
+"حفظ نسخة واستعادتها",
+"Save a copy and restore it",
+"Simpan salinan dan pulihkan",
+"کاپی محفوظ اور بحال کریں",
+"কপি সংরক্ষণ ও পুনরুদ্ধার",
+"कॉपी सहेजें और वापस लाएँ",
+"Kopya kaydet ve geri yükle"
+],
+"about_row_ios": [
+"الخصوصية والتواصل والمشاركة",
+"Privacy, contact and sharing",
+"Privasi, kontak, dan berbagi",
+"رازداری، رابطہ اور شیئر",
+"গোপনীয়তা, যোগাযোগ ও শেয়ার",
+"गोपनीयता, संपर्क और साझा करना",
+"Gizlilik, iletişim ve paylaşım"
 ]
 }

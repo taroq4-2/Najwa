@@ -10,7 +10,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
     var key: String {
         switch self {
         case .iqama: "iqama_page_ios"; case .sounds: "sounds_page_ios"; case .adhkar: "adhkar_settings_ios"; case .homeLayout: "home_layout_ios"
-        case .times: "settings.times"; case .alerts: "settings.alerts"; case .timer: "timer_title"; case .silence: "settings.silence"; case .mosques: "mosque_title"
+        case .times: "settings.times"; case .alerts: "settings.alerts"; case .timer: "timer_title"; case .silence: "silence_phone_ios"; case .mosques: "mosque_title"
         case .reminders: "sunnah_title"; case .companion: "companion_title"; case .khatma: "mushaf_plan_title"; case .reading: "quran_settings_ios"; case .appearance: "settings.appearance"
         case .widgets: "widgets_title_ios"; case .connections: "connections_title"; case .data: "data_title"; case .language: "settings.language"; case .share: "share_app_title"
         case .contact: "contact_title_ios"; case .privacy: "privacy_title_page"; case .about: "about_title_page"
@@ -67,7 +67,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .sounds: ["sound_title", "section_adhan", "fajr_adhan_title", "sound_custom_ios", "iqama_sound_ios"]
         case .adhkar: ["adhkar_title", "arabic_font_ios", "line_spacing_ios", "adhkar_autonext_ios", "tasbeeh_title", "haptics_ios", "tasbeeh_keep_awake"]
         case .homeLayout: ["man_title_ios", "en_home_today_times", "day_title", "dua_title", "extra_times_show"]
-        case .silence: ["silence_prayers_ios", "silence_now_ios", "silence.button", "silence.shortcut_name", "silence_setup_ios", "silence.test", "notify.silence_action", "silence_dnd_ios"]
+        case .silence: ["silence_prayers_ios", "silence_now_ios", "silence.button", "silence.shortcut_name", "silence_setup_ios", "silence.test", "silence_notify_title_ios", "settings.silence", "notify.silence_action", "silence_dnd_ios"]
         case .timer: ["alarm_title", "timer_before_adhan", "timer_before_iqama"]
         case .reminders: ["ramadan_title", "suhoor_title", "kahf_reminder", "adhkar_reminders", "qiyam_reminder", "sleep_reminder_title", "weekly_setting_title", "wird_reminder_title", "fasting_reminders", "sunrise_reminder", "duha_reminder", "taraweeh_title", "after_prayer_card_title", "log_check_setting"]
         case .companion: ["goal_title", "log_setting", "companion_focus", "day_hasanat_title", "qada_plan_title", "dua_setting", "haptics_ios"]
@@ -88,14 +88,14 @@ struct SettingsView: View {
     @State private var query = ""
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.horizontalSizeClass) private var width
 
-    private static let groups: [(String, String, [SettingsPage])] = [
-        ("group_prayer_ios", "group_prayer_help_ios", [.times, .iqama, .timer, .silence, .mosques]),
-        ("group_adhan_ios", "group_adhan_help_ios", [.alerts, .sounds, .reminders]),
-        ("group_quran_ios", "group_quran_help_ios", [.reading, .khatma, .adhkar, .companion]),
-        ("group_look_ios", "group_look_help_ios", [.appearance, .homeLayout, .widgets, .language]),
-        ("settings_group_more", "group_more_help_ios", [.connections, .data, .share, .contact, .privacy, .about]),
+    /// What is used most. The rest is one step further, on the page it belongs to: sounds in the alerts, mosques in the iqama,
+    /// the home order in the appearance, privacy, sharing and contact in About. The search finds every page.
+    private static let groups: [(String, [SettingsPage])] = [
+        ("group_prayer_ios", [.times, .iqama, .alerts, .timer, .reminders]),
+        ("group_quran_ios", [.reading, .khatma, .adhkar, .companion]),
+        ("group_look_ios", [.appearance, .widgets, .connections, .language]),
+        ("settings_group_more", [.data, .about]),
     ]
 
     var body: some View {
@@ -103,7 +103,6 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if query.isEmpty {
-                        Text(t: "settings_subtitle").font(.subheadline).foregroundStyle(Ui.secondary)
                         HealthCard(health: health)
                         GlassEffectContainer(spacing: 10) {
                             let row = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
@@ -116,13 +115,10 @@ struct SettingsView: View {
                                 }
                             }
                         }
+                        silenceCard
                         ForEach(Self.groups, id: \.0) { g in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(t: g.0).font(.title3.weight(.bold)).foregroundStyle(Ui.text).accessibilityAddTraits(.isHeader)
-                                Text(t: g.1).font(.footnote).foregroundStyle(Ui.secondary)
-                            }
-                            .padding(.top, 8)
-                            grid(g.2)
+                            Text(t: g.0).font(.title3.weight(.bold)).foregroundStyle(Ui.text).accessibilityAddTraits(.isHeader).padding(.top, 8)
+                            rows(g.1)
                         }
                         Text(verbatim: T("brand_version", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") + (Locale.current.language.languageCode?.identifier == "ar" ? " · اللهم ارحم ابي" : ""))
                             .font(.footnote).foregroundStyle(Ui.secondary).frame(maxWidth: .infinity).padding(.top, 10)
@@ -132,7 +128,7 @@ struct SettingsView: View {
                             // In the language shown, in English, or in other words people use for it.
                             NajwaFormat.searchKey(p.synonyms).contains(wanted) || ([p.key] + p.words).contains { NajwaFormat.searchKey(T($0)).contains(wanted) || NajwaFormat.searchKey(SettingsPage.english($0)).contains(wanted) }
                         }
-                        if found.isEmpty { ContentUnavailableView(T("settings_search_none"), systemImage: "magnifyingglass") } else { grid(found) }
+                        if found.isEmpty { ContentUnavailableView(T("settings_search_none"), systemImage: "magnifyingglass") } else { rows(found) }
                     }
                 }
                 .padding(.horizontal, 18).padding(.bottom, 30)
@@ -163,25 +159,51 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
-    private func grid(_ pages: [SettingsPage]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: type.isAccessibilitySize ? 1 : width == .regular ? 3 : 2), spacing: 12) {
-            ForEach(pages) { p in
-                if p == .language {
-                    Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: { tile(p) }.buttonStyle(.plain).accessibilityIdentifier("page." + p.rawValue)
-                } else { NavigationLink(value: p) { tile(p) }.buttonStyle(.plain).accessibilityIdentifier("page." + p.rawValue) }
+    /// The phone's silence at prayer: its state in plain words, and one tap to its page.
+    private var silenceCard: some View {
+        let until = SilenceNote.until(model.now)
+        return NavigationLink(value: SettingsPage.silence) {
+            HStack(spacing: 14) {
+                IconBadge(symbol: until != nil ? "moon.zzz.fill" : "moon.fill", color: SettingsPage.silence.color, size: 46)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(t: "silence_phone_ios").font(.headline).foregroundStyle(Ui.text)
+                    Text(summary(.silence) ?? "").font(.footnote).foregroundStyle(Ui.secondary)
+                }
+                Spacer(minLength: 4)
+                if PrayerSilence.ready { chevron } else {
+                    Text(t: "silence_set_up_ios").font(.footnote.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 14).padding(.vertical, 8).background(SettingsPage.silence.color, in: Capsule())
+                }
             }
+            .multilineTextAlignment(.leading).padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .glassEffect(.regular.tint(SettingsPage.silence.color.opacity(0.14)).interactive(), in: .rect(cornerRadius: 26, style: .continuous))
         }
+        .buttonStyle(.plain).accessibilityIdentifier("page.silence")
     }
-    private func tile(_ p: SettingsPage) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            IconBadge(symbol: p.symbol, color: p.color, size: 38)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(t: p.key).font(.subheadline.weight(.semibold)).foregroundStyle(Ui.text).lineLimit(type.isAccessibilitySize ? nil : 2).minimumScaleFactor(0.8)
-                Text(summary(p) ?? " ").font(.caption).foregroundStyle(Ui.secondary).lineLimit(1)
+    private var chevron: some View { Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Ui.secondary).accessibilityHidden(true) }
+
+    private func rows(_ pages: [SettingsPage]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(pages) { p in
+                if p != pages.first { Divider().padding(.leading, 62) }
+                if p == .language {
+                    Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: { row(p) }.buttonStyle(.plain).accessibilityIdentifier("page." + p.rawValue)
+                } else { NavigationLink(value: p) { row(p) }.buttonStyle(.plain).accessibilityIdentifier("page." + p.rawValue) }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading).padding(15)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26, style: .continuous))
+        .padding(.vertical, 4)
+        .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
+    }
+    private func row(_ p: SettingsPage) -> some View {
+        HStack(spacing: 14) {
+            IconBadge(symbol: p.symbol, color: p.color, size: 34)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t: p.key).font(.body.weight(.medium)).foregroundStyle(Ui.text)
+                if let s = summary(p)?.nonEmpty { Text(s).font(.caption).foregroundStyle(Ui.secondary).lineLimit(type.isAccessibilitySize ? nil : 1) }
+            }
+            Spacer(minLength: 4)
+            chevron
+        }
+        .multilineTextAlignment(.leading).padding(.horizontal, 14).padding(.vertical, 11).frame(minHeight: 56).contentShape(Rectangle())
     }
     private func summary(_ p: SettingsPage) -> String? {
         let m = model.prefs
@@ -196,7 +218,12 @@ struct SettingsView: View {
         case .homeLayout: return model.number(HomeBlock.allCases.filter { b in switch b { case .day: m.companion && m.companionSummary; case .extras: m.showExtraTimes; case .dua: m.dailyDua; default: !m.homeHidden.contains(b) } }.count) + " / " + model.number(HomeBlock.allCases.count)
         case .reminders: return T(m.anyReminder ? "settings_on" : "settings_off")
         case .timer: return m.timerAdhan || m.timerIqama ? T("timer_summary", model.number(m.timerAdhan ? m.timerAdhanLead : m.timerIqamaLead)) : T("settings_off")
-        case .silence: return T(m.silenceButton ? "settings_on" : "settings_off")
+        case .silence:
+            if let until = SilenceNote.until(model.now) { return T("silent_until_ios", model.time(until)) }
+            return T(PrayerSilence.ready ? "silence_card_ready_ios" : "silence_card_setup_ios")
+        case .connections: return T("connections_row_ios")
+        case .data: return T("data_row_ios")
+        case .about: return T("about_row_ios")
         case .mosques: return m.mosque?.name
         case .companion: return T(m.companion ? "settings_on" : "settings_off")
         case .khatma: return T("mushaf_plan_pages", model.number(model.worship.goal(model.day)))
@@ -223,7 +250,7 @@ struct PageLink<Label: View>: View {
     let page: SettingsPage
     let label: Label
     init(_ page: SettingsPage, @ViewBuilder label: () -> Label) { self.page = page; self.label = label() }
-    var body: some View { NavigationLink { SettingsPageView(page: page) } label: { label } }
+    var body: some View { NavigationLink { SettingsPageView(page: page) } label: { label }.accessibilityIdentifier("page." + page.rawValue) }
 }
 
 /// The page behind a settings tile, from wherever it is opened.
@@ -472,6 +499,7 @@ struct AlertsView: View {
             Section {
                 Toggle("alerts.adhan", isOn: $model.prefs.adhanNotifications)
                 if model.prefs.adhanNotifications { PrayerChips(selection: $model.prefs.adhanPrayers) }
+                PageLink(.sounds) { LabeledContent(T("sounds_page_ios"), value: SoundName.text(model.prefs.adhanSound, model.prefs)) }
             } header: { Text(t: "system_adhan") }
             Section {
                 Toggle(T("pre_adhan_title"), isOn: $model.prefs.preAdhanReminder)
@@ -804,60 +832,36 @@ extension String { var nonEmpty: String? { isEmpty ? nil : self } }
 
 // MARK: Silence
 
+/// The phone's silence at prayer, in the order it is needed: its state, when it starts, which prayers, and now.
 struct SilenceView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var advanced = false
-    @State private var portable = false
-    @State private var copied = false
-    @State private var copiedWords = false
     var body: some View {
+        let ready = PrayerSilence.ready
         Form {
             Section {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 14) {
-                        Image(systemName: PrayerSilence.ready ? "moon.zzz.fill" : "moon.fill").font(.title).foregroundStyle(.white).frame(width: 58, height: 58)
-                            .background(LinearGradient(colors: [Color(hex: 0x8F7BE8), Color(hex: 0x4B3DA6)], startPoint: .top, endPoint: .bottom), in: Circle())
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(t: PrayerSilence.ready ? "silence_ready_ios" : "silence_setup_ios").font(.headline)
-                            Text(t: PrayerSilence.ready ? "silence_ready_help_ios" : "silence_setup_help_ios").font(.footnote).foregroundStyle(Ui.secondary)
-                        }
+                HStack(spacing: 14) {
+                    Image(systemName: ready ? "moon.zzz.fill" : "moon.fill").font(.title).foregroundStyle(.white).frame(width: 58, height: 58)
+                        .background(LinearGradient(colors: [Color(hex: 0x8F7BE8), Color(hex: 0x4B3DA6)], startPoint: .top, endPoint: .bottom), in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(SilenceNote.until(model.now).map { T("silent_until_ios", model.time($0)) } ?? T(ready ? "silence_ready_ios" : "silence_setup_ios")).font(.headline)
+                        Text(t: ready ? "silence_ready_short_ios" : "silence_setup_help_ios").font(.footnote).foregroundStyle(Ui.secondary)
                     }
-                    if let link = PrayerSilence.link {
-                        Link(destination: link) { Label { Text(t: "silence_add_ios") } icon: { Image(systemName: "plus.circle.fill").foregroundStyle(.white) }.font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }.prominent()
-                    }
-                    Button { PrayerSilence.run(model.prefs, minutes: 1) } label: { Label("silence.test", systemImage: "play.circle").frame(maxWidth: .infinity).padding(.vertical, 4) }.buttonStyle(.glass)
                 }
                 .padding(.vertical, 6)
+                if !ready, let link = PrayerSilence.link {
+                    SilenceStep(1, T("silence_first1_ios"))
+                    Link(destination: link) { Label { Text(t: "silence_add_ios") } icon: { Image(systemName: "plus.circle.fill").foregroundStyle(.white) }.font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }.prominent()
+                    SilenceStep(2, T("silence_first2_ios"))
+                }
+                Button { PrayerSilence.run(model.prefs, minutes: 1) } label: { Label("silence.test", systemImage: "play.circle").frame(maxWidth: .infinity).padding(.vertical, 4) }.buttonStyle(.glass)
             }
-            if PrayerSilence.link == nil && !PrayerSilence.ready {
-                Section {
-                    ForEach(1...4, id: \.self) { i in step(i, "silence_quick\(i)_ios") }
-                    Button {
-                        UIPasteboard.general.string = model.prefs.silenceShortcutName
-                        copied = true
-                        if let url = URL(string: "shortcuts://create-shortcut") { UIApplication.shared.open(url) }
-                    } label: { Label(T("silence_open_new_ios"), systemImage: copied ? "checkmark" : "doc.on.doc").font(.headline) }
-                } header: { Text(t: "silence_quick_title_ios") } footer: { Text(t: "silence_quick_help_ios") }
-            }
-            if #available(iOS 27, *) {
-                Section {
-                    step(1, "silence_notify1_ios")
-                    stepText(2, T("silence_notify2_ios", NotificationScheduler.adhanWords))
-                    step(3, "silence_notify3_ios")
-                    stepText(4, T("silence_notify4_ios", model.prefs.silenceShortcutName))
-                    Button {
-                        UIPasteboard.general.string = NotificationScheduler.adhanWords
-                        copiedWords = true
-                        if let url = URL(string: "shortcuts://") { UIApplication.shared.open(url) }
-                    } label: { Label(T("silence_notify_copy_ios"), systemImage: copiedWords ? "checkmark" : "doc.on.doc").font(.headline) }
-                } header: { Text(t: "silence_notify_title_ios") } footer: { Text(t: "silence_notify_help_ios") }
-            }
+            .listRowSeparator(.hidden)
+            if !ready && PrayerSilence.link == nil { SilenceByHand() }
             Section {
-                Toggle("silence.button", isOn: $model.prefs.silenceButton)
-            } footer: { Text("silence.button_footer") }
-            Section {
-                HStack(spacing: 8) { ForEach([15, 30, 60], id: \.self) { m in Button(T("minutes_ios", model.number(m))) { PrayerSilence.run(model.prefs, minutes: m) }.buttonStyle(.bordered).frame(maxWidth: .infinity) } }
-            } header: { Text(t: "silence_now_ios") } footer: { Text(t: "silence_now_help_ios") }
+                Toggle(isOn: $model.prefs.silenceButton) { two("silence_by_button_ios", "silence_by_button_help_ios") }
+                NavigationLink { SilenceAutoView() } label: { two("silence_notify_title_ios", "silence_by_itself_help_ios") }
+            } header: { Text(t: "silence_when_ios") } footer: { Text(t: "silence_when_help_ios") }
             Section {
                 PrayerChips(selection: $model.prefs.silencePrayers)
                 let today = model.days.first { $0.date == CivilDate(model.now, in: model.prefs.city.timeZone) }
@@ -865,26 +869,88 @@ struct SilenceView: View {
                     LabeledContent(model.prefs.prayerName(e), value: model.time(e.time) + " – " + model.time(e.time.addingTimeInterval(Double(model.prefs.window(e)) * 60)))
                 }
                 PageLink(.iqama) { Text("alerts.prayer_window") }
-            } header: { Text(t: "silence_prayers_ios") } footer: { Text(t: "silence_prayers_help_ios") }
+            } header: { Text(t: "silence_prayers_ios") }
             Section {
-                DisclosureGroup(T("silence_portable_title_ios"), isExpanded: $portable) {
-                    ForEach(1...3, id: \.self) { i in step(i, "silence_portable\(i)_ios") }
-                }
-            } footer: { Text(t: "silence_portable_help_ios") }
-            Section {
-                DisclosureGroup(T("silence_advanced_ios"), isExpanded: $advanced) {
-                    ForEach(1...3, id: \.self) { i in step(i, "silence_every\(i)_ios") }
-                    Link(destination: URL(string: "shortcuts://")!) { Label(T("silence_open_shortcuts"), systemImage: "square.2.layers.3d") }
-                    LabeledContent("silence.shortcut_name") { TextField("silence.shortcut_name", text: $model.prefs.silenceShortcutName).multilineTextAlignment(.trailing) }
-                }
-            } footer: { Text(t: "silence_auto_footer") }
+                HStack(spacing: 8) { ForEach([15, 30, 60], id: \.self) { m in Button(T("minutes_ios", model.number(m))) { PrayerSilence.run(model.prefs, minutes: m) }.buttonStyle(.bordered).frame(maxWidth: .infinity) } }
+            } header: { Text(t: "silence_now_ios") } footer: { Text(t: "silence_now_help_ios") }
+            Section { NavigationLink { SilenceMoreView() } label: { two("silence_more_ios", "silence_more_help_ios") } }
         }
-        .navigationTitle("settings.silence")
+        .navigationTitle(T("silence_phone_ios"))
     }
-    private func step(_ i: Int, _ key: String) -> some View { stepText(i, T(key)) }
-    private func stepText(_ i: Int, _ text: String) -> some View {
+    private func two(_ title: String, _ help: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) { Text(t: title); Text(t: help).font(.caption).foregroundStyle(Ui.secondary) }
+    }
+}
+
+/// The silence that starts by itself: with the adhan alert, or at a time of day.
+struct SilenceAutoView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var copied = false
+    var body: some View {
+        Form {
+            if !PrayerSilence.ready { Section { Label(T("silence_auto_first_ios"), systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(Ui.amber) } }
+            if #available(iOS 27, *) {
+                Section {
+                    SilenceStep(1, T("silence_notify1_ios"))
+                    SilenceStep(2, T("silence_notify2_ios", NotificationScheduler.adhanWords))
+                    SilenceStep(3, T("silence_notify3_ios"))
+                    SilenceStep(4, T("silence_notify4_ios", model.prefs.silenceShortcutName))
+                    Button {
+                        UIPasteboard.general.string = NotificationScheduler.adhanWords
+                        copied = true
+                        if let url = URL(string: "shortcuts://") { UIApplication.shared.open(url) }
+                    } label: { Label(T("silence_notify_copy_ios"), systemImage: copied ? "checkmark" : "doc.on.doc").font(.headline) }
+                } header: { Text(t: "silence_notify_title_ios") } footer: { Text(t: "silence_notify_help_ios") }
+            }
+            Section {
+                ForEach(1...3, id: \.self) { i in SilenceStep(i, T("silence_every\(i)_ios")) }
+                Link(destination: URL(string: "shortcuts://")!) { Label(T("silence_open_shortcuts"), systemImage: "square.2.layers.3d") }
+            } header: { Text(t: "silence_by_time_ios") } footer: { Text(t: "silence_auto_footer") }
+        }
+        .navigationTitle(T("silence_notify_title_ios"))
+    }
+}
+
+/// What most people never need: the shortcut's name, and making it by hand.
+struct SilenceMoreView: View {
+    @EnvironmentObject private var model: AppModel
+    var body: some View {
+        Form {
+            Section { LabeledContent("silence.shortcut_name") { TextField("silence.shortcut_name", text: $model.prefs.silenceShortcutName).multilineTextAlignment(.trailing) } }
+            if PrayerSilence.ready, let link = PrayerSilence.link { Section { Link(destination: link) { Label(T("silence_add_ios"), systemImage: "plus.circle") } } }
+            SilenceByHand()
+            Section {
+                ForEach(1...3, id: \.self) { i in SilenceStep(i, T("silence_portable\(i)_ios")) }
+            } header: { Text(t: "silence_portable_title_ios") } footer: { Text(t: "silence_portable_help_ios") }
+        }
+        .navigationTitle(T("silence_more_ios"))
+    }
+}
+
+/// The shortcut made by hand, step by step.
+private struct SilenceByHand: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var copied = false
+    var body: some View {
+        Section {
+            ForEach(1...4, id: \.self) { i in SilenceStep(i, T("silence_quick\(i)_ios")) }
+            Button {
+                UIPasteboard.general.string = model.prefs.silenceShortcutName
+                copied = true
+                if let url = URL(string: "shortcuts://create-shortcut") { UIApplication.shared.open(url) }
+            } label: { Label(T("silence_open_new_ios"), systemImage: copied ? "checkmark" : "doc.on.doc").font(.headline) }
+        } header: { Text(t: "silence_by_hand_ios") } footer: { Text(t: "silence_quick_help_ios") }
+    }
+}
+
+private struct SilenceStep: View {
+    @EnvironmentObject private var model: AppModel
+    let number: Int
+    let text: String
+    init(_ number: Int, _ text: String) { self.number = number; self.text = text }
+    var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Text(model.number(i)).font(.caption.bold()).foregroundStyle(.white).frame(width: 22, height: 22).background(Ui.solid, in: Circle())
+            Text(model.number(number)).font(.caption.bold()).foregroundStyle(.white).frame(width: 22, height: 22).background(Ui.solid, in: Circle())
             Text(text).font(.subheadline)
         }
     }
@@ -1131,6 +1197,11 @@ struct InfoView: View {
                 }
                 Section { NavigationLink(T("contact_title_ios")) { ContactView() } }
             } else {
+                Section {
+                    PageLink(.privacy) { Label(T("privacy_title_page"), systemImage: SettingsPage.privacy.symbol) }
+                    PageLink(.contact) { Label(T("contact_title_ios"), systemImage: SettingsPage.contact.symbol) }
+                    PageLink(.share) { Label(T("share_app_title"), systemImage: SettingsPage.share.symbol) }
+                }
                 Section(T("about_what_title")) { Text(t: "about_what_ios") }
                 Section(T("about_sources_title")) { Text(t: "about_sources_ios") }
                 Section(T("about_features_title")) { Text(t: "about_features_ios") }
@@ -1138,7 +1209,6 @@ struct InfoView: View {
                 Section {
                     Link(T("settings.website"), destination: URL(string: "https://taroq4-2.github.io/Najwa/")!)
                     Link("os73.com", destination: URL(string: "https://os73.com/")!)
-                    NavigationLink(T("contact_title_ios")) { ContactView() }
                     NavigationLink(T("whats_new_title")) { WhatsNewView() }
                     Text(verbatim: NSLocalizedString("about_made_by", comment: "")).font(.footnote).foregroundStyle(Ui.secondary)
                 }

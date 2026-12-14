@@ -131,6 +131,12 @@ class FeatureBase: XCTestCase {
     /// A settings page by its own name in the code, not by a label other things share.
     func settings(_ page: String, file: StaticString = #filePath, line: UInt = #line) {
         tab("Settings"); sleep(1)
+        // Pages of a page: opened from the one they belong to.
+        for _ in 0..<3 where !app.navigationBars["Settings"].exists { back() }
+        if let parent = ["sounds": "alerts", "mosques": "iqama", "homeLayout": "appearance", "share": "about", "contact": "about", "privacy": "about"][page] { openPage(parent) }
+        openPage(page, file: file, line: line)
+    }
+    private func openPage(_ page: String, file: StaticString = #filePath, line: UInt = #line) {
         let q = app.descendants(matching: .any).matching(identifier: "page." + page)
         for turn in 0..<14 {
             if let e = visible(q) { e.tap(); sleep(1); return }
@@ -564,6 +570,20 @@ final class FeatureTests3: FeatureBase {
         tap("Prayer duration"); sleep(2)
         shot("silence-lengths")
         XCTAssertTrue(app.steppers.firstMatch.waitForExistence(timeout: 5), "the prayer lengths open")
+        back()
+        tap("Automatic with every adhan"); sleep(1); shot("silence-auto")
+        back()
+        tap("Advanced options"); sleep(1); shot("silence-more")
+    }
+    /// The pages that moved one step further in are still reached by hand.
+    func test27SettingsPagesInsidePages() {
+        start()
+        settings("silence"); shot("settings-silence")
+        XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 5), "the silence switch")
+        for p in ["sounds", "mosques", "homeLayout", "share", "contact", "privacy"] {
+            settings(p)
+            XCTAssertFalse(app.navigationBars["Settings"].exists, p)
+        }
     }
     /// What is hidden stays out of the alert.
     func test25HiddenDetails() throws {

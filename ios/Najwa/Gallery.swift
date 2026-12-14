@@ -147,6 +147,8 @@ struct DemoScreen: View {
         case "timer": TimerSettingsView()
         case "alerts": AlertsView()
         case "silence": SilenceView()
+        case "silenceauto": SilenceAutoView()
+        case "about": InfoView(kind: .about)
         case "widgets": WidgetsView()
         case "links": ConnectionsView()
         case "companion": CompanionView()
