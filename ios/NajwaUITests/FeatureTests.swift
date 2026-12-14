@@ -105,7 +105,8 @@ class FeatureBase: XCTestCase {
         let q = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", label))
         _ = q.firstMatch.waitForExistence(timeout: 4)
         for turn in 0..<14 {
-            if let e = visible(q) {
+            // As with rows: a touch under the next-prayer bar would open Home instead.
+            if let e = visible(q, edge: turn < 10), e.frame.midY > 110, e.frame.midY < app.frame.maxY - (app.tabBars.firstMatch.exists ? 175 : 60) {
                 let inner = e.switches.firstMatch
                 if inner.exists { inner.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
                 return
