@@ -7,7 +7,11 @@ import NajwaCore
 // App Intents shared by the app, the interactive widgets, Control Center, Siri and Shortcuts.
 
 /// Only the widgets that show what changed, so the system's budget is kept for the prayer times.
-func reloadNajwaWidgets(_ kinds: [String] = ["NajwaDayWidget", "NajwaHasanatWidget", "NajwaLogWidget", "NajwaQuranWidget", "NajwaTasbeehWidget"]) {
+private let worshipWidgets = ["NajwaDayWidget", "NajwaHasanatWidget", "NajwaLogWidget", "NajwaQuranWidget", "NajwaTasbeehWidget", "NajwaNowWidget"]
+/// A prayer recorded outside the app: the prayer widgets move on to the next adhan as well.
+let prayerWidgets = worshipWidgets + ["NajwaPrayerWidget", "NajwaListWidget", "NajwaClearWidget"]
+func reloadNajwaWidgets(_ kinds: [String]? = nil) {
+    let kinds = kinds ?? worshipWidgets
     for k in kinds { WidgetCenter.shared.reloadTimelines(ofKind: k) }
     ControlCenter.shared.reloadControls(ofKind: "NajwaTasbeehControl")
 }
@@ -65,7 +69,7 @@ struct MarkPrayerIntent: LiveActivityIntent { // runs in the app, so its reminde
         guard saved else { return .result(dialog: say(T("worship_not_saved_ios"))) }
         if new?.prayed == true { await PrayerTimers.mark(p, at) }
         PrayerTimers.recorded?(p, date, new)
-        reloadNajwaWidgets()
+        reloadNajwaWidgets(prayerWidgets)
         // Cleared again: its timer comes back now, its reminders a moment later.
         if new == nil { await PrayerTimers.sync(prefs); Task { await PrayerTimers.prepareAll?(prefs) } }
         let name = prefs.prayerName(PrayerEvent(prayer: p, time: at))
@@ -79,16 +83,17 @@ struct PrayedFromTimerIntent: LiveActivityIntent {
     static let isDiscoverable = false
     @Parameter(title: "intent_prayer") var prayer: PrayerChoice
     @Parameter(title: "timetable_day") var at: Date
+    @Parameter(title: "intent_jamaah", default: false) var jamaah: Bool
     init() {}
-    init(_ p: Prayer, at: Date) { prayer = PrayerChoice(rawValue: p.rawValue) ?? .fajr; self.at = at }
+    init(_ p: Prayer, at: Date, jamaah: Bool = false) { prayer = PrayerChoice(rawValue: p.rawValue) ?? .fajr; self.at = at; self.jamaah = jamaah }
     func perform() async throws -> some IntentResult {
         let prefs = SettingsStore.load(), p = prayer.prayer
         if prefs.prayerLog {
             // The worship day of that adhan: an Isha after midnight belongs to the day before.
             let day = WorshipDay.of(p, at: at, prefs)
-            guard WorshipFile.change({ $0.markPrayed(day, p) }).saved else { return .result() }
-            PrayerTimers.recorded?(p, day, .onTime)
-            reloadNajwaWidgets()
+            guard WorshipFile.change({ $0.markPrayed(day, p, jamaah: jamaah) }).saved else { return .result() }
+            PrayerTimers.recorded?(p, day, jamaah ? .jamaah : .onTime)
+            reloadNajwaWidgets(prayerWidgets)
         }
         // The card stays a little, with the way to the adhkar after the prayer.
         await PrayerTimers.mark(p, at, linger: 180)
@@ -109,7 +114,7 @@ struct AdhkarTapIntent: AppIntent {
             var r = s.remaining(c, day)
             if let i = r.firstIndex(where: { $0 > 0 }) { r[i] -= 1; s.setRemaining(c, r, day) }
         }
-        reloadNajwaWidgets(["NajwaAdhkarWidget", "NajwaDayWidget", "NajwaHasanatWidget"])
+        reloadNajwaWidgets(["NajwaAdhkarWidget", "NajwaDayWidget", "NajwaHasanatWidget", "NajwaNowWidget"])
         await MainActor.run { NotificationCenter.default.post(name: .najwaOpenPage, object: nil) }
         return .result()
     }
@@ -120,8 +125,12 @@ struct TasbeehIntent: AppIntent {
     static let title: LocalizedStringResource = "intent_tasbeeh_title"
     static let description = IntentDescription("intent_tasbeeh_help")
     func perform() async throws -> some IntentResult & ReturnsValue<Int> {
-        let day = WorshipDay.today(Date(), SettingsStore.load())
-        let (state, _) = WorshipFile.mutate { s in _ = s.tapTasbeeh(day) }
+        let prefs = SettingsStore.load(), now = Date(), day = WorshipDay.today(now, prefs)
+        let (state, _) = WorshipFile.mutate { s in
+            // Only the tap that ends the three needs to know which prayer they follow.
+            let next = s.tasbeeh.sequence && s.tasbeeh.step == 2 ? DaySummary.build(s, prefs, now: now, mushaf: nil).next : nil
+            _ = s.tapTasbeeh(day, after: next?.kind == .afterPrayer ? next?.prayer : nil)
+        }
         reloadNajwaWidgets(["NajwaTasbeehWidget", "NajwaDayWidget", "NajwaHasanatWidget"])
         // The app, if it is open, shows the new count at once.
         await MainActor.run { NotificationCenter.default.post(name: .najwaOpenPage, object: nil) }
@@ -135,12 +144,16 @@ struct NextPrayerIntent: AppIntent {
     static let description = IntentDescription("intent_next_help")
     func perform() async throws -> some IntentResult & ReturnsValue<Date?> & ProvidesDialog & ShowsSnippetView {
         let prefs = SettingsStore.load()
-        guard let c = prayerCountdown(PrayerCalculator().around(Date(), prefs).flatMap(\.events), now: Date(), prefs: prefs) else {
+        let log = WorshipFile.load().log
+        // Already prayed: the answer is the next adhan, as at home.
+        guard let c = prayerCountdown(PrayerCalculator().around(Date(), prefs).flatMap(\.events), now: Date(), prefs: prefs, skip: { e in
+            prefs.prayerLog && log.prayed(WorshipDay.of(e.prayer, at: e.time, prefs), e.prayer)
+        }) else {
             return .result(value: nil, dialog: IntentDialog(stringLiteral: T("intent_next_none")), view: EmptyView().eraseToAnyView())
         }
         let text = T(c.phase == .iqama ? "intent_next_iqama" : "intent_next_dialog", prefs.prayerName(c), NajwaFormat.time(c.target, prefs))
         // Najwa's own card with the countdown running, under Siri's answer.
-        let card = NajwaWidgetView(entry: PrayerEntry.make(at: Date(), prefs: prefs), family: .systemMedium).padding(14).background(WidgetPalette(light: false).background)
+        let card = NajwaWidgetView(entry: PrayerEntry.make(at: Date(), prefs: prefs, log: log), family: .systemMedium).padding(14).background(WidgetPalette(light: false).background)
         return .result(value: c.target, dialog: IntentDialog(stringLiteral: text), view: card.eraseToAnyView())
     }
 }
@@ -164,6 +177,19 @@ func silenceUntil(_ prefs: Preferences, now: Date = Date()) -> Date {
     return max(silenceEnd(prefs, now: now) ?? moment, moment)
 }
 
+/// The end of the silence the shortcut was last given, so the app can say it.
+enum SilenceNote {
+    private static let key = "najwa.silence.active"
+    static func keep(_ until: Date, now: Date = Date()) {
+        guard until.timeIntervalSince(now) > 90, until.timeIntervalSince(now) <= 6 * 3600 else { return }
+        SettingsStore.defaults.set(until.timeIntervalSince1970, forKey: key)
+    }
+    static func until(_ now: Date) -> Date? {
+        let d = Date(timeIntervalSince1970: SettingsStore.defaults.double(forKey: key))
+        return d > now && d.timeIntervalSince(now) <= 6 * 3600 ? d : nil
+    }
+}
+
 /// When the silence of the current (or next) prayer ends: the value for "Set Focus … until" in Shortcuts.
 struct SilenceMinutesIntent: AppIntent {
     static let title: LocalizedStringResource = "intent_silence_title"
@@ -174,12 +200,14 @@ struct SilenceMinutesIntent: AppIntent {
         if let asked = SettingsStore.defaults.array(forKey: "najwa.silence.until") as? [Double], asked.count == 2 {
             SettingsStore.defaults.removeObject(forKey: "najwa.silence.until")
             let until = Date(timeIntervalSince1970: asked[1])
-            if abs(now.timeIntervalSince1970 - asked[0]) < 120, until > now, until < now.addingTimeInterval(6 * 3600) { return .result(value: until) }
+            if abs(now.timeIntervalSince1970 - asked[0]) < 120, until > now, until < now.addingTimeInterval(6 * 3600) { SilenceNote.keep(until); return .result(value: until) }
         }
         // The trial of the adhan alert, answered by an automation: two minutes.
         if let trial = SettingsStore.defaults.array(forKey: "najwa.silence.trial") as? [Double], trial.count == 2,
            now.timeIntervalSince1970 >= trial[0], now.timeIntervalSince1970 < trial[1] { return .result(value: now.addingTimeInterval(120)) }
-        return .result(value: silenceUntil(prefs, now: now))
+        let until = silenceUntil(prefs, now: now)
+        SilenceNote.keep(until)
+        return .result(value: until)
     }
 }
 
@@ -264,6 +292,7 @@ enum PrayerTimers {
     /// iOS allows only a few scheduled activities per app; one per prayer covers a whole day.
     static let ahead = 5
     @MainActor static var lastError = ""
+    static var allowed: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
     /// Set by the app: the daily automation also renews alerts and alarms.
     nonisolated(unsafe) static var prepareAll: (@Sendable (Preferences) async -> Void)?
     /// Set by the app: a prayer was recorded outside it, so its reminders follow.

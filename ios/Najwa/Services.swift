@@ -79,6 +79,12 @@ enum NotificationScheduler {
         let wirdDone = state.pagesToday(today) >= state.goal(today)
         let stale = await center.pendingNotificationRequests().map(\.identifier).filter { !wanted.contains($0) && (wirdDone || !$0.hasPrefix("snooze:")) && !$0.hasPrefix("test:") }
         center.removePendingNotificationRequests(withIdentifiers: stale)
+        // Yesterday's calls have nothing left to say.
+        let past = now.timeIntervalSince1970 - 12 * 3600
+        let gone = await center.deliveredNotifications().map(\.request.identifier).filter { id in
+            ["preAdhan:", "adhan:", "iqama:", "afterPrayer:", "logCheck:"].contains { id.hasPrefix($0) } && (id.split(separator: ":").last.flatMap { Double($0) } ?? now.timeIntervalSince1970) < past
+        }
+        if !gone.isEmpty { center.removeDeliveredNotifications(withIdentifiers: gone) }
         if wirdDone {
             let old = await center.deliveredNotifications().map(\.request.identifier).filter { $0.hasPrefix("wird:") || $0.hasPrefix("snooze:") }
             center.removeDeliveredNotifications(withIdentifiers: old)
@@ -87,6 +93,11 @@ enum NotificationScheduler {
         let outcome = refused
         await MainActor.run { problem = outcome.isEmpty ? "\(list.count) planned" : outcome; failed = !outcome.isEmpty }
         return outcome.isEmpty
+    }
+    /// The last adhan iOS holds an alert for. Read from the alerts' own names: a trigger by interval counts anew from every question.
+    static func plannedUntil() async -> Date? {
+        await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("adhan:") || $0.hasPrefix("iqama:") }
+            .compactMap { $0.split(separator: ":").last.flatMap { Double($0) } }.max().map { Date(timeIntervalSince1970: $0) }
     }
     /// How the last planning went, for the tests.
     @MainActor static var problem = ""
@@ -119,7 +130,7 @@ enum NotificationScheduler {
         guard await allowed(), let e = PrayerCalculator().around(Date(), p).flatMap(\.events).first(where: { $0.prayer.isPrayer && $0.time > Date() }) else { return nil }
         // The alerts say the trial's own times: the iqama a minute after the adhan, as it comes.
         var p = p
-        p.iqamaMinutes[e.prayer] = 1
+        p.iqamaMinutes[e.prayer] = 1; p.iqamaClock = [:]
         let now = Date(), adhan = PrayerEvent(prayer: e.prayer, time: now.addingTimeInterval(30)), center = UNUserNotificationCenter.current()
         // An automation that answers the trial's adhan silences for two minutes, not for a real prayer.
         SettingsStore.defaults.set([now.timeIntervalSince1970, now.addingTimeInterval(150).timeIntervalSince1970], forKey: trialSilenceKey)

@@ -432,4 +432,156 @@ final class SafetyTests: XCTestCase {
         s.undoTasbeeh(day); s.tapTasbeeh(day)
         XCTAssertLessThanOrEqual(s.tasbeeh.step, 2); XCTAssertGreaterThanOrEqual(s.tasbeeh.count, 0)
     }
+    func testIqamaAtAFixedHour() throws {
+        var p = Preferences()
+        let times = PrayerCalculator().calculate(day, p)
+        let isha = PrayerEvent(prayer: .isha, time: try XCTUnwrap(times.time(.isha)))
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = p.city.timeZone
+        let t = c.dateComponents([.hour, .minute], from: isha.time), adhan = t.hour! * 60 + t.minute!
+        p.iqamaClock[.isha] = adhan + 25
+        XCTAssertEqual(p.iqama(isha), 25)
+        XCTAssertGreaterThanOrEqual(p.window(isha), 30)
+        XCTAssertEqual(upcomingAlerts(from: isha.time.addingTimeInterval(-60), prefs: { var q = p; q.iqamaNotifications = true; return q }()).first { $0.kind == .iqama }?.at, isha.time.addingTimeInterval(25 * 60))
+        // The adhan has moved past it, or far before it: the usual minutes.
+        for clock in [adhan - 5, adhan, adhan + 121] {
+            p.iqamaClock[.isha] = clock
+            XCTAssertEqual(p.iqama(isha), p.iqama(.isha))
+        }
+        // An iqama after midnight.
+        XCTAssertEqual({ var q = p; q.iqamaClock[.isha] = 10; return q.iqama(PrayerEvent(prayer: .isha, time: c.date(bySettingHour: 23, minute: 50, second: 0, of: isha.time)!)) }(), 20)
+        // Following a mosque replaces it, and a damaged value goes.
+        p.iqamaClock[.fajr] = 5000
+        XCTAssertNil(p.sanitized().iqamaClock[.fajr])
+        p.use(MosqueProfile(name: "M", iqama: [.isha: 12]))
+        XCTAssertEqual(p.iqama(isha), 12)
+        XCTAssertEqual(Preferences.decode(Data("{}".utf8))?.iqamaClock, [:])
+    }
+    func testAWidgetMovesOnOnceThePrayerIsRecorded() throws {
+        let p = Preferences(), asr = try XCTUnwrap(PrayerCalculator().calculate(day, p).time(.asr)), now = asr.addingTimeInterval(120)
+        var log = PrayerLog()
+        XCTAssertEqual(widgetCountdown(now, p, log: log)?.phase, .iqama)
+        log.set(day, .asr, .onTime)
+        XCTAssertEqual(widgetCountdown(now, p, log: log)?.prayer, .maghrib)
+        var off = p
+        off.prayerLog = false
+        XCTAssertEqual(widgetCountdown(now, off, log: log)?.prayer, .asr)
+    }
+    func testRemindersAndContinueReading() {
+        var p = Preferences()
+        XCTAssertFalse(p.anyReminder)
+        p.suhoorReminder = true
+        XCTAssertTrue(p.anyReminder)
+        p.ramadanMode = false
+        XCTAssertFalse(p.anyReminder)
+        var q = QuranState()
+        XCTAssertEqual(q.resume, 1)
+        q.page = 604
+        XCTAssertEqual(q.resume, 604)
+        q.viewed = 50
+        XCTAssertEqual(q.resume, 50)
+    }
+    func testSurahNamesAsTyped() {
+        let s = Mushaf.Surah(number: 18, start: 0, verses: 110, name: "الكهف", latin: "Al-Kahf", meccan: true, page: 293)
+        for q in ["كهف", "الكهف", "kahf", "al kahf", "AL-KAHF"] { XCTAssertTrue(s.matches(q), q) }
+        for q in ["", "k", "بقرة", "baqara"] { XCTAssertFalse(s.matches(q), q) }
+    }
+    func testTasbeehCountsInTheAdhkarAfterThePrayer() {
+        var s = WorshipState()
+        s.tasbeeh.sequence = true
+        for _ in 0..<99 { s.tapTasbeeh(day, after: .asr) }
+        XCTAssertEqual(s.left(.after, day), Adhkar.afterPrayer.count)
+        XCTAssertEqual(s.tapTasbeeh(day, after: .asr), .sequence)
+        XCTAssertEqual(s.afterLeft(.asr, day), Adhkar.afterPrayer.count - 3)
+        XCTAssertTrue(s.afterIsForAnother(.maghrib, day))
+        s.undoTasbeeh(day)
+        XCTAssertEqual(s.left(.after, day), Adhkar.afterPrayer.count)
+        // Away from any prayer it stays a tasbeeh alone.
+        s.tapTasbeeh(day)
+        XCTAssertEqual(s.left(.after, day), Adhkar.afterPrayer.count)
+    }
+    func testReviewsOfMemorisedPagesSpreadOut() {
+        var s = WorshipState()
+        s.reviewed(50, day, well: true)
+        XCTAssertEqual(s.memoDue(day), [])
+        XCTAssertEqual(s.memoDue(day.adding(days: 1)), [50])
+        s.reviewed(50, day, well: true)
+        XCTAssertEqual(s.quran.memo[50]?.step, 0, "twice in a day is one review")
+        s.reviewed(50, day.adding(days: 1), well: true)
+        XCTAssertEqual(s.quran.memo[50]?.due, day.adding(days: 4).description)
+        s.reviewed(50, day.adding(days: 4), well: false)
+        XCTAssertEqual(s.quran.memo[50]?.due, day.adding(days: 5).description)
+        for k in 1...20 { s.reviewed(7, day.adding(days: k), well: true) }
+        XCTAssertEqual(s.quran.memo[7]?.step, QuranState.Memo.gaps.count - 1)
+        s.reviewed(605, day, well: true)
+        XCTAssertNil(s.quran.memo[605])
+    }
+    func testFastedDaysOfTheHijriMonth() {
+        var s = WorshipState()
+        let first = (0..<31).map { day.adding(days: -$0) }.first { Hijri.day($0) == 1 }!
+        s.setFasted(first, true); s.setFasted(first.adding(days: 3), true); s.setFasted(first.adding(days: -1), true)
+        XCTAssertEqual(s.fastedInMonth(first.adding(days: 10), offset: 0), 2)
+        s.setFasted(first, false)
+        XCTAssertEqual(s.fastedInMonth(first, offset: 0), 1)
+    }
+    func testTheRitesOfEachKindOfHajj() {
+        var s = ManasikState()
+        XCTAssertEqual(Manasik.steps(s).map(\.rite), [.ihram, .enter, .tawaf, .maqam, .sai, .hair])
+        s.hajj = true
+        for kind in Manasik.Kind.allCases {
+            s.kind = kind; s.done = []
+            let steps = Manasik.steps(s), ids = steps.map(\.id)
+            XCTAssertEqual(Set(ids).count, ids.count)
+            XCTAssertEqual(ids.compactMap { Manasik.Step(id: $0) }, steps)
+            // In order of the days, with the farewell last.
+            let order = steps.map { Manasik.Part.allCases.firstIndex(of: $0.part)! }
+            XCTAssertEqual(order, order.sorted())
+            XCTAssertEqual(steps.last?.rite, .farewell)
+            XCTAssertEqual(steps.contains { $0.rite == .hady }, kind != .ifrad)
+            XCTAssertEqual(steps.contains { $0.part == .umrah }, kind == .tamattu)
+            XCTAssertTrue(ids.contains("day10.sai"))
+            s.done = ["arrival.sai"]
+            XCTAssertEqual(Manasik.steps(s).contains { $0.id == "day10.sai" }, kind == .tamattu, "one sa'i is enough in ifrad and qiran")
+        }
+        s.late = true
+        XCTAssertTrue(Manasik.steps(s).contains { $0.id == "day13.jamarat" })
+    }
+    func testCountingRoundsAndPebbles() {
+        var s = ManasikState()
+        let tawaf = Manasik.Step(.umrah, .tawaf)
+        for _ in 1...6 { XCTAssertFalse(s.tap(tawaf)) }
+        XCTAssertFalse(s.done.contains(tawaf.id))
+        XCTAssertTrue(s.tap(tawaf)); XCTAssertTrue(s.done.contains(tawaf.id))
+        XCTAssertFalse(s.tap(tawaf)); XCTAssertEqual(s.count(tawaf), 7)
+        s.untap(tawaf)
+        XCTAssertEqual(s.count(tawaf), 6); XCTAssertFalse(s.done.contains(tawaf.id))
+        let stones = Manasik.Step(.day11, .jamarat)
+        for _ in 1...20 { XCTAssertFalse(s.tap(stones)) }
+        XCTAssertTrue(s.tap(stones))
+        XCTAssertFalse(s.tap(Manasik.Step(.umrah, .hair)), "nothing to count")
+        s.done.insert("x.y"); s.counts["umrah.sai"] = 900; s.counts["bad"] = 3
+        s.sanitize()
+        XCTAssertFalse(s.done.contains("x.y")); XCTAssertEqual(s.counts["umrah.sai"], 7); XCTAssertNil(s.counts["bad"])
+        s.restart(); XCTAssertFalse(s.started)
+    }
+    func testTheEighthOfDhuAlHijjah() {
+        for back in stride(from: 0, through: 350, by: 25) {
+            let from = day.adding(days: back), d = Manasik.eighth(from, offset: 0)!
+            XCTAssertEqual(Hijri.day(d), 8); XCTAssertEqual(Hijri.month(d), 12)
+            XCTAssertEqual(Manasik.eighth(d.adding(days: 3), offset: 0), d, "the same Hajj until its days end")
+            XCTAssertNotEqual(Manasik.eighth(d.adding(days: 6), offset: 0), d)
+        }
+    }
+    func testTheGuideWaitsForItsReview() {
+        var p = Preferences()
+        XCTAssertEqual(Manasik.visible(p), Manasik.approved)
+        p.manasikTrial = true
+        XCTAssertTrue(Manasik.visible(p))
+    }
+    func testTheJourneyIsKeptAndOldFilesStillOpen() throws {
+        var s = WorshipState()
+        s.manasik.hajj = true; s.manasik.kind = .qiran; s.manasik.tap(.init(.arrival, .tawaf))
+        XCTAssertEqual(Tolerant.decode(try JSONEncoder().encode(s), WorshipState())?.manasik, s.manasik)
+        XCTAssertEqual(Tolerant.decode(Data("{}".utf8), WorshipState())?.manasik, ManasikState())
+    }
 }

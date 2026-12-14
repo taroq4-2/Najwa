@@ -17,13 +17,13 @@ struct HealthIssue: Identifiable { let id: String; let text: String; var fix: (@
 final class HealthModel: ObservableObject {
     @Published var issues: [HealthIssue] = []
     @Published var ready = false
+    /// How far the planned adhan alerts reach.
+    @Published var until: Date?
     var score: Int { max(100 - issues.count * 20, 0) }
     func check(_ p: Preferences) async {
         var list: [HealthIssue] = []
         let s = await UNUserNotificationCenter.current().notificationSettings()
-        let gentle = [p.preAdhanReminder, p.adhkarReminders, p.kahfReminder, p.fastingReminders, p.sunriseReminder, p.duhaReminder, p.qiyamReminder, p.sleepReminder, p.wirdReminder, p.weeklySummary,
-                      p.prayerLog && (p.afterPrayerCard || p.logCheckIn), p.ramadanMode && (p.suhoorReminder || p.taraweehReminder)].contains(true)
-        let wants = p.adhanNotifications || p.iqamaNotifications || p.fridayReminder || gentle
+        let wants = p.adhanNotifications || p.iqamaNotifications || p.fridayReminder || p.preAdhanReminder || p.anyReminder
         if wants {
             if s.authorizationStatus != .authorized && s.authorizationStatus != .provisional {
                 list.append(HealthIssue(id: "n", text: T("status_needs_ios")) { Task { _ = await NotificationScheduler.request() } })
@@ -47,6 +47,7 @@ final class HealthModel: ObservableObject {
         // Installed without its app group (a free signing): the widgets and the timer card cannot read the settings.
         if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SettingsStore.appGroup) == nil { list.append(HealthIssue(id: "g", text: T("health_group_ios"), fix: nil)) }
         if UIApplication.shared.backgroundRefreshStatus != .available { list.append(HealthIssue(id: "b", text: T("health_refresh_ios"), fix: Self.settings)) }
+        until = await NotificationScheduler.plannedUntil()
         issues = list
         ready = true
     }
@@ -66,13 +67,14 @@ struct HealthCard: View {
                     }.frame(width: 58, height: 58)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(model.prefs.city.name).font(.headline)
-                        Text(t: health.issues.isEmpty ? "status_ready_ios" : health.issues.allSatisfy { $0.id == "off" } ? "status_off_ios" : "settings_permissions_missing").font(.caption).foregroundStyle(.secondary)
+                        Text(t: health.issues.isEmpty ? "status_ready_ios" : health.issues.allSatisfy { $0.id == "off" } ? "status_off_ios" : "settings_permissions_missing").font(.caption).foregroundStyle(health.issues.isEmpty ? Ui.secondary : Ui.text)
+                        if let until = health.until { Text(T("alerts_until_ios", NajwaFormat.dayAndTime(until, model.prefs))).font(.caption).foregroundStyle(Ui.secondary) }
                     }
                     Spacer(minLength: 0)
                 }
                 ForEach(health.issues) { i in
                     HStack(spacing: 10) {
-                        Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Madar.coral)
+                        Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Madar.deepAccent(.soon))
                         Text(i.text).font(.footnote)
                         Spacer(minLength: 4)
                         if let fix = i.fix { Button(T("settings_fix")) { fix() }.buttonStyle(.glass).font(.footnote) }
@@ -102,7 +104,7 @@ struct MosquesView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack { Text(m.name).font(.headline); if m.id == model.prefs.activeMosque { Text(t: "mosque_active").font(.caption2.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 3).background(Color(hex: AccentStyle.current.light), in: Capsule()) } }
-                            Text(Prayer.daily.map { "\($0.name) \(model.number(m.minutes($0)))" }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                            Text(Prayer.daily.map { "\($0.name) \(model.number(m.minutes($0)))" }.joined(separator: " · ")).font(.caption).foregroundStyle(Ui.secondary)
                         }
                     }
                     if m.id != model.prefs.activeMosque { Button { model.prefs.use(m) } label: { Label(T("mosque_use"), systemImage: "checkmark.circle") } }
@@ -242,10 +244,10 @@ struct QRSheet: View {
                     .accessibilityLabel(T("share_qr"))
             }
             HStack {
-                ShareLink(item: text) { Label(T("share_link"), systemImage: "link") }.buttonStyle(.glassProminent)
+                ShareLink(item: text) { Label(T("share_link"), systemImage: "link") }.prominent()
                 if let q = QRCode.image(url) { ShareImage(image: q) { Label(T("share_qr"), systemImage: "qrcode") }.buttonStyle(.glass) }
             }
-            if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+            if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center) }
         }
         .padding(26).frame(maxWidth: .infinity) }
         .scrollBounceBehavior(.basedOnSize)
@@ -274,7 +276,7 @@ struct KhatmaMomentView: View {
                 }
                 Spacer()
                 // The next khatma begins with its plan.
-                Button { dismiss(); Task { try? await Task.sleep(for: .milliseconds(600)); model.tab = .mushaf; model.planRequested = true } } label: { Text(t: "khatma_next").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.buttonStyle(.glassProminent)
+                Button { dismiss(); Task { try? await Task.sleep(for: .milliseconds(600)); model.tab = .mushaf; model.planRequested = true } } label: { Text(t: "khatma_next").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.prominent()
             }
             .padding(28)
         }
@@ -343,6 +345,10 @@ enum Backup {
         w.quran.highlights = w.quran.highlights.filter { (0..<6236).contains($0.key) && (0..<4).contains($0.value) }
         w.quran.verses = w.quran.verses.filter { (0..<6236).contains($0) }
         w.quran.bookmarks = w.quran.bookmarks.filter { (1...604).contains($0.page) }
+        w.quran.memo = w.quran.memo.filter { (1...604).contains($0.key) && CivilDate(iso: $0.value.due) != nil && CivilDate(iso: $0.value.last) != nil }
+            .mapValues { var m = $0; m.step = min(max(m.step, 0), QuranState.Memo.gaps.count - 1); return m }
+        w.manasik.sanitize()
+        w.fasts = Set(w.fasts.filter { CivilDate(iso: $0) != nil }.sorted().suffix(800))
         w.tasbeeh.step = min(max(w.tasbeeh.step, 0), 2)
         w.tasbeeh.phrase = min(max(w.tasbeeh.phrase, 0), max(Adhkar.tasbeeh.count - 1, 0))
         func c(_ v: Int, _ top: Int) -> Int { min(max(v, 0), top) }
@@ -548,8 +554,9 @@ struct BackupView: View {
             } header: { Text(t: "backup_save_title") } footer: { Text(T("backup_worship_note") + (protect ? "\n" + T("backup_protect_help") : "")) }
             Section {
                 Button { importing = true } label: { Label(T("backup_restore"), systemImage: "square.and.arrow.down") }
-                if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+                if let message { Text(message).font(.footnote).foregroundStyle(Ui.secondary) }
             } header: { Text(t: "backup_restore_title") } footer: { Text(t: "backup_android_ios") }
+            AutoBackupSection()
         }
         .navigationTitle(T("data_title"))
         .fileExporter(isPresented: $export, document: document, contentType: .json, defaultFilename: "najwa-backup-\(CivilDate(Date(), in: .current))") { r in
@@ -606,6 +613,106 @@ struct BackupView: View {
     }
 }
 
+// MARK: Backup by itself
+
+/// A copy each day in a folder the person chose, always under their password. Najwa itself sends it nowhere.
+enum AutoBackup {
+    enum Failure: Error { case folder, keychain, write }
+    private static let folderKey = "najwa.backup.folder", lastKey = "najwa.backup.last", prefix = "najwa-auto-", kept = 7
+    private static var item: [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: "org.najwa.app.backup", kSecAttrAccount: "auto"] }
+    static var on: Bool { UserDefaults.standard.data(forKey: folderKey) != nil }
+    static var last: Date? { UserDefaults.standard.object(forKey: lastKey) as? Date }
+
+    /// The password stays in this phone's keychain: it goes into no backup and to no other device.
+    private static func keep(_ password: String) -> Bool {
+        SecItemDelete(item as CFDictionary)
+        var add = item
+        add[kSecValueData] = Data(password.utf8)
+        add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+    }
+    private static var password: String? {
+        var ask = item, out: CFTypeRef?
+        ask[kSecReturnData] = true
+        guard SecItemCopyMatching(ask as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        return String(data: d, encoding: .utf8)
+    }
+    static func start(_ folder: URL, password: String) throws {
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        guard let mark = try? folder.bookmarkData() else { throw Failure.folder }
+        guard keep(password) else { throw Failure.keychain }
+        UserDefaults.standard.set(mark, forKey: folderKey)
+        UserDefaults.standard.removeObject(forKey: lastKey)
+    }
+    static func stop() {
+        SecItemDelete(item as CFDictionary)
+        [folderKey, lastKey].forEach(UserDefaults.standard.removeObject)
+    }
+    /// Once a day, when Najwa is opened. A failure is tried again the next time, and the page shows how old the last copy is.
+    static func runIfDue(_ p: Preferences) async {
+        guard on, last.map({ !Calendar.current.isDateInToday($0) }) ?? true else { return }
+        _ = await run(p)
+    }
+    static func run(_ p: Preferences) async -> Bool {
+        await Task.detached(priority: .utility) { (try? write(p, WorshipFile.load())) != nil }.value
+    }
+    private static func write(_ p: Preferences, _ w: WorshipState) throws {
+        var moved = false
+        guard let mark = UserDefaults.standard.data(forKey: folderKey), let password,
+              let folder = try? URL(resolvingBookmarkData: mark, bookmarkDataIsStale: &moved) else { throw Failure.folder }
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        if moved, let fresh = try? folder.bookmarkData() { UserDefaults.standard.set(fresh, forKey: folderKey) }
+        let data = try Backup.make(p, w, password: password)
+        let file = folder.appending(path: "\(prefix)\(CivilDate(Date(), in: .current)).json")
+        var refused: NSError?, done = false
+        NSFileCoordinator().coordinate(writingItemAt: file, options: .forReplacing, error: &refused) { url in done = (try? data.write(to: url, options: .atomic)) != nil }
+        guard done else { throw Failure.write }
+        UserDefaults.standard.set(Date(), forKey: lastKey)
+        // A week of copies: only Najwa's own files go, and only once the new one is in place.
+        let own = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.lastPathComponent.hasPrefix(prefix) && $0.pathExtension == "json" }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+        for old in own.dropFirst(kept) { try? FileManager.default.removeItem(at: old) }
+    }
+}
+
+struct AutoBackupSection: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var on = AutoBackup.on
+    @State private var last = AutoBackup.last
+    @State private var password = ""
+    @State private var again = ""
+    @State private var choosing = false
+    @State private var busy = false
+    @State private var problem = false
+    private var valid: Bool { password.count >= 6 && password == again }
+    var body: some View {
+        Section {
+            if on {
+                LabeledContent(T("autobackup_last_ios"), value: last.map { NajwaFormat.dayAndTime($0, model.prefs, zone: .current) } ?? "—")
+                Button { run() } label: { if busy { ProgressView() } else { Label(T("autobackup_now_ios"), systemImage: "arrow.clockwise") } }.disabled(busy)
+                Button(T("autobackup_stop_ios"), role: .destructive) { AutoBackup.stop(); on = false; last = nil; problem = false }
+            } else {
+                SecureField(T("backup_password"), text: $password)
+                SecureField(T("backup_password_again"), text: $again)
+                if !password.isEmpty && !valid { Text(t: "backup_password_mismatch").font(.footnote).foregroundStyle(Ui.amber) }
+                Button { choosing = true } label: { Label(T("autobackup_folder_ios"), systemImage: "folder") }.disabled(!valid)
+                    .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { r in
+                        guard case .success(let url) = r else { return }
+                        do { try AutoBackup.start(url, password: password); on = true; password = ""; again = ""; run() } catch { problem = true }
+                    }
+            }
+            if problem { Text(t: "autobackup_failed_ios").font(.footnote).foregroundStyle(Ui.amber) }
+        } header: { Text(t: "autobackup_title_ios") } footer: { Text(t: "autobackup_help_ios") }
+    }
+    private func run() {
+        busy = true
+        let p = model.prefs
+        Task { problem = !(await AutoBackup.run(p)); last = AutoBackup.last; busy = false }
+    }
+}
+
 // MARK: Test and status
 
 /// Sends a sample alert and says what is planned next.
@@ -619,7 +726,7 @@ struct AlertStatusSection: View {
             }
             Button { test(.adhan) } label: { Label(T("alerts_test_adhan"), systemImage: "bell") }
             Button { test(.iqama) } label: { Label(T("alerts_test_iqama"), systemImage: "person.3") }
-            if let result { Text(result).font(.footnote).foregroundStyle(.secondary) }
+            if let result { Text(result).font(.footnote).foregroundStyle(Ui.secondary) }
         } header: { Text(t: "alerts_status_title") }
     }
     private func test(_ kind: AlertKind) {
@@ -644,7 +751,7 @@ struct ContactView: View {
             }
             Section {
                 Button { UIPasteboard.general.string = address; copied = true } label: { LabeledContent { Image(systemName: copied ? "checkmark" : "doc.on.doc") } label: { Text(verbatim: address) } }
-                if copied { Text(t: "contact_email_copied").font(.footnote).foregroundStyle(.secondary) }
+                if copied { Text(t: "contact_email_copied").font(.footnote).foregroundStyle(Ui.secondary) }
             }
         }
         .navigationTitle(T("contact_title_ios"))

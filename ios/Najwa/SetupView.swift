@@ -25,7 +25,7 @@ struct SetupView: View {
                     ForEach(0..<4, id: \.self) { i in
                         Capsule().fill(i <= step ? Madar.green : Color.primary.opacity(0.15)).frame(height: 5)
                     }
-                }.padding(.top, 14)
+                }.padding(.top, 14).background { Ui.bg.padding(.horizontal, -22).padding(.bottom, -6).ignoresSafeArea() }.zIndex(1)
                 ScrollView {
                     VStack(spacing: 18) {
                         switch step {
@@ -42,9 +42,16 @@ struct SetupView: View {
                 .scrollClipDisabled()
                 HStack(spacing: 12) {
                     if step > 0 { Button { withAnimation { step -= 1 } } label: { Image(systemName: "chevron.backward").frame(width: 28, height: 34) }.accessibilityLabel(T("action_back_ios")).buttonStyle(.glass).buttonBorderShape(.circle) }
-                    Button { next() } label: { Text(step == 3 ? T("setup.start") : T("setup.next")).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.buttonStyle(.glassProminent)
+                    Button { next() } label: { Text(step == 3 ? T("setup.start") : T("setup.next")).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.prominent()
                 }
-                .frame(maxWidth: 560)
+                .frame(maxWidth: 560).frame(maxWidth: .infinity).padding(.top, 6)
+                // What scrolls under the buttons fades into the page.
+                .background {
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [Ui.bg.opacity(0), Ui.bg], startPoint: .top, endPoint: .bottom).frame(height: 24)
+                        Ui.bg
+                    }.padding(.top, -24).padding(.horizontal, -22).ignoresSafeArea()
+                }
             }
             .padding(.horizontal, 22).padding(.bottom, 12)
         }
@@ -94,7 +101,7 @@ struct SetupView: View {
             VStack(spacing: 10) {
                 NajwaMark().fill(Madar.green.gradient).frame(width: 58, height: 68).padding(22).glassEffect(.regular, in: .circle)
                 Text("setup.welcome").font(.largeTitle.weight(.bold))
-                Text("setup.tagline").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text("setup.tagline").font(.subheadline).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
             }.padding(.vertical, 10)
             GlassCard {
                 VStack(alignment: .leading, spacing: 14) {
@@ -102,17 +109,17 @@ struct SetupView: View {
                         IconBadge(symbol: "mappin.and.ellipse")
                         VStack(alignment: .leading) {
                             Text(model.prefs.city.name).font(.title3.weight(.semibold))
-                            Text(model.prefs.city.countryCode.flatMap { Locale.current.localizedString(forRegionCode: $0) } ?? model.prefs.city.zone).font(.caption).foregroundStyle(.secondary)
+                            Text(model.prefs.city.countryCode.flatMap { Locale.current.localizedString(forRegionCode: $0) } ?? model.prefs.city.zone).font(.caption).foregroundStyle(Ui.secondary)
                         }
                         Spacer()
                         Button("setup.change") { showCity = true }.buttonStyle(.glass)
                     }
                     Button { location.locate() } label: { if location.busy { ProgressView() } else { Label(T("locate_my_location"), systemImage: "location") } }.font(.subheadline)
-                    if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(Ui.amber) }
+                    if location.denied { FixNote(key: "locate_denied") }
                     if location.failed { Text(t: "locate_failed").font(.footnote).foregroundStyle(Ui.amber) }
                     // Coming from Najwa on Android, or another iPhone: everything at once.
                     Button { restore = true } label: { Label(T("backup_restore"), systemImage: "arrow.down.doc") }.font(.subheadline)
-                    Text(t: "backup_android_ios").font(.caption).foregroundStyle(.secondary)
+                    Text(t: "backup_android_ios").font(.caption).foregroundStyle(Ui.secondary)
                     Divider()
                     LabeledContent("settings.method") { Picker("settings.method", selection: $model.prefs.method) { ForEach(NajwaCore.Method.allCases, id: \.self) { Text(T("method." + $0.rawValue)).tag($0) } }.labelsHidden() }
                     LabeledContent("settings.asr") { Picker("settings.asr", selection: $model.prefs.hanafi) { Text("asr.standard").tag(false); Text("asr.hanafi").tag(true) }.labelsHidden() }
@@ -142,10 +149,10 @@ struct SetupView: View {
             GlassCard {
                 HStack(spacing: 14) {
                     IconBadge(symbol: "bell.badge.fill", color: Color(hex: 0xD9534A))
-                    VStack(alignment: .leading, spacing: 2) { Text("setup.notifications").font(.headline); Text(t: "setup_notifications_help_ios").font(.caption).foregroundStyle(.secondary) }
+                    VStack(alignment: .leading, spacing: 2) { Text("setup.notifications").font(.headline); Text(t: "setup_notifications_help_ios").font(.caption).foregroundStyle(Ui.secondary) }
                     Spacer()
-                    if model.notificationsAllowed { Label("setup.granted", systemImage: "checkmark.circle.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Madar.green) }
-                    else { Button("setup.allow") { Task { _ = await model.requestNotifications() } }.buttonStyle(.glassProminent) }
+                    if model.notificationsAllowed { Label("setup.granted", systemImage: "checkmark.circle.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Ui.mint) }
+                    else { Button("setup.allow") { Task { _ = await model.requestNotifications() } }.prominent() }
                 }
             }
             if timer {
@@ -166,6 +173,7 @@ struct SetupView: View {
                     if friday { summaryRow(model.notificationsAllowed, T("alerts.friday")) }
                     if timer { summaryRow(ActivityAuthorizationInfo().areActivitiesEnabled, T("timer_title")) }
                     if adhkar { summaryRow(model.notificationsAllowed, T("adhkar_reminders")) }
+                    if !model.notificationsAllowed, adhan || iqama || friday || adhkar { Text(t: "setup_permissions_pending").font(.caption).foregroundStyle(Ui.secondary) }
                 }
             }
             GlassCard {
@@ -188,19 +196,19 @@ struct SetupView: View {
     }
 
     private func summaryRow(_ ok: Bool, _ text: String) -> some View {
-        Label { Text(text).font(.subheadline) } icon: { Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle").foregroundStyle(ok ? Madar.green : .orange) }
+        Label { HStack { Text(text).font(.subheadline); if !ok { Spacer(minLength: 4); Text(t: "setup_needs_permission").font(.caption).foregroundStyle(Ui.amber) } } } icon: { Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle").foregroundStyle(ok ? Ui.mint : Ui.amber) }
     }
     private func heading(_ title: String, _ help: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(t: title).font(.largeTitle.weight(.bold))
-            Text(t: help).font(.subheadline).foregroundStyle(.secondary)
+            Text(t: help).font(.subheadline).foregroundStyle(Ui.secondary)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10)
     }
     private func feature(_ symbol: String, _ color: Color, _ title: String, _ help: String, _ on: Binding<Bool>) -> some View {
         Toggle(isOn: on) {
             HStack(spacing: 12) {
                 IconBadge(symbol: symbol, color: color)
-                VStack(alignment: .leading, spacing: 2) { Text(title).font(.body.weight(.semibold)); Text(help).font(.caption).foregroundStyle(.secondary) }
+                VStack(alignment: .leading, spacing: 2) { Text(title).font(.body.weight(.semibold)); Text(help).font(.caption).foregroundStyle(Ui.secondary) }
             }
         }
     }

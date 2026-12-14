@@ -151,7 +151,7 @@ extension View {
             .frame(maxHeight: .infinity)
             .background {
                 if model.living {
-                    LinearGradient(stops: [.init(color: model.tones.horizon.opacity(0.85), location: 0), .init(color: model.tones.mid, location: 0.45), .init(color: .black, location: 1)], startPoint: leading ? .leading : .trailing, endPoint: leading ? .trailing : .leading)
+                    LinearGradient(stops: [.init(color: model.tones.horizon.opacity(0.5), location: 0), .init(color: model.tones.mid.opacity(0.85), location: 0.45), .init(color: .black, location: 1)], startPoint: leading ? .leading : .trailing, endPoint: leading ? .trailing : .leading)
                         .padding(.vertical, -12)
                 }
             }

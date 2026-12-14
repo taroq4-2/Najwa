@@ -69,6 +69,8 @@ public enum Tajweed {
             else if c.base == noon, c.bare, let n, n.hasShadda, idgham.contains(n.base) { rule = .nasal }
             else if c.base == noon, c.bare, let n, ikhfa.contains(n.base) { rule = .nasal }
             else if c.base == meem, c.bare, n?.base == ba { rule = .nasal }
+            // The Name of Allah is never dimmed: only its joining alif is.
+            else if c.base == lam, c.bare, let n, n.base == lam, n.hasShadda, i + 2 < cs.count, cs[i + 2].base == 0x0647 { rule = nil }
             else if c.bare, !carriers.contains(c.base), c.base != hamza, let n, n.hasShadda { rule = .silent }
             else if qalqalah.contains(c.base), c.has(sukun) { rule = .qalqalah }
             else if verseEnd, i == own - 1, qalqalah.contains(c.base) { rule = .qalqalah }

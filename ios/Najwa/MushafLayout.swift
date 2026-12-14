@@ -412,9 +412,11 @@ final class MushafPageView: UIView {
             }
             let s = NSMutableAttributedString(string: w.text, attributes: [.font: font, .foregroundColor: palette.ink])
             var body = w.text
-            if w.isLast, let mark = w.text.range(of: "\u{06DD}") {
-                s.addAttribute(.foregroundColor, value: palette.marker, range: NSRange(mark.lowerBound..<w.text.endIndex, in: w.text))
-                body = String(w.text[..<mark.lowerBound]).trimmingCharacters(in: .whitespaces)
+            // Looked for by code unit: the mark joins the digits after it into one character, which a plain search never finds.
+            let whole = w.text as NSString, mark = whole.range(of: "\u{06DD}", options: .literal)
+            if w.isLast, mark.location != NSNotFound {
+                s.addAttribute(.foregroundColor, value: palette.marker, range: NSRange(location: mark.location, length: whole.length - mark.location))
+                body = whole.substring(to: mark.location).trimmingCharacters(in: .whitespaces)
             }
             if tajweed {
                 let next = i + 1 < words.count ? words[i + 1].text : following

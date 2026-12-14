@@ -32,22 +32,25 @@ struct ToolPage<Content: View>: View {
 
 struct LogView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.accessibilityReduceMotion) private var still
     @State private var offset = 0
     @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         let day = model.day.adding(days: -offset)
         let log = model.worship.log
-        ToolPage(title: "log_title", settings: .companion) {
+        ScrollViewReader { proxy in ToolPage(title: "log_title", settings: .companion) {
             HStack {
-                Button { offset = min(offset + 1, 399) } label: { Image(systemName: "chevron.backward") }.buttonStyle(.glass).accessibilityLabel(T("action_back_ios"))
+                Button { offset = min(offset + 1, 399) } label: { Image(systemName: "chevron.backward").foregroundStyle(Ui.mint) }.buttonStyle(.glass).accessibilityLabel(T("action_back_ios"))
                 Spacer()
-                VStack(spacing: 1) {
+                // Away from today, its title leads back to it.
+                Button { withAnimation(still ? nil : .snappy) { offset = 0 } } label: { VStack(spacing: 1) {
                     Text(offset == 0 ? T("log_today") : NajwaFormat.weekdayDate(day.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!, digits: model.prefs.digits)).font(.headline)
-                    Text(T("day_of_five", model.number(log.prayedCount(day)), model.number(5))).font(.caption).foregroundStyle(.secondary)
-                }
+                    Text(T("day_of_five", model.number(log.prayedCount(day)), model.number(5))).font(.caption).foregroundStyle(Ui.secondary)
+                    if offset > 0 { Label(T("log_today"), systemImage: "arrow.uturn.forward").font(.caption2.weight(.semibold)).foregroundStyle(Ui.mint) }
+                } }.buttonStyle(.plain).disabled(offset == 0)
                 Spacer()
-                Button { offset = max(offset - 1, 0) } label: { Image(systemName: "chevron.forward") }.buttonStyle(.glass).disabled(offset == 0).accessibilityLabel(T("setup.next"))
-            }
+                Button { offset = max(offset - 1, 0) } label: { Image(systemName: "chevron.forward").foregroundStyle(Ui.mint) }.buttonStyle(.glass).disabled(offset == 0).accessibilityLabel(T("setup.next"))
+            }.id("day")
             GlassCard {
                 VStack(spacing: 14) {
                     ForEach(Prayer.daily, id: \.self) { p in
@@ -63,32 +66,40 @@ struct LogView: View {
                         ForEach(SunnahPrayer.allCases, id: \.self) { s in
                             let on = log.sunnah[day.description]?.contains(s) == true
                             Button { model.record { $0.log.setSunnah(day, s, !on) }; Haptic.tap(model.prefs.haptics) } label: {
-                                Label(T("log_sunnah_" + s.rawValue.lowercased()), systemImage: on ? "checkmark.circle.fill" : "circle")
-                                    .font(.subheadline).frame(maxWidth: .infinity, alignment: .leading).padding(11)
+                                Label { Text(T("log_sunnah_" + s.rawValue.lowercased())) } icon: { Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Ui.mint : Ui.secondary) }
+                                    .font(.subheadline.weight(on ? .semibold : .regular)).frame(maxWidth: .infinity, alignment: .leading).padding(11)
                                     .background(on ? Madar.green.opacity(0.18) : Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
                 }
             }
+            GlassCard {
+                Toggle(isOn: Binding(get: { model.worship.fasted(day) }, set: { on in model.record { $0.setFasted(day, on) }; Haptic.tap(model.prefs.haptics) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t: "fast_log_ios").font(.headline)
+                        Text(T("fast_log_count_ios", model.number(model.worship.fastedInMonth(day, offset: model.prefs.hijriOffset)))).font(.caption).foregroundStyle(Ui.secondary)
+                    }
+                }
+            }
             insight(log)
             HStack(spacing: 10) {
                 stat("log_streak", model.number(log.streak(model.day)), "flame.fill", Madar.coral)
-                stat("log_best_ios", model.number(log.bestStreak(model.day)), "trophy.fill", Madar.gold)
-                stat("log_last_days", model.number(log.total(model.day, 7)) + "/" + model.number(35), "calendar", Madar.green)
+                stat("log_best_ios", model.number(log.bestStreak(model.day)), "trophy.fill", Ui.amber)
+                stat("log_last_days", model.number(log.total(model.day, 7)) + "/" + model.number(35), "calendar", Ui.mint)
                 stat("log_status_jamaah", model.number(log.jamaah(model.day, 30)), "person.2.fill", Color(hex: 0xC89A4E))
             }
-            heatMap
+            heatMap(proxy)
             GlassCard {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t: "log_qada_title").font(.headline)
-                        Text(t: "log_qada_help").font(.caption).foregroundStyle(.secondary)
+                        Text(t: "log_qada_help").font(.caption).foregroundStyle(Ui.secondary)
                     }
                     Spacer()
-                    Button { model.record { $0.changeQada(-1, model.day) } } label: { Image(systemName: "minus") }.buttonStyle(.glass).accessibilityLabel(T("log_qada_made_up_ios"))
+                    Button { model.record { $0.changeQada(-1, model.day) } } label: { Image(systemName: "minus").foregroundStyle(Ui.mint).frame(width: 22, height: 26) }.buttonStyle(.glass).accessibilityLabel(T("log_qada_made_up_ios"))
                     Text(model.number(log.qada)).font(.title3.weight(.semibold).monospacedDigit()).frame(minWidth: 40)
-                    Button { model.record { $0.changeQada(1, model.day) } } label: { Image(systemName: "plus") }.buttonStyle(.glass).accessibilityLabel(T("log_qada_add_ios"))
+                    Button { model.record { $0.changeQada(1, model.day) } } label: { Image(systemName: "plus").foregroundStyle(Ui.mint).frame(width: 22, height: 26) }.buttonStyle(.glass).accessibilityLabel(T("log_qada_add_ios"))
                 }
                 // The daily plan, where the prayers are made up.
                 Stepper(value: Binding(get: { model.worship.qadaPerDay }, set: { v in model.record { $0.qadaPerDay = v } }), in: 0...20) {
@@ -100,13 +111,13 @@ struct LogView: View {
                 let text = T("weekly_text", model.number(w.prayed), model.number(35), T("quran_pages", model.number(w.pages)), model.number(w.adhkarDays), model.number(w.khatmaPercent))
                 GlassCard {
                     VStack(alignment: .leading, spacing: 8) {
-                        HStack { Text(t: "weekly_title").font(.headline); Spacer(); ShareLink(item: text) { Image(systemName: "square.and.arrow.up") }.accessibilityLabel(T("share_link_ios")) }
-                        Text(text).font(.subheadline).foregroundStyle(.secondary)
+                        HStack { Text(t: "weekly_title").font(.headline); Spacer(); ShareLink(item: text) { Image(systemName: "square.and.arrow.up").foregroundStyle(Ui.mint).frame(width: 44, height: 44).contentShape(Rectangle()) }.padding(.trailing, -12).padding(.vertical, -10).accessibilityLabel(T("share_link_ios")) }
+                        Text(text).font(.subheadline).foregroundStyle(Ui.secondary)
                     }
                 }
             }
-            Text(t: "log_privacy_ios").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        }
+            Text(t: "log_privacy_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
+        } }
     }
     /// The prayer that needs care, the Fajr run, and each prayer over a month.
     private func insight(_ log: PrayerLog) -> some View {
@@ -127,7 +138,7 @@ struct LogView: View {
                 }
                 HStack(spacing: 8) {
                     ForEach([7, 30, 40, 100], id: \.self) { n in
-                        Label(model.number(n), systemImage: best >= n ? "seal.fill" : "seal").font(.footnote.weight(.semibold)).foregroundStyle(best >= n ? Color(hex: 0xC89A4E) : .secondary).frame(maxWidth: .infinity)
+                        Label(model.number(n), systemImage: best >= n ? "seal.fill" : "seal").font(.footnote.weight(.semibold)).foregroundStyle(best >= n ? Ui.amber : Ui.secondary).frame(maxWidth: .infinity)
                     }
                 }
                 .accessibilityElement(children: .ignore).accessibilityLabel(T("log_best", best))
@@ -141,7 +152,7 @@ struct LogView: View {
             HStack {
                 Text(t.map { model.prefs.prayerName(PrayerEvent(prayer: p, time: $0)) } ?? p.name).font(.headline)
                 Spacer()
-                if let t { Text(model.time(t)).font(.subheadline).foregroundStyle(.secondary) }
+                if let t { Text(model.time(t)).font(.subheadline).foregroundStyle(Ui.secondary) }
             }
             let chips = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
             chips {
@@ -151,10 +162,10 @@ struct LogView: View {
                         model.setPrayer(p, on ? nil : s, on: day)
                         Haptic.tap(model.prefs.haptics)
                     } label: {
-                        Text(T("log_status_" + s.rawValue.lowercased())).font(.caption.weight(on ? .bold : .regular)).lineLimit(1).minimumScaleFactor(0.7)
-                            .foregroundStyle(on ? .white : .primary)
-                            .frame(maxWidth: .infinity).padding(.vertical, 8)
-                            .background(on ? AnyShapeStyle(s.color.gradient) : AnyShapeStyle(Color.primary.opacity(0.06)), in: Capsule())
+                        Text(T("log_status_" + s.rawValue.lowercased())).font(.caption.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.7)
+                            .foregroundStyle(on ? Madar.night : .primary).padding(.horizontal, 6)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .background(on ? AnyShapeStyle(s.color.gradient) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule())
                     }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -171,28 +182,28 @@ struct LogView: View {
         VStack(spacing: 5) {
             Image(systemName: symbol).foregroundStyle(color)
             Text(value).font(.title3.weight(.bold))
-            Text(t: key).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+            Text(t: key).font(.caption2).foregroundStyle(Ui.secondary).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, minHeight: 92).padding(8)
         .glassEffect(.regular, in: .rect(cornerRadius: 20, style: .continuous))
     }
     /// Seven weeks, one square a day.
-    private var heatMap: some View {
+    private func heatMap(_ proxy: ScrollViewProxy) -> some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text(t: "log_map_title").font(.headline)
+                Text(t: "log_map_title_ios").font(.headline)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
                     ForEach((0..<49).reversed(), id: \.self) { i in
                         let d = model.day.adding(days: -i), n = model.worship.log.prayedCount(d)
-                        Button { withAnimation(.snappy) { offset = i } } label: { RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        Button { withAnimation(still ? nil : .snappy) { offset = i; proxy.scrollTo("day", anchor: .top) } } label: { RoundedRectangle(cornerRadius: 7, style: .continuous)
                             .fill(n == 0 ? Color.primary.opacity(0.07) : Madar.green.opacity(0.18 + Double(n) * 0.16))
                             .frame(height: 26)
-                            .overlay { if n == 5 { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white) } else { Text(model.number(d.day)).font(.system(size: 10)).foregroundStyle(.secondary) } }
+                            .overlay { if n == 5 { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white) } else { Text(model.number(d.day)).font(.system(size: 10)).foregroundStyle(Ui.secondary) } }
                             .overlay { if i == offset { RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Madar.green, lineWidth: 2) } } }
                         .buttonStyle(.plain).accessibilityLabel("\(model.number(d.day)) · " + T("day_of_five", model.number(n), model.number(5)))
                     }
                 }
-                Text(t: "log_map_help").font(.caption).foregroundStyle(.secondary)
+                Text(t: "log_map_help").font(.caption).foregroundStyle(Ui.secondary)
             }
         }
     }
@@ -213,7 +224,8 @@ struct TasbeehView: View {
             }.pickerStyle(.segmented)
             Button {
                 let d = model.day
-                let result = model.record { $0.tapTasbeeh(d) }
+                let next = model.summary.next, prayer = next.kind == .afterPrayer ? next.prayer : nil
+                let result = model.record { $0.tapTasbeeh(d, after: prayer) }
                 let now = model.worship.tasbeeh
                 if result == .counted {
                     // With no target, the ring turns every 33: a firmer pulse there.
@@ -232,7 +244,7 @@ struct TasbeehView: View {
                         Text(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : "")
                             .font(DhikrFont.font(model.prefs.arabicFont, 25)).multilineTextAlignment(.center).padding(.horizontal, 30).minimumScaleFactor(0.5)
                         Text(model.number(t.count)).font(.system(size: 76, weight: .semibold, design: .rounded)).contentTransition(.numericText(value: Double(t.count)))
-                        Text(T("tasbeeh_of", t.currentTarget > 0 ? model.number(t.currentTarget) : "∞")).foregroundStyle(.secondary)
+                        Text(T("tasbeeh_of", t.currentTarget > 0 ? model.number(t.currentTarget) : "∞")).foregroundStyle(Ui.secondary)
                     }
                 }
                 .frame(maxWidth: 300, maxHeight: 300).aspectRatio(1, contentMode: .fit).padding(10)
@@ -258,8 +270,8 @@ struct TasbeehView: View {
                         ForEach(Adhkar.tasbeeh.indices, id: \.self) { i in
                             let on = t.phrase == i
                             Button { guard !on else { return }; model.record { $0.tasbeeh.phrase = i; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } } label: {
-                                Text(Adhkar.tasbeeh[i]).font(.subheadline).lineLimit(1).padding(.horizontal, 14).padding(.vertical, 9)
-                                    .background(on ? Madar.green.opacity(0.22) : Color.primary.opacity(0.06), in: Capsule())
+                                Text(Adhkar.tasbeeh[i]).font(.subheadline.weight(on ? .semibold : .regular)).foregroundStyle(on ? .white : .primary).lineLimit(1).padding(.horizontal, 14).padding(.vertical, 9)
+                                    .background(on ? AnyShapeStyle(Ui.solid) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule())
                             }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }.padding(.horizontal, 2)
@@ -269,15 +281,15 @@ struct TasbeehView: View {
                 }.pickerStyle(.segmented)
             }
             HStack {
-                Button { model.record { $0.undoTasbeeh(model.day) } } label: { Label(T("undo"), systemImage: "arrow.uturn.backward") }.buttonStyle(.glass).disabled(t.count == 0 && t.last == nil)
-                Button { model.record { $0.tasbeeh.count = 0; $0.tasbeeh.step = 0; $0.tasbeeh.last = nil } } label: { Label(T("tasbeeh_reset"), systemImage: "arrow.counterclockwise") }.buttonStyle(.glass)
+                Button { model.record { $0.undoTasbeeh(model.day) } } label: { Label(T("undo"), systemImage: "arrow.uturn.backward").foregroundStyle(Ui.mint) }.buttonStyle(.glass).disabled(t.count == 0 && t.last == nil)
+                Button { model.record { $0.tasbeeh.count = 0; $0.tasbeeh.step = 0; $0.tasbeeh.last = nil } } label: { Label(T("tasbeeh_reset"), systemImage: "arrow.counterclockwise").foregroundStyle(Ui.mint) }.buttonStyle(.glass)
             }
             let week = (0..<7).reduce(0) { $0 + (t.days[model.day.adding(days: -$1).description] ?? 0) }
-            Text(T("tasbeeh_stats", model.number(t.days[model.day.description] ?? 0), model.number(week), model.number(t.total))).font(.footnote).foregroundStyle(.secondary)
+            Text(T("tasbeeh_stats", model.number(t.days[model.day.description] ?? 0), model.number(week), model.number(t.total))).font(.footnote).foregroundStyle(Ui.secondary)
             GlassCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    if !t.sequence { Stepper(value: Binding(get: { max(t.target, 1) }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } }), in: 1...10_000) { LabeledContent(T("tasbeeh_target_ios"), value: t.target == 0 ? "∞" : model.number(t.target)) } }
-                    Toggle(isOn: $model.prefs.adhkarAwake) { VStack(alignment: .leading, spacing: 2) { Text(t: "tasbeeh_keep_awake"); Text(t: "tasbeeh_keep_awake_help").font(.caption).foregroundStyle(.secondary) } }
+                    if !t.sequence { Stepper(value: Binding(get: { max(t.target, 1) }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } }), in: 1...10_000) { LabeledContent { Text(t.target == 0 ? "∞" : model.number(t.target)).foregroundStyle(Ui.secondary) } label: { Text(t: "tasbeeh_target_ios") } } }
+                    Toggle(isOn: $model.prefs.adhkarAwake) { VStack(alignment: .leading, spacing: 2) { Text(t: "tasbeeh_keep_awake"); Text(t: "tasbeeh_keep_awake_help").font(.caption).foregroundStyle(Ui.secondary) } }
                     Button(T("tasbeeh_reset_all"), role: .destructive) { confirm = true }
                 }
             }
@@ -299,6 +311,7 @@ struct QiblaView: View {
     @State private var wasAligned = false
     /// The heading counted on past north, so the dial never spins the long way round.
     @State private var smooth = 0.0
+    @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
         let lat = location.location?.coordinate.latitude ?? model.prefs.city.latitude
         let lon = location.location?.coordinate.longitude ?? model.prefs.city.longitude
@@ -307,43 +320,16 @@ struct QiblaView: View {
         let turn = (((bearing - heading + 540).truncatingRemainder(dividingBy: 360)) + 360).truncatingRemainder(dividingBy: 360) - 180
         let aligned = location.heading != nil && abs(turn) < 4
         ToolPage(title: "qibla_title") {
-            ZStack {
-                Circle().fill(.clear).glassEffect(.regular, in: .circle)
-                Canvas { ctx, size in
-                    let c = CGPoint(x: size.width / 2, y: size.height / 2), r = size.width / 2 - 16
-                    for i in stride(from: 0, to: 360, by: 6) {
-                        let a = Angle.degrees(Double(i) - heading - 90).radians, long = i % 30 == 0
-                        var p = Path()
-                        p.move(to: CGPoint(x: c.x + CGFloat(cos(a)) * r, y: c.y + CGFloat(sin(a)) * r))
-                        p.addLine(to: CGPoint(x: c.x + CGFloat(cos(a)) * (r - (long ? 14 : 7)), y: c.y + CGFloat(sin(a)) * (r - (long ? 14 : 7))))
-                        ctx.stroke(p, with: .color(.primary.opacity(long ? 0.5 : 0.2)), lineWidth: long ? 2 : 1)
-                    }
-                    for (i, key) in ["compass_n", "compass_e", "compass_s", "compass_w"].enumerated() {
-                        let a = Angle.degrees(Double(i) * 90 - heading - 90).radians
-                        ctx.draw(Text(t: key).font(.headline).foregroundStyle(i == 0 ? Madar.coral : .secondary), at: CGPoint(x: c.x + CGFloat(cos(a)) * (r - 34), y: c.y + CGFloat(sin(a)) * (r - 34)))
-                    }
-                }
-                VStack(spacing: 0) {
-                    ZStack {
-                        Circle().fill((aligned ? Madar.green : Color(hex: 0xC89A4E)).gradient).frame(width: 54, height: 54).shadow(color: (aligned ? Madar.green : Madar.gold).opacity(0.5), radius: aligned ? 18 : 6)
-                        KaabaIcon().frame(width: 26, height: 26)
-                    }
-                    Capsule().fill((aligned ? Madar.green : Color(hex: 0xC89A4E)).opacity(0.7)).frame(width: 4, height: 62)
-                    Spacer()
-                }
-                .padding(.vertical, 26)
-                .rotationEffect(.degrees(bearing - heading))
-                NajwaMark().fill(Madar.green).frame(width: 22, height: 26)
-            }
+            QiblaDial(heading: heading, bearing: bearing, aligned: aligned)
             .frame(maxWidth: 310, maxHeight: 310).aspectRatio(1, contentMode: .fit).padding(.vertical, 10)
-            .animation(.interactiveSpring(response: 0.35), value: heading)
+            .animation(still ? nil : .interactiveSpring(response: 0.35), value: heading)
             .accessibilityElement(children: .ignore).accessibilityLabel(T("qibla_degrees", Int(bearing.rounded())))
             // Which way to turn, said as it changes.
             .accessibilityValue(location.heading == nil ? "" : aligned ? T("qibla_aligned") : T(turn > 0 ? "qibla_turn_right" : "qibla_turn_left", Int(abs(turn).rounded())))
             .accessibilityAddTraits(.updatesFrequently)
             .timerDigits()
             if location.heading == nil {
-                Text(location.hasCompass ? T("qibla_calibrate") : T("qibla_no_compass", Int(bearing.rounded()))).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(location.hasCompass ? T("qibla_calibrate") : T("qibla_no_compass", Int(bearing.rounded()))).font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
             } else {
                 Text(aligned ? T("qibla_aligned") : T(turn > 0 ? "qibla_turn_right" : "qibla_turn_left", Int(abs(turn).rounded()))).font(.title3.weight(.semibold)).foregroundStyle(aligned ? Ui.mint : .primary)
             }
@@ -357,12 +343,12 @@ struct QiblaView: View {
             }
             Button { location.locate() } label: {
                 if location.busy { ProgressView() } else { Label(T("qibla_use_location"), systemImage: "location") }
-            }.buttonStyle(.glassProminent)
-            if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(Ui.amber) }
+            }.prominent()
+            if location.denied { FixNote(key: "locate_denied") }
             if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(Ui.amber) }
-            if location.heading != nil && location.magnetic { Text(t: "qibla_magnetic_ios").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
-            if Qibla.distanceKm(latitude: lat, longitude: lon) < 250 && location.location == nil { Text(t: "qibla_near_ios").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
-            Text(t: "qibla_location_note").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            if location.heading != nil && location.magnetic { Text(t: "qibla_magnetic_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center) }
+            if Qibla.distanceKm(latitude: lat, longitude: lon) < 250 && location.location == nil { Text(t: "qibla_near_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center) }
+            Text(t: "qibla_location_note").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
         }
         .onAppear { location.startCompass() }
         .onDisappear { location.stopCompass() }
@@ -377,6 +363,54 @@ struct QiblaView: View {
         .onChange(of: aligned) { _, now in
             if now && !wasAligned { Haptic.done(model.prefs.haptics) }
             wasAligned = now
+        }
+    }
+}
+
+/// The dial and its needle, both worked out from the same moving heading so neither runs ahead of the other.
+struct QiblaDial: View, Animatable {
+    var heading: Double
+    let bearing: Double
+    let aligned: Bool
+    var animatableData: Double { get { heading } set { heading = newValue } }
+    var body: some View {
+        let heading = heading, bearing = bearing
+        ZStack {
+            Circle().fill(.clear).glassEffect(.regular, in: .circle)
+            Canvas { ctx, size in
+                let cx = size.width / 2, cy = size.height / 2, r = size.width / 2 - 16
+                func at(_ degrees: Double, _ d: CGFloat) -> CGPoint {
+                    let a = (degrees - heading - 90) * Double.pi / 180
+                    return CGPoint(x: cx + CGFloat(cos(a)) * d, y: cy + CGFloat(sin(a)) * d)
+                }
+                for i in stride(from: 0, to: 360, by: 6) {
+                    let long = i % 30 == 0
+                    var p = Path()
+                    p.move(to: at(Double(i), r))
+                    p.addLine(to: at(Double(i), r - (long ? 14 : 7)))
+                    ctx.stroke(p, with: .color(.primary.opacity(long ? 0.5 : 0.2)), lineWidth: long ? 2 : 1)
+                }
+                for (i, key) in ["compass_n", "compass_e", "compass_s", "compass_w"].enumerated() {
+                    // A letter the Kaaba would cover steps inside, and aside when the needle runs through it.
+                    let letter = Double(i) * 90
+                    let apart = (letter - bearing + 900).truncatingRemainder(dividingBy: 360) - 180
+                    let near = abs(apart) < 20
+                    var aside = 0.0
+                    if abs(apart) < 10 { aside = apart < 0 ? -14 : 14 }
+                    ctx.draw(Text(t: key).font(.headline).foregroundStyle(i == 0 ? Madar.deepAccent(.soon) : Ui.secondary), at: at(letter + aside, near ? r - 74 : r - 34))
+                }
+            }
+            VStack(spacing: 0) {
+                ZStack {
+                    Circle().fill((aligned ? Madar.green : Color(hex: 0xC89A4E)).gradient).frame(width: 54, height: 54).shadow(color: (aligned ? Madar.green : Madar.gold).opacity(0.5), radius: aligned ? 18 : 6)
+                    KaabaIcon().frame(width: 26, height: 26)
+                }
+                Capsule().fill((aligned ? Madar.green : Color(hex: 0xC89A4E)).opacity(0.7)).frame(width: 4, height: 62)
+                Spacer()
+            }
+            .padding(.vertical, 26)
+            .rotationEffect(.degrees(bearing - heading))
+            NajwaMark().fill(Ui.mint).frame(width: 22, height: 26)
         }
     }
 }
@@ -402,22 +436,22 @@ struct TimetableView: View {
         let today = CivilDate(model.now, in: model.prefs.city.timeZone)
         ToolPage(title: "timetable_title") {
             HStack {
-                Button { month -= 1 } label: { Image(systemName: "chevron.backward") }.buttonStyle(.glass).accessibilityLabel(T("action_back_ios"))
+                Button { month -= 1 } label: { Image(systemName: "chevron.backward").foregroundStyle(Ui.mint) }.buttonStyle(.glass).accessibilityLabel(T("action_back_ios"))
                 Spacer()
                 VStack(spacing: 1) {
                     Text(data?.title ?? "").font(.headline)
-                    Text(model.prefs.city.name + " · " + T("method." + model.prefs.method.rawValue)).font(.caption).foregroundStyle(.secondary)
+                    Text(model.prefs.city.name + " · " + T("method." + model.prefs.method.rawValue)).font(.caption).foregroundStyle(Ui.secondary)
                 }
                 Spacer()
-                Button { month += 1 } label: { Image(systemName: "chevron.forward") }.buttonStyle(.glass).accessibilityLabel(T("setup.next"))
+                Button { month += 1 } label: { Image(systemName: "chevron.forward").foregroundStyle(Ui.mint) }.buttonStyle(.glass).accessibilityLabel(T("setup.next"))
             }
             if let data { GlassCard(padding: 10) { TimetableGrid(data: data, today: today, size: 12) } }
             HStack(spacing: 10) {
-                if let image { ShareImage(image: image) { Label(T("timetable_share"), systemImage: "square.and.arrow.up") }.buttonStyle(.glassProminent) }
+                if let image { ShareImage(image: image) { Label(T("timetable_share"), systemImage: "square.and.arrow.up") }.prominent() }
                 if let pdf { ShareLink(item: pdf) { Label(T("timetable_print"), systemImage: "printer") }.buttonStyle(.glass) }
             }
-            Label { Text(t: "timetable_fast_note_ios") } icon: { Image(systemName: "moon.fill").foregroundStyle(Ui.amber) }.font(.footnote).foregroundStyle(.secondary)
-            Text(t: "timetable_note").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Label { Text(t: "timetable_fast_note_ios") } icon: { Image(systemName: "moon.fill").foregroundStyle(Ui.amber) }.font(.footnote).foregroundStyle(Ui.secondary)
+            Text(t: "timetable_note").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
         }
         .task(id: TimetableKey(month: month, prefs: model.prefs, day: today)) { build(today) }
     }
@@ -469,7 +503,7 @@ struct TimetableGrid: View {
             GridRow {
                 Text(t: "timetable_day").gridCellColumns(2)
                 Text(t: "timetable_hijri_ios")
-                ForEach(Prayer.allCases, id: \.self) { Text($0.title).lineLimit(1).minimumScaleFactor(0.5) }
+                ForEach(Prayer.allCases, id: \.self) { Text($0.title).lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity) }
             }.font(.system(size: size * 0.85, weight: .semibold)).foregroundStyle(Ui.mint)
             ForEach(data.rows, id: \.date) { r in
                 GridRow {
@@ -477,11 +511,11 @@ struct TimetableGrid: View {
                     Text(NajwaFormat.render(String(r.date.day), DigitStyle.current)).fontWeight(r.date == today ? .bold : .medium)
                     // The days the Sunnah marks for fasting: a small crescent by the Hijri date.
                     HStack(spacing: 1) { Text(r.hijri); if r.fast != nil { Image(systemName: "moon.fill").font(.system(size: size * 0.6)).foregroundStyle(Ui.amber) } }
-                        .foregroundStyle(.secondary).accessibilityLabel(r.hijri + (r.fast != nil ? " · " + T("timetable_fast_day_ios") : ""))
+                        .foregroundStyle(Ui.secondary).accessibilityLabel(r.hijri + (r.fast != nil ? " · " + T("timetable_fast_day_ios") : ""))
                     ForEach(Array(r.times.enumerated()), id: \.offset) { _, t in Text(t).lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity) }
                 }
                 .font(.system(size: size).monospacedDigit())
-                .foregroundStyle(r.date == today ? AnyShapeStyle(Ui.mint) : r.date.isoWeekday == 5 ? AnyShapeStyle(Color(hex: 0xC8893A)) : AnyShapeStyle(.primary))
+                .foregroundStyle(r.date == today ? AnyShapeStyle(Ui.mint) : r.date.isoWeekday == 5 ? AnyShapeStyle(Ui.amber) : AnyShapeStyle(.primary))
             }
         }
     }
@@ -515,7 +549,7 @@ struct HasanatView: View {
                 Ring(value: s.progress, color: Color(hex: 0xD9A24A), width: 18)
                 VStack(spacing: 4) {
                     Text(model.number(s.hasanat)).font(.system(size: 46, weight: .bold, design: .rounded)).minimumScaleFactor(0.5).lineLimit(1).contentTransition(.numericText(value: Double(s.hasanat)))
-                    if s.target > s.hasanat { Text(T("widget_hasanat_left", model.number(s.target - s.hasanat))).font(.footnote).foregroundStyle(.secondary) }
+                    if s.target > s.hasanat { Text(T("widget_hasanat_left", model.number(s.target - s.hasanat))).font(.footnote).foregroundStyle(Ui.secondary) }
                 }.padding(30)
             }
             .frame(width: 230, height: 230).padding(18)
@@ -528,23 +562,23 @@ struct HasanatView: View {
                     Button { model.homePath = [.log] } label: { bar("day_src_prayers", s.sources.prayers, s.hasanat, "figure.stand", Color(hex: 0x2F7BD6)) }.buttonStyle(.plain)
                 }
             }
-            GlassCard(tint: Madar.gold) { Text(t: "reward_disclaimer").font(.footnote).foregroundStyle(.secondary) }
+            GlassCard(tint: Madar.gold) { Text(t: "reward_disclaimer").font(.footnote).foregroundStyle(Ui.text) }
             SectionTitle(key: "evidence_title")
-            if s.virtues.qualified.isEmpty { Text(t: "evidence_none").font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading) }
+            if s.virtues.qualified.isEmpty { Text(t: "evidence_none").font(.subheadline).foregroundStyle(Ui.secondary).frame(maxWidth: .infinity, alignment: .leading) }
             ForEach(s.virtues.qualified) { q in
                 GlassCard(radius: 20, padding: 14) {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: q.rule.has(.protection) ? "shield.fill" : q.rule.has(.expiation) ? "sparkles" : "star.fill").foregroundStyle(Madar.green)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(T("virtue_" + q.rule.id.replacingOccurrences(of: ".", with: "_"))).font(.subheadline.weight(.semibold))
-                            Text(NajwaFormat.render(q.rule.evidence.map { "\($0.collection) \($0.reference)" }.joined(separator: " · "), model.prefs.digits)).font(.caption).foregroundStyle(.secondary)
+                            Text(NajwaFormat.render(q.rule.evidence.map { "\($0.collection) \($0.reference)" }.joined(separator: " · "), model.prefs.digits)).font(.caption).foregroundStyle(Ui.secondary)
                         }
                         Spacer(minLength: 0)
-                        if q.times > 1 && !q.rule.perUnit { Text("×" + model.number(q.times)).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+                        if q.times > 1 && !q.rule.perUnit { Text("×" + model.number(q.times)).font(.caption.weight(.semibold)).foregroundStyle(Ui.secondary) }
                     }
                 }
             }
-            Text(t: "companion_review_help").font(.footnote).foregroundStyle(.secondary)
+            Text(t: "companion_review_help").font(.footnote).foregroundStyle(Ui.secondary)
         }
     }
     private func bar(_ key: String, _ value: Int, _ total: Int, _ symbol: String, _ color: Color) -> some View {

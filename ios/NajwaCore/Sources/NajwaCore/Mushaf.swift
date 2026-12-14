@@ -7,6 +7,14 @@ public final class Mushaf: @unchecked Sendable {
     public struct Surah: Hashable, Identifiable, Sendable {
         public let number: Int, start: Int, verses: Int, name: String, latin: String, meccan: Bool, page: Int
         public var id: Int { number }
+        /// Typed as in Arabic, or in Latin letters without marks, hyphens or the article: "kahf", "al kahf", "ya sin".
+        public func matches(_ query: String) -> Bool {
+            let arabic = Mushaf.searchKey(query).trimmingCharacters(in: .whitespaces)
+            if !arabic.isEmpty { return Mushaf.searchKey(name).contains(arabic) }
+            func plain(_ s: String) -> String { String(s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en")).filter { $0.isLetter }) }
+            let key = plain(query)
+            return key.count >= 2 && plain(latin).contains(key)
+        }
     }
     public struct Verse: Hashable, Sendable { public let sura: Int, aya: Int, text: String }
 

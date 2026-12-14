@@ -21,9 +21,9 @@ struct PrayerEntry: TimelineEntry {
     /// The adhan of the prayer shown, whatever is counted down to now.
     var adhan: Date? { countdown.map { $0.phase == .adhan ? $0.target : today.time($0.prayer) ?? $0.target } }
 
-    static func make(at date: Date, prefs: Preferences, spot: Spot = Spot()) -> PrayerEntry {
+    static func make(at date: Date, prefs: Preferences, spot: Spot = Spot(), log: PrayerLog? = nil) -> PrayerEntry {
         DigitStyle.refresh(prefs)
-        let countdown = widgetCountdown(date, prefs)
+        let countdown = widgetCountdown(date, prefs, log: log)
         let days = PrayerCalculator().around(date, prefs), civil = CivilDate(date, in: prefs.city.timeZone)
         // The day of the prayer shown: tomorrow's after Isha, and the day before while an Isha runs past midnight.
         let day = countdown.flatMap { c in
@@ -222,8 +222,8 @@ struct ListWidgetView: View {
             if (family ?? environmentFamily) == .accessoryRectangular {
                 Grid(horizontalSpacing: 4, verticalSpacing: 1) {
                     let cells = prayerCells(entry.prefs, log: nil, day: entry.today, countdown: entry.countdown, now: entry.date)
-                    GridRow { ForEach(cells) { Text($0.name).font(.system(size: 9, weight: $0.active ? .bold : .regular)).lineLimit(1).minimumScaleFactor(0.5) } }
-                    GridRow { ForEach(cells) { Text($0.time).font(.system(size: 10, weight: $0.active ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.45) } }
+                    GridRow { ForEach(cells) { Text($0.name).font(.system(size: 11, weight: $0.active ? .bold : .regular)).lineLimit(1).minimumScaleFactor(0.6) } }
+                    GridRow { ForEach(cells) { Text($0.time).font(.system(size: 12, weight: $0.active ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.5) } }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 3) {

@@ -99,7 +99,9 @@ public struct City: Codable, Equatable, Hashable, Sendable {
     public var isValid: Bool {
         latitude.isFinite && (-90...90).contains(latitude) && longitude.isFinite && (-180...180).contains(longitude) && TimeZone(identifier: zone) != nil
     }
-    public static let jeddah = City(name: "جدة", latitude: 21.5433, longitude: 39.1728, zone: "Asia/Riyadh", countryCode: "SA")
+    /// Arabic script is read in Arabic and Urdu; other languages see the Latin name.
+    public static var readsArabic: Bool { ["ar", "ur", "fa"].contains(Locale.current.language.languageCode?.identifier ?? "") }
+    public static let jeddah = City(name: readsArabic ? "جدة" : "Jeddah", latitude: 21.5433, longitude: 39.1728, zone: "Asia/Riyadh", countryCode: "SA")
 }
 
 public let defaultIqamaMinutes: [Prayer: Int] = [.fajr: 20, .dhuhr: 15, .asr: 15, .maghrib: 5, .isha: 15]
@@ -133,6 +135,10 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var theme: ThemeChoice = .system
     /// Larger prayer names and times on home.
     public var largeDisplay = false
+    /// Home keeps to the next prayer, the day's times and the tools, written large.
+    public var simpleMode = false
+    /// The guide to Hajj and Umrah, before a scholar has reviewed it.
+    public var manasikTrial = false
     public var accent: Accent = .jade
     public var homeOrder: [HomeBlock] = HomeBlock.allCases
     public var homeHidden: Set<HomeBlock> = []
@@ -147,6 +153,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var adhanPrayers: Set<Prayer> = Set(Prayer.daily)
     public var iqamaPrayers: Set<Prayer> = Set(Prayer.daily)
     public var iqamaMinutes: [Prayer: Int] = defaultIqamaMinutes
+    /// An iqama at the same hour every day (minutes from midnight in the city), in place of minutes after the adhan.
+    public var iqamaClock: [Prayer: Int] = [:]
     /// Iqama times of mosques, switched with one tap.
     public var mosques: [MosqueProfile] = []
     public var activeMosque: String?
@@ -263,11 +271,22 @@ public struct Preferences: Codable, Equatable, Sendable {
     public func offset(_ prayer: Prayer) -> Int { offsets[prayer] ?? 0 }
     public func isFriday(_ event: PrayerEvent) -> Bool { CivilDate(event.time, in: city.timeZone).isoWeekday == 5 }
     /// Minutes from this very adhan to its iqama: none on Friday, when the khutbah follows the adhan.
-    public func iqama(_ event: PrayerEvent) -> Int { isJumuah(event) ? 0 : iqama(event.prayer) }
+    public func iqama(_ event: PrayerEvent) -> Int { isJumuah(event) ? 0 : clockIqama(event) ?? iqama(event.prayer) }
+    /// Minutes from this adhan to the fixed hour of its iqama; nil when none is set, or when the adhan has moved past it
+    /// or more than two hours before it: then the usual minutes hold.
+    public func clockIqama(_ event: PrayerEvent) -> Int? {
+        guard let clock = iqamaClock[event.prayer] else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = city.timeZone
+        let t = calendar.dateComponents([.hour, .minute], from: event.time)
+        // An Isha before midnight may have its iqama after it.
+        let wait = (clock - (t.hour ?? 0) * 60 - (t.minute ?? 0) + 1440) % 1440
+        return (1...120).contains(wait) ? wait : nil
+    }
     public func isJumuah(_ event: PrayerEvent) -> Bool { jumuah && event.prayer == .dhuhr && isFriday(event) }
     /// The prayer window of [event], never shorter than its iqama plus a small gap.
     public func window(_ event: PrayerEvent) -> Int {
-        max(isJumuah(event) ? fridaySilenceMinutes : prayerWindow(event.prayer), min(iqama(event.prayer) + silenceAfterIqamaMinutes, 120))
+        max(isJumuah(event) ? fridaySilenceMinutes : prayerWindow(event.prayer), min((isJumuah(event) ? iqama(event.prayer) : iqama(event)) + silenceAfterIqamaMinutes, 120))
     }
     public func sound(_ prayer: Prayer) -> AdhanSound { soundFor[prayer.rawValue] ?? (prayer == .fajr && fajrOwnSound ? fajrSound : adhanSound) }
     /// Every part of home once, newer parts at the end.
@@ -275,6 +294,11 @@ public struct Preferences: Codable, Equatable, Sendable {
         var seen: [HomeBlock] = []
         for b in homeOrder + HomeBlock.allCases where !seen.contains(b) { seen.append(b) }
         return seen
+    }
+    /// Any of the gentle reminders is on.
+    public var anyReminder: Bool {
+        adhkarReminders || kahfReminder || fastingReminders || sunriseReminder || duhaReminder || qiyamReminder || sleepReminder || wirdReminder || weeklySummary
+            || (prayerLog && (afterPrayerCard || logCheckIn)) || (ramadanMode && (suhoorReminder || taraweehReminder))
     }
     public var mosque: MosqueProfile? { mosques.first { $0.id == activeMosque } }
 
@@ -291,6 +315,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         p.hijriOffset = c(p.hijriOffset, -2...2); p.elevation = c(p.elevation, 0...6000)
         p.fridayLeadMinutes = c(p.fridayLeadMinutes, 1...120); p.fridaySilenceMinutes = c(p.fridaySilenceMinutes, 5...120)
         p.iqamaMinutes = p.iqamaMinutes.mapValues { c($0, 1...120) }; p.prayerMinutes = p.prayerMinutes.mapValues { c($0, 5...120) }
+        p.iqamaClock = p.iqamaClock.filter { $0.key.isPrayer && (0..<1440).contains($0.value) }
         p.preAdhanMinutes = c(p.preAdhanMinutes, 1...60); p.suhoorMinutes = c(p.suhoorMinutes, 10...180); p.taraweehMinutes = c(p.taraweehMinutes, 0...120)
         p.sunriseLeadMinutes = c(p.sunriseLeadMinutes, 5...60); p.sleepReminderMinutes = c(p.sleepReminderMinutes, 15...300)
         p.timerAdhanLead = c(p.timerAdhanLead, 1...30); p.timerIqamaLead = c(p.timerIqamaLead, 0...60)

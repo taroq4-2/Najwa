@@ -512,6 +512,24 @@ final class FeatureTests3: FeatureBase {
         XCTAssertFalse(app.buttons["Monthly timetable"].exists)
     }
 
+    /// The guide stays hidden until its trial is turned on; then a tawaf is counted, taken back and finished.
+    func test26HajjAndUmrah() {
+        start()
+        XCTAssertFalse(app.buttons["manasik.card"].exists)
+        settings("homeLayout")
+        flip("Hajj and Umrah guide"); sleep(1)
+        app.open(URL(string: "najwa://manasik")!); sleep(3); shot("manasik")
+        app.buttons["manasik.open.umrah.tawaf"].tap(); sleep(1)
+        let counter = app.buttons["manasik.counter"]
+        XCTAssertTrue(counter.waitForExistence(timeout: 6))
+        for _ in 0..<3 { counter.tap() }
+        expect("rites", "3/0"); shot("tawaf")
+        tap("Undo"); expect("rites", "2/0")
+        for _ in 0..<5 { counter.tap() }
+        expect("rites", "7/1")
+        back(); tap("Hajj"); sleep(1); shot("hajj")
+    }
+
     func test21ColourAndDigits() {
         start()
         settings("appearance")

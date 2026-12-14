@@ -111,7 +111,7 @@ struct TimerText: View {
         Text(timerInterval: model.range, countsDown: true)
             .font(.system(size: size, weight: size > 20 ? .bold : .semibold, design: .rounded).monospacedDigit())
             // A gradient stops the countdown inside an activity: there it is one colour. On the scene's sky it is ivory.
-            .foregroundStyle(size > 20 && model.living ? Madar.ivory : model.accent)
+            .foregroundStyle(model.living ? Madar.ivory : model.accent)
             .multilineTextAlignment(direction == .rightToLeft ? .leading : .trailing)
             .contentTransition(.numericText(countsDown: true))
             .timerDigits(model.attributes)
@@ -254,6 +254,10 @@ struct TimerFooter: View {
                 }
                 // With details hidden, nobody holding the locked phone can write to the log.
                 else if model.phase != .toAdhan, !model.attributes.hidden, let p = Prayer(rawValue: model.attributes.prayer) {
+                    if large {
+                        Button(intent: PrayedFromTimerIntent(p, at: model.state.adhan, jamaah: true)) { Image(systemName: "person.2.fill") }
+                            .font(.footnote.weight(.semibold)).tint(model.accent).buttonStyle(.bordered).controlSize(.small).accessibilityLabel(T("intent_jamaah"))
+                    }
                     Button(intent: PrayedFromTimerIntent(p, at: model.state.adhan)) { Label { Text(t: "timer_prayed") } icon: { Image(systemName: "checkmark") } }
                         .font((large ? Font.footnote : .caption2).weight(.semibold)).tint(model.accent).buttonStyle(.bordered).controlSize(large ? .small : .mini)
                 }

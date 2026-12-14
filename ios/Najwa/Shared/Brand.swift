@@ -13,10 +13,14 @@ enum Ui {
     static let bg = pair(0xF5F3EB, 0x071715)
     static let surface = pair(0xFEFDF7, 0x112521)
     static let text = pair(0x19352E, 0xF6F4EC)
-    static let secondary = pair(0x58756A, 0xA9C0B6)
+    static let secondary = pair(0x536B60, 0xA9C0B6)
     static let border = pair(0xD8E0D4, 0x2D4840)
     static var mint: Color { pair(AccentStyle.current.light, AccentStyle.current.dark) }
     static var fill: Color { Color(hex: AccentStyle.current.fill) }
+    /// Text, symbols and switches that can be tapped: the deep shade by day, the bright one by night.
+    static func action(_ a: Accent) -> Color { pair(a.light, a.fill) }
+    /// The fill under white words, in both appearances.
+    static var solid: Color { Color(hex: AccentStyle.current.light) }
     static let amber = pair(0x81551E, 0xF0C787)
     static let selected = pair(0xE6F1E8, 0x1B3B32)
     static let track = pair(0xDCE7DE, 0x29483D)
@@ -74,6 +78,11 @@ struct HeroSurface: View {
         LinearGradient(colors: light ? [Color(hex: start), Color(hex: 0xEFF8F3), Color(hex: 0xFBFDFC)] : [Color(hex: start), Color(hex: accent.nightMid), Color(hex: accent.nightEnd)], startPoint: .topLeading, endPoint: .bottomTrailing)
             .overlay { Orbits(accent: WidgetPalette(light: light).accent(stage), fill: Color(hex: start)) }
     }
+}
+
+extension View {
+    /// A filled glass button whose white words stay readable in every colour of Najwa.
+    func prominent(_ color: Color = Ui.solid) -> some View { buttonStyle(.glassProminent).tint(color).foregroundStyle(.white) }
 }
 
 /// How much of the wait has passed, brightest at its moving end.
@@ -181,8 +190,9 @@ struct PrayerCell: View {
     @ViewBuilder private var mark: some View {
         switch cell.status {
         case .jamaah: Image(systemName: "person.2.circle.fill").font(.system(size: size)).foregroundStyle(palette.accent(.iqama))
-        case .onTime, .late: Image(systemName: "checkmark.circle.fill").font(.system(size: size)).foregroundStyle(palette.accent(.adhan))
-        case .missed: Image(systemName: "circle.dashed").font(.system(size: size)).foregroundStyle(palette.accent(.soon))
+        case .onTime: Image(systemName: "checkmark.circle.fill").font(.system(size: size)).foregroundStyle(palette.accent(.adhan))
+        case .late: Image(systemName: "clock.badge.checkmark.fill").font(.system(size: size)).foregroundStyle(palette.accent(.prayer))
+        case .missed: Image(systemName: "minus.circle").font(.system(size: size)).foregroundStyle(palette.accent(.soon))
         case nil: Image(systemName: "circle").font(.system(size: size)).foregroundStyle(palette.secondary.opacity(cell.future ? 0 : 0.8))
         }
     }

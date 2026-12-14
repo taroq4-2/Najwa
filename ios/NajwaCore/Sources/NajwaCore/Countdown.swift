@@ -54,8 +54,12 @@ public func prayerCountdown(_ events: [PrayerEvent], now: Date, prefs: Preferenc
                      upcomingIqama: prefs.showIqamaCountdown && !prefs.isJumuah(next) ? next.time.addingTimeInterval(TimeInterval(prefs.iqama(next) * 60)) : nil)
 }
 
-public func widgetCountdown(_ now: Date, _ prefs: Preferences, calculator: PrayerCalculator = PrayerCalculator()) -> Countdown? {
-    prayerCountdown(calculator.around(now, prefs).flatMap(\.events), now: now, prefs: prefs, includePrayer: true)
+/// `log`: a prayer recorded in it is over, so the next adhan is counted down to, as at home.
+public func widgetCountdown(_ now: Date, _ prefs: Preferences, log: PrayerLog? = nil, calculator: PrayerCalculator = PrayerCalculator()) -> Countdown? {
+    prayerCountdown(calculator.around(now, prefs).flatMap(\.events), now: now, prefs: prefs, includePrayer: true) { e in
+        guard prefs.prayerLog, let log else { return false }
+        return log.prayed(WorshipDay.of(e.prayer, at: e.time, prefs, calculator: calculator), e.prayer)
+    }
 }
 
 /// Every instant at which the widget must re-render (stage boundaries), within `horizon`.
@@ -141,7 +145,7 @@ public func alarmMoments(from now: Date, prefs: Preferences, limit: Int = 28, ca
     var out: [TimerWindow] = []
     let today = CivilDate(now, in: prefs.city.timeZone)
     for event in (-1...7).flatMap({ calculator.calculate(today.adding(days: $0), prefs).events }) where event.prayer.isPrayer && prefs.alarmPrayers.contains(event.prayer) {
-        let iqama = event.time.addingTimeInterval(TimeInterval(prefs.iqama(event.prayer) * 60))
+        let iqama = event.time.addingTimeInterval(TimeInterval(prefs.iqama(event) * 60))
         if prefs.alarmAdhan && event.time > now { out.append(TimerWindow(kind: .adhan, prayer: event.prayer, adhan: event.time, iqama: iqama, end: iqama, showFrom: event.time)) }
         if prefs.alarmIqama && iqama > now && !prefs.isJumuah(event) && !prayed(event.prayer, event.time) { out.append(TimerWindow(kind: .iqama, prayer: event.prayer, adhan: event.time, iqama: iqama, end: iqama, showFrom: iqama)) }
     }

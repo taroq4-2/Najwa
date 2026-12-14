@@ -32,20 +32,21 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
         for e in day.prayers {
             if p.adhanNotifications && p.adhanPrayers.contains(e.prayer) { add(.adhan, e.prayer, e.time) }
             // On Friday the khutbah comes after the adhan: no iqama alert in its middle.
-            if p.iqamaNotifications && p.iqamaPrayers.contains(e.prayer) && !p.isJumuah(e) { add(.iqama, e.prayer, e.time.addingTimeInterval(TimeInterval(p.iqama(e.prayer) * 60))) }
+            if p.iqamaNotifications && p.iqamaPrayers.contains(e.prayer) && !p.isJumuah(e) { add(.iqama, e.prayer, e.time.addingTimeInterval(TimeInterval(p.iqama(e) * 60))) }
             if p.preAdhanReminder && p.adhanPrayers.contains(e.prayer) { add(.preAdhan, e.prayer, e.time.addingTimeInterval(-TimeInterval(p.preAdhanMinutes * 60))) }
             if p.prayerLog && p.logCheckIn, let end = checkEnd(e.prayer, day, list[i + 1]) {
                 let at = end.addingTimeInterval(e.prayer == .isha ? -1800 : -1200)
                 if at > e.time.addingTimeInterval(600) { add(.logCheck, e.prayer, at) }
             }
-            if p.prayerLog && p.afterPrayerCard { add(.afterPrayer, e.prayer, e.time.addingTimeInterval(TimeInterval((p.isJumuah(e) ? p.window(e) : p.iqama(e.prayer) + 10) * 60))) }
+            if p.prayerLog && p.afterPrayerCard { add(.afterPrayer, e.prayer, e.time.addingTimeInterval(TimeInterval((p.isJumuah(e) ? p.window(e) : p.iqama(e) + 10) * 60))) }
         }
         let friday = day.date.isoWeekday == 5
         let fajr = event(.fajr).time, sunrise = event(.sunrise).time, dhuhr = event(.dhuhr).time
         let asr = event(.asr).time, maghrib = event(.maghrib).time, isha = event(.isha).time
         if p.fridayReminder && friday { add(.friday, .dhuhr, dhuhr.addingTimeInterval(-TimeInterval(p.fridayLeadMinutes * 60))) }
         if p.weeklySummary && friday { add(.weekly, .dhuhr, dhuhr.addingTimeInterval(7200)) }
-        if !p.ramadanMode, let y = Hijri.components(day.date.adding(days: 1), offset: p.hijriOffset).year, p.ramadanAsked != y {
+        // Offered until its reminders are on: the mode alone, on from the start, says nothing.
+        if !(p.ramadanMode && (p.suhoorReminder || p.taraweehReminder)), let y = Hijri.components(day.date.adding(days: 1), offset: p.hijriOffset).year, p.ramadanAsked != y {
             if Hijri.isRamadan(day.date.adding(days: 1), p) && !Hijri.isRamadan(day.date, p) { add(.ramadan, .maghrib, maghrib.addingTimeInterval(1800)) }
             if Hijri.isRamadan(day.date, p) && Hijri.day(day.date, offset: p.hijriOffset) == 1 { add(.ramadan, .sunrise, sunrise.addingTimeInterval(3600)) }
         }

@@ -6,7 +6,7 @@ import WidgetKit
 import NajwaCore
 
 enum AppTab: String, Hashable { case home, mushaf, adhkar, settings }
-enum HomeRoute: Hashable { case log, tasbeeh, qibla, timetable, hasanat, silence, timer }
+enum HomeRoute: Hashable { case log, tasbeeh, qibla, timetable, hasanat, silence, timer, manasik, rite(String), ihramRules }
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -74,6 +74,16 @@ final class AppModel: ObservableObject {
         WidgetCenter.shared.reloadTimelines(ofKind: "NajwaVerseWidget")
     }
 
+    /// The time now, or the fixed moment of the screenshots.
+    func clock(_ real: Date) -> Date { demo ? DemoData.now(real) : real }
+    private var turn = Date.distantPast
+    func tick(_ real: Date) {
+        let t = clock(real)
+        guard t >= turn || Int(real.timeIntervalSince1970) % 15 == 0 || abs(t.timeIntervalSince(now)) > 20 else { return }
+        now = t
+        turn = countdown?.target ?? .distantFuture
+    }
+
     private func persist() {
         SettingsStore.save(prefs)
         if hidden != prefs.hideDetails { hidden = prefs.hideDetails; NotificationScheduler.drop { $0.hasPrefix("snooze:") } ; UNUserNotificationCenter.current().removeAllDeliveredNotifications() }
@@ -93,6 +103,7 @@ final class AppModel: ObservableObject {
         guard setupDone, !demo else { await refreshPermission(); return }
         let prefs = prefs
         await Planner.shared.plan(prefs)
+        await AutoBackup.runIfDue(prefs)
         await refreshPermission()
         AppDelegate.scheduleRefresh()
     }
@@ -223,8 +234,7 @@ final class AppModel: ObservableObject {
 
     func open(_ page: NajwaPage) {
         if page == .reading {
-            let q = worship.quran
-            tab = .mushaf; openPage = q.viewed > 0 ? q.viewed : min(q.page + 1, Mushaf.pages)
+            tab = .mushaf; openPage = worship.quran.resume
             return
         }
         reader = nil
@@ -274,6 +284,7 @@ final class AppModel: ObservableObject {
             // The first time it works, the button appears in the alerts and the timer.
             if !PrayerSilence.ready { prefs.silenceButton = true }
             PrayerSilence.ready = true
+            if let m = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "m" })?.value.flatMap({ Int($0) }), (1...360).contains(m) { SilenceNote.keep(Date().addingTimeInterval(Double(m) * 60)) }
             notice = T(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "m" }?.value == "1" ? "silence_test_ios" : "silence_done_ios")
         case "silence-missing":
             guard PrayerSilence.answered(url) else { return }
@@ -289,6 +300,7 @@ final class AppModel: ObservableObject {
     func openPath(_ host: String, _ detail: String?) {
         if host == "adhkar", let c = detail.flatMap(AdhkarCategory.init(rawValue:)) { reader = nil; tab = .adhkar; adhkarCategory = c; return }
         if host == "page", let p = detail.flatMap(Int.init), (1...604).contains(p) { reader = nil; tab = .mushaf; openPage = p; return }
+        if host == "manasik", Manasik.visible(prefs) { reader = nil; tab = .home; homePath = [.manasik]; return }
         if let page = NajwaPage(rawValue: host) { open(page) }
     }
     func takePendingPage() {
@@ -373,7 +385,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             NotificationScheduler.prayed(prayer, day, prefs)
             PrayerAlarms.prayed(prayer, day, prefs)
             await PrayerTimers.mark(prayer, at)
-            reloadNajwaWidgets()
+            reloadNajwaWidgets(prayerWidgets)
             // Its iqama alarm, if one is set, no longer rings.
             if prefs.alarmIqama { await Planner.shared.plan(prefs, foreground: false) }
         case NotificationScheduler.snoozeAction:
@@ -415,9 +427,9 @@ struct NajwaApp: App {
             RootView()
                 .environmentObject(model)
                 .preferredColorScheme(model.prefs.theme == .dark ? .dark : model.prefs.theme == .light ? .light : nil)
-                .tint(Color(hex: model.prefs.accent.fill))
-                // The reader shows no clock: it is not drawn again every second.
-                .onReceive(clock) { if phase == .active, !model.reading || Int($0.timeIntervalSince1970) % 15 == 0 { model.now = model.demo ? DemoData.now($0) : $0 } }
+                .tint(Ui.action(model.prefs.accent))
+                // The seconds are drawn by the countdown alone; the pages follow four times a minute, and at each turn.
+                .onReceive(clock) { if phase == .active { model.tick($0) } }
                 .onOpenURL { model.open($0) }
                 .onReceive(NotificationCenter.default.publisher(for: .najwaOpenPage)) { _ in
                     model.reloadWorship()
@@ -503,7 +515,7 @@ struct NextPrayerBar: View {
                         NajwaMark().fill(Madar.deepAccent(stage)).frame(width: 9, height: 11)
                     }.frame(width: 24, height: 24)
                     Text(model.prefs.prayerName(c)).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    if placement != .inline { Text(T(c.phase == .iqama ? "system_to_iqama" : c.phase == .prayer ? "widget_prayer_ends" : "system_to_adhan")).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                    if placement != .inline { Text(T(c.phase == .iqama ? "system_to_iqama" : c.phase == .prayer ? "widget_prayer_ends" : "system_to_adhan")).font(.caption).foregroundStyle(Ui.secondary).lineLimit(1) }
                     Spacer()
                     Text(timerInterval: model.now...max(c.target, model.now), countsDown: true)
                         .font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Madar.deepAccent(stage))

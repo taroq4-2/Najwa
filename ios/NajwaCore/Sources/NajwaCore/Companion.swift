@@ -235,6 +235,7 @@ extension Preferences {
     public mutating func use(_ m: MosqueProfile) {
         if let i = mosques.firstIndex(where: { $0.id == m.id }) { mosques[i] = m } else { mosques.append(m) }
         activeMosque = m.id
+        iqamaClock = [:]
         for p in Prayer.daily { iqamaMinutes[p] = m.minutes(p) }
         if let j = m.jumuah { fridaySilenceMinutes = j }
     }

@@ -25,7 +25,7 @@ public struct TasbeehState: Codable, Equatable, Sendable {
     public var sequence = false
     public var days: [String: Int] = [:]
     /// The last finished round, so its tap can be taken back.
-    public struct Round: Codable, Equatable, Sendable { public var target: Int, step: Int, rounds: Int; public var record: String? }
+    public struct Round: Codable, Equatable, Sendable { public var target: Int, step: Int, rounds: Int; public var record: String?, after: [Int]? }
     public var last: Round?
     /// After-prayer tasbeeh: 33, 33 and 34 (Muslim).
     public static let steps: [(phrase: Int, target: Int)] = [(0, 33), (1, 33), (2, 34)]
@@ -47,8 +47,17 @@ public struct QuranState: Codable, Equatable, Sendable {
     public var highlights: [Int: Int] = [:]
     /// Verses kept with a ribbon.
     public var verses: Set<Int> = []
+    /// Pages being memorised, each with the day of its next review.
+    public var memo: [Int: Memo] = [:]
+    public struct Memo: Codable, Equatable, Sendable {
+        public var step: Int, due: String, last: String
+        /// Days until the next review: wider each time the page is recited well, and from the start when it is not.
+        public static let gaps = [1, 3, 7, 14, 30, 60, 120]
+    }
     public var khatmaStart: String?
     public var khatmaLog: [Khatma] = []
+    /// Where "continue reading" leads, from everywhere: the page last open, or the khatma's next one.
+    public var resume: Int { min(max(viewed > 0 ? viewed : page + 1, 1), Mushaf.pages) }
     public struct Khatma: Codable, Equatable, Hashable, Sendable { public var date: String, days: Int; public init(date: String, days: Int) { self.date = date; self.days = days } }
     public struct UndoPoint: Codable, Equatable, Sendable { public var id: String, page: Int, khatmas: Int, count: Int; public var planEnd: String?, khatmaStart: String?, finished: Bool? }
     public struct Bookmark: Codable, Equatable, Hashable, Sendable, Identifiable {
@@ -72,6 +81,10 @@ public struct WorshipState: Codable, Equatable, Sendable {
     /// Missed prayers already counted among those to make up ("day:prayer"). True while correcting the log still takes it back.
     public var qadaFrom: [String: Bool] = [:]
     public var sequence = 0
+    /// Days fasted, as the person marked them.
+    public var fasts: Set<String> = []
+    /// The journey of Umrah or Hajj.
+    public var manasik = ManasikState()
     public init() {}
 
     // MARK: Adhkar
@@ -144,7 +157,7 @@ public struct WorshipState: Codable, Equatable, Sendable {
     // MARK: Tasbeeh
 
     public enum Tap: Sendable { case counted, round, sequence }
-    @discardableResult public mutating func tapTasbeeh(_ day: CivilDate) -> Tap {
+    @discardableResult public mutating func tapTasbeeh(_ day: CivilDate, after prayer: Prayer? = nil) -> Tap {
         let target = tasbeeh.currentTarget, phrase = tasbeeh.phrase, wasSequence = tasbeeh.sequence
         tasbeeh.count += 1
         tasbeeh.total += 1
@@ -157,6 +170,17 @@ public struct WorshipState: Codable, Equatable, Sendable {
             if tasbeeh.step < 2 { tasbeeh.step += 1; return .round }
             tasbeeh.step = 0
             tasbeeh.rounds += 1
+            // The same tasbeeh is part of the adhkar after the prayer: said once, it is not asked for again.
+            if let prayer {
+                if afterIsForAnother(prayer, day) { restart(.after, day) }
+                var r = remaining(.after, day)
+                let same = Adhkar.afterPrayer.indices.filter { Adhkar.afterPrayer[$0].count == 33 && r[$0] > 0 }
+                if !same.isEmpty {
+                    for i in same { r[i] = 0 }
+                    setRemaining(.after, r, day, current: prayer)
+                    tasbeeh.last?.after = same
+                }
+            }
             return .sequence
         }
         tasbeeh.rounds += 1
@@ -168,6 +192,11 @@ public struct WorshipState: Codable, Equatable, Sendable {
         // The tap that finished a round: the round, its step and its record go back with it.
         if tasbeeh.count == 0, let l = tasbeeh.last {
             tasbeeh.count = min(max(l.target, 1), 10_000) - 1; tasbeeh.step = min(max(l.step, 0), 2); tasbeeh.rounds = min(max(l.rounds, 0), 1_000_000)
+            if let same = l.after {
+                var r = remaining(.after, day)
+                for i in same where r.indices.contains(i) && r[i] == 0 { r[i] = Adhkar.afterPrayer[i].count }
+                setRemaining(.after, r, day)
+            }
             if let id = l.record { put((records[day.description] ?? []).filter { $0.id != id }, day) }
             tasbeeh.total = max(tasbeeh.total - 1, 0)
             tasbeeh.days[day.description] = max((tasbeeh.days[day.description] ?? 0) - 1, 0)
@@ -178,6 +207,35 @@ public struct WorshipState: Codable, Equatable, Sendable {
         tasbeeh.count -= 1
         tasbeeh.total = max(tasbeeh.total - 1, 0)
         tasbeeh.days[day.description] = max((tasbeeh.days[day.description] ?? 0) - 1, 0)
+    }
+
+    // MARK: Fasting
+
+    public func fasted(_ day: CivilDate) -> Bool { fasts.contains(day.description) }
+    public mutating func setFasted(_ day: CivilDate, _ done: Bool) {
+        if done { fasts.insert(day.description) } else { fasts.remove(day.description) }
+        let oldest = day.adding(days: -800).description
+        fasts = fasts.filter { $0 > oldest }
+    }
+    /// Days marked as fasted in the Hijri month of this day.
+    public func fastedInMonth(_ day: CivilDate, offset: Int) -> Int {
+        guard let n = Hijri.day(day, offset: offset), let month = Hijri.month(day, offset: offset) else { return 0 }
+        return (0..<30).map { day.adding(days: $0 - n + 1) }.filter { Hijri.month($0, offset: offset) == month && fasted($0) }.count
+    }
+
+    // MARK: Memorising
+
+    /// A page recited from memory: well, its next review is further away; not well, it comes back tomorrow.
+    public mutating func reviewed(_ page: Int, _ day: CivilDate, well: Bool) {
+        guard (1...Mushaf.pages).contains(page) else { return }
+        let gaps = QuranState.Memo.gaps, old = quran.memo[page], today = day.description
+        // Twice in one day is one review.
+        let step = !well ? 0 : min(max(old.map { $0.last == today ? $0.step : $0.step + 1 } ?? 0, 0), gaps.count - 1)
+        quran.memo[page] = .init(step: step, due: day.adding(days: gaps[step]).description, last: today)
+    }
+    /// The pages whose review has come, the longest waiting first.
+    public func memoDue(_ day: CivilDate) -> [Int] {
+        quran.memo.filter { $0.value.due <= day.description }.sorted { ($0.value.due, $0.key) < ($1.value.due, $1.key) }.map(\.key)
     }
 
     // MARK: Quran

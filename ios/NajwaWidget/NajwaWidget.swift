@@ -8,11 +8,11 @@ import NajwaCore
 /// Countdown text and the progress bar are rendered live by the system between entries.
 struct PrayerProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: SettingsStore.load()) }
-    func snapshot(for configuration: NajwaWidgetIntent, in context: Context) async -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: SettingsStore.load(), spot: Spot(configuration)) }
+    func snapshot(for configuration: NajwaWidgetIntent, in context: Context) async -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: SettingsStore.load(), spot: Spot(configuration), log: WorshipFile.load().log) }
     func timeline(for configuration: NajwaWidgetIntent, in context: Context) async -> Timeline<PrayerEntry> {
-        let prefs = SettingsStore.load(), now = Date(), spot = Spot(configuration)
+        let prefs = SettingsStore.load(), now = Date(), spot = Spot(configuration), log = WorshipFile.load().log
         let points = [now] + stageBoundaries(from: now, prefs: prefs).prefix(50)
-        return Timeline(entries: points.map { PrayerEntry.make(at: $0, prefs: prefs, spot: spot) }, policy: .after(min(points.last ?? now, now.addingTimeInterval(12 * 3600))))
+        return Timeline(entries: points.map { PrayerEntry.make(at: $0, prefs: prefs, spot: spot, log: log) }, policy: .after(min(points.last ?? now, now.addingTimeInterval(12 * 3600))))
     }
 }
 
@@ -131,6 +131,18 @@ struct VerseWidget: Widget {
     }
 }
 
+/// What fits this moment, and a button to record the prayer that is due.
+struct NowWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "NajwaNowWidget", intent: NajwaWidgetIntent.self, provider: DayProvider()) { entry in
+            NowWidgetView(entry: entry).containerBackground(for: .widget) { GlassBackground(prefs: entry.prefs, stage: entry.prayer.stage, spot: entry.prayer.spot) }
+        }
+        .configurationDisplayName("widget_now_title_ios")
+        .description("widget_now_desc_ios")
+        .supportedFamilies([.systemSmall, .accessoryRectangular])
+    }
+}
+
 struct TasbeehWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "NajwaTasbeehWidget", intent: NajwaWidgetIntent.self, provider: DayProvider()) { entry in
@@ -232,6 +244,16 @@ struct SilenceControl: ControlWidget {
     }
 }
 
+/// Records the prayer whose time it is now.
+struct PrayedControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "NajwaPrayedControl") {
+            ControlWidgetButton(action: MarkPrayerIntent()) { Label { Text(t: "action_prayed") } icon: { Image(systemName: "checkmark.circle.fill") } }
+        }
+        .displayName("action_prayed")
+    }
+}
+
 struct QiblaControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "NajwaQiblaControl") {
@@ -244,7 +266,7 @@ struct QiblaControl: ControlWidget {
 struct AdhkarControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "NajwaAdhkarControl") {
-            ControlWidgetButton(action: OpenPageIntent(.adhkar)) { Label { Text(t: "tab_adhkar") } icon: { Image(systemName: "hands.and.sparkles.fill") } }
+            ControlWidgetButton(action: OpenPageIntent(.adhkar)) { Label { Text(t: "tab_adhkar") } icon: { Image(systemName: "circle.dotted.circle.fill") } }
         }
         .displayName("tab_adhkar")
     }
@@ -272,6 +294,7 @@ struct WorshipWidgets: WidgetBundle {
         TasbeehWidget()
         AdhkarWidget()
         VerseWidget()
+        NowWidget()
     }
 }
 
@@ -281,6 +304,7 @@ struct NajwaControls: WidgetBundle {
         MushafControl()
         AdhkarControl()
         SilenceControl()
+        PrayedControl()
         QiblaControl()
     }
 }

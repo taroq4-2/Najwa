@@ -12,7 +12,22 @@ public struct CatalogCountry: Hashable, Identifiable, Sendable {
 
 public struct CatalogPlace: Hashable, Identifiable, Sendable {
     public let id: String, name: String, latitude: Double, longitude: Double, zone: String, region: String
-    public var label: String { region.isEmpty || region == name ? name : "\(name) · \(region)" }
+    /// The catalog's own spelling, when the shown name is another of its names.
+    var original: String?
+    public var label: String { [name, original, region.isEmpty || region == name ? nil : region].compactMap { $0 }.joined(separator: " · ") }
+    /// A catalog row in the script the person reads: the files name some Arab cities in Latin letters only, and others in Arabic only.
+    static func row(_ f: [Substring], _ lat: Double, _ lon: Double, arab: Bool, arabic: Bool = City.readsArabic) -> CatalogPlace {
+        let own = String(f[1])
+        func has(_ s: String, _ r: ClosedRange<UInt32>) -> Bool { s.unicodeScalars.contains { r.contains($0.value) } }
+        func isArabic(_ s: String) -> Bool { has(s, 0x0621...0x064A) }
+        var shown: String?
+        if arab, isArabic(own) != arabic {
+            let others = f[2].split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+            // Not the Persian, Urdu or Kurdish spellings, which use letters of their own.
+            shown = others.first { arabic ? isArabic($0) && !has($0, 0x0671...0x06D5) && $0.split(separator: " ").count <= 3 : has($0, 0x41...0x7A) && !isArabic($0) }
+        }
+        return CatalogPlace(id: String(f[0]), name: shown ?? own, latitude: lat, longitude: lon, zone: String(f[5]), region: String(f[6]), original: shown == nil ? nil : own)
+    }
     public func city(in country: CatalogCountry) -> City {
         City(name: name, latitude: latitude, longitude: longitude, zone: CityCatalog.catalogZone(country.code, zone),
              countryCode: country.code, catalogId: id)
@@ -54,7 +69,7 @@ public struct CityCatalog: Sendable {
             let f = line.split(separator: "\t", maxSplits: 6, omittingEmptySubsequences: false)
             guard f.count == 7, let lat = Double(f[3]), let lon = Double(f[4]) else { return }
             if !key.isEmpty && !NajwaFormat.searchKey("\(f[1])|\(f[2])|\(f[6])").contains(key) { return }
-            result.append(CatalogPlace(id: String(f[0]), name: String(f[1]), latitude: lat, longitude: lon, zone: String(f[5]), region: String(f[6])))
+            result.append(CatalogPlace.row(f, lat, lon, arab: country.arabicName != nil))
             if result.count >= limit { stop = true }
         }
         return result
@@ -81,7 +96,7 @@ public struct CityCatalog: Sendable {
             let f = line.split(separator: "\u{09}", maxSplits: 6, omittingEmptySubsequences: false)
             guard f.count == 7, let lat = Double(f[3]), let lon = Double(f[4]) else { return }
             if String(f[5]) == zone || Self.catalogZone(code, String(f[5])) == zone || found == nil {
-                let p = CatalogPlace(id: String(f[0]), name: String(f[1]), latitude: lat, longitude: lon, zone: String(f[5]), region: String(f[6]))
+                let p = CatalogPlace.row(f, lat, lon, arab: country.arabicName != nil)
                 let exact = String(f[5]) == zone || Self.catalogZone(code, String(f[5])) == zone
                 if found == nil || exact { found = p }
                 if exact { stop = true }
@@ -112,7 +127,7 @@ public struct CityCatalog: Sendable {
             guard f.count == 7, let lat = Double(f[3]), let lon = Double(f[4]) else { return }
             let d = (lat - latitude) * (lat - latitude) + (lon - longitude) * scale * (lon - longitude) * scale
             if best == nil || d < best!.0 {
-                best = (d, CatalogPlace(id: String(f[0]), name: String(f[1]), latitude: lat, longitude: lon, zone: String(f[5]), region: String(f[6])))
+                best = (d, CatalogPlace.row(f, lat, lon, arab: country.arabicName != nil))
             }
         }
         guard let (d, place) = best else { return nil }

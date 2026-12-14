@@ -2995,5 +2995,1094 @@
 "আপনার বাছাই নামাজের প্রতিটি আজান সতর্কতায় ফোন নিজেই Do Not Disturb চালু করে এবং নামাজের পর বন্ধ করে, কোনো স্পর্শ ছাড়াই। পরীক্ষায় দুই মিনিট।",
 "आपकी चुनी नमाज़ की हर अज़ान सूचना पर फ़ोन अपने आप Do Not Disturb चालू करेगा और नमाज़ के बाद बंद करेगा, बिना छुए। परीक्षण में दो मिनट।",
 "Seçtiğiniz namazın her ezan uyarısında telefon Rahatsız Etme'yi kendisi açar ve namazdan sonra kapatır, dokunmadan. Deneme iki dakika sürer."
+],
+"log_map_title_ios": [
+"سبعة أسابيع",
+"Seven weeks",
+"Tujuh minggu",
+"سات ہفتے",
+"সাত সপ্তাহ",
+"सात सप्ताह",
+"Yedi hafta"
+],
+"mushaf_size_flow_ios": [
+"الحجم والتباعد للقراءة المكبّرة؛ أما الصفحة فتملأ الشاشة بقياسها.",
+"Size and spacing are for enlarged reading; a page fills the screen at its own size.",
+"Ukuran dan jarak untuk mode baca diperbesar; halaman mengisi layar dengan ukurannya sendiri.",
+"سائز اور فاصلہ بڑے متن کی قراءت کے لیے ہیں؛ صفحہ اپنے سائز میں اسکرین بھر دیتا ہے۔",
+"আকার ও ব্যবধান বড় করে পড়ার জন্য; পৃষ্ঠা নিজের মাপে পর্দা ভরে।",
+"आकार और दूरी बड़े पाठ के लिए हैं; पृष्ठ अपने आकार में स्क्रीन भरता है।",
+"Boyut ve aralık büyütülmüş okuma içindir; sayfa ekranı kendi ölçüsüyle doldurur."
+],
+"en_home_next": [
+"القادمة",
+"Next",
+"Selanjutnya",
+"اگلا",
+"পরবর্তী",
+"अगला",
+"Sıradaki"
+],
+"en_calendar_next": [
+"التالي",
+"Next",
+"Selanjutnya",
+"اگلا",
+"পরবর্তী",
+"अगला",
+"Sonraki"
+],
+"alerts_until_ios": [
+"التنبيهات مجدولة حتى %1$@",
+"Alerts are scheduled until %1$@",
+"Notifikasi terjadwal hingga %1$@",
+"اطلاعات %1$@ تک طے ہیں",
+"%1$@ পর্যন্ত সতর্কতা নির্ধারিত",
+"सूचनाएँ %1$@ तक निर्धारित हैं",
+"Bildirimler %1$@ tarihine kadar planlandı"
+],
+"widget_now_title_ios": [
+"ماذا الآن؟",
+"What now?",
+"Apa sekarang?",
+"اب کیا؟",
+"এখন কী?",
+"अब क्या?",
+"Şimdi ne?"
+],
+"widget_now_desc_ios": [
+"العبادة المناسبة لهذا الوقت، مع زر لتسجيل الصلاة الحاضرة.",
+"The act of worship that fits this moment, with a button to record the prayer that is due.",
+"Ibadah yang sesuai saat ini, dengan tombol untuk mencatat salat yang sedang masuk waktunya.",
+"اس وقت کی مناسب عبادت، اور موجودہ نماز درج کرنے کا بٹن۔",
+"এই মুহূর্তের উপযুক্ত ইবাদত, সঙ্গে চলতি নামাজ লিপিবদ্ধ করার বোতাম।",
+"इस समय के अनुकूल इबादत, और मौजूदा नमाज़ दर्ज करने का बटन।",
+"Bu ana uygun ibadet ve vakti giren namazı kaydetmek için bir düğme."
+],
+"autobackup_title_ios": [
+"نسخ احتياطي يومي",
+"Daily backup",
+"Cadangan harian",
+"روزانہ بیک اپ",
+"দৈনিক ব্যাকআপ",
+"दैनिक बैकअप",
+"Günlük yedekleme"
+],
+"autobackup_help_ios": [
+"يحفظ نجوى نسخة مشفّرة كل يوم تفتحه فيه، في المجلد الذي تختاره، ويبقي آخر سبع نسخ. احفظ كلمة المرور عندك: لا تُفتح النسخ من دونها ولا يمكن استرجاعها.",
+"Each day you open Najwa it saves an encrypted copy in the folder you choose, and keeps the last seven. Keep the password somewhere safe: copies cannot be opened without it, and it cannot be recovered.",
+"Setiap hari Anda membuka Najwa, salinan terenkripsi disimpan di folder pilihan Anda, dan tujuh salinan terakhir dipertahankan. Simpan kata sandinya: tanpa itu salinan tidak bisa dibuka dan sandi tidak bisa dipulihkan.",
+"جس دن آپ نجوی کھولیں، وہ آپ کے منتخب فولڈر میں ایک خفیہ کاپی محفوظ کرتا ہے اور آخری سات کاپیاں رکھتا ہے۔ پاس ورڈ محفوظ رکھیں: اس کے بغیر کاپی نہیں کھلتی اور یہ واپس نہیں مل سکتا۔",
+"যেদিন নাজওয়া খুলবেন, সেদিন আপনার বেছে নেওয়া ফোল্ডারে একটি এনক্রিপ্ট করা কপি রাখা হয়, এবং শেষ সাতটি থাকে। পাসওয়ার্ডটি যত্নে রাখুন: এটি ছাড়া কপি খোলে না এবং এটি পুনরুদ্ধার করা যায় না।",
+"जिस दिन आप नजवा खोलते हैं, वह आपके चुने फ़ोल्डर में एक एन्क्रिप्टेड प्रति सहेजता है और पिछली सात रखता है। पासवर्ड सँभालकर रखें: इसके बिना प्रति नहीं खुलती और इसे वापस नहीं पाया जा सकता।",
+"Necva'yı açtığınız her gün seçtiğiniz klasöre şifreli bir kopya kaydedilir ve son yedi kopya tutulur. Parolayı saklayın: onsuz kopyalar açılamaz ve parola geri getirilemez."
+],
+"autobackup_folder_ios": [
+"اختر المجلد وابدأ",
+"Choose a folder and start",
+"Pilih folder dan mulai",
+"فولڈر منتخب کریں اور شروع کریں",
+"ফোল্ডার বেছে শুরু করুন",
+"फ़ोल्डर चुनें और शुरू करें",
+"Klasör seç ve başla"
+],
+"autobackup_last_ios": [
+"آخر نسخة",
+"Last copy",
+"Salinan terakhir",
+"آخری کاپی",
+"শেষ কপি",
+"पिछली प्रति",
+"Son kopya"
+],
+"autobackup_now_ios": [
+"انسخ الآن",
+"Back up now",
+"Cadangkan sekarang",
+"ابھی بیک اپ لیں",
+"এখনই ব্যাকআপ নিন",
+"अभी बैकअप लें",
+"Şimdi yedekle"
+],
+"autobackup_stop_ios": [
+"إيقاف النسخ اليومي",
+"Stop daily backup",
+"Hentikan cadangan harian",
+"روزانہ بیک اپ بند کریں",
+"দৈনিক ব্যাকআপ বন্ধ করুন",
+"दैनिक बैकअप बंद करें",
+"Günlük yedeklemeyi durdur"
+],
+"autobackup_failed_ios": [
+"تعذّر الحفظ في هذا المجلد. أوقف النسخ واختر مجلدًا آخر.",
+"Could not save in this folder. Stop the backup and choose another folder.",
+"Gagal menyimpan di folder ini. Hentikan cadangan dan pilih folder lain.",
+"اس فولڈر میں محفوظ نہ ہو سکا۔ بیک اپ بند کر کے دوسرا فولڈر منتخب کریں۔",
+"এই ফোল্ডারে রাখা গেল না। ব্যাকআপ বন্ধ করে অন্য ফোল্ডার বেছে নিন।",
+"इस फ़ोल्डर में सहेजा नहीं जा सका। बैकअप बंद करके दूसरा फ़ोल्डर चुनें।",
+"Bu klasöre kaydedilemedi. Yedeklemeyi durdurup başka bir klasör seçin."
+],
+"iqama_clock_title_ios": [
+"إقامة بساعة ثابتة",
+"Iqama at a fixed time",
+"Iqamah pada jam tetap",
+"مقررہ وقت پر اقامت",
+"নির্দিষ্ট সময়ে ইকামত",
+"निश्चित समय पर इक़ामत",
+"Sabit saatte kamet"
+],
+"iqama_clock_help_ios": [
+"إن كان مسجدك يقيم في ساعة ثابتة مهما تغيّر الأذان، فحدّدها هنا. وإن صار الأذان بعدها، أو قبلها بأكثر من ساعتين، عاد نجوى إلى الدقائق أعلاه.",
+"If your mosque holds the iqama at the same hour whatever the adhan, set it here. When the adhan falls after it, or more than two hours before it, Najwa returns to the minutes above.",
+"Jika masjid Anda iqamah pada jam yang sama berapa pun waktu azan, atur di sini. Bila azan jatuh setelahnya, atau lebih dari dua jam sebelumnya, Najwa kembali ke menit di atas.",
+"اگر آپ کی مسجد میں اذان بدلنے کے باوجود اقامت ایک ہی وقت پر ہوتی ہے تو یہاں مقرر کریں۔ اذان اس کے بعد ہو یا دو گھنٹے سے زیادہ پہلے، تو نجوی اوپر کے منٹوں پر لوٹ آتا ہے۔",
+"আজান বদলালেও আপনার মসজিদে একই সময়ে ইকামত হলে এখানে ঠিক করুন। আজান তার পরে হলে, বা দুই ঘণ্টার বেশি আগে হলে, নাজওয়া উপরের মিনিটে ফিরে যায়।",
+"यदि अज़ान बदलने पर भी आपकी मस्जिद में इक़ामत एक ही समय पर होती है, तो यहाँ तय करें। अज़ान उसके बाद हो, या दो घंटे से अधिक पहले, तो नजवा ऊपर के मिनटों पर लौट आता है।",
+"Camideki kamet ezan değişse de aynı saatteyse burada belirleyin. Ezan bu saatten sonraya ya da iki saatten fazla önceye düşerse Necva yukarıdaki dakikalara döner."
+],
+"iqama_clock_far_ios": [
+"هذه الساعة لا توافق أذان اليوم، فتُحسب الإقامة بالدقائق.",
+"This time does not fit today's adhan, so the minutes are used.",
+"Jam ini tidak cocok dengan azan hari ini, jadi dipakai hitungan menit.",
+"یہ وقت آج کی اذان سے میل نہیں کھاتا، اس لیے منٹ استعمال ہوں گے۔",
+"এই সময় আজকের আজানের সঙ্গে মেলে না, তাই মিনিট ধরা হচ্ছে।",
+"यह समय आज की अज़ान से मेल नहीं खाता, इसलिए मिनट गिने जाएँगे।",
+"Bu saat bugünkü ezana uymuyor; dakikalar kullanılıyor."
+],
+"silent_until_ios": [
+"الصمت حتى %1$@",
+"Silence until %1$@",
+"Senyap hingga %1$@",
+"خاموشی %1$@ تک",
+"%1$@ পর্যন্ত নীরব",
+"%1$@ तक मौन",
+"Sessizlik: %1$@"
+],
+"simple_mode_ios": [
+"الوضع المبسّط",
+"Simple mode",
+"Mode sederhana",
+"سادہ موڈ",
+"সহজ মোড",
+"सरल मोड",
+"Basit mod"
+],
+"simple_mode_help_ios": [
+"الرئيسية تعرض الصلاة القادمة والمواقيت والأدوات فقط، بخط أكبر. لا يُحذف شيء من إعداداتك.",
+"Home shows only the next prayer, the times and the tools, written larger. None of your settings are removed.",
+"Beranda hanya menampilkan salat berikutnya, jadwal, dan alat, dengan huruf lebih besar. Pengaturan Anda tidak dihapus.",
+"ہوم پر صرف اگلی نماز، اوقات اور ٹولز بڑے حروف میں نظر آتے ہیں۔ آپ کی کوئی ترتیب حذف نہیں ہوتی۔",
+"হোমে শুধু পরবর্তী নামাজ, সময়সূচি ও টুল বড় অক্ষরে দেখা যায়। আপনার কোনো সেটিং মুছে যায় না।",
+"होम पर केवल अगली नमाज़, समय और उपकरण बड़े अक्षरों में दिखते हैं। आपकी कोई सेटिंग नहीं हटती।",
+"Ana sayfa yalnızca sıradaki namazı, vakitleri ve araçları daha büyük yazıyla gösterir. Ayarlarınızdan hiçbiri silinmez."
+],
+"fast_log_ios": [
+"صمت هذا اليوم",
+"I fasted this day",
+"Saya berpuasa hari ini",
+"میں نے اس دن روزہ رکھا",
+"এই দিন রোজা রেখেছি",
+"मैंने इस दिन रोज़ा रखा",
+"Bu gün oruç tuttum"
+],
+"fast_log_count_ios": [
+"أيام الصيام هذا الشهر الهجري: %1$@",
+"Days fasted this Hijri month: %1$@",
+"Hari puasa bulan Hijriah ini: %1$@",
+"اس ہجری مہینے کے روزے: %1$@",
+"এই হিজরি মাসে রোজা: %1$@",
+"इस हिजरी महीने के रोज़े: %1$@",
+"Bu hicri ayda oruç: %1$@"
+],
+"memo_title_ios": [
+"مراجعة الحفظ",
+"Memorisation review",
+"Murajaah hafalan",
+"حفظ کی دہرائی",
+"হিফজ পুনরাবৃত্তি",
+"हिफ़्ज़ की दोहराई",
+"Ezber tekrarı"
+],
+"memo_none_ios": [
+"لا مراجعة اليوم. صفحاتك في الحفظ: %1$@",
+"Nothing to review today. Pages being memorised: %1$@",
+"Tidak ada murajaah hari ini. Halaman hafalan: %1$@",
+"آج کوئی دہرائی نہیں۔ حفظ کے صفحات: %1$@",
+"আজ কোনো পুনরাবৃত্তি নেই। হিফজের পৃষ্ঠা: %1$@",
+"आज कोई दोहराई नहीं। हिफ़्ज़ के पृष्ठ: %1$@",
+"Bugün tekrar yok. Ezberdeki sayfalar: %1$@"
+],
+"memo_again_ios": [
+"أعيدها غدًا",
+"Again tomorrow",
+"Ulangi besok",
+"کل دوبارہ",
+"কাল আবার",
+"कल फिर",
+"Yarın tekrar"
+],
+"memo_well_ios": [
+"أتقنتها",
+"I know it",
+"Sudah lancar",
+"پختہ یاد ہے",
+"ভালো মুখস্থ",
+"पक्का याद है",
+"Ezberimde"
+],
+"memo_next_ios": [
+"المراجعة القادمة: %1$@",
+"Next review: %1$@",
+"Murajaah berikutnya: %1$@",
+"اگلی دہرائی: %1$@",
+"পরবর্তী পুনরাবৃত্তি: %1$@",
+"अगली दोहराई: %1$@",
+"Sonraki tekrar: %1$@"
+],
+"memo_remove_ios": [
+"إزالة من المراجعة",
+"Remove from review",
+"Hapus dari murajaah",
+"دہرائی سے ہٹائیں",
+"পুনরাবৃত্তি থেকে সরান",
+"दोहराई से हटाएँ",
+"Tekrardan çıkar"
+],
+"timer_failed_ios": [
+"تعذّر بدء المؤقت الآن. أغلق مؤقتًا آخر على شاشة القفل ثم جرّب مرة أخرى.",
+"The timer could not start now. Close another timer on the Lock Screen, then try again.",
+"Pengatur waktu tidak dapat dimulai sekarang. Tutup pengatur waktu lain di Layar Terkunci, lalu coba lagi.",
+"ٹائمر ابھی شروع نہ ہو سکا۔ لاک اسکرین پر کوئی دوسرا ٹائمر بند کر کے دوبارہ کوشش کریں۔",
+"টাইমার এখন চালু করা গেল না। লক স্ক্রিনে অন্য একটি টাইমার বন্ধ করে আবার চেষ্টা করুন।",
+"टाइमर अभी शुरू नहीं हो सका। लॉक स्क्रीन पर कोई दूसरा टाइमर बंद करके फिर कोशिश करें।",
+"Zamanlayıcı şu an başlatılamadı. Kilit ekranındaki başka bir zamanlayıcıyı kapatıp yeniden deneyin."
+],
+"man_title_ios": [
+"الحج والعمرة",
+"Hajj and Umrah",
+"Haji dan Umrah",
+"حج اور عمرہ",
+"হজ ও উমরাহ",
+"हज और उमरा",
+"Hac ve Umre"
+],
+"man_umrah_ios": [
+"العمرة",
+"Umrah",
+"Umrah",
+"عمرہ",
+"উমরাহ",
+"उमरा",
+"Umre"
+],
+"man_hajj_ios": [
+"الحج",
+"Hajj",
+"Haji",
+"حج",
+"হজ",
+"हज",
+"Hac"
+],
+"man_trial_ios": [
+"دليل الحج والعمرة (تجريبي)",
+"Hajj and Umrah guide (trial)",
+"Panduan Haji dan Umrah (uji coba)",
+"حج و عمرہ رہنما (آزمائشی)",
+"হজ ও উমরাহ নির্দেশিকা (পরীক্ষামূলক)",
+"हज और उमरा मार्गदर्शिका (परीक्षण)",
+"Hac ve Umre rehberi (deneme)"
+],
+"man_trial_help_ios": [
+"لم يراجعه مختص شرعي بعد. يظهر في الرئيسية عند تشغيله.",
+"Not yet reviewed by a qualified scholar. It appears on Home when this is on.",
+"Belum ditinjau oleh ulama yang berkompeten. Muncul di Beranda bila diaktifkan.",
+"ابھی کسی مستند عالم نے اس کا جائزہ نہیں لیا۔ آن کرنے پر ہوم میں نظر آتا ہے۔",
+"এখনো কোনো যোগ্য আলেম এটি পর্যালোচনা করেননি। চালু করলে হোমে দেখা যায়।",
+"अभी किसी योग्य आलिम ने इसकी समीक्षा नहीं की है। चालू करने पर होम में दिखता है।",
+"Henüz yetkin bir âlim tarafından incelenmedi. Açıldığında ana sayfada görünür."
+],
+"man_review_ios": [
+"دليل تجريبي لم يراجعه مختص شرعي بعد، وبين المذاهب خلاف في بعض التفاصيل. ارجع إلى مرشد حملتك أو عالم تثق به.",
+"This is a trial guide that no qualified scholar has reviewed yet, and the schools differ on some details. Ask your group’s guide or a scholar you trust.",
+"Ini panduan uji coba yang belum ditinjau ulama, dan mazhab berbeda pada sebagian rinciannya. Tanyakan kepada pembimbing rombongan atau ulama tepercaya.",
+"یہ آزمائشی رہنما ہے، ابھی کسی مستند عالم نے اس کا جائزہ نہیں لیا، اور بعض تفصیلات میں مسالک کا اختلاف ہے۔ اپنے گروپ کے رہنما یا قابلِ اعتماد عالم سے پوچھیں۔",
+"এটি পরীক্ষামূলক নির্দেশিকা, এখনো কোনো যোগ্য আলেম পর্যালোচনা করেননি এবং কিছু বিষয়ে মাজহাবগুলোর মতভেদ আছে। আপনার কাফেলার মুয়াল্লিম বা বিশ্বস্ত আলেমকে জিজ্ঞাসা করুন।",
+"यह परीक्षण मार्गदर्शिका है, अभी किसी योग्य आलिम ने इसकी समीक्षा नहीं की है, और कुछ बातों में मसलकों का मतभेद है। अपने समूह के मार्गदर्शक या भरोसेमंद आलिम से पूछें।",
+"Bu, henüz yetkin bir âlim tarafından incelenmemiş deneme rehberidir ve bazı ayrıntılarda mezhepler farklıdır. Kafile rehberinize veya güvendiğiniz bir âlime danışın."
+],
+"man_card_ios": [
+"خطوة بخطوة، مع عدّاد الطواف والسعي والرمي",
+"Step by step, with a counter for tawaf, sa’i and stoning",
+"Langkah demi langkah, dengan penghitung tawaf, sai, dan lempar jumrah",
+"مرحلہ وار، طواف، سعی اور رمی کے کاؤنٹر کے ساتھ",
+"ধাপে ধাপে, তাওয়াফ, সাঈ ও কঙ্কর নিক্ষেপের গণনাসহ",
+"चरण दर चरण, तवाफ़, सई और रमी की गिनती के साथ",
+"Adım adım; tavaf, sa’y ve taşlama sayacıyla"
+],
+"man_next_ios": [
+"الخطوة القادمة",
+"Next step",
+"Langkah berikutnya",
+"اگلا مرحلہ",
+"পরবর্তী ধাপ",
+"अगला चरण",
+"Sonraki adım"
+],
+"man_next_is_ios": [
+"القادم: %1$@",
+"Next: %1$@",
+"Berikutnya: %1$@",
+"اگلا: %1$@",
+"পরবর্তী: %1$@",
+"अगला: %1$@",
+"Sıradaki: %1$@"
+],
+"man_complete_ios": [
+"اكتملت الخطوات، تقبّل الله منك",
+"All steps are done. May Allah accept it from you.",
+"Semua langkah selesai. Semoga Allah menerimanya.",
+"تمام مراحل مکمل ہوئے۔ اللہ قبول فرمائے۔",
+"সব ধাপ সম্পন্ন। আল্লাহ কবুল করুন।",
+"सभी चरण पूरे हुए। अल्लाह क़ुबूल करे।",
+"Tüm adımlar tamamlandı. Allah kabul etsin."
+],
+"man_kind_ios": [
+"نوع النسك",
+"Type of Hajj",
+"Jenis haji",
+"حج کی قسم",
+"হজের ধরন",
+"हज का प्रकार",
+"Haccın türü"
+],
+"man_tamattu_ios": [
+"تمتّع",
+"Tamattu",
+"Tamattu",
+"تمتع",
+"তামাত্তু",
+"तमत्तु",
+"Temettu"
+],
+"man_ifrad_ios": [
+"إفراد",
+"Ifrad",
+"Ifrad",
+"افراد",
+"ইফরাদ",
+"इफ़राद",
+"İfrad"
+],
+"man_qiran_ios": [
+"قِران",
+"Qiran",
+"Qiran",
+"قران",
+"কিরান",
+"क़िरान",
+"Kıran"
+],
+"man_tamattu_help_ios": [
+"عمرة كاملة في أشهر الحج ثم تحلّل، ثم إحرام بالحج يوم الثامن. وفيه هدي.",
+"A full Umrah in the months of Hajj, then leaving ihram, then ihram for Hajj on the 8th. It includes a sacrifice.",
+"Umrah lengkap pada bulan haji lalu tahalul, kemudian ihram haji pada tanggal 8. Ada hadyu.",
+"حج کے مہینوں میں مکمل عمرہ، پھر احرام کھولنا، پھر 8 تاریخ کو حج کا احرام۔ اس میں قربانی ہے۔",
+"হজের মাসে পূর্ণ উমরাহ, তারপর হালাল হওয়া, তারপর ৮ তারিখে হজের ইহরাম। এতে হাদি আছে।",
+"हज के महीनों में पूरा उमरा, फिर एहराम खोलना, फिर 8 तारीख़ को हज का एहराम। इसमें क़ुर्बानी है।",
+"Hac aylarında tam bir umre, ihramdan çıkış, sonra 8’inde hac için ihram. Kurban vardır."
+],
+"man_ifrad_help_ios": [
+"إحرام بالحج وحده، ويبقى المحرم على إحرامه حتى يوم النحر. ولا هدي فيه.",
+"Ihram for Hajj alone, kept until the day of sacrifice. No sacrifice is due.",
+"Ihram untuk haji saja, tetap berihram sampai hari Nahar. Tidak ada hadyu.",
+"صرف حج کا احرام، جو یومِ نحر تک باقی رہتا ہے۔ اس میں قربانی نہیں۔",
+"শুধু হজের ইহরাম, যা কোরবানির দিন পর্যন্ত থাকে। এতে হাদি নেই।",
+"केवल हज का एहराम, जो क़ुर्बानी के दिन तक रहता है। इसमें क़ुर्बानी नहीं।",
+"Yalnız hac için ihram; kurban gününe kadar sürer. Kurban gerekmez."
+],
+"man_qiran_help_ios": [
+"إحرام بالعمرة والحج معًا، ويبقى المحرم على إحرامه حتى يوم النحر. وفيه هدي.",
+"Ihram for Umrah and Hajj together, kept until the day of sacrifice. It includes a sacrifice.",
+"Ihram untuk umrah dan haji sekaligus, tetap berihram sampai hari Nahar. Ada hadyu.",
+"عمرہ اور حج دونوں کا ایک ساتھ احرام، جو یومِ نحر تک باقی رہتا ہے۔ اس میں قربانی ہے۔",
+"উমরাহ ও হজের একসঙ্গে ইহরাম, যা কোরবানির দিন পর্যন্ত থাকে। এতে হাদি আছে।",
+"उमरा और हज का एक साथ एहराम, जो क़ुर्बानी के दिन तक रहता है। इसमें क़ुर्बानी है।",
+"Umre ve hac için birlikte ihram; kurban gününe kadar sürer. Kurban vardır."
+],
+"man_late_ios": [
+"أتأخر إلى اليوم الثالث عشر",
+"I am staying for the 13th",
+"Saya tinggal sampai tanggal 13",
+"میں 13 تاریخ تک ٹھہروں گا",
+"আমি ১৩ তারিখ পর্যন্ত থাকব",
+"मैं 13 तारीख़ तक रुकूँगा",
+"13’üne kadar kalacağım"
+],
+"man_dates_ios": [
+"التواريخ محسوبة، والعبرة بإعلان رؤية الهلال الرسمي.",
+"Dates are calculated; the official moon-sighting announcement decides.",
+"Tanggal berdasarkan perhitungan; yang berlaku adalah pengumuman resmi rukyat.",
+"تاریخیں حساب سے ہیں؛ اصل اعتبار رویتِ ہلال کے سرکاری اعلان کا ہے۔",
+"তারিখগুলো হিসাব করা; চাঁদ দেখার সরকারি ঘোষণাই চূড়ান্ত।",
+"तारीख़ें गणना से हैं; चाँद दिखने की आधिकारिक घोषणा ही मान्य है।",
+"Tarihler hesaplamadır; esas olan resmî hilal ilanıdır."
+],
+"man_part_umrah_ios": [
+"العمرة",
+"Umrah",
+"Umrah",
+"عمرہ",
+"উমরাহ",
+"उमरा",
+"Umre"
+],
+"man_part_arrival_ios": [
+"الوصول إلى مكة",
+"Arrival in Makkah",
+"Tiba di Makkah",
+"مکہ آمد",
+"মক্কায় আগমন",
+"मक्का पहुँचना",
+"Mekke’ye varış"
+],
+"man_part_day8_ios": [
+"يوم التروية · ٨ ذو الحجة",
+"Day of Tarwiyah · 8 Dhu al-Hijjah",
+"Hari Tarwiyah · 8 Zulhijah",
+"یوم الترویہ · 8 ذوالحجہ",
+"তারবিয়ার দিন · ৮ জিলহজ",
+"तरविया का दिन · 8 ज़िलहिज्जा",
+"Terviye günü · 8 Zilhicce"
+],
+"man_part_day9_ios": [
+"يوم عرفة · ٩ ذو الحجة",
+"Day of Arafah · 9 Dhu al-Hijjah",
+"Hari Arafah · 9 Zulhijah",
+"یومِ عرفہ · 9 ذوالحجہ",
+"আরাফার দিন · ৯ জিলহজ",
+"अरफ़ा का दिन · 9 ज़िलहिज्जा",
+"Arefe günü · 9 Zilhicce"
+],
+"man_part_day10_ios": [
+"يوم النحر · ١٠ ذو الحجة",
+"Day of Sacrifice · 10 Dhu al-Hijjah",
+"Hari Nahar · 10 Zulhijah",
+"یومِ نحر · 10 ذوالحجہ",
+"কোরবানির দিন · ১০ জিলহজ",
+"क़ुर्बानी का दिन · 10 ज़िलहिज्जा",
+"Kurban günü · 10 Zilhicce"
+],
+"man_part_day11_ios": [
+"أول أيام التشريق · ١١ ذو الحجة",
+"First day of Tashriq · 11 Dhu al-Hijjah",
+"Hari Tasyrik pertama · 11 Zulhijah",
+"ایامِ تشریق کا پہلا دن · 11 ذوالحجہ",
+"তাশরিকের প্রথম দিন · ১১ জিলহজ",
+"तशरीक़ का पहला दिन · 11 ज़िलहिज्जा",
+"Teşrik’in birinci günü · 11 Zilhicce"
+],
+"man_part_day12_ios": [
+"ثاني أيام التشريق · ١٢ ذو الحجة",
+"Second day of Tashriq · 12 Dhu al-Hijjah",
+"Hari Tasyrik kedua · 12 Zulhijah",
+"ایامِ تشریق کا دوسرا دن · 12 ذوالحجہ",
+"তাশরিকের দ্বিতীয় দিন · ১২ জিলহজ",
+"तशरीक़ का दूसरा दिन · 12 ज़िलहिज्जा",
+"Teşrik’in ikinci günü · 12 Zilhicce"
+],
+"man_part_day13_ios": [
+"ثالث أيام التشريق · ١٣ ذو الحجة",
+"Third day of Tashriq · 13 Dhu al-Hijjah",
+"Hari Tasyrik ketiga · 13 Zulhijah",
+"ایامِ تشریق کا تیسرا دن · 13 ذوالحجہ",
+"তাশরিকের তৃতীয় দিন · ১৩ জিলহজ",
+"तशरीक़ का तीसरा दिन · 13 ज़िलहिज्जा",
+"Teşrik’in üçüncü günü · 13 Zilhicce"
+],
+"man_part_farewell_ios": [
+"قبل مغادرة مكة",
+"Before leaving Makkah",
+"Sebelum meninggalkan Makkah",
+"مکہ سے روانگی سے پہلے",
+"মক্কা ছাড়ার আগে",
+"मक्का छोड़ने से पहले",
+"Mekke’den ayrılmadan önce"
+],
+"man_ihram_ios": [
+"الإحرام من الميقات",
+"Ihram from the miqat",
+"Ihram dari miqat",
+"میقات سے احرام",
+"মিকাত থেকে ইহরাম",
+"मीक़ात से एहराम",
+"Mikatta ihrama giriş"
+],
+"man_enter_ios": [
+"دخول المسجد الحرام",
+"Entering al-Masjid al-Haram",
+"Memasuki Masjidil Haram",
+"مسجدِ حرام میں داخلہ",
+"মসজিদুল হারামে প্রবেশ",
+"मस्जिद अल-हराम में प्रवेश",
+"Mescid-i Haram’a giriş"
+],
+"man_tawaf_ios": [
+"الطواف",
+"Tawaf",
+"Tawaf",
+"طواف",
+"তাওয়াফ",
+"तवाफ़",
+"Tavaf"
+],
+"man_qudum_ios": [
+"طواف القدوم",
+"Tawaf of arrival",
+"Tawaf qudum",
+"طوافِ قدوم",
+"তাওয়াফে কুদুম",
+"तवाफ़-ए-क़ुदूम",
+"Kudüm tavafı"
+],
+"man_maqam_ios": [
+"ركعتان خلف المقام",
+"Two rak’ahs behind the Maqam",
+"Dua rakaat di belakang Maqam",
+"مقام کے پیچھے دو رکعت",
+"মাকামের পেছনে দুই রাকাত",
+"मक़ाम के पीछे दो रकअत",
+"Makam’ın arkasında iki rekât"
+],
+"man_sai_ios": [
+"السعي بين الصفا والمروة",
+"Sa’i between Safa and Marwah",
+"Sai antara Safa dan Marwah",
+"صفا و مروہ کی سعی",
+"সাফা-মারওয়ার সাঈ",
+"सफ़ा और मरवा की सई",
+"Safa ile Merve arasında sa’y"
+],
+"man_hair_ios": [
+"الحلق أو التقصير",
+"Shaving or shortening the hair",
+"Mencukur atau memendekkan rambut",
+"حلق یا تقصیر",
+"চুল মুণ্ডানো বা ছোট করা",
+"बाल मुँडवाना या छोटे करना",
+"Saçı tıraş etme veya kısaltma"
+],
+"man_hajjihram_ios": [
+"الإحرام بالحج",
+"Ihram for Hajj",
+"Ihram haji",
+"حج کا احرام",
+"হজের ইহরাম",
+"हज का एहराम",
+"Hac için ihram"
+],
+"man_mina_ios": [
+"المبيت بمنى",
+"Staying at Mina",
+"Bermalam di Mina",
+"منیٰ میں قیام",
+"মিনায় অবস্থান",
+"मिना में ठहरना",
+"Mina’da kalış"
+],
+"man_arafah_ios": [
+"الوقوف بعرفة",
+"Standing at Arafah",
+"Wukuf di Arafah",
+"وقوفِ عرفہ",
+"আরাফায় অবস্থান",
+"अरफ़ा में वुक़ूफ़",
+"Arafat vakfesi"
+],
+"man_muzdalifah_ios": [
+"المبيت بمزدلفة",
+"The night at Muzdalifah",
+"Bermalam di Muzdalifah",
+"مزدلفہ کی رات",
+"মুজদালিফায় রাত",
+"मुज़दलिफ़ा की रात",
+"Müzdelife gecesi"
+],
+"man_aqabah_ios": [
+"رمي جمرة العقبة",
+"Stoning Jamrat al-Aqabah",
+"Melempar Jumrah Aqabah",
+"جمرۂ عقبہ کی رمی",
+"জামরাতুল আকাবায় কঙ্কর",
+"जमरा-ए-अक़बा की रमी",
+"Akabe cemresini taşlama"
+],
+"man_hady_ios": [
+"ذبح الهدي",
+"The sacrifice (hady)",
+"Menyembelih hadyu",
+"قربانی (ہدی)",
+"হাদি জবাই",
+"क़ुर्बानी (हदी)",
+"Hedy kurbanı"
+],
+"man_ifadah_ios": [
+"طواف الإفاضة",
+"Tawaf al-Ifadah",
+"Tawaf Ifadah",
+"طوافِ افاضہ",
+"তাওয়াফে ইফাদা",
+"तवाफ़-ए-इफ़ाज़ा",
+"İfada (ziyaret) tavafı"
+],
+"man_jamarat_ios": [
+"رمي الجمرات الثلاث",
+"Stoning the three jamarat",
+"Melempar tiga jumrah",
+"تینوں جمرات کی رمی",
+"তিন জামরায় কঙ্কর",
+"तीनों जमरात की रमी",
+"Üç cemreyi taşlama"
+],
+"man_farewell_ios": [
+"طواف الوداع",
+"Farewell tawaf",
+"Tawaf Wada",
+"طوافِ وداع",
+"বিদায়ি তাওয়াফ",
+"तवाफ़-ए-विदा",
+"Veda tavafı"
+],
+"man_ihram_help_ios": [
+"اغتسل وتطيّب في بدنك، والبس إزارًا ورداءً، وتلبس المرأة ما شاءت من الثياب المباحة. ثم انوِ النسك ولبِّ. تستمر التلبية في العمرة حتى تبدأ الطواف، وفي الحج حتى رمي جمرة العقبة يوم النحر.",
+"Bathe and put perfume on your body, then wear the two cloths; a woman wears any permitted clothing. Make your intention and say the talbiyah. In Umrah it goes on until tawaf begins; in Hajj, until Jamrat al-Aqabah is stoned on the day of sacrifice.",
+"Mandi dan pakai wewangian di badan, lalu kenakan dua kain ihram; wanita memakai pakaian apa pun yang dibolehkan. Berniatlah dan ucapkan talbiyah. Dalam umrah, talbiyah berlanjut sampai mulai tawaf; dalam haji, sampai melempar Jumrah Aqabah pada hari Nahar.",
+"غسل کریں اور بدن پر خوشبو لگائیں، پھر دو چادریں پہنیں؛ عورت جو جائز لباس چاہے پہنے۔ پھر نیت کریں اور تلبیہ کہیں۔ عمرے میں تلبیہ طواف شروع ہونے تک اور حج میں یومِ نحر کو جمرۂ عقبہ کی رمی تک جاری رہتا ہے۔",
+"গোসল করুন ও শরীরে সুগন্ধি লাগান, তারপর দুই টুকরা কাপড় পরুন; নারী যেকোনো অনুমোদিত পোশাক পরবেন। তারপর নিয়ত করে তালবিয়া পড়ুন। উমরাহতে তাওয়াফ শুরু পর্যন্ত এবং হজে কোরবানির দিন জামরাতুল আকাবায় কঙ্কর মারা পর্যন্ত তালবিয়া চলবে।",
+"ग़ुस्ल करें और बदन पर ख़ुशबू लगाएँ, फिर दो चादरें पहनें; औरत जो जायज़ कपड़ा चाहे पहने। फिर नीयत करें और तल्बिया कहें। उमरा में तल्बिया तवाफ़ शुरू होने तक और हज में क़ुर्बानी के दिन जमरा-ए-अक़बा की रमी तक चलता है।",
+"Gusül alın, bedeninize koku sürün ve iki parça ihramı giyin; kadın izin verilen dilediği elbiseyi giyer. Sonra niyet edip telbiye getirin. Telbiye umrede tavafa başlayana, hacda kurban günü Akabe cemresi taşlanana kadar sürer."
+],
+"man_enter_help_ios": [
+"ادخل برجلك اليمنى وقل دعاء دخول المسجد، ثم توجّه إلى الحجر الأسود لتبدأ الطواف.",
+"Enter with your right foot and say the supplication for entering a mosque, then go to the Black Stone to begin tawaf.",
+"Masuklah dengan kaki kanan dan baca doa masuk masjid, lalu menuju Hajar Aswad untuk memulai tawaf.",
+"دایاں پاؤں رکھ کر داخل ہوں اور مسجد میں داخلے کی دعا پڑھیں، پھر طواف شروع کرنے کے لیے حجرِ اسود کی طرف جائیں۔",
+"ডান পা দিয়ে প্রবেশ করুন ও মসজিদে প্রবেশের দোয়া পড়ুন, তারপর তাওয়াফ শুরু করতে হাজরে আসওয়াদের দিকে যান।",
+"दायाँ पैर रखकर दाख़िल हों और मस्जिद में दाख़िल होने की दुआ पढ़ें, फिर तवाफ़ शुरू करने के लिए हजर-ए-असवद की ओर जाएँ।",
+"Sağ ayağınızla girip mescide giriş duasını okuyun, sonra tavafa başlamak için Hacerülesved’e yönelin."
+],
+"man_tawaf_help_ios": [
+"سبعة أشواط تبدأ بالحجر الأسود وتنتهي به، والكعبة عن يسارك، من خارج الحِجر. استلم الحجر الأسود إن تيسّر وإلا فأشر إليه، ولا تزاحم. يُسنّ للرجل أن يكشف كتفه الأيمن في هذا الطواف، وأن يسرع في الأشواط الثلاثة الأولى.",
+"Seven rounds that begin and end at the Black Stone, with the Ka’bah on your left, passing outside the Hijr. Touch the Black Stone if it is easy, otherwise point to it; do not push. For men it is sunnah in this tawaf to bare the right shoulder and to walk briskly in the first three rounds.",
+"Tujuh putaran, mulai dan berakhir di Hajar Aswad, dengan Ka’bah di sebelah kiri, lewat di luar Hijr. Sentuh Hajar Aswad bila mudah, jika tidak cukup berisyarat; jangan berdesakan. Bagi pria disunnahkan pada tawaf ini membuka bahu kanan dan berjalan cepat pada tiga putaran pertama.",
+"سات چکر جو حجرِ اسود سے شروع اور اسی پر ختم ہوتے ہیں، کعبہ بائیں جانب ہو اور حِجر (حطیم) کے باہر سے گزریں۔ آسانی ہو تو حجرِ اسود کا استلام کریں ورنہ اشارہ کریں، دھکم پیل نہ کریں۔ مردوں کے لیے اس طواف میں دایاں کندھا کھلا رکھنا اور پہلے تین چکروں میں تیز چلنا سنت ہے۔",
+"সাত চক্কর, হাজরে আসওয়াদ থেকে শুরু ও সেখানেই শেষ, কাবা বাঁ দিকে রেখে হিজরের (হাতিম) বাইরে দিয়ে। সহজ হলে হাজরে আসওয়াদ স্পর্শ করুন, নইলে ইশারা করুন; ধাক্কাধাক্কি করবেন না। এই তাওয়াফে পুরুষের জন্য ডান কাঁধ খোলা রাখা ও প্রথম তিন চক্করে দ্রুত হাঁটা সুন্নত।",
+"सात चक्कर जो हजर-ए-असवद से शुरू और वहीं ख़त्म होते हैं, काबा बाईं ओर रहे और हिज्र (हतीम) के बाहर से गुज़रें। आसान हो तो हजर-ए-असवद को छुएँ, वरना इशारा करें; धक्का-मुक्की न करें। मर्दों के लिए इस तवाफ़ में दायाँ कंधा खुला रखना और पहले तीन चक्करों में तेज़ चलना सुन्नत है।",
+"Hacerülesved’de başlayıp biten yedi şavt; Kâbe solunuzda olur ve Hicr’in dışından geçilir. Kolaysa Hacerülesved’e dokunun, değilse işaret edin; itişmeyin. Bu tavafta erkeklerin sağ omzu açması ve ilk üç şavtta hızlı yürümesi sünnettir."
+],
+"man_maqam_help_ios": [
+"صلِّ ركعتين خلف مقام إبراهيم إن تيسّر، وإلا ففي أي مكان من المسجد.",
+"Pray two rak’ahs behind Maqam Ibrahim if it is easy, otherwise anywhere in the mosque.",
+"Salat dua rakaat di belakang Maqam Ibrahim bila mudah, jika tidak di mana saja di dalam masjid.",
+"آسانی ہو تو مقامِ ابراہیم کے پیچھے دو رکعت پڑھیں، ورنہ مسجد میں کہیں بھی۔",
+"সহজ হলে মাকামে ইবরাহিমের পেছনে দুই রাকাত পড়ুন, নইলে মসজিদের যেকোনো স্থানে।",
+"आसान हो तो मक़ाम-ए-इब्राहीम के पीछे दो रकअत पढ़ें, वरना मस्जिद में कहीं भी।",
+"Kolaysa Makam-ı İbrahim’in arkasında, değilse mescidin herhangi bir yerinde iki rekât kılın."
+],
+"man_sai_help_ios": [
+"سبعة أشواط: من الصفا إلى المروة شوط، ومن المروة إلى الصفا شوط، فتنتهي بالمروة. استقبل القبلة على الصفا وعلى المروة، واذكر الله وادعُ. يسرع الرجل بين العلمين الأخضرين إن تيسّر ولم يؤذِ أحدًا.",
+"Seven laps: Safa to Marwah is one, Marwah to Safa is another, so it ends at Marwah. On Safa and on Marwah face the qiblah, remember Allah and supplicate. Men hurry between the two green markers if it is easy and harms no one.",
+"Tujuh lintasan: Safa ke Marwah satu, Marwah ke Safa satu, sehingga berakhir di Marwah. Di Safa dan Marwah menghadaplah kiblat, berzikir, dan berdoa. Pria berjalan cepat di antara dua tanda hijau bila mudah dan tidak menyakiti siapa pun.",
+"سات چکر: صفا سے مروہ ایک، مروہ سے صفا دوسرا، یوں مروہ پر ختم ہوتا ہے۔ صفا اور مروہ پر قبلہ رخ ہو کر اللہ کا ذکر اور دعا کریں۔ مرد دو سبز نشانوں کے درمیان تیز چلیں اگر آسان ہو اور کسی کو تکلیف نہ ہو۔",
+"সাত চক্কর: সাফা থেকে মারওয়া এক, মারওয়া থেকে সাফা আরেক, তাই মারওয়ায় শেষ হয়। সাফা ও মারওয়ায় কিবলামুখী হয়ে আল্লাহর জিকির ও দোয়া করুন। পুরুষ দুই সবুজ চিহ্নের মাঝে দ্রুত চলবেন, যদি সহজ হয় ও কারো কষ্ট না হয়।",
+"सात चक्कर: सफ़ा से मरवा एक, मरवा से सफ़ा दूसरा, इस तरह मरवा पर ख़त्म होता है। सफ़ा और मरवा पर क़िबला रुख़ होकर अल्लाह का ज़िक्र और दुआ करें। मर्द दो हरे निशानों के बीच तेज़ चलें, अगर आसान हो और किसी को तकलीफ़ न हो।",
+"Yedi şavt: Safa’dan Merve’ye bir, Merve’den Safa’ya bir; böylece Merve’de biter. Safa’da ve Merve’de kıbleye dönüp Allah’ı zikredin ve dua edin. Erkekler, kolaysa ve kimseye zarar vermiyorsa iki yeşil işaret arasında hızlanır."
+],
+"man_sai_early_ios": [
+"سعي الحج للمفرد والقارن. يجوز تأخيره إلى ما بعد طواف الإفاضة، فإن أخّرته فاترك هذه الخطوة وستجدها يوم النحر. ولا تحلق ولا تقصّر بعده، بل تبقى محرمًا.",
+"The sa’i of Hajj for ifrad and qiran. It may be left until after Tawaf al-Ifadah: if you delay it, skip this step and you will find it on the day of sacrifice. Do not cut your hair after it; you remain in ihram.",
+"Sai haji untuk ifrad dan qiran. Boleh ditunda setelah Tawaf Ifadah: jika ditunda, lewati langkah ini dan Anda akan menemukannya pada hari Nahar. Jangan memotong rambut setelahnya; Anda tetap berihram.",
+"افراد اور قران والے کے لیے حج کی سعی۔ اسے طوافِ افاضہ کے بعد تک مؤخر کرنا جائز ہے: مؤخر کریں تو یہ مرحلہ چھوڑ دیں، یومِ نحر میں مل جائے گا۔ اس کے بعد بال نہ کٹوائیں، احرام باقی رہتا ہے۔",
+"ইফরাদ ও কিরানকারীর হজের সাঈ। তাওয়াফে ইফাদার পর পর্যন্ত পিছিয়ে দেওয়া যায়: পিছিয়ে দিলে এই ধাপ বাদ দিন, কোরবানির দিনে পাবেন। এরপর চুল কাটবেন না; ইহরাম বহাল থাকবে।",
+"इफ़राद और क़िरान वाले के लिए हज की सई। इसे तवाफ़-ए-इफ़ाज़ा के बाद तक टाला जा सकता है: टालें तो यह चरण छोड़ दें, क़ुर्बानी के दिन मिल जाएगा। इसके बाद बाल न कटवाएँ; एहराम बाक़ी रहता है।",
+"İfrad ve kıran haccında haccın sa’yi. İfada tavafından sonraya bırakılabilir: ertelerseniz bu adımı geçin, kurban gününde bulacaksınız. Ardından saç kesilmez; ihram sürer."
+],
+"man_hair_help_ios": [
+"يحلق الرجل جميع رأسه أو يقصّر من جميعه، وتقصّر المرأة من أطراف شعرها قدر أنملة. بهذا تنتهي العمرة ويحلّ المحرم. وفي الحج يحصل بالرمي والحلق التحلل الأول: يحلّ كل شيء إلا الجماع، حتى يطوف ويسعى.",
+"A man shaves his whole head or shortens all of it; a woman cuts a fingertip’s length from the ends. With this Umrah ends and ihram is left. In Hajj, stoning and cutting bring the first release: everything is permitted except marital relations, until tawaf and sa’i are done.",
+"Pria mencukur seluruh kepala atau memendekkan seluruhnya; wanita memotong ujung rambut sepanjang ruas jari. Dengan ini umrah selesai dan ihram berakhir. Dalam haji, melempar dan bercukur menjadi tahalul awal: semua halal kecuali hubungan suami istri, sampai tawaf dan sai.",
+"مرد پورے سر کا حلق کرے یا پورے سر کے بال کم کرائے؛ عورت بالوں کے سروں سے انگلی کے پور کے برابر کاٹے۔ اس سے عمرہ مکمل اور احرام ختم ہوتا ہے۔ حج میں رمی اور حلق سے پہلا تحلل ہوتا ہے: ازدواجی تعلق کے سوا سب حلال، جب تک طواف اور سعی نہ ہو جائے۔",
+"পুরুষ পুরো মাথা মুণ্ডাবেন বা পুরো মাথার চুল ছোট করবেন; নারী চুলের আগা থেকে আঙুলের এক কর পরিমাণ কাটবেন। এতে উমরাহ শেষ হয় ও ইহরাম খুলে যায়। হজে কঙ্কর ও চুল কাটায় প্রথম হালাল হওয়া: তাওয়াফ ও সাঈ পর্যন্ত দাম্পত্য সম্পর্ক ছাড়া সব হালাল।",
+"मर्द पूरे सिर के बाल मुँडवाए या पूरे सिर के बाल छोटे कराए; औरत बालों के सिरों से उँगली के पोर जितना काटे। इससे उमरा पूरा और एहराम ख़त्म होता है। हज में रमी और बाल कटवाने से पहली छूट मिलती है: वैवाहिक संबंध के सिवा सब जायज़, जब तक तवाफ़ और सई न हो जाए।",
+"Erkek başının tamamını tıraş eder veya tamamından kısaltır; kadın saç uçlarından parmak ucu kadar keser. Bununla umre biter, ihramdan çıkılır. Hacda taşlama ve tıraşla ilk çıkış olur: tavaf ve sa’y yapılana kadar cinsel ilişki dışında her şey helal olur."
+],
+"man_hajjihram_help_ios": [
+"أحرم بالحج ضحى اليوم الثامن من مكانك في مكة، وافعل ما فعلت عند إحرام العمرة من الغسل والطيب، ثم لبِّ.",
+"On the morning of the 8th, enter ihram for Hajj from where you are staying in Makkah, bathing and using perfume as you did for Umrah, then say the talbiyah.",
+"Pada pagi tanggal 8, berihramlah untuk haji dari tempat Anda di Makkah, mandi dan memakai wewangian seperti saat umrah, lalu bertalbiyah.",
+"8 تاریخ کی صبح مکہ میں اپنی قیام گاہ سے حج کا احرام باندھیں، عمرے کی طرح غسل اور خوشبو کریں، پھر تلبیہ کہیں۔",
+"৮ তারিখ সকালে মক্কায় নিজের অবস্থান থেকেই হজের ইহরাম বাঁধুন, উমরাহর মতো গোসল ও সুগন্ধি ব্যবহার করুন, তারপর তালবিয়া পড়ুন।",
+"8 तारीख़ की सुबह मक्का में अपने ठहरने की जगह से हज का एहराम बाँधें, उमरा की तरह ग़ुस्ल और ख़ुशबू करें, फिर तल्बिया कहें।",
+"8’inin sabahı Mekke’de kaldığınız yerden hac için ihrama girin; umrede olduğu gibi gusül alıp koku sürün, sonra telbiye getirin."
+],
+"man_mina_help_ios": [
+"صلِّ بمنى الظهر والعصر والمغرب والعشاء وفجر يوم عرفة، كل صلاة في وقتها، مع قصر الرباعية. وأكثر من التلبية.",
+"At Mina pray Dhuhr, Asr, Maghrib, Isha and the Fajr of Arafah, each in its own time, shortening the four-rak’ah prayers. Repeat the talbiyah often.",
+"Di Mina, salatlah Zuhur, Asar, Magrib, Isya, dan Subuh hari Arafah, masing-masing pada waktunya, dengan meringkas salat empat rakaat. Perbanyak talbiyah.",
+"منیٰ میں ظہر، عصر، مغرب، عشاء اور عرفہ کی فجر پڑھیں، ہر نماز اپنے وقت پر، چار رکعت والی قصر کے ساتھ۔ تلبیہ کثرت سے کہیں۔",
+"মিনায় জোহর, আসর, মাগরিব, এশা ও আরাফার দিনের ফজর পড়ুন, প্রতিটি নিজ সময়ে, চার রাকাতের নামাজ কসর করে। বেশি বেশি তালবিয়া পড়ুন।",
+"मिना में ज़ुहर, अस्र, मग़रिब, इशा और अरफ़ा की फ़ज्र पढ़ें, हर नमाज़ अपने वक़्त पर, चार रकअत वाली क़स्र के साथ। तल्बिया ख़ूब कहें।",
+"Mina’da öğle, ikindi, akşam, yatsı ve arefe sabahını her birini kendi vaktinde, dört rekâtlıları kısaltarak kılın. Telbiyeyi çokça söyleyin."
+],
+"man_arafah_help_ios": [
+"سر إلى عرفة بعد طلوع الشمس. صلِّ الظهر والعصر جمعًا وقصرًا في وقت الظهر، ثم تفرّغ للذكر والدعاء مستقبلًا القبلة إلى غروب الشمس. عرفة كلها موقف، فتأكّد أنك داخل حدودها، ولا تخرج قبل الغروب.",
+"Go to Arafah after sunrise. Pray Dhuhr and Asr together, shortened, at the time of Dhuhr, then give yourself to remembrance and supplication facing the qiblah until sunset. All of Arafah is a place of standing: make sure you are inside its boundaries, and do not leave before sunset.",
+"Berangkatlah ke Arafah setelah matahari terbit. Salat Zuhur dan Asar dijamak dan diqasar pada waktu Zuhur, lalu berzikir dan berdoa menghadap kiblat sampai matahari terbenam. Seluruh Arafah adalah tempat wukuf: pastikan Anda di dalam batasnya, dan jangan keluar sebelum matahari terbenam.",
+"سورج نکلنے کے بعد عرفہ جائیں۔ ظہر اور عصر ظہر کے وقت میں جمع اور قصر کر کے پڑھیں، پھر غروبِ آفتاب تک قبلہ رخ ہو کر ذکر اور دعا میں لگے رہیں۔ پورا عرفہ وقوف کی جگہ ہے: یقین کر لیں کہ آپ اس کی حدود کے اندر ہیں، اور غروب سے پہلے نہ نکلیں۔",
+"সূর্যোদয়ের পর আরাফায় যান। জোহরের সময় জোহর ও আসর একত্রে কসর করে পড়ুন, তারপর সূর্যাস্ত পর্যন্ত কিবলামুখী হয়ে জিকির ও দোয়ায় থাকুন। পুরো আরাফাই অবস্থানের স্থান: সীমানার ভেতরে আছেন কি না নিশ্চিত হন এবং সূর্যাস্তের আগে বের হবেন না।",
+"सूरज निकलने के बाद अरफ़ा जाएँ। ज़ुहर और अस्र ज़ुहर के वक़्त में मिलाकर और क़स्र करके पढ़ें, फिर सूरज डूबने तक क़िबला रुख़ होकर ज़िक्र और दुआ में लगे रहें। पूरा अरफ़ा ठहरने की जगह है: पक्का कर लें कि आप उसकी हद के अंदर हैं, और सूरज डूबने से पहले न निकलें।",
+"Güneş doğduktan sonra Arafat’a gidin. Öğle ile ikindiyi öğle vaktinde birleştirip kısaltarak kılın, sonra gün batımına kadar kıbleye dönüp zikir ve duayla meşgul olun. Arafat’ın tamamı vakfe yeridir: sınırları içinde olduğunuzdan emin olun ve gün batmadan çıkmayın."
+],
+"man_muzdalifah_help_ios": [
+"سر إليها بعد الغروب، وصلِّ بها المغرب والعشاء جمعًا. بِت بها وصلِّ الفجر مبكرًا، ثم اذكر الله وادعُ مستقبلًا القبلة حتى يسفر الصبح جدًا. ثم سر إلى منى قبل طلوع الشمس. مزدلفة كلها موقف.",
+"Go there after sunset and pray Maghrib and Isha together. Spend the night and pray Fajr early, then remember Allah and supplicate facing the qiblah until it is very light. Leave for Mina before sunrise. All of Muzdalifah is a place of standing.",
+"Berangkatlah setelah matahari terbenam dan salat Magrib dan Isya dijamak. Bermalamlah dan salat Subuh lebih awal, lalu berzikir dan berdoa menghadap kiblat sampai hari sangat terang. Berangkat ke Mina sebelum matahari terbit. Seluruh Muzdalifah adalah tempat wukuf.",
+"غروب کے بعد وہاں جائیں اور مغرب و عشاء جمع کر کے پڑھیں۔ رات گزاریں اور فجر جلدی پڑھیں، پھر خوب روشنی ہونے تک قبلہ رخ ذکر اور دعا کریں۔ سورج نکلنے سے پہلے منیٰ روانہ ہوں۔ پورا مزدلفہ وقوف کی جگہ ہے۔",
+"সূর্যাস্তের পর সেখানে যান এবং মাগরিব ও এশা একত্রে পড়ুন। রাত কাটান ও ফজর শুরুতেই পড়ুন, তারপর খুব ফরসা হওয়া পর্যন্ত কিবলামুখী হয়ে জিকির ও দোয়া করুন। সূর্যোদয়ের আগে মিনার দিকে রওনা হন। পুরো মুজদালিফাই অবস্থানের স্থান।",
+"सूरज डूबने के बाद वहाँ जाएँ और मग़रिब व इशा मिलाकर पढ़ें। रात वहीं गुज़ारें और फ़ज्र जल्दी पढ़ें, फिर ख़ूब उजाला होने तक क़िबला रुख़ होकर ज़िक्र और दुआ करें। सूरज निकलने से पहले मिना रवाना हों। पूरा मुज़दलिफ़ा ठहरने की जगह है।",
+"Gün battıktan sonra oraya gidin, akşam ile yatsıyı birleştirerek kılın. Geceyi geçirip sabahı erken kılın, ortalık iyice aydınlanana kadar kıbleye dönüp zikir ve dua edin. Güneş doğmadan Mina’ya hareket edin. Müzdelife’nin tamamı vakfe yeridir."
+],
+"man_aqabah_help_ios": [
+"هي أقرب الجمرات إلى مكة. ارمها بسبع حصيات متعاقبات، كل حصاة بقدر حبة الفول تقريبًا، وكبّر مع كل حصاة. ثم انصرف ولا تقف للدعاء عندها.",
+"It is the jamrah nearest to Makkah. Throw seven pebbles one after another, each about the size of a bean, saying “Allahu akbar” with each. Then move on without standing there to supplicate.",
+"Inilah jumrah terdekat ke Makkah. Lemparkan tujuh kerikil satu per satu, masing-masing kira-kira sebesar kacang, sambil bertakbir pada setiap lemparan. Lalu pergilah tanpa berhenti berdoa di sana.",
+"یہ مکہ سے سب سے قریب جمرہ ہے۔ سات کنکریاں یکے بعد دیگرے ماریں، ہر کنکری تقریباً لوبیا کے دانے جتنی، اور ہر کنکری پر تکبیر کہیں۔ پھر وہاں دعا کے لیے رکے بغیر چلے جائیں۔",
+"এটি মক্কার সবচেয়ে কাছের জামরা। একটির পর একটি করে সাতটি কঙ্কর মারুন, প্রতিটি প্রায় শিমের বিচির সমান, এবং প্রতিটির সঙ্গে তাকবির বলুন। তারপর সেখানে দোয়ার জন্য না দাঁড়িয়ে চলে যান।",
+"यह मक्का से सबसे क़रीब जमरा है। सात कंकरियाँ एक के बाद एक मारें, हर एक लगभग सेम के दाने जितनी, और हर कंकरी पर तकबीर कहें। फिर वहाँ दुआ के लिए रुके बिना चले जाएँ।",
+"Mekke’ye en yakın cemredir. Her biri yaklaşık bakla tanesi büyüklüğünde yedi taşı art arda atın ve her taşta tekbir getirin. Sonra orada dua için durmadan ayrılın."
+],
+"man_hady_help_ios": [
+"على المتمتع والقارن هدي يُذبح بعد الرمي. إن وكّلت جهة بالذبح فعلّم هذه الخطوة عندما تؤكد لك. ومن لم يجد الهدي فليسأل أهل العلم عمّا يلزمه.",
+"Those performing tamattu or qiran offer a sacrifice after stoning. If you have authorised an agency, mark this step when it confirms. Whoever cannot find a sacrifice should ask a scholar what is due.",
+"Pelaku tamattu dan qiran menyembelih hadyu setelah melempar. Jika Anda mewakilkan kepada lembaga, tandai langkah ini setelah ada konfirmasi. Yang tidak mendapatkan hadyu hendaknya bertanya kepada ulama.",
+"تمتع اور قران والے پر رمی کے بعد ہدی کی قربانی ہے۔ کسی ادارے کو وکیل بنایا ہو تو اس کی تصدیق پر یہ مرحلہ نشان زد کریں۔ جسے ہدی نہ ملے وہ اہلِ علم سے پوچھے۔",
+"তামাত্তু ও কিরানকারী কঙ্কর মারার পর হাদি জবাই করবেন। কোনো প্রতিষ্ঠানকে দায়িত্ব দিলে তাদের নিশ্চয়তার পর এই ধাপ চিহ্নিত করুন। যিনি হাদি পাবেন না তিনি আলেমকে জিজ্ঞাসা করবেন।",
+"तमत्तु और क़िरान वाले पर रमी के बाद हदी की क़ुर्बानी है। किसी संस्था को ज़िम्मा दिया हो तो उसकी पुष्टि पर यह चरण चिह्नित करें। जिसे हदी न मिले वह आलिम से पूछे।",
+"Temettu ve kıran yapanlar taşlamadan sonra hedy keser. Bir kuruma vekâlet verdiyseniz onay geldiğinde bu adımı işaretleyin. Kurban bulamayan ne gerektiğini bir âlime sorsun."
+],
+"man_ifadah_help_ios": [
+"طواف الحج، وهو ركن من أركانه. سبعة أشواط كطواف العمرة، ثم صلِّ ركعتين خلف المقام. يسن أن تتطيّب قبله بعد الرمي والحلق.",
+"The tawaf of Hajj, one of its pillars. Seven rounds as in Umrah, then two rak’ahs behind the Maqam. It is sunnah to use perfume before it, after stoning and cutting the hair.",
+"Tawaf haji, salah satu rukunnya. Tujuh putaran seperti umrah, lalu dua rakaat di belakang Maqam. Disunnahkan memakai wewangian sebelumnya, setelah melempar dan bercukur.",
+"حج کا طواف، جو اس کا رکن ہے۔ عمرے کی طرح سات چکر، پھر مقام کے پیچھے دو رکعت۔ رمی اور حلق کے بعد، طواف سے پہلے خوشبو لگانا سنت ہے۔",
+"হজের তাওয়াফ, যা এর একটি রুকন। উমরাহর মতো সাত চক্কর, তারপর মাকামের পেছনে দুই রাকাত। কঙ্কর ও চুল কাটার পর তাওয়াফের আগে সুগন্ধি লাগানো সুন্নত।",
+"हज का तवाफ़, जो उसका रुक्न है। उमरा की तरह सात चक्कर, फिर मक़ाम के पीछे दो रकअत। रमी और बाल कटवाने के बाद, तवाफ़ से पहले ख़ुशबू लगाना सुन्नत है।",
+"Haccın tavafıdır ve rükünlerinden biridir. Umredeki gibi yedi şavt, ardından Makam’ın arkasında iki rekât. Taşlama ve tıraştan sonra, tavaftan önce koku sürmek sünnettir."
+],
+"man_jamarat_help_ios": [
+"ارمِ بعد الزوال (دخول وقت الظهر) الجمرات الثلاث بالترتيب: الأولى وهي الأبعد عن مكة، ثم الوسطى، ثم العقبة. سبع حصيات لكل جمرة مع التكبير. ادعُ بعد الأولى وبعد الوسطى مستقبلًا القبلة، ولا تقف بعد العقبة. وبِت بمنى. من أراد التعجّل خرج منها في اليوم الثاني عشر قبل الغروب.",
+"After midday (when Dhuhr begins) stone the three jamarat in order: the first, farthest from Makkah, then the middle, then al-Aqabah. Seven pebbles at each, with takbir. Supplicate facing the qiblah after the first and the middle, but not after al-Aqabah. Spend the nights at Mina. Whoever wishes to leave early departs on the 12th before sunset.",
+"Setelah tergelincir matahari (masuk Zuhur), lemparlah tiga jumrah berurutan: yang pertama, terjauh dari Makkah, lalu yang tengah, lalu Aqabah. Tujuh kerikil untuk masing-masing dengan takbir. Berdoalah menghadap kiblat setelah yang pertama dan tengah, tetapi tidak setelah Aqabah. Bermalamlah di Mina. Yang ingin nafar awal keluar pada tanggal 12 sebelum matahari terbenam.",
+"زوال (ظہر کا وقت ہونے) کے بعد تینوں جمرات کو ترتیب سے ماریں: پہلا جو مکہ سے سب سے دور ہے، پھر درمیانی، پھر عقبہ۔ ہر ایک کو سات کنکریاں تکبیر کے ساتھ۔ پہلے اور درمیانی کے بعد قبلہ رخ دعا کریں، عقبہ کے بعد نہ رکیں۔ راتیں منیٰ میں گزاریں۔ جلدی جانے والا 12 تاریخ کو غروب سے پہلے نکل جائے۔",
+"সূর্য ঢলার পর (জোহরের সময় হলে) তিন জামরায় ক্রমানুসারে মারুন: প্রথমটি যা মক্কা থেকে সবচেয়ে দূরে, তারপর মধ্যমটি, তারপর আকাবা। প্রতিটিতে তাকবিরসহ সাতটি কঙ্কর। প্রথম ও মধ্যমটির পর কিবলামুখী হয়ে দোয়া করুন, আকাবার পর দাঁড়াবেন না। রাতগুলো মিনায় কাটান। যিনি আগে যেতে চান তিনি ১২ তারিখ সূর্যাস্তের আগে বের হবেন।",
+"ज़वाल (ज़ुहर का वक़्त होने) के बाद तीनों जमरात को क्रम से मारें: पहला जो मक्का से सबसे दूर है, फिर बीच वाला, फिर अक़बा। हर एक को सात कंकरियाँ तकबीर के साथ। पहले और बीच वाले के बाद क़िबला रुख़ होकर दुआ करें, अक़बा के बाद न रुकें। रातें मिना में गुज़ारें। जल्दी जाने वाला 12 तारीख़ को सूरज डूबने से पहले निकल जाए।",
+"Zevalden (öğle vakti girdikten) sonra üç cemreyi sırayla taşlayın: Mekke’ye en uzak olan birinci, sonra orta, sonra Akabe. Her birine tekbirle yedi taş. Birinci ve ortadan sonra kıbleye dönüp dua edin, Akabe’den sonra durmayın. Geceleri Mina’da geçirin. Erken ayrılmak isteyen 12’sinde gün batmadan çıkar."
+],
+"man_farewell_help_ios": [
+"اجعله آخر عهدك بالبيت قبل السفر: سبعة أشواط ثم ركعتان. وليس على الحائض والنفساء طواف وداع.",
+"Make it your last act at the House before travelling: seven rounds, then two rak’ahs. It is not required of a woman in menstruation or postnatal bleeding.",
+"Jadikan ini yang terakhir di Baitullah sebelum bepergian: tujuh putaran lalu dua rakaat. Wanita haid dan nifas tidak diwajibkan.",
+"سفر سے پہلے بیت اللہ پر اسے اپنا آخری عمل بنائیں: سات چکر پھر دو رکعت۔ حیض اور نفاس والی عورت پر طوافِ وداع نہیں۔",
+"সফরের আগে বাইতুল্লাহয় এটিকে শেষ আমল করুন: সাত চক্কর, তারপর দুই রাকাত। হায়েজ ও নিফাসগ্রস্ত নারীর ওপর বিদায়ি তাওয়াফ নেই।",
+"सफ़र से पहले बैतुल्लाह पर इसे अपना आख़िरी अमल बनाएँ: सात चक्कर फिर दो रकअत। हैज़ और निफ़ास वाली औरत पर तवाफ़-ए-विदा नहीं।",
+"Yolculuktan önce Beytullah’taki son işiniz bu olsun: yedi şavt, sonra iki rekât. Hayızlı ve lohusa kadına veda tavafı gerekmez."
+],
+"man_no_set_dua_ios": [
+"لا دعاء مخصوص لكل شوط، فادعُ بما شئت واقرأ القرآن.",
+"There is no set supplication for each round: ask for what you wish, and recite the Quran.",
+"Tidak ada doa khusus untuk setiap putaran: berdoalah sesuka Anda dan bacalah Al-Qur’an.",
+"ہر چکر کی کوئی مخصوص دعا نہیں، جو چاہیں دعا کریں اور قرآن پڑھیں۔",
+"প্রতি চক্করের নির্দিষ্ট কোনো দোয়া নেই; যা চান দোয়া করুন ও কুরআন পড়ুন।",
+"हर चक्कर की कोई ख़ास दुआ नहीं; जो चाहें दुआ करें और क़ुरआन पढ़ें।",
+"Her şavt için belirlenmiş bir dua yoktur: dilediğiniz duayı edin ve Kur’an okuyun."
+],
+"man_at_corners_ios": [
+"بين الركن اليماني والحجر الأسود",
+"Between the Yemeni corner and the Black Stone",
+"Antara Rukun Yamani dan Hajar Aswad",
+"رکنِ یمانی اور حجرِ اسود کے درمیان",
+"রুকনে ইয়ামানি ও হাজরে আসওয়াদের মাঝে",
+"रुक्न-ए-यमानी और हजर-ए-असवद के बीच",
+"Rükn-i Yemânî ile Hacerülesved arasında"
+],
+"man_at_stone_ios": [
+"كلما حاذيت الحجر الأسود",
+"Each time you come level with the Black Stone",
+"Setiap kali sejajar dengan Hajar Aswad",
+"جب بھی حجرِ اسود کے سامنے آئیں",
+"যতবার হাজরে আসওয়াদ বরাবর আসবেন",
+"जब भी हजर-ए-असवद के सामने आएँ",
+"Hacerülesved hizasına her gelişte"
+],
+"man_at_safa_ios": [
+"عند الاقتراب من الصفا أول مرة فقط",
+"Only when first approaching Safa",
+"Hanya saat pertama kali mendekati Safa",
+"صرف پہلی بار صفا کے قریب پہنچنے پر",
+"শুধু প্রথমবার সাফার কাছে এলে",
+"केवल पहली बार सफ़ा के क़रीब पहुँचने पर",
+"Yalnızca Safa’ya ilk yaklaşırken"
+],
+"man_at_hills_ios": [
+"على الصفا وعلى المروة، وتدعو بين المرات",
+"On Safa and on Marwah, supplicating in between",
+"Di Safa dan di Marwah, sambil berdoa di antaranya",
+"صفا اور مروہ پر، اور درمیان میں دعا کریں",
+"সাফা ও মারওয়ার ওপর, মাঝে মাঝে দোয়া করুন",
+"सफ़ा और मरवा पर, और बीच-बीच में दुआ करें",
+"Safa’da ve Merve’de; aralarında dua edilir"
+],
+"man_each_pebble_ios": [
+"مع كل حصاة",
+"With each pebble",
+"Pada setiap kerikil",
+"ہر کنکری کے ساتھ",
+"প্রতিটি কঙ্করের সঙ্গে",
+"हर कंकरी के साथ",
+"Her taşla birlikte"
+],
+"man_of_rounds_ios": [
+"من %1$@ أشواط",
+"of %1$@ rounds",
+"dari %1$@ putaran",
+"از %1$@ چکر",
+"%1$@ চক্করের মধ্যে",
+"%1$@ चक्करों में से",
+"/ %1$@ şavt"
+],
+"man_of_pebbles_ios": [
+"من %1$@ حصيات",
+"of %1$@ pebbles",
+"dari %1$@ kerikil",
+"از %1$@ کنکریاں",
+"%1$@ কঙ্করের মধ্যে",
+"%1$@ कंकरियों में से",
+"/ %1$@ taş"
+],
+"man_tap_ios": [
+"المس الدائرة عند إتمام كل واحدة",
+"Tap the circle as you finish each one",
+"Ketuk lingkaran setiap kali selesai satu",
+"ہر ایک مکمل ہونے پر دائرے کو چھوئیں",
+"প্রতিটি শেষ হলে বৃত্তে স্পর্শ করুন",
+"हर एक पूरा होने पर घेरे को छुएँ",
+"Her birini bitirdikçe daireye dokunun"
+],
+"man_go_on_ios": [
+"التالي: %1$@",
+"Next: %1$@",
+"Berikutnya: %1$@",
+"اگلا: %1$@",
+"পরবর্তী: %1$@",
+"अगला: %1$@",
+"Sıradaki: %1$@"
+],
+"man_to_marwah_ios": [
+"من الصفا إلى المروة",
+"From Safa to Marwah",
+"Dari Safa ke Marwah",
+"صفا سے مروہ کی طرف",
+"সাফা থেকে মারওয়া",
+"सफ़ा से मरवा की ओर",
+"Safa’dan Merve’ye"
+],
+"man_to_safa_ios": [
+"من المروة إلى الصفا",
+"From Marwah to Safa",
+"Dari Marwah ke Safa",
+"مروہ سے صفا کی طرف",
+"মারওয়া থেকে সাফা",
+"मरवा से सफ़ा की ओर",
+"Merve’den Safa’ya"
+],
+"man_jamrah1_ios": [
+"الجمرة الأولى (الصغرى)",
+"The first jamrah (the small one)",
+"Jumrah pertama (Ula)",
+"پہلا جمرہ (چھوٹا)",
+"প্রথম জামরা (ছোট)",
+"पहला जमरा (छोटा)",
+"Birinci cemre (küçük)"
+],
+"man_jamrah2_ios": [
+"الجمرة الوسطى",
+"The middle jamrah",
+"Jumrah Wusta",
+"درمیانی جمرہ",
+"মধ্যম জামরা",
+"बीच वाला जमरा",
+"Orta cemre"
+],
+"man_jamrah3_ios": [
+"جمرة العقبة",
+"Jamrat al-Aqabah",
+"Jumrah Aqabah",
+"جمرۂ عقبہ",
+"জামরাতুল আকাবা",
+"जमरा-ए-अक़बा",
+"Akabe cemresi"
+],
+"man_stand_ios": [
+"قف وادعُ مستقبلًا القبلة، ثم: %1$@",
+"Stand and supplicate facing the qiblah, then: %1$@",
+"Berdirilah dan berdoa menghadap kiblat, lalu: %1$@",
+"قبلہ رخ کھڑے ہو کر دعا کریں، پھر: %1$@",
+"কিবলামুখী দাঁড়িয়ে দোয়া করুন, তারপর: %1$@",
+"क़िबला रुख़ खड़े होकर दुआ करें, फिर: %1$@",
+"Kıbleye dönüp durarak dua edin, sonra: %1$@"
+],
+"man_count_done_ios": [
+"اكتمل العدد",
+"The count is complete",
+"Hitungan lengkap",
+"گنتی مکمل ہوئی",
+"গণনা সম্পূর্ণ",
+"गिनती पूरी हुई",
+"Sayı tamamlandı"
+],
+"man_finish_ios": [
+"أتممت هذه الخطوة",
+"I have done this step",
+"Langkah ini selesai",
+"یہ مرحلہ مکمل کیا",
+"এই ধাপ সম্পন্ন করেছি",
+"यह चरण पूरा किया",
+"Bu adımı tamamladım"
+],
+"man_reopen_ios": [
+"إعادة فتح الخطوة",
+"Open this step again",
+"Buka kembali langkah ini",
+"یہ مرحلہ دوبارہ کھولیں",
+"ধাপটি আবার খুলুন",
+"यह चरण फिर खोलें",
+"Adımı yeniden aç"
+],
+"man_restart_ios": [
+"بدء رحلة جديدة",
+"Start a new journey",
+"Mulai perjalanan baru",
+"نیا سفر شروع کریں",
+"নতুন সফর শুরু করুন",
+"नई यात्रा शुरू करें",
+"Yeni yolculuk başlat"
+],
+"man_restart_text_ios": [
+"تُمسح علامات الخطوات والأعداد كلها.",
+"All step marks and counts will be cleared.",
+"Semua tanda langkah dan hitungan akan dihapus.",
+"تمام مراحل کے نشان اور گنتیاں مٹ جائیں گی۔",
+"সব ধাপের চিহ্ন ও গণনা মুছে যাবে।",
+"सभी चरणों के निशान और गिनतियाँ मिट जाएँगी।",
+"Tüm adım işaretleri ve sayılar silinir."
+],
+"man_rules_ios": [
+"محظورات الإحرام",
+"What ihram forbids",
+"Larangan ihram",
+"احرام کی ممنوعات",
+"ইহরামের নিষিদ্ধ বিষয়",
+"एहराम की मनाहियाँ",
+"İhram yasakları"
+],
+"man_rules_all_ios": [
+"على الرجل والمرأة",
+"For men and women",
+"Bagi pria dan wanita",
+"مرد اور عورت دونوں کے لیے",
+"পুরুষ ও নারী উভয়ের জন্য",
+"मर्द और औरत दोनों के लिए",
+"Erkek ve kadın için"
+],
+"man_rules_all_text_ios": [
+"الأخذ من الشعر أو الأظفار، والتطيّب بعد الإحرام، وقتل الصيد، وعقد النكاح والخِطبة، والجماع والمباشرة بشهوة، ولبس القفازين.",
+"Cutting hair or nails, using perfume after entering ihram, killing game, contracting marriage or proposing, marital relations and touching with desire, and wearing gloves.",
+"Memotong rambut atau kuku, memakai wewangian setelah ihram, membunuh buruan, akad nikah dan melamar, hubungan suami istri dan menyentuh dengan syahwat, serta memakai sarung tangan.",
+"بال یا ناخن کاٹنا، احرام کے بعد خوشبو لگانا، شکار مارنا، نکاح کرنا یا پیغام دینا، ازدواجی تعلق اور شہوت سے چھونا، اور دستانے پہننا۔",
+"চুল বা নখ কাটা, ইহরামের পর সুগন্ধি লাগানো, শিকার হত্যা, বিবাহ বা প্রস্তাব দেওয়া, দাম্পত্য সম্পর্ক ও কামনার সঙ্গে স্পর্শ এবং দস্তানা পরা।",
+"बाल या नाख़ून काटना, एहराम के बाद ख़ुशबू लगाना, शिकार मारना, निकाह करना या पैग़ाम देना, वैवाहिक संबंध और शहवत से छूना, और दस्ताने पहनना।",
+"Saç veya tırnak kesmek, ihramdan sonra koku sürmek, av öldürmek, nikâh kıymak ve evlilik teklif etmek, cinsel ilişki ve şehvetle dokunmak, eldiven giymek."
+],
+"man_rules_men_ios": [
+"على الرجل خاصة",
+"For men only",
+"Khusus pria",
+"صرف مرد کے لیے",
+"শুধু পুরুষের জন্য",
+"केवल मर्द के लिए",
+"Yalnız erkek için"
+],
+"man_rules_men_text_ios": [
+"تغطية الرأس بملاصق كالطاقية والعمامة، ولبس القميص والسراويل والخفاف وما في معناها. ولا بأس بالمظلة وسقف السيارة والخيمة.",
+"Covering the head with something that touches it, such as a cap or turban, and wearing shirts, trousers, leather socks and the like. An umbrella, a car roof and a tent are fine.",
+"Menutup kepala dengan sesuatu yang menempel seperti peci atau serban, serta memakai baju, celana, khuf, dan sejenisnya. Payung, atap mobil, dan tenda tidak mengapa.",
+"سر کو ٹوپی یا عمامے جیسی لگی ہوئی چیز سے ڈھانپنا، اور قمیص، شلوار، موزے اور ان جیسی چیزیں پہننا۔ چھتری، گاڑی کی چھت اور خیمے میں حرج نہیں۔",
+"টুপি বা পাগড়ির মতো লেগে থাকা কিছু দিয়ে মাথা ঢাকা এবং জামা, পায়জামা, চামড়ার মোজা ইত্যাদি পরা। ছাতা, গাড়ির ছাদ ও তাঁবুতে সমস্যা নেই।",
+"टोपी या पगड़ी जैसी सिर से लगी चीज़ से सिर ढकना, और क़मीज़, पाजामा, चमड़े के मोज़े और उन जैसी चीज़ें पहनना। छाता, गाड़ी की छत और तंबू में हर्ज नहीं।",
+"Başı takke veya sarık gibi temas eden bir şeyle örtmek; gömlek, pantolon, mest ve benzerlerini giymek. Şemsiye, araç tavanı ve çadırda sakınca yoktur."
+],
+"man_rules_women_ios": [
+"على المرأة خاصة",
+"For women only",
+"Khusus wanita",
+"صرف عورت کے لیے",
+"শুধু নারীর জন্য",
+"केवल औरत के लिए",
+"Yalnız kadın için"
+],
+"man_rules_women_text_ios": [
+"لبس النقاب والبرقع. وفي تفاصيل ستر الوجه أقوال لأهل العلم، فاسألي من تثقين بعلمه.",
+"Wearing the niqab and the burqa. Scholars differ on the details of covering the face, so ask one you trust.",
+"Memakai cadar (niqab) dan burqa. Ulama berbeda pendapat tentang rincian menutup wajah, tanyakan kepada yang Anda percaya.",
+"نقاب اور برقع پہننا۔ چہرہ ڈھانپنے کی تفصیل میں اہلِ علم کے اقوال ہیں، قابلِ اعتماد عالم سے پوچھیں۔",
+"নিকাব ও বোরকা (মুখাবরণ) পরা। মুখ ঢাকার বিস্তারিত বিষয়ে আলেমদের মতভেদ আছে, বিশ্বস্ত আলেমকে জিজ্ঞাসা করুন।",
+"नक़ाब और बुर्क़ा पहनना। चेहरा ढकने के ब्योरे में आलिमों के अलग-अलग मत हैं, भरोसेमंद आलिम से पूछें।",
+"Peçe ve burka takmak. Yüzü örtmenin ayrıntılarında âlimlerin farklı görüşleri vardır; güvendiğiniz birine sorun."
+],
+"man_rules_allowed_ios": [
+"لا بأس به",
+"What is fine",
+"Yang dibolehkan",
+"جس میں حرج نہیں",
+"যাতে সমস্যা নেই",
+"जिसमें हर्ज नहीं",
+"Sakıncası olmayanlar"
+],
+"man_rules_allowed_text_ios": [
+"النعلان والساعة والخاتم والنظارة وسماعة الأذن والحزام، والاغتسال بما لا طيب فيه، وحك الرأس والبدن برفق.",
+"Sandals, a watch, a ring, glasses, a hearing aid and a belt; washing with something unscented; and scratching the head and body gently.",
+"Sandal, jam tangan, cincin, kacamata, alat bantu dengar, dan ikat pinggang; mandi dengan sabun tanpa pewangi; serta menggaruk kepala dan badan dengan lembut.",
+"چپل، گھڑی، انگوٹھی، عینک، آلۂ سماعت اور بیلٹ؛ بغیر خوشبو کی چیز سے نہانا؛ اور نرمی سے سر اور بدن کھجانا۔",
+"স্যান্ডেল, ঘড়ি, আংটি, চশমা, শ্রবণযন্ত্র ও বেল্ট; সুগন্ধহীন কিছু দিয়ে গোসল; এবং আলতো করে মাথা ও শরীর চুলকানো।",
+"चप्पल, घड़ी, अँगूठी, चश्मा, सुनने की मशीन और बेल्ट; बिना ख़ुशबू की चीज़ से नहाना; और हल्के से सिर और बदन खुजाना।",
+"Terlik, saat, yüzük, gözlük, işitme cihazı ve kemer; kokusuz bir şeyle yıkanmak; başı ve bedeni hafifçe kaşımak."
+],
+"man_ask_ios": [
+"من وقع في محظور أو ترك شيئًا من النسك فليسأل أهل العلم عمّا يلزمه. هذا الدليل لا يفتي.",
+"Whoever did something forbidden or missed part of the rites should ask a scholar what is due. This guide does not give rulings.",
+"Siapa yang melanggar larangan atau meninggalkan sebagian manasik hendaknya bertanya kepada ulama. Panduan ini tidak memberi fatwa.",
+"جس سے کوئی ممنوع کام ہو جائے یا مناسک میں سے کچھ رہ جائے وہ اہلِ علم سے پوچھے۔ یہ رہنما فتویٰ نہیں دیتا۔",
+"কেউ নিষিদ্ধ কিছু করলে বা কোনো আমল ছুটে গেলে আলেমকে জিজ্ঞাসা করবেন। এই নির্দেশিকা ফতোয়া দেয় না।",
+"जिससे कोई मना काम हो जाए या मनासिक में से कुछ छूट जाए वह आलिम से पूछे। यह मार्गदर्शिका फ़तवा नहीं देती।",
+"Bir yasağı işleyen veya menasikten bir şeyi bırakan, ne gerektiğini bir âlime sorsun. Bu rehber fetva vermez."
+],
+"man_sources_ios": [
+"المصادر: حصن المسلم بتخريجه، وصفة الحج والعمرة لابن عثيمين كما نشرها موقع الإسلام سؤال وجواب.",
+"Sources: Hisn al-Muslim with its hadith references, and Ibn Uthaymeen’s description of Hajj and Umrah as published by IslamQA.",
+"Sumber: Hisnul Muslim beserta takhrijnya, dan Sifat Haji dan Umrah karya Ibnu Utsaimin sebagaimana diterbitkan IslamQA.",
+"مصادر: حصن المسلم مع تخریج، اور ابنِ عثیمین کی صفة الحج والعمرة جیسا کہ IslamQA نے شائع کی۔",
+"সূত্র: তাখরিজসহ হিসনুল মুসলিম এবং ইবনে উসাইমিনের হজ ও উমরাহর বিবরণ, যেমন IslamQA প্রকাশ করেছে।",
+"स्रोत: हवालों सहित हिस्नुल मुस्लिम, और इब्न उसैमीन की हज व उमरा की विधि, जैसा IslamQA ने प्रकाशित किया।",
+"Kaynaklar: tahriciyle Hısnu’l-Müslim ve IslamQA’nın yayımladığı, İbn Useymin’in Hac ve Umre’nin yapılışı."
 ]
 }

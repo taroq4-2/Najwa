@@ -53,6 +53,9 @@ struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     @State private var showCity = false
     @State private var showDays = false
+    @State private var wide = false
+    /// What home shows, in the person's order.
+    private var shown: [HomeBlock] { model.prefs.simpleMode ? [.times, .tools] : model.prefs.homeBlocks.filter { !model.prefs.homeHidden.contains($0) } }
 
     var body: some View {
         NavigationStack(path: $model.homePath) {
@@ -73,17 +76,28 @@ struct HomeView: View {
                             }
                         }.buttonStyle(.plain)
                     }
-                    if let countdown { HeroCard(countdown: countdown) }
-                    else { GlassCard { Label { Text(today?.warning.map(issue) ?? T("en_home_next_unavailable")) } icon: { Image(systemName: "sun.haze") } } }
-                    ForEach(model.prefs.homeBlocks, id: \.self) { b in
-                        if !model.prefs.homeHidden.contains(b) { block(b, civil, today, days, countdown) }
+                    if wide && !model.prefs.simpleMode {
+                        // The prayer and its times on one side, the rest of the day on the other.
+                        HStack(alignment: .top, spacing: 20) {
+                            VStack(spacing: 16) {
+                                next(countdown, today)
+                                ForEach(shown.filter { [.times, .extras, .second].contains($0) }, id: \.self) { block($0, civil, today, days, countdown) }
+                            }.frame(maxWidth: .infinity)
+                            VStack(spacing: 16) {
+                                ForEach(shown.filter { ![.times, .extras, .second].contains($0) }, id: \.self) { block($0, civil, today, days, countdown) }
+                            }.frame(maxWidth: .infinity)
+                        }
+                    } else {
+                        next(countdown, today)
+                        ForEach(shown, id: \.self) { block($0, civil, today, days, countdown) }
                     }
                     Text([model.prefs.city.name, T("method." + model.prefs.method.rawValue), model.prefs.mosque.map { T("home_mosque", $0.name) }].compactMap { $0 }.joined(separator: " · "))
-                        .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 4)
+                        .font(.caption).foregroundStyle(Ui.secondary).multilineTextAlignment(.center).padding(.top, 4)
                 }
                 .padding(.horizontal, 18).padding(.bottom, 30)
-                .frame(maxWidth: 720).frame(maxWidth: .infinity)
+                .frame(maxWidth: wide && !model.prefs.simpleMode ? 1120 : 720).frame(maxWidth: .infinity)
             }
+            .onGeometryChange(for: Bool.self) { $0.size.width >= 900 } action: { wide = $0 }
             .background { BrandBackground() }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: HomeRoute.self) { route in
@@ -93,17 +107,26 @@ struct HomeView: View {
                 case .qibla: QiblaView()
                 case .timetable: TimetableView()
                 case .hasanat: HasanatView()
-                case .silence: SilenceView()
-                case .timer: TimerSettingsView()
+                case .silence: SilenceView().readableForm()
+                case .timer: TimerSettingsView().readableForm()
+                case .manasik: ManasikView()
+                case .rite(let id): if let step = Manasik.Step(id: id) { RiteView(step: step) }
+                case .ihramRules: IhramRulesView()
                 }
             }
             .sheet(isPresented: $showCity) { CityPickerView() }
             .sheet(isPresented: $showDays) { UpcomingDaysView() }
         }
     }
+    @ViewBuilder private func next(_ countdown: Countdown?, _ today: PrayerDay?) -> some View {
+        if let countdown { HeroCard(countdown: countdown) }
+        else { GlassCard { Label { Text(today?.warning.map(issue) ?? T("en_home_next_unavailable")) } icon: { Image(systemName: "sun.haze") } } }
+    }
     @ViewBuilder private func block(_ b: HomeBlock, _ civil: CivilDate, _ today: PrayerDay?, _ days: [PrayerDay], _ countdown: Countdown?) -> some View {
         switch b {
-        case .tools: QuickTools()
+        case .tools:
+            QuickTools()
+            if Manasik.visible(model.prefs) { ManasikCard() }
         case .ramadan: if model.prefs.ramadanMode, let today { RamadanCard(civil: civil, today: today, tomorrow: days.first { $0.date == civil.adding(days: 1) }) }
         // Friday as the worship day counts it, the day the pages are recorded for.
         case .kahf: if model.day.isoWeekday == 5 { kahf }
@@ -165,7 +188,7 @@ struct HomeView: View {
                     IconBadge(symbol: read ? "checkmark" : "book.pages", color: Color(hex: 0xC8893A))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t: "kahf_card_title").font(.headline)
-                        Text(read ? T("kahf_card_done") : done.isEmpty ? T("kahf_card_text") : T("day_of_five", model.number(done.count), model.number(12)) + " · " + T("mushaf_resume", model.number(next))).font(.caption).foregroundStyle(.secondary)
+                        Text(read ? T("kahf_card_done") : done.isEmpty ? T("kahf_card_text") : T("day_of_five", model.number(done.count), model.number(12)) + " · " + T("mushaf_resume", model.number(next))).font(.caption).foregroundStyle(Ui.secondary)
                     }
                     Spacer()
                     Image(systemName: "chevron.forward").foregroundStyle(.tertiary)
@@ -180,7 +203,7 @@ struct HomeView: View {
             HStack {
                 Text(t: "en_home_today_times").font(.title3.weight(.bold)).foregroundStyle(Ui.text).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button { showDays = true } label: { Text(t: "en_home_upcoming_days").font(.footnote.weight(.medium)) }.buttonStyle(.glass)
+                Button { showDays = true } label: { Text(t: "en_home_upcoming_days").font(.footnote.weight(.medium)).foregroundStyle(Ui.mint) }.buttonStyle(.glass)
             }
             VStack(spacing: 0) {
                 ForEach(day.events, id: \.prayer) { e in
@@ -198,7 +221,7 @@ struct HomeView: View {
             VStack(spacing: 12) {
                 ForEach([("extra_duha", e.duha, "sun.max"), ("extra_midnight", e.midnight, "moon"), ("extra_last_third", e.lastThird, "sparkles")], id: \.0) { item in
                     HStack {
-                        Label { Text(t: item.0).foregroundStyle(.secondary) } icon: { Image(systemName: item.2).foregroundStyle(Ui.mint) }
+                        Label { Text(t: item.0).foregroundStyle(Ui.secondary) } icon: { Image(systemName: item.2).foregroundStyle(Ui.mint) }
                         Spacer()
                         Text(model.time(item.1)).fontWeight(.semibold).monospacedDigit()
                     }.font(.subheadline)
@@ -214,11 +237,11 @@ struct HomeView: View {
                 HStack {
                     Text(t: "dua_title").font(.subheadline.weight(.semibold)).foregroundStyle(Ui.mint)
                     Spacer()
-                    ShareLink(item: d.text + "\n" + d.source) { Image(systemName: "square.and.arrow.up") }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("share_link_ios"))
+                    ShareLink(item: d.text + "\n" + d.source) { Image(systemName: "square.and.arrow.up").foregroundStyle(Ui.mint) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("share_link_ios"))
                 }
-                Text(d.text).font(DhikrFont.font(model.prefs.arabicFont, 22 * model.prefs.adhkarScale)).multilineTextAlignment(.center).lineSpacing(8 * model.prefs.adhkarSpacing)
+                Text(d.text).font(DhikrFont.font(model.prefs.arabicFont, 22 * model.prefs.adhkarScale)).multilineTextAlignment(.center).lineSpacing(8 * model.prefs.adhkarScale * model.prefs.adhkarSpacing)
                     .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity)
-                Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption2).foregroundStyle(.secondary)
+                Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption2).foregroundStyle(Ui.secondary)
             }
         }
     }
@@ -258,19 +281,21 @@ struct HeroCard: View {
         .animation(.smooth, value: stage)
     }
     private func clock(_ accent: Color) -> some View {
-        let s = max(Int(countdown.target.timeIntervalSince(model.now).rounded(.up)), 0)
-        return Text(NajwaFormat.render(String(format: "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60), model.prefs.digits))
+        TimelineView(.periodic(from: .now, by: 1)) { tick in
+        let s = max(Int(countdown.target.timeIntervalSince(model.clock(tick.date)).rounded(.up)), 0)
+        Text(NajwaFormat.render(String(format: "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60), model.prefs.digits))
             .font(.system(size: 54, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(accent)
             .lineLimit(1).minimumScaleFactor(0.4)
             .contentTransition(.numericText(countsDown: true)).animation(.snappy, value: s)
             .environment(\.layoutDirection, .leftToRight)
             .frame(maxWidth: .infinity)
             .accessibilityLabel(T("en_home_countdown_spoken", NajwaFormat.spoken(s)))
+        }
     }
     @ViewBuilder private func links(_ palette: WidgetPalette, _ accent: Color) -> some View {
         let on = model.prefs.timerAdhan || model.prefs.timerIqama
         link("timer", on ? T("timer_title") : T("timer_title") + " · " + T("settings_off"), on, .timer, palette, accent)
-        link("moon.fill", T("notify.silence_action"), model.prefs.silenceButton, .silence, palette, accent)
+        link("moon.fill", SilenceNote.until(model.now).map { T("silent_until_ios", model.time($0)) } ?? T("notify.silence_action"), model.prefs.silenceButton, .silence, palette, accent)
     }
     private func link(_ symbol: String, _ text: String, _ on: Bool, _ route: HomeRoute, _ palette: WidgetPalette, _ accent: Color) -> some View {
         Button { if route != .silence || !model.offerSilence() { model.homePath.append(route) } } label: {
@@ -321,13 +346,13 @@ struct TimeRow: View {
     var body: some View {
         let p = event.prayer, stage = countdown?.stage(at: model.now) ?? .adhan
         let running = countdown.map { $0.prayer == p && (($0.phase != .adhan && event.time <= model.now) || abs($0.target.timeIntervalSince(event.time)) < 60) } ?? false
-        let passed = event.time <= model.now && !running, accent = Madar.deepAccent(stage), large = model.prefs.largeDisplay
+        let passed = event.time <= model.now && !running, accent = Madar.deepAccent(stage), large = model.prefs.largeDisplay || model.prefs.simpleMode
         HStack(spacing: 12) {
-            SoftBadge(symbol: p == .sunrise ? "sunrise.fill" : running ? "circle.fill" : symbol(p), color: running ? accent : passed ? .secondary : Ui.mint)
+            SoftBadge(symbol: p == .sunrise ? "sunrise.fill" : running ? "circle.fill" : symbol(p), color: running ? accent : passed ? Ui.secondary : Ui.mint)
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.prefs.prayerName(event)).font(large ? .title3 : .body).fontWeight(running ? .bold : .regular).foregroundStyle(running ? accent : passed ? Ui.secondary : Ui.text)
                 if model.prefs.showIqamaCountdown && p.isPrayer && !model.prefs.isJumuah(event) {
-                    Text(T("en_home_iqama_row", model.time(event.time.addingTimeInterval(Double(model.prefs.iqama(p)) * 60)))).font(.caption).foregroundStyle(Ui.secondary)
+                    Text(T("en_home_iqama_row", model.time(event.time.addingTimeInterval(Double(model.prefs.iqama(event)) * 60)))).font(.caption).foregroundStyle(Ui.secondary)
                 }
             }
             Spacer(minLength: 4)
@@ -335,7 +360,8 @@ struct TimeRow: View {
                 Text(model.time(event.time)).font(large ? .title2 : .body).fontWeight(.bold).monospacedDigit().foregroundStyle(running ? accent : passed ? Ui.secondary : Ui.text)
                 if running { Text(t: countdown?.phase == .iqama ? "en_home_iqama_soon" : countdown?.phase == .prayer ? "widget_prayer_now" : "en_home_next").font(.caption2.weight(.medium)).foregroundStyle(accent) }
             }
-            if model.prefs.prayerLog && p.isPrayer && event.time <= model.now { mark }
+            // The mark keeps its place before its time, so the hours stay in one column.
+            if model.prefs.prayerLog { if p.isPrayer && event.time <= model.now { mark } else { Color.clear.frame(width: 36, height: 36).accessibilityHidden(true) } }
         }
         .padding(.horizontal, 16).padding(.vertical, 11)
         .background { if running { RoundedRectangle(cornerRadius: 20, style: .continuous).fill(accent.opacity(0.10)).padding(.horizontal, 5) } }
@@ -355,7 +381,7 @@ struct TimeRow: View {
                 if status != nil { Button(role: .destructive) { model.setPrayer(p, nil, on: day.date) } label: { Label(T("log_clear"), systemImage: "eraser") } }
             }
         } label: {
-            Image(systemName: status?.symbol ?? "circle").font(.system(size: 27)).foregroundStyle(status?.color ?? Ui.border).contentTransition(.symbolEffect(.replace)).frame(width: 36, height: 36)
+            Image(systemName: status?.symbol ?? "circle").font(.system(size: 27)).foregroundStyle(status?.color ?? Ui.secondary.opacity(0.7)).contentTransition(.symbolEffect(.replace)).frame(width: 36, height: 36)
         } primaryAction: {
             model.setPrayer(p, status?.prayed == true ? nil : .onTime, on: day.date)
             Haptic.done(model.prefs.haptics && status?.prayed != true)
@@ -387,7 +413,7 @@ struct RamadanCard: View {
                     IconBadge(symbol: iftar ? "sunset.fill" : "moon.stars.fill", color: Color(hex: 0xC8893A))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t: "ramadan_kareem").font(.headline)
-                        Text(T(iftar ? "ramadan_iftar" : "ramadan_suhoor", model.time(target))).font(.caption).foregroundStyle(.secondary)
+                        Text(T(iftar ? "ramadan_iftar" : "ramadan_suhoor", model.time(target))).font(.caption).foregroundStyle(Ui.secondary)
                     }
                     Spacer()
                     Text(timerInterval: model.now...max(target, model.now), countsDown: true).font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(Ui.amber).timerDigits().multilineTextAlignment(.trailing).frame(maxWidth: 110, alignment: .trailing)
@@ -421,17 +447,17 @@ struct TravelCard: View {
                     Button { model.prefs.travelSeen = TimeZone.current.identifier; if kind == .home { model.prefs.homeCity = nil } } label: { Image(systemName: "xmark").font(.footnote.weight(.bold)) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("common_close"))
                 }
                 Text(kind == .home ? T("travel_home_text") : T("travel_text", model.prefs.city.name, TimeZone.current.identifier)).font(.subheadline)
-                if kind == .away { Text(t: "travel_rukhsa").font(.caption).foregroundStyle(.secondary) }
+                if kind == .away { Text(t: "travel_rukhsa").font(.caption).foregroundStyle(Ui.secondary) }
                 // The second city, when the phone's clock is already in it (Makkah on Umrah, say): one tap.
                 let now = Date()
                 if kind == .away, let s = model.prefs.secondCity, s.timeZone.secondsFromGMT(for: now) == TimeZone.current.secondsFromGMT(for: now) {
-                    Button { model.chooseCity(s) } label: { Text(s.name).frame(maxWidth: .infinity) }.buttonStyle(.glassProminent)
+                    Button { model.chooseCity(s) } label: { Text(s.name).frame(maxWidth: .infinity) }.prominent()
                     Button { choose() } label: { Text(t: "second_city_choose").frame(maxWidth: .infinity) }.buttonStyle(.glass)
                 } else {
                     Button {
                         if kind == .home, let home = model.prefs.homeCity { model.prefs.city = home; model.prefs.homeCity = nil; model.prefs.travelSeen = nil }
                         else { choose() }
-                    } label: { Text(kind == .home ? (model.prefs.homeCity?.name ?? "") : T("second_city_choose")).frame(maxWidth: .infinity) }.buttonStyle(.glassProminent)
+                    } label: { Text(kind == .home ? (model.prefs.homeCity?.name ?? "") : T("second_city_choose")).frame(maxWidth: .infinity) }.prominent()
                 }
             }
         }
@@ -454,7 +480,7 @@ struct SecondCityCard: View {
                 SoftBadge(symbol: "globe.europe.africa.fill", size: 42)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(city.name).font(.headline)
-                    if let c { Text(T("second_city_next", p.prayerName(c), NajwaFormat.time(c.target, p))).font(.caption).foregroundStyle(.secondary) }
+                    if let c { Text(T("second_city_next", p.prayerName(c), NajwaFormat.time(c.target, p))).font(.caption).foregroundStyle(Ui.secondary) }
                 }
                 Spacer()
                 Text(NajwaFormat.time(model.now, p)).font(.title3.weight(.semibold).monospacedDigit())
@@ -570,10 +596,10 @@ struct NextStepCard: View {
     let step: NextStep
     var body: some View {
         HStack(spacing: 12) {
-            SoftBadge(symbol: symbol, size: 42)
+            SoftBadge(symbol: step.symbol, size: 42)
             VStack(alignment: .leading, spacing: 2) {
                 Text(t: "next_title").font(.caption.weight(.semibold)).foregroundStyle(Ui.mint)
-                Text(title).font(.headline).foregroundStyle(Ui.text)
+                Text(step.title(model.prefs, on: model.day)).font(.headline).foregroundStyle(Ui.text)
                 if step.left > 0 { Text(T("next_left", model.number(step.left))).font(.caption).foregroundStyle(Ui.secondary) }
                 // The prayer due now: a tap records it, holding chooses how.
                 if step.kind == .prayer { Text(t: "next_prayer_detail").font(.caption).foregroundStyle(Ui.secondary).lineLimit(2) }
@@ -584,41 +610,13 @@ struct NextStepCard: View {
                 Menu {
                     ForEach(PrayerStatus.allCases, id: \.self) { s in Button(T("log_status_" + s.rawValue.lowercased())) { model.setPrayer(p, s); Haptic.done(model.prefs.haptics) } }
                 } label: { Text(t: "action_prayed").font(.subheadline.weight(.semibold)) } primaryAction: { action() }
-                .buttonStyle(.glassProminent)
+                .prominent()
             } else if let action {
-                Button(action: action) { Text(t: "next_open").font(.subheadline.weight(.semibold)) }.buttonStyle(.glassProminent)
+                Button(action: action) { Text(t: "next_open").font(.subheadline.weight(.semibold)) }.prominent()
             }
         }
         .padding(13)
         .background(Ui.selected.opacity(0.75), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-    private var prayerName: String {
-        guard let p = step.prayer else { return "" }
-        return model.calculator.calculate(model.day, model.prefs).events.first { $0.prayer == p }.map { model.prefs.prayerName($0) } ?? p.name
-    }
-    private var title: String {
-        switch step.kind {
-        case .prayer: T("next_prayer", prayerName)
-        case .afterPrayer: T("next_after_prayer", prayerName)
-        case .morning: T("adhkar_morning")
-        case .evening: T("adhkar_evening")
-        case .sleep: T("sleep_adhkar_title")
-        case .wird: T("day_wird_title")
-        case .qada: T("next_qada")
-        case .logPrayers: T("next_log_prayers")
-        case .done: T("next_done")
-        }
-    }
-    private var symbol: String {
-        switch step.kind {
-        case .prayer: "figure.stand"
-        case .afterPrayer: "circle.dotted.circle"
-        case .morning: "sun.max.fill"
-        case .evening, .sleep: "moon.fill"
-        case .wird: "book.fill"
-        case .qada, .logPrayers: "checklist"
-        case .done: "checkmark.seal.fill"
-        }
     }
     private var action: (() -> Void)? {
         switch step.kind {

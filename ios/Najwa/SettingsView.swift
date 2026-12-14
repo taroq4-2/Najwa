@@ -35,6 +35,29 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .contact: Color(hex: 0x2F7BD6); default: Color(hex: 0x7A7F87)
         }
     }
+    private static let englishTexts = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap { Bundle(path: $0) }
+    static func english(_ key: String) -> String { englishTexts?.localizedString(forKey: key, value: "", table: nil) ?? "" }
+    /// Names that appear nowhere on the page itself. Never shown, only searched.
+    var synonyms: String {
+        switch self {
+        case .timer: "الجزيرة الديناميكية شاشة القفل نشاط مباشر عداد عد تنازلي منبه Dynamic Island Live Activity countdown lock screen StandBy alarm"
+        case .alerts: "إشعارات اشعار اختبار تجربة جرس notifications test banner"
+        case .times: "موقع مدينة توقيت صيفي حنفي تعديل الدقائق location GPS DST hanafi adjust"
+        case .iqama: "ساعة ثابتة وقت الإقامة مسجد fixed clock congregation"
+        case .sounds: "مؤذن نغمة صوت muezzin ringtone audio"
+        case .silence: "عدم الإزعاج تركيز صامت أتمتة اختصار do not disturb focus mute automation shortcut"
+        case .widgets: "ودجت ويدجت شفافية خلفية wallpaper transparent glass home screen"
+        case .reading: "ليلي مظلم خط حجم تفسير حفظ مراجعة night dark font memorize"
+        case .appearance: "ليلي داكن مبسط كبار السن لون أرقام dark mode simple elderly color"
+        case .adhkar: "ورد خط مسبحة سبحة dhikr beads font"
+        case .data: "حذف مسح نقل استعادة مجلد يومي icloud delete erase export import transfer daily"
+        case .companion: "سجل قضاء حسنات هدف tracker streak"
+        case .reminders: "سحور تراويح كهف صيام نوم قيام ramadan fasting kahf night"
+        case .khatma: "ختمة ورد صفحات plan pages"
+        case .connections: "سيري ساعة سيارة siri watch carplay"
+        default: ""
+        }
+    }
     /// Words a search may use, besides the title.
     var words: [String] {
         switch self {
@@ -43,7 +66,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .iqama: ["alerts.iqama_times", "alerts.prayer_window", "jumuah_title", "mosque_title"]
         case .sounds: ["sound_title", "section_adhan", "fajr_adhan_title", "sound_custom_ios", "iqama_sound_ios"]
         case .adhkar: ["adhkar_title", "arabic_font_ios", "line_spacing_ios", "adhkar_autonext_ios", "tasbeeh_title", "haptics_ios", "tasbeeh_keep_awake"]
-        case .homeLayout: ["en_home_today_times", "day_title", "dua_title", "extra_times_show"]
+        case .homeLayout: ["man_title_ios", "en_home_today_times", "day_title", "dua_title", "extra_times_show"]
         case .silence: ["silence_prayers_ios", "silence_now_ios", "silence.button", "silence.shortcut_name", "silence_setup_ios", "silence.test", "notify.silence_action", "silence_dnd_ios"]
         case .timer: ["alarm_title", "timer_before_adhan", "timer_before_iqama"]
         case .reminders: ["ramadan_title", "suhoor_title", "kahf_reminder", "adhkar_reminders", "qiyam_reminder", "sleep_reminder_title", "weekly_setting_title", "wird_reminder_title", "fasting_reminders", "sunrise_reminder", "duha_reminder", "taraweeh_title", "after_prayer_card_title", "log_check_setting"]
@@ -102,9 +125,13 @@ struct SettingsView: View {
                             grid(g.2)
                         }
                         Text(verbatim: T("brand_version", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") + (Locale.current.language.languageCode?.identifier == "ar" ? " · اللهم ارحم ابي" : ""))
-                            .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 10)
+                            .font(.footnote).foregroundStyle(Ui.secondary).frame(maxWidth: .infinity).padding(.top, 10)
                     } else {
-                        let found = SettingsPage.allCases.filter { p in ([p.key] + p.words).contains { NajwaFormat.searchKey(T($0)).contains(NajwaFormat.searchKey(query)) } }
+                        let wanted = NajwaFormat.searchKey(query)
+                        let found = SettingsPage.allCases.filter { p in
+                            // In the language shown, in English, or in other words people use for it.
+                            NajwaFormat.searchKey(p.synonyms).contains(wanted) || ([p.key] + p.words).contains { NajwaFormat.searchKey(T($0)).contains(wanted) || NajwaFormat.searchKey(SettingsPage.english($0)).contains(wanted) }
+                        }
                         if found.isEmpty { ContentUnavailableView(T("settings_search_none"), systemImage: "magnifyingglass") } else { grid(found) }
                     }
                 }
@@ -113,7 +140,7 @@ struct SettingsView: View {
             }
             .background { BrandBackground() }
             .navigationTitle("tab.settings")
-            .searchable(text: $query, prompt: T("settings_search"))
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: T("settings_search"))
             .navigationDestination(for: SettingsPage.self) { SettingsPageView(page: $0) }
             .task(id: model.notificationsAllowed) { await model.refreshPermission(); await health.check(model.prefs) }
             .onChange(of: model.prefs) { _, p in Task { await health.check(p) } }
@@ -167,7 +194,7 @@ struct SettingsView: View {
         case .adhkar: return T(m.adhkarList ? "adhkar_view_list" : "adhkar_view_cards")
         case .widgets: return T("widget_transparency_display", 100 - m.widgetOpacity)
         case .homeLayout: return model.number(HomeBlock.allCases.filter { b in switch b { case .day: m.companion && m.companionSummary; case .extras: m.showExtraTimes; case .dua: m.dailyDua; default: !m.homeHidden.contains(b) } }.count) + " / " + model.number(HomeBlock.allCases.count)
-        case .reminders: return T(m.adhkarReminders || m.kahfReminder || m.wirdReminder || m.weeklySummary ? "settings_on" : "settings_off")
+        case .reminders: return T(m.anyReminder ? "settings_on" : "settings_off")
         case .timer: return m.timerAdhan || m.timerIqama ? T("timer_summary", model.number(m.timerAdhan ? m.timerAdhanLead : m.timerIqamaLead)) : T("settings_off")
         case .silence: return T(m.silenceButton ? "settings_on" : "settings_off")
         case .mosques: return m.mosque?.name
@@ -176,6 +203,17 @@ struct SettingsView: View {
         case .appearance: return T(m.theme == .system ? "theme.system" : m.theme == .dark ? "theme.dark" : "theme.light")
         case .language: return Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "")
         default: return nil
+        }
+    }
+}
+
+/// What iPhone does not allow, and the button that leads to its switch.
+struct FixNote: View {
+    let key: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(t: key).font(.footnote).foregroundStyle(Ui.amber)
+            Button(T("settings_fix")) { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }.buttonStyle(.glass).font(.footnote)
         }
     }
 }
@@ -191,7 +229,8 @@ struct PageLink<Label: View>: View {
 /// The page behind a settings tile, from wherever it is opened.
 struct SettingsPageView: View {
     let page: SettingsPage
-    var body: some View {
+    var body: some View { if page == .share { content } else { content.readableForm() } }
+    @ViewBuilder private var content: some View {
         switch page {
         case .times: CalculationView()
         case .alerts: AlertsView()
@@ -219,6 +258,16 @@ struct SettingsPageView: View {
     }
 }
 
+/// On a wide screen a form keeps to a readable column, its background and its scrolling still edge to edge.
+private struct ReadableForm: ViewModifier {
+    @State private var margin: CGFloat = 0
+    func body(content: Content) -> some View {
+        content.contentMargins(.horizontal, margin > 0 ? margin : nil, for: .scrollContent)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { margin = max(($0 - 720) / 2, 0) }
+    }
+}
+extension View { func readableForm() -> some View { modifier(ReadableForm()) } }
+
 // MARK: Timer
 
 /// The timer, as it appears on the device: Dynamic Island, lock screen, StandBy, Apple Watch and CarPlay.
@@ -238,7 +287,9 @@ struct TimerSettingsView: View {
                     Text(t: "timer_look_minimal").tag(TimerLook.minimal)
                 }.pickerStyle(.segmented)
                 Button { Task { demo = await PrayerTimers.demo(model.prefs) } } label: { Label(T("timer_try"), systemImage: "play.circle") }
-                if demo == false { Text(t: "timer_off_system").font(.footnote).foregroundStyle(Ui.amber) }
+                if demo == false {
+                    if PrayerTimers.allowed { Text(t: "timer_failed_ios").font(.footnote).foregroundStyle(Ui.amber) } else { FixNote(key: "timer_off_system") }
+                }
             } footer: { Text(t: "timer_help") }
             Section {
                 Toggle(isOn: p.timerAdhan) { Label(T("timer_before_adhan"), systemImage: "bell") }
@@ -256,7 +307,7 @@ struct TimerSettingsView: View {
                 Toggle(isOn: alarm(p.alarmAdhan)) { Label(T("alarm_at_adhan"), systemImage: "alarm") }
                 Toggle(isOn: alarm(p.alarmIqama)) { Label(T("alarm_at_iqama"), systemImage: "alarm.waves.left.and.right") }
                 if model.prefs.alarmAdhan || model.prefs.alarmIqama { PrayerChips(selection: p.alarmPrayers) }
-                if alarmDenied { Text(t: "alarm_denied").font(.footnote).foregroundStyle(Ui.amber) }
+                if alarmDenied { FixNote(key: "alarm_denied") }
             } header: { Text(t: "alarm_title") } footer: { Text(t: "alarm_help") }
             Section { LabeledContent(T("timer_scheduled"), value: model.number(PrayerTimers.scheduled)) } footer: { Text(t: "timer_daily_help") }
         }
@@ -273,8 +324,11 @@ struct TimerSettingsView: View {
             Slider(value: Binding(get: { Double(value.wrappedValue) }, set: { value.wrappedValue = Int($0.rounded()) }), in: Double(range.lowerBound)...Double(range.upperBound), step: 1)
             HStack(spacing: 8) {
                 ForEach([3, 5, 10, 15], id: \.self) { n in
-                    Button { value.wrappedValue = n } label: { Text(model.number(n)).font(.subheadline.weight(.medium)).frame(maxWidth: .infinity) }
-                        .buttonStyle(.bordered).tint(value.wrappedValue == n ? Madar.green : .secondary)
+                    let on = value.wrappedValue == n
+                    Button { value.wrappedValue = n } label: {
+                        Text(model.number(n)).font(.subheadline.weight(on ? .semibold : .regular)).foregroundStyle(on ? .white : .primary).frame(maxWidth: .infinity, minHeight: 36)
+                            .background(on ? AnyShapeStyle(Ui.solid) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule())
+                    }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
         }
@@ -325,8 +379,8 @@ struct PrayerChips: View {
             ForEach(Prayer.daily, id: \.self) { p in
                 let on = selection.contains(p)
                 Button { selection.formSymmetricDifference([p]) } label: {
-                    Text(p.title).font(.footnote.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(on ? .white : .primary)
-                        .frame(maxWidth: .infinity).padding(.vertical, 8)
+                    Text(p.title).font(.footnote.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(on ? .white : .primary).padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity, minHeight: 36)
                         .background(on ? AnyShapeStyle(Color(hex: AccentStyle.current.light)) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule())
                 }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
             }
@@ -349,7 +403,7 @@ struct CalculationView: View {
             Section("settings.city") {
                 Button { showCity = true } label: { LabeledContent(model.prefs.city.name, value: model.prefs.city.zone) }.foregroundStyle(.primary)
                 Button { location.locate() } label: { if location.busy { ProgressView() } else { Label(T("locate_my_location"), systemImage: "location") } }
-                if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(Ui.amber) }
+                if location.denied { FixNote(key: "locate_denied") }
                 if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(Ui.amber) }
             }
             Section {
@@ -367,8 +421,8 @@ struct CalculationView: View {
                     Stepper(value: $model.prefs.customFajr, in: 1...30, step: 0.5) { LabeledContent("settings.fajr_angle", value: NajwaFormat.render("\(model.prefs.customFajr)°", model.prefs.digits)) }
                     Stepper(value: $model.prefs.customIsha, in: 1...30, step: 0.5) { LabeledContent("settings.isha_angle", value: NajwaFormat.render("\(model.prefs.customIsha)°", model.prefs.digits)) }
                 }
-                if model.prefs.method == .ummAlQura { Text(t: "method_note_interval").font(.footnote).foregroundStyle(.secondary) }
-                if [.qatar, .dubai, .turkey, .singapore].contains(model.prefs.method) { Text(t: "method_note_adjusted").font(.footnote).foregroundStyle(.secondary) }
+                if model.prefs.method == .ummAlQura { Text(t: "method_note_interval").font(.footnote).foregroundStyle(Ui.secondary) }
+                if [.qatar, .dubai, .turkey, .singapore].contains(model.prefs.method) { Text(t: "method_note_adjusted").font(.footnote).foregroundStyle(Ui.secondary) }
                 Picker("settings.asr", selection: $model.prefs.hanafi) { Text("asr.standard").tag(false); Text("asr.hanafi").tag(true) }
                 Picker("settings.high_latitude", selection: $model.prefs.highLatitude) {
                     ForEach(HighLatitude.allCases, id: \.self) { Text(T("high." + $0.rawValue)).tag($0) }
@@ -384,10 +438,10 @@ struct CalculationView: View {
             } header: { Text(t: "offsets_title") } footer: { Text(t: "offsets_help") }
             Section {
                 Stepper(value: $model.prefs.hijriOffset, in: -2...2) { LabeledContent(T("hijri_title"), value: signed(model.prefs.hijriOffset)) }
-                Text(NajwaFormat.hijri(model.now, zone: model.prefs.city.timeZone, offset: model.prefs.hijriOffset, digits: model.prefs.digits)).font(.footnote).foregroundStyle(.secondary)
+                Text(NajwaFormat.hijri(model.now, zone: model.prefs.city.timeZone, offset: model.prefs.hijriOffset, digits: model.prefs.digits)).font(.footnote).foregroundStyle(Ui.secondary)
                 Stepper(value: $model.prefs.elevation, in: 0...6000, step: 50) { LabeledContent(T("elevation_title"), value: model.prefs.elevation == 0 ? T("elevation_sea") : T("elevation_meters", model.prefs.elevation)) }
                 Picker(T("elevation_title"), selection: $model.prefs.elevation) { ForEach([0, 250, 500, 1000, 1500, 2000], id: \.self) { Text($0 == 0 ? T("elevation_sea") : model.number($0)).tag($0) } }.pickerStyle(.segmented).labelsHidden()
-                Text(t: "elevation_help").font(.footnote).foregroundStyle(.secondary)
+                Text(t: "elevation_help").font(.footnote).foregroundStyle(Ui.secondary)
                 Toggle(T("extra_times_show"), isOn: $model.prefs.showExtraTimes)
             }
         }
@@ -437,8 +491,8 @@ struct AlertsView: View {
                 }
             } header: { Text(t: "prayer_jumuah") }
             Section {
-                Toggle(isOn: $model.prefs.timeSensitive) { VStack(alignment: .leading, spacing: 2) { Text(t: "time_sensitive_ios"); Text(t: "time_sensitive_help_ios").font(.caption).foregroundStyle(.secondary) } }
-                Toggle(isOn: $model.prefs.hideDetails) { VStack(alignment: .leading, spacing: 2) { Text(t: "hide_details_ios"); Text(t: "hide_details_help_ios").font(.caption).foregroundStyle(.secondary) } }
+                Toggle(isOn: $model.prefs.timeSensitive) { VStack(alignment: .leading, spacing: 2) { Text(t: "time_sensitive_ios"); Text(t: "time_sensitive_help_ios").font(.caption).foregroundStyle(Ui.secondary) } }
+                Toggle(isOn: $model.prefs.hideDetails) { VStack(alignment: .leading, spacing: 2) { Text(t: "hide_details_ios"); Text(t: "hide_details_help_ios").font(.caption).foregroundStyle(Ui.secondary) } }
             } header: { Text(t: "lock_privacy_ios") }
             AlertStatusSection()
             Section {
@@ -450,7 +504,7 @@ struct AlertsView: View {
                         trial = prayer != nil ? T("trial_scheduled_ios") : T("status_needs_ios")
                     }
                 } label: { Label(T("trial_start"), systemImage: "play.circle.fill") }
-                if let trial { Text(trial).font(.footnote).foregroundStyle(.secondary) }
+                if let trial { Text(trial).font(.footnote).foregroundStyle(Ui.secondary) }
             } header: { Text(t: "trial_title") } footer: { Text(t: "trial_description_ios") }
             Section {} footer: { Text("alerts.footer") }
         }
@@ -477,7 +531,7 @@ struct AlertPreview: View {
                     Text(T("alert_adhan_title_ios", p.hideDetails ? T("intent_prayer") : card.name)).font(.subheadline.weight(.semibold))
                     if p.hideDetails { Text(t: "system_private_alert").font(.footnote) } else {
                         Text(momentsLine(card.adhan, card.iqama, p)).font(.footnote.weight(.semibold))
-                        Text(left + p.city.name + " · " + card.hijri).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        Text(left + p.city.name + " · " + card.hijri).font(.caption).foregroundStyle(Ui.secondary).lineLimit(2)
                     }
                 }
                 Spacer(minLength: 4)
@@ -498,19 +552,34 @@ struct IqamaView: View {
     var body: some View {
         let day = model.days.first { $0.date == CivilDate(model.now, in: model.prefs.city.timeZone) }
         Form {
-            Section { Text(t: "iqama_intro_ios").font(.subheadline).foregroundStyle(.secondary) }
+            Section { Text(t: "iqama_intro_ios").font(.subheadline).foregroundStyle(Ui.secondary) }
             Section {
                 ForEach(Prayer.daily, id: \.self) { p in
                     Stepper(value: Binding(get: { model.prefs.iqama(p) }, set: { model.prefs.iqamaMinutes[p] = $0; model.prefs.activeMosque = nil }), in: 1...120) {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack { Text(p.title); Spacer(); Text(T("minutes_ios", model.number(model.prefs.iqama(p)))).foregroundStyle(Ui.mint).contentTransition(.numericText()) }
-                            if let t = day?.time(p) { Text(T("system_adhan") + " " + model.time(t) + " · " + T("system_iqama") + " " + model.time(t.addingTimeInterval(Double(model.prefs.iqama(p)) * 60))).font(.caption).foregroundStyle(.secondary) }
+                            if let t = day?.time(p) { Text(T("system_adhan") + " " + model.time(t) + " · " + T("system_iqama") + " " + model.time(t.addingTimeInterval(Double(minutes(p, t)) * 60))).font(.caption).foregroundStyle(Ui.secondary) }
                         }
                     }
+                    .disabled(model.prefs.iqamaClock[p] != nil)
                 }
                 PageLink(.mosques) { LabeledContent(T("mosque_title"), value: model.prefs.mosque?.name ?? "") }
-                Button(T("defaults_ios")) { model.prefs.iqamaMinutes = defaultIqamaMinutes; model.prefs.activeMosque = nil }
+                Button(T("defaults_ios")) { var d = model.prefs; d.iqamaMinutes = defaultIqamaMinutes; d.iqamaClock = [:]; d.activeMosque = nil; model.prefs = d }
             } header: { Text("alerts.iqama_times") } footer: { Text("alerts.iqama_footer") }
+            Section {
+                ForEach(Prayer.daily, id: \.self) { p in
+                    Toggle(p.title, isOn: Binding(get: { model.prefs.iqamaClock[p] != nil }, set: { on in
+                        var d = model.prefs
+                        d.iqamaClock[p] = on ? suggested(p, day?.time(p)) : nil
+                        d.activeMosque = nil
+                        model.prefs = d
+                    }))
+                    if model.prefs.iqamaClock[p] != nil {
+                        DatePicker(T("system_iqama"), selection: clock(p), displayedComponents: .hourAndMinute).environment(\.timeZone, model.prefs.city.timeZone)
+                        if let t = day?.time(p), model.prefs.clockIqama(PrayerEvent(prayer: p, time: t)) == nil { Text(t: "iqama_clock_far_ios").font(.footnote).foregroundStyle(Ui.amber) }
+                    }
+                }
+            } header: { Text(t: "iqama_clock_title_ios") } footer: { Text(t: "iqama_clock_help_ios") }
             Section {
                 Toggle("appearance.iqama_countdown", isOn: $model.prefs.showIqamaCountdown)
             }
@@ -530,6 +599,24 @@ struct IqamaView: View {
             } header: { Text(t: "prayer_jumuah") }
         }
         .navigationTitle(T("iqama_page_ios"))
+    }
+    /// Today's minutes; on Friday still those of an ordinary noon prayer.
+    private func minutes(_ p: Prayer, _ adhan: Date) -> Int { model.prefs.clockIqama(PrayerEvent(prayer: p, time: adhan)) ?? model.prefs.iqama(p) }
+    private var calendar: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = model.prefs.city.timeZone; return c }
+    /// The iqama of today, at the next five minutes.
+    private func suggested(_ p: Prayer, _ adhan: Date?) -> Int {
+        guard let adhan else { return 720 }
+        let t = calendar.dateComponents([.hour, .minute], from: adhan.addingTimeInterval(Double(model.prefs.iqama(p)) * 60))
+        return (((t.hour ?? 0) * 60 + (t.minute ?? 0) + 4) / 5 * 5) % 1440
+    }
+    private func clock(_ p: Prayer) -> Binding<Date> {
+        Binding(get: {
+            let m = model.prefs.iqamaClock[p] ?? 720
+            return calendar.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: model.now) ?? model.now
+        }, set: { d in
+            let t = calendar.dateComponents([.hour, .minute], from: d)
+            model.prefs.iqamaClock[p] = (t.hour ?? 0) * 60 + (t.minute ?? 0)
+        })
     }
 }
 
@@ -626,7 +713,7 @@ struct AdhkarSettingsView: View {
         Form {
             Section {
                 Text(Adhkar.morning.dropFirst().first?.text ?? Adhkar.kursi)
-                    .font(DhikrFont.font(model.prefs.arabicFont, 24 * model.prefs.adhkarScale)).lineSpacing(11 * model.prefs.adhkarSpacing).multilineTextAlignment(.center)
+                    .font(DhikrFont.font(model.prefs.arabicFont, 24 * model.prefs.adhkarScale)).lineSpacing(11 * model.prefs.adhkarScale * model.prefs.adhkarSpacing).multilineTextAlignment(.center)
                     .foregroundStyle(model.prefs.adhkarColors ? Color(palette.ink) : .primary)
                     .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, maxHeight: 210).padding(.vertical, 8)
                     .listRowBackground(model.prefs.adhkarColors ? Color(palette.page) : nil)
@@ -643,7 +730,7 @@ struct AdhkarSettingsView: View {
                     Text(t: "line_spacing_ios")
                     HStack { Image(systemName: "arrow.down.and.line.horizontal.and.arrow.up"); Slider(value: $model.prefs.adhkarSpacing, in: 0.3...2.4, step: 0.1); Image(systemName: "arrow.up.and.line.horizontal.and.arrow.down") }
                 }
-                Toggle(isOn: $model.prefs.adhkarColors) { VStack(alignment: .leading, spacing: 2) { Text(t: "adhkar_colors_ios"); Text(t: "adhkar_colors_help_ios").font(.caption).foregroundStyle(.secondary) } }
+                Toggle(isOn: $model.prefs.adhkarColors) { VStack(alignment: .leading, spacing: 2) { Text(t: "adhkar_colors_ios"); Text(t: "adhkar_colors_help_ios").font(.caption).foregroundStyle(Ui.secondary) } }
                 if model.prefs.adhkarColors { PageLink(.reading) { Text(t: "reading_colors_title") } }
             } header: { Text(t: "font_header_ios") }
             Section {
@@ -653,7 +740,7 @@ struct AdhkarSettingsView: View {
                 }.pickerStyle(.segmented)
                 Toggle(T("adhkar_autonext_ios"), isOn: $model.prefs.adhkarAutoNext)
                 Toggle(T("adhkar_source_ios"), isOn: $model.prefs.adhkarSource)
-                Toggle(isOn: $model.prefs.companionFocus) { VStack(alignment: .leading, spacing: 2) { Text(t: "companion_focus"); Text(t: "companion_focus_help").font(.caption).foregroundStyle(.secondary) } }
+                Toggle(isOn: $model.prefs.companionFocus) { VStack(alignment: .leading, spacing: 2) { Text(t: "companion_focus"); Text(t: "companion_focus_help").font(.caption).foregroundStyle(Ui.secondary) } }
                 Toggle(T("haptics_ios"), isOn: $model.prefs.haptics)
                 Toggle(T("tasbeeh_title") + " · " + T("tasbeeh_haptics"), isOn: $model.prefs.tasbeehHaptics)
                 Toggle(T("tasbeeh_keep_awake"), isOn: $model.prefs.adhkarAwake)
@@ -682,11 +769,14 @@ struct HomeLayoutView: View {
                 ForEach(model.prefs.homeBlocks, id: \.self) { b in
                     HStack {
                         Image(systemName: symbol(b)).foregroundStyle(Ui.mint).frame(width: 28)
-                        Toggle(isOn: shown(b)) { VStack(alignment: .leading, spacing: 2) { Text(t: key(b)); if let h = help(b) { Text(t: h).font(.caption).foregroundStyle(.secondary) } } }
+                        Toggle(isOn: shown(b)) { VStack(alignment: .leading, spacing: 2) { Text(t: key(b)); if let h = help(b) { Text(t: h).font(.caption).foregroundStyle(Ui.secondary) } } }
                     }
                 }
                 .onMove { from, to in var o = model.prefs.homeBlocks; o.move(fromOffsets: from, toOffset: to); model.prefs.homeOrder = o }
             } footer: { Text(t: "home_layout_help_ios") }
+            if !Manasik.approved {
+                Section { Toggle(isOn: $model.prefs.manasikTrial) { VStack(alignment: .leading, spacing: 2) { Text(t: "man_trial_ios"); Text(t: "man_trial_help_ios").font(.caption).foregroundStyle(Ui.secondary) } } }
+            }
             Section { Button(T("home_layout_reset_ios")) { var p = model.prefs; p.homeOrder = HomeBlock.allCases; p.homeHidden = []; p.companion = true; p.companionSummary = true; p.dailyDua = true; model.prefs = p } }
         }
         .environment(\.editMode, .constant(.active))
@@ -706,7 +796,7 @@ struct HomeLayoutView: View {
     }
     private func help(_ b: HomeBlock) -> String? { switch b { case .day: "companion_summary_help"; case .ramadan: "ramadan_mode_help"; case .second: "second_city_help"; default: nil } }
     private func symbol(_ b: HomeBlock) -> String {
-        switch b { case .tools: "square.grid.2x2"; case .ramadan: "moon.stars"; case .kahf: "book.pages"; case .day: "checklist"; case .times: "clock"; case .extras: "sparkles"; case .second: "globe"; case .dua: "hands.and.sparkles" }
+        switch b { case .tools: "square.grid.2x2"; case .ramadan: "moon.stars"; case .kahf: "book.pages"; case .day: "checklist"; case .times: "clock"; case .extras: "sparkles"; case .second: "globe"; case .dua: "text.quote" }
     }
 }
 
@@ -729,11 +819,11 @@ struct SilenceView: View {
                             .background(LinearGradient(colors: [Color(hex: 0x8F7BE8), Color(hex: 0x4B3DA6)], startPoint: .top, endPoint: .bottom), in: Circle())
                         VStack(alignment: .leading, spacing: 3) {
                             Text(t: PrayerSilence.ready ? "silence_ready_ios" : "silence_setup_ios").font(.headline)
-                            Text(t: PrayerSilence.ready ? "silence_ready_help_ios" : "silence_setup_help_ios").font(.footnote).foregroundStyle(.secondary)
+                            Text(t: PrayerSilence.ready ? "silence_ready_help_ios" : "silence_setup_help_ios").font(.footnote).foregroundStyle(Ui.secondary)
                         }
                     }
                     if let link = PrayerSilence.link {
-                        Link(destination: link) { Label(T("silence_add_ios"), systemImage: "plus.circle.fill").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }.buttonStyle(.glassProminent)
+                        Link(destination: link) { Label { Text(t: "silence_add_ios") } icon: { Image(systemName: "plus.circle.fill").foregroundStyle(.white) }.font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }.prominent()
                     }
                     Button { PrayerSilence.run(model.prefs, minutes: 1) } label: { Label("silence.test", systemImage: "play.circle").frame(maxWidth: .infinity).padding(.vertical, 4) }.buttonStyle(.glass)
                 }
@@ -794,7 +884,7 @@ struct SilenceView: View {
     private func step(_ i: Int, _ key: String) -> some View { stepText(i, T(key)) }
     private func stepText(_ i: Int, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Text(model.number(i)).font(.caption.bold()).foregroundStyle(.white).frame(width: 22, height: 22).background(Madar.green, in: Circle())
+            Text(model.number(i)).font(.caption.bold()).foregroundStyle(.white).frame(width: 22, height: 22).background(Ui.solid, in: Circle())
             Text(text).font(.subheadline)
         }
     }
@@ -846,7 +936,7 @@ struct RemindersView: View {
         Toggle(isOn: Binding(get: { on.wrappedValue }, set: { v in on.wrappedValue = v; if v && !model.notificationsAllowed && key != "ramadan_mode" { Task { _ = await model.requestNotifications() } } })) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(t: key)
-                if let help, T(help) != help { Text(t: help).font(.caption).foregroundStyle(.secondary) }
+                if let help, T(help) != help { Text(t: help).font(.caption).foregroundStyle(Ui.secondary) }
             }
         }
     }
@@ -893,7 +983,7 @@ struct CompanionView: View {
             } header: { Text(t: "goal_title") } footer: { Text(T("goal_help") + "\n" + T("goal_note")) }
             // The widget's own rows live on the widgets page; one way there instead of a second copy.
             Section { PageLink(.widgets) { Text(t: "widget_day_settings") } }
-            Section { Text(t: "reward_disclaimer").font(.footnote); Text(t: "companion_review_help").font(.footnote).foregroundStyle(.secondary) } header: { Text(t: "companion_review_title") }
+            Section { Text(t: "reward_disclaimer").font(.footnote); Text(t: "companion_review_help").font(.footnote).foregroundStyle(Ui.secondary) } header: { Text(t: "companion_review_title") }
             Section {
                 Button(T("companion_delete"), role: .destructive) { confirm = true }
                 Button(T("delete_everything_ios"), role: .destructive) { confirmAll = true }
@@ -922,7 +1012,7 @@ struct AppearanceView: View {
                             VStack(spacing: 6) {
                                 Circle().fill(LinearGradient(colors: [Color(hex: a.dark), Color(hex: a.fill), Color(hex: a.nightStart)], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 40, height: 40)
                                     .overlay { if on { Image(systemName: "checkmark").font(.headline).foregroundStyle(.white) } }
-                                Text(T("accent_" + a.rawValue.lowercased())).font(.caption2).foregroundStyle(on ? .primary : .secondary).lineLimit(1).minimumScaleFactor(0.7)
+                                Text(T("accent_" + a.rawValue.lowercased())).font(.caption2).foregroundStyle(on ? Ui.text : Ui.secondary).lineLimit(1).minimumScaleFactor(0.7)
                             }.frame(maxWidth: .infinity)
                         }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                     }
@@ -932,7 +1022,8 @@ struct AppearanceView: View {
                 Text("theme.system").tag(ThemeChoice.system); Text("theme.light").tag(ThemeChoice.light); Text("theme.dark").tag(ThemeChoice.dark)
             }.pickerStyle(.inline)
             Section {
-                Toggle(isOn: $model.prefs.largeDisplay) { VStack(alignment: .leading, spacing: 2) { Text(t: "large_display"); Text(t: "large_display_help").font(.caption).foregroundStyle(.secondary) } }
+                Toggle(isOn: $model.prefs.simpleMode) { VStack(alignment: .leading, spacing: 2) { Text(t: "simple_mode_ios"); Text(t: "simple_mode_help_ios").font(.caption).foregroundStyle(Ui.secondary) } }
+                Toggle(isOn: $model.prefs.largeDisplay) { VStack(alignment: .leading, spacing: 2) { Text(t: "large_display"); Text(t: "large_display_help").font(.caption).foregroundStyle(Ui.secondary) } }
                 Toggle("appearance.hour24", isOn: $model.prefs.hour24)
                 Picker(T("digits_title"), selection: $model.prefs.digits) {
                     Text(t: "digits_auto").tag(Digits.auto); Text(verbatim: "١٢٣").tag(Digits.arabic); Text(verbatim: "123").tag(Digits.latin)
@@ -1007,10 +1098,10 @@ struct ConnectionsView: View {
                      ("link_action", "button.programmable"), ("link_watch", "applewatch"), ("link_standby", "platter.filled.bottom.iphone")], id: \.0) { item in
                 Section {
                     HStack(alignment: .top, spacing: 14) {
-                        Image(systemName: item.1).font(.title2).foregroundStyle(Madar.green).frame(width: 34)
+                        Image(systemName: item.1).font(.title2).foregroundStyle(Ui.mint).frame(width: 34)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(T(item.0 + "_title")).font(.headline)
-                            Text(T(item.0 + "_text")).font(.subheadline).foregroundStyle(.secondary)
+                            Text(T(item.0 + "_text")).font(.subheadline).foregroundStyle(Ui.secondary)
                         }
                     }
                 }
@@ -1049,7 +1140,7 @@ struct InfoView: View {
                     Link("os73.com", destination: URL(string: "https://os73.com/")!)
                     NavigationLink(T("contact_title_ios")) { ContactView() }
                     NavigationLink(T("whats_new_title")) { WhatsNewView() }
-                    Text(verbatim: NSLocalizedString("about_made_by", comment: "")).font(.footnote).foregroundStyle(.secondary)
+                    Text(verbatim: NSLocalizedString("about_made_by", comment: "")).font(.footnote).foregroundStyle(Ui.secondary)
                 }
             }
         }
@@ -1078,7 +1169,7 @@ struct CityPickerView: View {
                 if !second {
                     Section {
                         Button { location.locate() } label: { if location.busy { ProgressView() } else { Label(T("locate_button"), systemImage: "location.fill") } }
-                        if location.denied { Text(t: "locate_denied").font(.footnote).foregroundStyle(Ui.amber) }
+                        if location.denied { FixNote(key: "locate_denied") }
                         if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(Ui.amber) }
                     }
                 }
@@ -1090,7 +1181,7 @@ struct CityPickerView: View {
                                 HStack {
                                     Text(place.label)
                                     Spacer()
-                                    if (second ? model.prefs.secondCity : model.prefs.city)?.catalogId == place.id { Image(systemName: "checkmark").foregroundStyle(Madar.green) }
+                                    if (second ? model.prefs.secondCity : model.prefs.city)?.catalogId == place.id { Image(systemName: "checkmark").foregroundStyle(Ui.mint) }
                                 }
                             }.foregroundStyle(.primary)
                         }
@@ -1100,7 +1191,7 @@ struct CityPickerView: View {
             }
             .searchable(text: $query, prompt: Text("city.search"))
             .onChange(of: query) { _, _ in search() }
-            .navigationTitle(second ? Text(t: "second_city_title") : Text("city.title"))
+            .navigationTitle(second ? Text(t: "second_city_title") : Text("city.title")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(T("common_close")) } }
             .sheet(isPresented: $choosing) { CountryPicker(countries: countries) { country = $0; query = ""; search() } }
             .sheet(isPresented: $manual) { ManualCityView { choose($0) } }

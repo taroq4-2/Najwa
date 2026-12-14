@@ -56,7 +56,8 @@ enum DemoData {
         default: break
         }
         if let r = value("-NajwaRoute") {
-            model.homePath = ["log": [HomeRoute.log], "tasbeeh": [.tasbeeh], "qibla": [.qibla], "month": [.timetable], "hasanat": [.hasanat]][r] ?? []
+            model.homePath = ["log": [HomeRoute.log], "tasbeeh": [.tasbeeh], "qibla": [.qibla], "month": [.timetable], "hasanat": [.hasanat], "manasik": [.manasik], "tawaf": [.manasik, .rite("umrah.tawaf")], "sai": [.manasik, .rite("umrah.sai")]][r] ?? []
+            if ["manasik", "tawaf", "sai"].contains(r) { model.prefs.manasikTrial = true }
         }
         if let page = value("-NajwaPage").flatMap(Int.init) { model.tab = .mushaf; model.openPage = page }
         if let c = value("-NajwaAdhkar").flatMap(AdhkarCategory.init(rawValue:)) { model.tab = .adhkar; model.adhkarCategory = c }

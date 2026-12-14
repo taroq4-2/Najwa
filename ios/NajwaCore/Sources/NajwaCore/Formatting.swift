@@ -107,6 +107,17 @@ public enum NajwaFormat {
     }
 
     /// Umm al-Qura Hijri date, e.g. "٧ جمادى الآخرة ١٤٤٨ هـ".
+    /// "Friday, 3 January · 5:12 am", in the city's time unless another zone is asked for.
+    public static func dayAndTime(_ date: Date, _ prefs: Preferences, zone: TimeZone? = nil, locale: Locale = .current) -> String {
+        var p = prefs
+        if let zone { p.city.zone = zone.identifier }
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = p.city.timeZone
+        f.locale = latinDigits(locale)
+        f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
+        return render(f.string(from: date), prefs.digits, locale: locale) + " · " + time(date, p, locale: locale)
+    }
     public static func hijri(_ date: Date, zone: TimeZone, offset: Int = 0, digits: Digits = .auto, locale: Locale = .current) -> String {
         var calendar = Calendar(identifier: .islamicUmmAlQura)
         calendar.timeZone = zone

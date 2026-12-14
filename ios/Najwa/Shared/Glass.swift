@@ -128,6 +128,8 @@ struct GlassBackground: View {
             else if prefs.widgetGlass, let image = Wallpaper.load() { WallpaperPiece(family: family ?? environmentFamily, spot: spot, image: image) }
             else { (light ? Color(hex: 0xF5F3EB) : Color(hex: 0x071715)) }
             palette.background.opacity(strength)
+            // However clear the glass, words keep a quiet ground to stand on.
+            (light ? Color.white : .black).opacity((1 - strength) * 0.34)
             OrbitBands(accent: accent, light: light)
             // Light on the glass: a sheen from above and a bright lip.
             LinearGradient(stops: [.init(color: .white.opacity(light ? 0.55 : 0.16), location: 0), .init(color: .white.opacity(light ? 0.12 : 0.03), location: 0.28), .init(color: .clear, location: 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)

@@ -1,29 +1,6 @@
 import SwiftUI
 import NajwaCore
 
-extension AdhkarCategory {
-    var titleKey: String {
-        switch self {
-        case .morning: "adhkar_morning"
-        case .evening: "adhkar_evening"
-        case .after: "adhkar_after_prayer"
-        case .sleep: "adhkar_sleep"
-        case .waking: "adhkar_waking"
-        case .mosque: "adhkar_mosque"
-        }
-    }
-    var symbol: String {
-        switch self {
-        case .morning: "sun.max.fill"
-        case .evening: "moon.fill"
-        case .after: "hands.and.sparkles.fill"
-        case .sleep: "bed.double.fill"
-        case .waking: "sunrise.fill"
-        case .mosque: "building.columns.fill"
-        }
-    }
-}
-
 /// Adhkar: one glass card per dhikr turned like pages, a large counter that moves on by itself, or a plain list.
 struct AdhkarView: View {
     @EnvironmentObject private var model: AppModel
@@ -39,6 +16,12 @@ struct AdhkarView: View {
     @Environment(\.colorScheme) private var scheme
     private var palette: ReadingPalette { ReadingPalette.resolve(model.prefs, scheme) }
     private var ink: Color { model.prefs.adhkarColors ? Color(palette.ink) : .primary }
+    /// Quiet words on whatever the page is coloured.
+    private var soft: Color { model.prefs.adhkarColors ? Color(palette.muted) : Ui.secondary }
+    /// A wide card on iPad holds larger words.
+    private func base(_ phone: Double) -> Double { wide == .regular ? (phone * 1.26).rounded() : phone }
+    @Environment(\.horizontalSizeClass) private var wide
+    @Environment(\.accessibilityReduceMotion) private var still
     private var items: [Dhikr] { Adhkar.items(category) }
 
     var body: some View {
@@ -51,6 +34,7 @@ struct AdhkarView: View {
             .background { if model.prefs.adhkarColors { Color(palette.page).ignoresSafeArea() } else { BrandBackground() } }
             .navigationTitle(T("adhkar_title"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(model.prefs.adhkarColors ? (palette.dark ? .dark : .light) : nil, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -116,7 +100,7 @@ struct AdhkarView: View {
         Haptic.done(model.prefs.haptics)
         if values.allSatisfy({ $0 == 0 }) { finished(c) }
         guard !model.prefs.adhkarList, model.prefs.adhkarAutoNext, let next = remaining.indices.first(where: { $0 > i && remaining[$0] > 0 }) ?? remaining.firstIndex(where: { $0 > 0 }) else { return }
-        Task { try? await Task.sleep(for: .milliseconds(420)); if category == c { withAnimation(.snappy) { index = next } } }
+        Task { try? await Task.sleep(for: .milliseconds(420)); if category == c { withAnimation(still ? nil : .snappy) { index = next } } }
     }
     /// Its reminder is no longer needed.
     private func finished(_ c: AdhkarCategory) {
@@ -129,7 +113,7 @@ struct AdhkarView: View {
         if model.worship.remaining(category, model.day) != remaining { pick(category); return }
         guard let i = history.popLast() else { return }
         undo(i)
-        if !model.prefs.adhkarList { withAnimation(.snappy) { index = i } }
+        if !model.prefs.adhkarList { withAnimation(still ? nil : .snappy) { index = i } }
     }
     private func undo(_ i: Int) {
         guard remaining.indices.contains(i), remaining[i] < items[i].count else { return }
@@ -139,7 +123,7 @@ struct AdhkarView: View {
     }
 
     private var categories: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollViewReader { proxy in ScrollView(.horizontal, showsIndicators: false) {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
                     ForEach(AdhkarCategory.allCases) { c in
@@ -152,12 +136,16 @@ struct AdhkarView: View {
                             .font(.subheadline.weight(on ? .semibold : .regular))
                             .foregroundStyle(on ? .white : .primary)
                             .padding(.horizontal, 14).padding(.vertical, 10)
-                            .glassEffect(on ? .regular.tint(Madar.green).interactive() : .regular.interactive(), in: .capsule)
-                        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                            .glassEffect(on ? .regular.tint(Ui.solid).interactive() : .regular.interactive(), in: .capsule)
+                        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []).id(c)
                     }
                 }
             }
             .padding(.horizontal, 18).padding(.vertical, 8)
+        }
+        // The chosen one is always in sight.
+        .onAppear { proxy.scrollTo(category, anchor: .center) }
+        .onChange(of: category) { _, c in withAnimation(still ? nil : .snappy) { proxy.scrollTo(c, anchor: .center) } }
         }
     }
 
@@ -170,15 +158,15 @@ struct AdhkarView: View {
                 ForEach(items.indices, id: \.self) { i in
                     Capsule().fill(done(i) ? Madar.green : i == (index ?? 0) ? Madar.green.opacity(0.45) : Color.primary.opacity(0.12)).frame(height: 5)
                 }
-                Text(T("day_of_five", model.number(remaining.filter { $0 == 0 }.count), model.number(items.count))).font(.caption2).foregroundStyle(.secondary).lineLimit(1).fixedSize().padding(.leading, 6)
+                Text(T("day_of_five", model.number(remaining.filter { $0 == 0 }.count), model.number(items.count))).font(.caption2).foregroundStyle(soft).lineLimit(1).fixedSize().padding(.leading, 6)
                 if model.worship.adhkarStreak(category, model.day) > 1 { Label(model.number(model.worship.adhkarStreak(category, model.day)), systemImage: "flame.fill").font(.caption2).foregroundStyle(Madar.coral).fixedSize() }
             }
             .padding(.horizontal, 22) }
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 14) {
                     ForEach(items.indices, id: \.self) { i in
-                        card(i).containerRelativeFrame(.horizontal).scrollTransition { v, phase in
-                            v.scaleEffect(phase.isIdentity ? 1 : 0.94).opacity(phase.isIdentity ? 1 : 0.6)
+                        card(i).containerRelativeFrame(.horizontal).scrollTransition { [still] v, phase in
+                            v.scaleEffect(phase.isIdentity || still ? 1 : 0.94).opacity(phase.isIdentity ? 1 : 0.6)
                         }
                     }
                 }
@@ -187,6 +175,7 @@ struct AdhkarView: View {
             .contentMargins(.horizontal, 18, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $index)
+            .scrollClipDisabled()
             counter
         }
         .padding(.bottom, 14)
@@ -195,15 +184,15 @@ struct AdhkarView: View {
     private var allDone: Bool { !remaining.isEmpty && remaining.allSatisfy { $0 == 0 } }
     private var banner: some View {
         HStack(spacing: 12) {
-            Image(systemName: "checkmark.seal.fill").font(.title2).foregroundStyle(Madar.green).symbolEffect(.bounce, value: allDone)
+            Image(systemName: "checkmark.seal.fill").font(.title2).foregroundStyle(Ui.mint).symbolEffect(.bounce, value: allDone)
             VStack(alignment: .leading, spacing: 1) {
                 Text(T("adhkar_done_title", T(category.titleKey))).font(.headline)
-                Text(t: "adhkar_done_text").font(.caption).foregroundStyle(.secondary)
+                Text(t: "adhkar_done_text").font(.caption).foregroundStyle(soft)
             }
             Spacer(minLength: 0)
         }
-        .padding(14).glassEffect(.regular.tint(Madar.green.opacity(0.18)), in: .rect(cornerRadius: 22, style: .continuous))
-        .transition(.scale.combined(with: .opacity))
+        .padding(.horizontal, 14).padding(.vertical, 10).glassEffect(.regular.tint(Madar.green.opacity(0.18)), in: .rect(cornerRadius: 22, style: .continuous))
+        .transition(still ? AnyTransition.opacity : AnyTransition.scale.combined(with: .opacity))
     }
     private func done(_ i: Int) -> Bool { remaining.indices.contains(i) && remaining[i] == 0 }
 
@@ -211,25 +200,32 @@ struct AdhkarView: View {
         let d = items[i]
         return VStack(spacing: 0) {
             HStack {
-                if !focus { Text(T("day_of_five", model.number(i + 1), model.number(items.count))).font(.caption).foregroundStyle(.secondary) }
+                if !focus { Text(T("day_of_five", model.number(i + 1), model.number(items.count))).font(.caption).foregroundStyle(soft) }
                 Spacer()
-                if d.count > 1 { Text(T("adhkar_times", model.number(d.count))).font(.caption.weight(.semibold)).foregroundStyle(Color(hex: 0xB07C33)) }
+                if d.count > 1 { Text(T("adhkar_times", model.number(d.count))).font(.caption.weight(.semibold)).foregroundStyle(Ui.amber) }
             }
             ScrollView {
                 Text(d.text)
-                    .font(DhikrFont.font(model.prefs.arabicFont, 25 * model.prefs.adhkarScale))
+                    .font(DhikrFont.font(model.prefs.arabicFont, base(25) * model.prefs.adhkarScale))
                     .foregroundStyle(ink)
-                    .lineSpacing(12 * model.prefs.adhkarSpacing).multilineTextAlignment(.center)
+                    .lineSpacing(12 * model.prefs.adhkarScale * model.prefs.adhkarSpacing).multilineTextAlignment(.center)
                     .environment(\.layoutDirection, .rightToLeft)
                     .frame(maxWidth: .infinity).padding(.vertical, 18)
             }
             .scrollBounceBehavior(.basedOnSize)
             .defaultScrollAnchor(.center, for: .alignment)
+            // Words that go on past the edge fade instead of being cut, and the bar shows itself.
+            .scrollIndicatorsFlash(trigger: index)
+            .mask { VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 16)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 16)
+            } }
             Divider().opacity(0.5)
             HStack {
-                if model.prefs.adhkarSource { Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption).foregroundStyle(.secondary) }
+                if model.prefs.adhkarSource { Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption).foregroundStyle(soft) }
                 Spacer()
-                ShareLink(item: d.text + "\n\n" + d.source) { Image(systemName: "square.and.arrow.up") }.font(.subheadline).foregroundStyle(.secondary)
+                ShareLink(item: d.text + "\n\n" + d.source) { Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44).contentShape(Rectangle()) }.font(.subheadline).foregroundStyle(soft).padding(.trailing, -14).padding(.vertical, -12).accessibilityLabel(T("share_link_ios"))
             }.padding(.top, 12)
         }
         .padding(20)
@@ -245,15 +241,15 @@ struct AdhkarView: View {
         let d = items.indices.contains(i) ? items[i] : items[0]
         let left = remaining.indices.contains(i) ? remaining[i] : 0
         return HStack(spacing: 22) {
-            Button { withAnimation(.snappy) { index = max(i - 1, 0) } } label: { Image(systemName: "chevron.backward").frame(width: 30, height: 30) }.accessibilityLabel(T("action_back_ios")).buttonStyle(.glass).buttonBorderShape(.circle).disabled(i == 0)
+            Button { withAnimation(still ? nil : .snappy) { index = max(i - 1, 0) } } label: { Image(systemName: "chevron.backward").foregroundStyle(Ui.mint).frame(width: 30, height: 30) }.accessibilityLabel(T("action_back_ios")).buttonStyle(.glass).buttonBorderShape(.circle).disabled(i == 0)
             Button { count(i) } label: {
                 ZStack {
                     Ring(value: 1 - Double(left) / Double(max(d.count, 1)), color: Madar.green, width: 9)
-                    if left == 0 { Image(systemName: "checkmark").font(.system(size: 34, weight: .bold)).foregroundStyle(Madar.green).transition(.scale) }
+                    if left == 0 { Image(systemName: "checkmark").font(.system(size: 34, weight: .bold)).foregroundStyle(Ui.mint).transition(still ? AnyTransition.opacity : AnyTransition.scale) }
                     else {
                         VStack(spacing: 0) {
                             Text(model.number(left)).font(.system(size: 40, weight: .semibold, design: .rounded)).contentTransition(.numericText(value: Double(left)))
-                            Text(t: "adhkar_tap_count").font(.caption2).foregroundStyle(.secondary)
+                            Text(t: "adhkar_tap_count").font(.caption2).foregroundStyle(soft)
                         }
                     }
                 }
@@ -265,7 +261,7 @@ struct AdhkarView: View {
             .buttonStyle(.plain)
             .contextMenu { Button { undo(i) } label: { Label(T("undo"), systemImage: "arrow.uturn.backward") } }
             .accessibilityLabel(T("adhkar_count_label", model.number(left)))
-            Button { withAnimation(.snappy) { index = min(i + 1, items.count - 1) } } label: { Image(systemName: "chevron.forward").frame(width: 30, height: 30) }.accessibilityLabel(T("setup.next")).buttonStyle(.glass).buttonBorderShape(.circle).disabled(i >= items.count - 1)
+            Button { withAnimation(still ? nil : .snappy) { index = min(i + 1, items.count - 1) } } label: { Image(systemName: "chevron.forward").foregroundStyle(Ui.mint).frame(width: 30, height: 30) }.accessibilityLabel(T("setup.next")).buttonStyle(.glass).buttonBorderShape(.circle).disabled(i >= items.count - 1)
         }
         .padding(.bottom, 4)
     }
@@ -279,13 +275,13 @@ struct AdhkarView: View {
                     let d = items[i], left = remaining.indices.contains(i) ? remaining[i] : d.count
                     Button { count(i) } label: {
                         VStack(alignment: .leading, spacing: 12) {
-                            Text(d.text).font(DhikrFont.font(model.prefs.arabicFont, 21 * model.prefs.adhkarScale)).foregroundStyle(ink).lineSpacing(9 * model.prefs.adhkarSpacing)
+                            Text(d.text).font(DhikrFont.font(model.prefs.arabicFont, base(21) * model.prefs.adhkarScale)).foregroundStyle(ink).lineSpacing(9 * model.prefs.adhkarScale * model.prefs.adhkarSpacing)
                                 .frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, .rightToLeft)
                             HStack {
-                                if model.prefs.adhkarSource { Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption).foregroundStyle(.secondary) }
+                                if model.prefs.adhkarSource { Text(NajwaFormat.render(d.source, model.prefs.digits)).font(.caption).foregroundStyle(soft) }
                                 Spacer()
                                 Group { if left == 0 { Image(systemName: "checkmark.circle.fill") } else { Text(model.number(left)).contentTransition(.numericText()) } }
-                                    .font(.headline).foregroundStyle(Madar.green)
+                                    .font(.headline).foregroundStyle(model.prefs.adhkarColors ? Color(palette.ink) : Ui.mint)
                             }
                         }
                         .padding(16)
@@ -302,7 +298,7 @@ struct AdhkarView: View {
                     // And what comes next today, a tap away.
                     if model.summary.next.kind != .done { NextStepCard(step: model.summary.next) }
                 }
-                Text(t: "adhkar_source_note").font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
+                Text(t: "adhkar_source_note").font(.footnote).foregroundStyle(soft).padding(.top, 8)
             }
             .padding(18)
             .frame(maxWidth: 720).frame(maxWidth: .infinity)

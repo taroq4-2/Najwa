@@ -12,7 +12,7 @@ struct DayEntry: TimelineEntry {
     let summary: DaySummary
 
     static func make(at date: Date, prefs: Preferences, state: WorshipState, mushaf: Mushaf?, spot: Spot = Spot()) -> DayEntry {
-        DayEntry(date: date, prefs: prefs, prayer: PrayerEntry.make(at: date, prefs: prefs, spot: spot), state: state,
+        DayEntry(date: date, prefs: prefs, prayer: PrayerEntry.make(at: date, prefs: prefs, spot: spot, log: state.log), state: state,
                  summary: DaySummary.build(state, prefs, now: date, mushaf: mushaf))
     }
     func n(_ value: Int) -> String { NajwaFormat.number(value, prefs) }
@@ -189,7 +189,7 @@ struct HasanatWidgetView: View {
             default:
                 VStack(spacing: 8) {
                     ZStack {
-                        Ring(value: s.progress, color: Madar.gold, width: 9)
+                        Ring(value: s.progress, color: palette.accent(.iqama), width: 9)
                         VStack(spacing: 0) {
                             Text(entry.n(s.hasanat)).font(.system(size: 19, weight: .semibold, design: .rounded)).minimumScaleFactor(0.5).lineLimit(1)
                                 .foregroundStyle(palette.text).contentTransition(.numericText(value: Double(s.hasanat)))
@@ -220,7 +220,7 @@ struct QuranWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: DayEntry
     /// Where you stopped reading, as the app's own "continue".
-    private var resume: Int { let q = entry.state.quran; return q.viewed > 0 ? q.viewed : min(q.page + 1, Mushaf.pages) }
+    private var resume: Int { entry.state.quran.resume }
     var body: some View {
         switch family {
         case .accessoryCircular:
@@ -283,20 +283,19 @@ struct LogWidgetView: View {
     }
 }
 
-/// A tasbeeh counter on the home screen.
 /// The adhkar of the moment, counted with a tap on the Home Screen.
 struct AdhkarWidgetView: View {
     @Environment(\.colorScheme) private var scheme
     let entry: DayEntry
     var body: some View {
         let palette = WidgetPalette.resolve(entry.prefs.widgetTheme, scheme)
-        let c: AdhkarCategory = entry.summary.adhkarNow == .evening ? .evening : .morning
+        let c: AdhkarCategory = entry.summary.next.kind == .sleep ? .sleep : entry.summary.adhkarNow
         let day = WorshipDay.today(entry.date, entry.prefs), r = entry.state.remaining(c, day), items = Adhkar.items(c)
         let i = r.firstIndex { $0 > 0 }
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Image(systemName: c == .morning ? "sun.max.fill" : "moon.fill").foregroundStyle(palette.mark)
-                Text(T(c == .morning ? "adhkar_morning" : "adhkar_evening")).font(.system(size: 12, weight: .semibold)).foregroundStyle(palette.secondary)
+                Image(systemName: c.symbol).foregroundStyle(palette.mark)
+                Text(T(c.titleKey)).font(.system(size: 12, weight: .semibold)).foregroundStyle(palette.secondary)
                 Spacer()
                 Text(entry.n(r.filter { $0 == 0 }.count) + "/" + entry.n(items.count)).font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.secondary)
             }
@@ -317,7 +316,7 @@ struct AdhkarWidgetView: View {
                 .accessibilityLabel(items[i].text).accessibilityValue(entry.n(r[i]))
             } else {
                 Spacer(minLength: 0)
-                Label(T("adhkar_done_title", T(c == .morning ? "adhkar_morning" : "adhkar_evening")), systemImage: "checkmark.seal.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.accent(.adhan))
+                Label(T("adhkar_done_title", T(c.titleKey)), systemImage: "checkmark.seal.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.accent(.adhan))
                 Spacer(minLength: 0)
             }
         }
@@ -366,6 +365,48 @@ func goalLine(_ s: DaySummary, short: Bool = false) -> String {
     return T(s.personal?.kind == .hasanat ? "day_goal_reached" : "day_reward_note")
 }
 
+/// The one act of worship that fits this moment, the same as at home.
+struct NowWidgetView: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetFamily) private var environmentFamily
+    let entry: DayEntry
+    var family: WidgetFamily?
+    var body: some View {
+        let palette = WidgetPalette.resolve(entry.prefs.widgetTheme, scheme), step = entry.summary.next, title = step.title(entry.prefs, on: entry.summary.day)
+        Group {
+            if (family ?? environmentFamily) == .accessoryRectangular {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(T("next_title"), systemImage: step.symbol).font(.caption2.weight(.semibold))
+                    // With details hidden, what is recorded is nobody else's to read.
+                    Text(entry.prefs.hideDetails ? T("system_brand") : title).font(.headline).lineLimit(2).minimumScaleFactor(0.7).widgetAccentable()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 7) {
+                        Image(systemName: step.symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(palette.accent(.adhan)).widgetAccentable()
+                        Text(t: "next_title").font(.system(size: 12, weight: .semibold)).foregroundStyle(palette.secondary)
+                        Spacer(minLength: 0)
+                    }
+                    Spacer(minLength: 0)
+                    Text(title).font(.system(size: 19, weight: .bold)).foregroundStyle(palette.text).lineLimit(3).minimumScaleFactor(0.7)
+                    if step.left > 0 { Text(T("next_left", entry.n(step.left))).font(.system(size: 12)).foregroundStyle(palette.secondary).lineLimit(1) }
+                    if step.kind == .prayer, let p = step.prayer {
+                        Button(intent: MarkPrayerIntent(p, day: entry.summary.day)) {
+                            Text(t: "action_prayed").font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.text).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity).padding(.vertical, 7).pane(palette, radius: 14)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            }
+        }
+        .onGlass(entry.prefs, light: palette.light)
+        .widgetURL(URL(string: "najwa://" + step.path(entry.state)))
+    }
+}
+
+/// A tasbeeh counter on the home screen.
 struct TasbeehWidgetView: View {
     @Environment(\.colorScheme) private var scheme
     let entry: DayEntry

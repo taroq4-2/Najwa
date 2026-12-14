@@ -87,7 +87,7 @@ struct TestProbe: View {
         let route = model.homePath.last.map { "\($0)" } ?? ""
         let facts: [(String, String)] = [
             ("setup", model.setupDone ? "1" : "0"), ("prayed", "\(s.prayed)"), ("jamaah", "\(Prayer.daily.filter { w.log.status(s.day, $0) == .jamaah }.count)"), ("hasanat", "\(s.hasanat)"),
-            ("adhkar", "\(s.adhkarItems)"), ("tasbeeh", "\(w.tasbeeh.count)"), ("page", "\(w.quran.page)"), ("pages", "\(s.pages)"), ("bookmarks", "\(w.quran.bookmarks.count)"),
+            ("adhkar", "\(s.adhkarItems)"), ("tasbeeh", "\(w.tasbeeh.count)"), ("rites", "\(w.manasik.counts["umrah.tawaf"] ?? 0)/\(w.manasik.done.count)"), ("page", "\(w.quran.page)"), ("pages", "\(s.pages)"), ("bookmarks", "\(w.quran.bookmarks.count)"),
             ("large", p.largeDisplay ? "1" : "0"), ("opacity", "\(p.widgetOpacity)"), ("mosque", p.mosque?.name ?? ""), ("iqamaFajr", "\(p.iqama(.fajr))"), ("friday", "\(p.fridaySilenceMinutes)"),
             ("second", p.secondCity?.name ?? ""), ("accent", p.accent.rawValue), ("flow", p.mushafFlow ? "1" : "0"), ("scale", String(format: "%.2f", p.mushafScale)), ("font", p.arabicFont.rawValue), ("fontScale", String(format: "%.2f", p.adhkarScale)), ("iqamaSound", p.iqamaSound.rawValue), ("hidden", "\(p.homeHidden.count)"), ("reading", p.readingMode.rawValue), ("tajweed", p.tajweed ? "1" : "0"), ("next", "\(Int((model.days.flatMap(\.events).first { $0.time > model.now && $0.prayer.isPrayer }?.time ?? model.now).timeIntervalSince(model.now)))"), ("digits", p.digits.rawValue), ("goal", p.goalKind.rawValue), ("tab", model.tab.rawValue), ("route", route),
         ]
