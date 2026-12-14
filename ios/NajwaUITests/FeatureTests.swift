@@ -91,7 +91,9 @@ class FeatureBase: XCTestCase {
     /// Within the part of the screen no bar covers; controls in a bar or a full-screen page are also taken first.
     private func visible(_ q: XCUIElementQuery, edge: Bool = false) -> XCUIElement? {
         let list = q.allElementsBoundByIndex.prefix(6).filter { $0.exists && $0.frame.width > 1 && $0.frame.midX > 0 && $0.frame.midX < app.frame.maxX && $0.frame.midY > 0 && $0.frame.midY < app.frame.maxY && $0.isHittable }
-        return list.first { $0.frame.midY > 120 && $0.frame.midY < app.frame.maxY - 125 } ?? (edge ? list.first { $0.frame.midY < 110 || $0.frame.midY > app.frame.maxY - 60 } : list.first)
+        // With the tabs shown, the next-prayer bar floats above them.
+        let low: CGFloat = app.tabBars.firstMatch.exists ? 175 : 125
+        return list.first { $0.frame.midY > 120 && $0.frame.midY < app.frame.maxY - low } ?? (edge ? list.first { $0.frame.midY < 110 || $0.frame.midY > app.frame.maxY - 60 } : list.first)
     }
     private func scroll(_ turn: Int) {
         if turn == 0 { sleep(1); return }
@@ -136,10 +138,12 @@ class FeatureBase: XCTestCase {
         if let parent = ["sounds": "alerts", "mosques": "iqama", "homeLayout": "appearance", "share": "about", "contact": "about", "privacy": "about"][page] { openPage(parent) }
         openPage(page, file: file, line: line)
     }
+    private func onHome() -> Bool { probe()["tab"] == "home" }
     private func openPage(_ page: String, file: StaticString = #filePath, line: UInt = #line) {
         let q = app.descendants(matching: .any).matching(identifier: "page." + page)
         for turn in 0..<14 {
-            if let e = visible(q) { e.tap(); sleep(1); return }
+            // Never a row lying under the next-prayer bar: a touch there opens Home.
+            if let e = visible(q, edge: turn < 10), e.frame.midY < app.frame.maxY - 175 { e.tap(); sleep(1); if !onHome() { return }; tab("Settings"); sleep(1); continue }
             scroll(turn)
         }
         XCTFail("no page \(page)", file: file, line: line)
