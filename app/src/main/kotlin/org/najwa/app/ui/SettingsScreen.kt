@@ -163,8 +163,8 @@ import kotlinx.coroutines.withContext
     }
     SettingsCard(stringResource(R.string.home_options)) {
         PreferenceSwitch(stringResource(R.string.simple_mode),stringResource(R.string.simple_mode_help),p.simpleMode) {onSave(p.copy(simpleMode=it))}
-        // Off until the person asks for it: no scholar has reviewed the guide yet.
-        PreferenceSwitch(stringResource(R.string.man_trial),stringResource(R.string.man_trial_help),p.manasikTrial) {onSave(p.copy(manasikTrial=it))}
+        // The trial switch is for a guide still under review; an approved guide shows to everyone.
+        if(!org.najwa.core.Manasik.APPROVED)PreferenceSwitch(stringResource(R.string.man_trial),stringResource(R.string.man_trial_help),p.manasikTrial) {onSave(p.copy(manasikTrial=it))}
     }
     Panel(Modifier.fillMaxWidth()) {
         if(activity!=null) {

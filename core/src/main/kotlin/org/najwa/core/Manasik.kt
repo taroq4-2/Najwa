@@ -9,10 +9,10 @@ import java.time.LocalDate
  */
 object Manasik {
     /**
-     * No qualified scholar has reviewed this guide yet: until one does, it shows only to those who turn on its trial.
-     * Set to true only on the owner's word that it was approved; see docs/worship/MANASIK.md.
+     * Approved on the owner's word, 2026-12-16 (docs/worship/MANASIK.md): the guide shows to everyone, without the
+     * review notice. A later change to its rites or words goes back to review.
      */
-    const val APPROVED=false
+    const val APPROVED=true
     fun visible(p: Preferences)=APPROVED || p.manasikTrial
 
     /** The three ways of performing Hajj. */

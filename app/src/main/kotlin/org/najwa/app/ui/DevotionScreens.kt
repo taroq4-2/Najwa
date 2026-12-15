@@ -81,7 +81,7 @@ object VolumeKeyCounter {@Volatile var onPress: (()->Unit)?=null}
 /** Counts in the digits chosen in Appearance. */
 private fun n(value: Int)=Counts.format(Counts.lastArabic,value.toLong())
 
-@Composable private fun OnResume(block: ()->Unit) {
+@Composable internal fun OnResume(block: ()->Unit) {
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val latest by rememberUpdatedState(block)
     DisposableEffect(lifecycle) {
@@ -266,6 +266,8 @@ enum class AdhkarCategory(val key: String,val title: Int,val glyph: String,val t
     SLEEP("sleep",R.string.adhkar_sleep,"bed","violet",{Adhkar.sleep}),
     WAKING("waking",R.string.adhkar_waking,"sunrise","coral",{Adhkar.waking}),
     MOSQUE("mosque",R.string.adhkar_mosque,"mosque","mint",{Adhkar.mosque}),
+    ADHAN("adhan",R.string.q19_adhan,"bell","teal",{Adhkar.adhan}),
+    RUQYAH("ruqyah",R.string.q19_ruqyah,"shield","pink",{Adhkar.ruqyah}),
 }
 
 /**
@@ -366,7 +368,7 @@ enum class AdhkarCategory(val key: String,val title: Int,val glyph: String,val t
         }
     }
     Spacer(Modifier.height(16.dp))
-    // The six categories as one scrolling row of pills; a tick marks a category finished today.
+    // The categories as one scrolling row of pills; a tick marks a category finished today.
     val statuses=remember(statusTick) {AdhkarCategory.entries.associateWith {cat->
         val list=cat.items()
         AdhkarProgressStore.remaining(context,cat.key,list.size)?.let {st->RoutineState(st.count {it==0},list.size)}
@@ -384,6 +386,12 @@ enum class AdhkarCategory(val key: String,val title: Int,val glyph: String,val t
         }
     }
     Spacer(Modifier.height(16.dp))
+    // How ruqyah is read, said once above it.
+    if(category==AdhkarCategory.RUQYAH)Row(Modifier.fillMaxWidth().padding(bottom=14.dp).clip(RoundedCornerShape(18.dp)).background(accent("pink").tint).padding(14.dp),
+        horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        Glyph("shield",accent("pink").ink,Modifier.size(20.dp))
+        Text(stringResource(R.string.q19_ruqyah_intro),Modifier.weight(1f),color=c.text,fontSize=13.sp,lineHeight=20.sp)
+    }
     val done=remaining.count {it==0}
     // Where you stand: one segment per dhikr (finished, current, ahead).
     if(!focus) {
@@ -489,7 +497,8 @@ private fun startsAgain(context: android.content.Context,category: AdhkarCategor
     val size=category.items().size
     val complete=AdhkarProgressStore.remaining(context,category.key,size)?.all {it==0}==true
     return when(category) {
-        AdhkarCategory.MOSQUE -> complete
+        // Ruqyah is read when there is need: a finished reading opens afresh the next time.
+        AdhkarCategory.MOSQUE,AdhkarCategory.RUQYAH,AdhkarCategory.ADHAN -> complete
         AdhkarCategory.AFTER_PRAYER -> org.najwa.app.platform.WorshipDay.currentPrayer(context)?.let {p->
             (complete || AdhkarProgressStore.afterIsForAnother(context,p)) && !org.najwa.app.platform.AfterPrayerMarks.done(context,org.najwa.app.platform.WorshipDay.today(context),p)
         }==true

@@ -5,6 +5,7 @@ import android.icu.util.Measure
 import android.icu.util.MeasureUnit
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,7 +34,7 @@ import androidx.compose.ui.semantics.Role
 
 @Composable fun HomeScreen(p: Preferences,now: Instant,day: PrayerDay,t: Timeline?,capable: Boolean,onCity: ()->Unit,onSilence: ()->Unit,activeUntil: Instant?=null,onQibla: ()->Unit={},
     tomorrow: PrayerDay?=null,logged: Set<Prayer> = emptySet(),onTogglePrayed: ((Prayer)->Unit)?=null,onTool: (Screen)->Unit={},mosqueName: String?=null,onAdhkar: (Int)->Unit={},onKahf: (Int)->Unit={},
-    statuses: Map<Prayer,PrayerStatus> = emptyMap(),onStatus: ((Prayer,PrayerStatus?)->Unit)?=null,alertsOff: Boolean=false,onAllow: ()->Unit={},onLogged: ()->Unit={}) {
+    statuses: Map<Prayer,PrayerStatus> = emptyMap(),onStatus: ((Prayer,PrayerStatus?)->Unit)?=null,alertsOff: Boolean=false,onAllow: ()->Unit={},onLogged: ()->Unit={},onCustomize: (()->Unit)?=null) {
     val c=LocalPalette.current
     val largeText=LocalDensity.current.fontScale>1.4f
     val focus=t?.let {prayerCountdown(listOf(it.previous,it.next),now,p)}
@@ -56,6 +57,13 @@ import androidx.compose.ui.semantics.Role
             Text(stringResource(R.string.en_app_name),fontSize=26.sp,lineHeight=33.sp,fontWeight=FontWeight.Bold,color=c.text,
                 modifier=Modifier.semantics {heading()})
             if(!largeText)Text(stringResource(if(org.najwa.app.platform.WorshipSettingsStore.read(androidx.compose.ui.platform.LocalContext.current).enabled) R.string.brand_line else R.string.en_home_tagline),fontSize=11.sp,lineHeight=17.sp,color=c.secondary)
+        }
+        // Arrange home, right from home.
+        if(onCustomize!=null) {
+            val label=stringResource(R.string.q19_home_customize)
+            Surface(onClick=onCustomize,color=c.surface,shape=CircleShape,border=BorderStroke(1.dp,c.border),modifier=Modifier.size(48.dp).semantics {contentDescription=label}) {
+                Box(contentAlignment=Alignment.Center) {Glyph("widget",c.mint,Modifier.size(19.dp))}
+            }
         }
         Surface(onClick=onCity,color=c.surface,shape=RoundedCornerShape(24.dp),border=BorderStroke(1.dp,c.border)) {
             Row(Modifier.widthIn(max=if(largeText)110.dp else 160.dp).heightIn(min=48.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -176,22 +184,21 @@ import androidx.compose.ui.semantics.Role
         }
     }
     }
-    // Quick tools straight under the countdown, then the day.
+    // Then the parts of home, in the person's order; each part also keeps its own conditions.
     val context=LocalContext.current
     val minute=now.epochSecond/60
-    val today: @Composable ()->Unit={
-    ToolsGrid(p) {if(it==Screen.QIBLA)onQibla() else onTool(it)}
-    if(Manasik.visible(p) && !simple)ManasikCard {onTool(Screen.MANASIK)}
-    RamadanCard(p,now,day,tomorrow)
-    if(!simple) {
-    KahfCard(remember(minute) {org.najwa.app.platform.WorshipDay.today(context,now)},onKahf)
-    Spacer(Modifier.height(16.dp))
-    // Worship companion: one optional card summarising today's confirmed records (off restores the 1.6 home).
     val worship=remember(minute) {org.najwa.app.platform.WorshipSettingsStore.read(context)}
-    if(worship.enabled && worship.summary)DaySummaryCard(worship,(minute+logged.hashCode()).toInt(),onPrayers={onTool(Screen.PRAYER_LOG)},onQuran={onTool(Screen.QURAN)},onAdhkar=onAdhkar,onMushaf={onTool(Screen.MUSHAF)},onLogged=onLogged)
-    }
-    }
-    val times: @Composable ()->Unit={
+    val block: @Composable (HomeBlock)->Unit={part->when(part) {
+        HomeBlock.TOOLS -> {Spacer(Modifier.height(14.dp));ToolsGrid(p) {if(it==Screen.QIBLA)onQibla() else onTool(it)}}
+        HomeBlock.MANASIK -> if(Manasik.visible(p))ManasikCard {onTool(Screen.MANASIK)}
+        HomeBlock.RAMADAN -> RamadanCard(p,now,day,tomorrow)
+        HomeBlock.KAHF -> KahfCard(remember(minute) {org.najwa.app.platform.WorshipDay.today(context,now)},onKahf)
+        // Worship companion: one optional card summarising today's confirmed records (off restores the 1.6 home).
+        HomeBlock.DAY -> if(worship.enabled && worship.summary) {
+            Spacer(Modifier.height(16.dp))
+            DaySummaryCard(worship,(minute+logged.hashCode()).toInt(),onPrayers={onTool(Screen.PRAYER_LOG)},onQuran={onTool(Screen.QURAN)},onAdhkar=onAdhkar,onMushaf={onTool(Screen.MUSHAF)},onLogged=onLogged)
+        }
+        HomeBlock.TIMES -> {
     // Then the day's times, the tools, and the quieter extras.
     Row(Modifier.fillMaxWidth().padding(top=12.dp),verticalAlignment=Alignment.CenterVertically) {
         Text(stringResource(R.string.en_home_today_times),Modifier.weight(1f).semantics {heading()},color=c.text,fontSize=18.sp,fontWeight=FontWeight.Bold)
@@ -231,7 +238,9 @@ import androidx.compose.ui.semantics.Role
             if(index<day.events.lastIndex)SettingsDivider()
         }
     }
-    if(p.showExtraTimes && !simple)extraTimes(day,tomorrow)?.let {extra->
+        }
+        HomeBlock.EXTRAS -> {
+    if(p.showExtraTimes)extraTimes(day,tomorrow)?.let {extra->
         Panel(Modifier.fillMaxWidth().padding(top=10.dp),radius=21) {
             listOf(R.string.extra_duha to extra.duha,R.string.extra_midnight to extra.midnight,R.string.extra_last_third to extra.lastThird).forEachIndexed {i,(label,time)->
                 if(i>0)SettingsDivider()
@@ -242,22 +251,27 @@ import androidx.compose.ui.semantics.Role
             }
         }
     }
-    if(!simple)SecondCityCard(p,now)
-    }
-    val dua: @Composable ()->Unit={if(p.dailyDua && !simple)DuaOfDay(now.atZone(p.city.zoneId).toLocalDate())}
+        }
+        HomeBlock.SECOND -> SecondCityCard(p,now)
+        HomeBlock.DUA -> if(p.dailyDua)DuaOfDay(now.atZone(p.city.zoneId).toLocalDate())
+    }}
+    // Simple mode keeps to the times and the tools; otherwise what the person chose to show.
+    val shown=if(simple) listOf(HomeBlock.TIMES,HomeBlock.TOOLS) else p.homeBlocks.filter {it !in p.homeHidden}
+    val side=setOf(HomeBlock.TIMES,HomeBlock.EXTRAS,HomeBlock.SECOND)
     if(!simple && LocalConfiguration.current.screenWidthDp>=900) {
         // The prayer and its times on one side, the rest of the day on the other.
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(20.dp)) {
-            Column(Modifier.weight(1f)) {next();times()}
-            Column(Modifier.weight(1f)) {today();dua()}
+            Column(Modifier.weight(1f)) {next();shown.filter {it in side}.forEach {block(it)}}
+            Column(Modifier.weight(1f)) {shown.filter {it !in side}.forEach {block(it)}}
         }
     } else {
         next()
-        Spacer(Modifier.height(14.dp))
-        today()
-        times()
-        Spacer(Modifier.height(6.dp))
-        dua()
+        shown.forEach {block(it)}
+    }
+    // The way to arrange home, from home itself.
+    if(onCustomize!=null)TextButton(onClick=onCustomize,modifier=Modifier.fillMaxWidth().padding(top=10.dp)) {
+        Glyph("widget",c.mint,Modifier.size(17.dp));Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.q19_home_customize),color=c.mint,fontSize=14.sp,fontWeight=FontWeight.Bold)
     }
     Text(listOfNotNull("${p.city.name} · ${localizedMethodName(p.method)}",mosqueName?.let {stringResource(R.string.home_mosque,it)}).joinToString(" · "),
         color=c.secondary,fontSize=11.sp,modifier=Modifier.padding(top=12.dp,bottom=8.dp))
@@ -436,6 +450,85 @@ import androidx.compose.ui.semantics.Role
             Text(dua.text,color=c.text,fontSize=18.sp,lineHeight=32.sp,
                 style=LocalTextStyle.current.copy(textDirection=androidx.compose.ui.text.style.TextDirection.Rtl))
             Text(dua.source,color=c.secondary,fontSize=12.sp)
+        }
+    }
+}
+
+/** A part of home as the customiser names and draws it. */
+private fun homeLabel(b: HomeBlock)=when(b) {
+    HomeBlock.TOOLS -> R.string.q19_home_tools
+    HomeBlock.MANASIK -> R.string.man_title
+    HomeBlock.RAMADAN -> R.string.q19_home_ramadan
+    HomeBlock.KAHF -> R.string.q19_home_kahf
+    HomeBlock.DAY -> R.string.q19_home_day
+    HomeBlock.TIMES -> R.string.en_home_today_times
+    HomeBlock.EXTRAS -> R.string.q19_home_extras
+    HomeBlock.SECOND -> R.string.q19_home_second
+    HomeBlock.DUA -> R.string.dua_title
+}
+private fun homeGlyph(b: HomeBlock)=when(b) {
+    HomeBlock.TOOLS -> "widget";HomeBlock.MANASIK -> "restore";HomeBlock.RAMADAN -> "moon";HomeBlock.KAHF -> "mushaf";HomeBlock.DAY -> "check"
+    HomeBlock.TIMES -> "clock";HomeBlock.EXTRAS -> "sparkle";HomeBlock.SECOND -> "globe";HomeBlock.DUA -> "star"
+}
+
+/**
+ * Arrange home: every part with a switch and two arrows to move it. Parts with a setting of their own (the day
+ * card, the extra times, the dua) follow that setting, so the same switch shows in both places. Saved at once.
+ */
+@Composable fun HomeCustomizeDialog(p: Preferences,onSave: (Preferences)->Unit,onDismiss: ()->Unit) {
+    val context=LocalContext.current
+    val c=LocalPalette.current
+    var worship by remember {mutableStateOf(org.najwa.app.platform.WorshipSettingsStore.read(context))}
+    fun shown(b: HomeBlock)=when(b) {
+        HomeBlock.DAY -> worship.enabled && worship.summary && b !in p.homeHidden
+        HomeBlock.EXTRAS -> p.showExtraTimes && b !in p.homeHidden
+        HomeBlock.DUA -> p.dailyDua && b !in p.homeHidden
+        else -> b !in p.homeHidden
+    }
+    fun show(b: HomeBlock,on: Boolean) {
+        if(b==HomeBlock.DAY && on && !(worship.enabled && worship.summary)) {
+            worship=worship.copy(enabled=true,summary=true);org.najwa.app.platform.WorshipSettingsStore.write(context,worship)
+        }
+        var next=p.copy(homeHidden=if(on) p.homeHidden-b else p.homeHidden+b)
+        if(on && b==HomeBlock.EXTRAS)next=next.copy(showExtraTimes=true)
+        if(on && b==HomeBlock.DUA)next=next.copy(dailyDua=true)
+        onSave(next)
+    }
+    fun move(b: HomeBlock,by: Int) {
+        val order=p.homeBlocks.toMutableList();val i=order.indexOf(b);val j=i+by
+        if(j !in order.indices)return
+        order.removeAt(i);order.add(j,b);onSave(p.copy(homeOrder=order))
+    }
+    androidx.compose.ui.window.Dialog(onDismissRequest=onDismiss) {
+        Surface(shape=RoundedCornerShape(28.dp),color=c.bg,modifier=Modifier.fillMaxWidth().heightIn(max=640.dp)) {
+            Column(Modifier.padding(vertical=18.dp)) {
+                Text(stringResource(R.string.q19_home_customize),color=c.text,fontSize=20.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=20.dp).semantics {heading()})
+                Text(stringResource(R.string.q19_home_customize_help),color=c.secondary,fontSize=12.sp,lineHeight=18.sp,modifier=Modifier.padding(horizontal=20.dp,vertical=6.dp))
+                if(p.simpleMode)Text(stringResource(R.string.q19_home_simple_note),color=c.amber,fontSize=12.sp,lineHeight=18.sp,modifier=Modifier.padding(horizontal=20.dp,vertical=4.dp))
+                val order=p.homeBlocks
+                Column(Modifier.weight(1f,false).verticalScroll(rememberScrollState()).padding(horizontal=12.dp)) {
+                    order.forEachIndexed {i,b->
+                        val on=shown(b);val name=stringResource(homeLabel(b))
+                        Row(Modifier.fillMaxWidth().padding(vertical=3.dp).clip(RoundedCornerShape(16.dp)).background(c.surface).padding(start=12.dp,end=4.dp).heightIn(min=56.dp),
+                            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                            Glyph(homeGlyph(b),if(on) c.mint else c.secondary,Modifier.size(19.dp))
+                            Text(name,Modifier.weight(1f),color=if(on) c.text else c.secondary,fontSize=15.sp)
+                            val up=stringResource(R.string.q19_move_up,name);val down=stringResource(R.string.q19_move_down,name)
+                            IconButton(onClick={move(b,-1)},enabled=i>0,modifier=Modifier.semantics {contentDescription=up}) {Glyph("up",if(i>0) c.mint else c.border,Modifier.size(18.dp))}
+                            IconButton(onClick={move(b,1)},enabled=i<order.lastIndex,modifier=Modifier.semantics {contentDescription=down}) {Glyph("down",if(i<order.lastIndex) c.mint else c.border,Modifier.size(18.dp))}
+                            Switch(on,{show(b,it)},colors=silenceSwitchColors())
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=6.dp)) {
+                    TextButton(onClick={onSave(p.copy(homeOrder=HomeBlock.entries,homeHidden=emptySet(),dailyDua=true))
+                        worship=worship.copy(enabled=true,summary=true);org.najwa.app.platform.WorshipSettingsStore.write(context,worship)}) {
+                        Text(stringResource(R.string.q19_home_reset),color=c.amber)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick=onDismiss) {Text(stringResource(R.string.mushaf_done),color=c.mint,fontWeight=FontWeight.Bold)}
+                }
+            }
         }
     }
 }

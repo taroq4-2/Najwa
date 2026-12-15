@@ -43,6 +43,7 @@ import java.time.Instant
     var saving by remember {mutableStateOf(false)}
     var trail by rememberSaveable {mutableStateOf(listOf(Screen.HOME.name))}
     var cityDialog by rememberSaveable {mutableStateOf(false)}
+    var customizeHome by rememberSaveable {mutableStateOf(false)}
     // Another app asked Najwa to silence the phone: only on your confirmation.
     var confirmSilence by rememberSaveable {mutableStateOf(false)}
     var secondCityDialog by rememberSaveable {mutableStateOf(false)}
@@ -229,7 +230,9 @@ import java.time.Instant
                                 statuses=if(prefs.prayerLog) dailyPrayers.mapNotNull {q->log.status(current.date,q)?.let {q to it}}.toMap() else emptyMap(),
                                 onStatus=if(prefs.prayerLog) {prayer,status->scope.launch {withContext(prayerDispatcher) {runtime.setStatus(current.date,prayer,status)};log=runtime.log()}} else null,
                                 alertsOff=!onboarding && (prefs.adhanNotifications || prefs.iqamaNotifications) && !remember(resumed,prefs) {runtime.notifications.granted},
-                                onAllow={org.najwa.app.platform.AccessPages.open(context,org.najwa.app.platform.PhoneAccess.NOTIFICATIONS,runtime)},onLogged={log=runtime.log()})
+                                onAllow={org.najwa.app.platform.AccessPages.open(context,org.najwa.app.platform.PhoneAccess.NOTIFICATIONS,runtime)},onLogged={log=runtime.log()},
+                                onCustomize={customizeHome=true})
+                            if(customizeHome)HomeCustomizeDialog(prefs,{save(it)}) {customizeHome=false}
                         }
                         Screen.SILENCE -> SilenceScreen(runtime,prefs,session,now,onBack=::back,onSave={save(it)},onAccess={navigate(Screen.PERMISSIONS)},onRestore={
                             scope.launch { withContext(prayerDispatcher) {runtime.restore()};session=runtime.displayedSession() }

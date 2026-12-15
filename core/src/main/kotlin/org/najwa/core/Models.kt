@@ -105,7 +105,13 @@ data class Preferences(
     val simpleMode: Boolean = false,
     /** The guide to Hajj and Umrah, before a scholar has reviewed it. */
     val manasikTrial: Boolean = false,
-) { init {
+    /** The parts of home in the person's order (any missing part follows, in its place), and those they hid. */
+    val homeOrder: List<HomeBlock> = HomeBlock.entries,
+    val homeHidden: Set<HomeBlock> = emptySet(),
+) {
+    /** Every part of home once, in the chosen order. */
+    val homeBlocks: List<HomeBlock> get()=(homeOrder+HomeBlock.entries).distinct()
+ init {
     require(iqamaClock.all {it.key.isPrayer && it.value in 0..1439})
     require(durationMinutes in 5..120); require(customFajr in 1.0..30.0 && customIsha in 1.0..30.0)
     require(mode != Ringer.NORMAL); require(enabled.none { !it.isPrayer })
@@ -206,3 +212,6 @@ enum class Digits { AUTO, ARABIC, LATIN;
         LATIN -> text.map {when(it) {in '٠'..'٩' -> '0' + (it - '٠'); in '۰'..'۹' -> '0' + (it - '۰'); else -> it}}.joinToString("")
     }
 }
+
+/** The parts of the home screen that can be moved or hidden; the next prayer always stays first. */
+enum class HomeBlock {TOOLS,MANASIK,RAMADAN,KAHF,DAY,TIMES,EXTRAS,SECOND,DUA}

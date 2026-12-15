@@ -113,7 +113,8 @@ object DaySnapshot {
 
 object WorshipSummary {
     private val routineSizes=mapOf("morning" to Adhkar.morning.size,"evening" to Adhkar.evening.size,"after" to Adhkar.afterPrayer.size,
-        "sleep" to Adhkar.sleep.size,"waking" to Adhkar.waking.size,"mosque" to Adhkar.mosque.size)
+        "sleep" to Adhkar.sleep.size,"waking" to Adhkar.waking.size,"mosque" to Adhkar.mosque.size,
+        "adhan" to Adhkar.adhan.size,"ruqyah" to Adhkar.ruqyah.size)
 
     private fun fatihahRecord(prayer: Prayer,date: LocalDate)=WorshipRecord("f:$prayer",WorshipActions.PRAYER_FATIHAH,
         QuranLetters.FATIHAH.toLong()*QuranLetters.rakahs(prayer,date),TimeWindow.ANY_TIME,date)

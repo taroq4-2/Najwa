@@ -82,7 +82,12 @@ class PreferencesStore(context: Context) {
             sleepReminder=j.optBoolean("sleepReminder",false),sleepReminderMinutes=j.optInt("sleepReminderMinutes",90).coerceIn(15,300),
             weeklySummary=j.optBoolean("weeklySummary",false),
             iqamaClock=j.optJSONObject("iqamaClock")?.let {o->dailyPrayers.associateWith {o.optInt(it.name,-1)}.filterValues {it in 0..1439}} ?: emptyMap(),
-            simpleMode=j.optBoolean("simpleMode",false),manasikTrial=j.optBoolean("manasikTrial",false)).normalized()
+            simpleMode=j.optBoolean("simpleMode",false),manasikTrial=j.optBoolean("manasikTrial",false),
+            homeOrder=blocks(j,"homeOrder")?.distinct() ?: org.najwa.core.HomeBlock.entries,homeHidden=blocks(j,"homeHidden")?.toSet() ?: emptySet()).normalized()
+    }
+    /** Names of home parts kept as a list; unknown names (from a newer version) are left out. */
+    private fun blocks(j: JSONObject,key: String)=j.optJSONArray(key)?.let {a->
+        (0 until a.length()).mapNotNull {i->runCatching {org.najwa.core.HomeBlock.valueOf(a.optString(i))}.getOrNull()}
     }
     private fun readPrayerSelection(j: JSONObject,key: String): Set<Prayer> {
         val values=j.optJSONArray(key) ?: return dailyPrayers
@@ -118,6 +123,7 @@ class PreferencesStore(context: Context) {
         .put("sleepReminder",p.sleepReminder).put("sleepReminderMinutes",p.sleepReminderMinutes).put("weeklySummary",p.weeklySummary)
         .put("iqamaClock",JSONObject().apply {p.iqamaClock.forEach {(prayer,minutes)->put(prayer.name,minutes)}})
         .put("simpleMode",p.simpleMode).put("manasikTrial",p.manasikTrial)
+        .put("homeOrder",org.json.JSONArray(p.homeOrder.map {it.name})).put("homeHidden",org.json.JSONArray(p.homeHidden.map {it.name}))
         .apply {p.secondCity?.let {c->put("secondCity",JSONObject().put("name",c.name).put("lat",c.latitude).put("lon",c.longitude)
             .put("zone",c.zone).put("country",c.countryCode ?: "").put("catalogId",c.catalogId ?: ""))}}
 }

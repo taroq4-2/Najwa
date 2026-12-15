@@ -168,9 +168,19 @@ class Release18Test {
         s=s.tap(tawaf).with(tawaf,false);assertEquals(0,s.count(tawaf))
         assertEquals(ManasikState(),ManasikState(done=setOf("X.Y"),counts=mapOf("bad" to 3)).sanitized())
     }
-    @Test fun theGuideWaitsForAScholar() {
-        assertFalse(Manasik.APPROVED);assertFalse(Manasik.visible(Preferences()));assertTrue(Manasik.visible(Preferences(manasikTrial=true)))
+    @Test fun theGuideIsApprovedForEveryone() {
+        // Approved by the owner on 16 December 2026: shown to all, with no trial switch needed.
+        assertTrue(Manasik.APPROVED);assertTrue(Manasik.visible(Preferences()));assertTrue(Manasik.visible(Preferences(manasikTrial=true)))
         val eighth=Manasik.eighth(day,p)!!
         assertEquals(8,hijriDay(eighth,p));assertEquals(12,hijriMonth(eighth,p));assertFalse(eighth.isBefore(day))
+    }
+}
+
+class Release19Test {
+    @Test fun homeKeepsEveryPartOnceInTheChosenOrder() {
+        val p=Preferences(homeOrder=listOf(HomeBlock.TIMES,HomeBlock.TIMES,HomeBlock.DUA))
+        assertEquals(HomeBlock.entries.size,p.homeBlocks.size)
+        assertEquals(listOf(HomeBlock.TIMES,HomeBlock.DUA),p.homeBlocks.take(2))
+        assertEquals(HomeBlock.entries,Preferences().homeBlocks)
     }
 }

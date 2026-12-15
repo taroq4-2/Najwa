@@ -57,6 +57,17 @@ object Counts {
         return arabicNoun(n,format(context,n.toLong()),"ذكر واحد","ذكران","أذكار","ذكرًا")
     }
 
+    /** Hoped-for hasanat: حسنة واحدة، حسنتان، ٣ حسنات، ١١ حسنة. */
+    fun hasanat(context: Context,n: Long): String {
+        if(language(context)!="ar")return context.prayerLanguage().getString(R.string.q19_hasanat_n,format(context,n))
+        return arabicNoun((n%100).toInt().let {if(n>=100 && it<3) it+100 else it},format(context,n),"حسنة واحدة","حسنتان","حسنات","حسنة")
+    }
+    /** Letters of the Quran: حرف واحد، حرفان، ٣ أحرف، ١١ حرفًا. */
+    fun letters(context: Context,n: Long): String {
+        if(language(context)!="ar")return context.prayerLanguage().getString(R.string.q19_letters_n,format(context,n))
+        return arabicNoun((n%100).toInt().let {if(n>=100 && it<3) it+100 else it},format(context,n),"حرف واحد","حرفان","أحرف","حرفًا")
+    }
+
     /** Arabic number agreement: 0 takes the plural, 1 and 2 are written in words, 3–10 take the plural, 11 and above the singular. */
     fun arabicNoun(n: Int,digits: String,one: String,two: String,plural: String,singular: String)=when {
         n==0 -> "$digits $plural"

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -36,7 +37,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -176,8 +179,15 @@ internal fun ReadingColors.palette()=Palette(page,band,ink,muted,frame,marker,ac
         leadingIcon={Glyph("pushpin",LocalPalette.current.secondary,Modifier.size(18.dp))})
 }
 
-/** The mushaf tab: where you stopped, the surahs at hand, the day's portion, shared khatmas, the index and the search. */
+/** The four parts of the mushaf tab, in the order of their tabs. */
+private enum class QuranPart(val label: Int) {KHATMA(R.string.q19_tab_khatma),SURAHS(R.string.index_surahs),JUZ(R.string.q19_tab_juz),MARKS(R.string.mushaf_marks)}
+
+/**
+ * The mushaf tab: the search, then where you stopped with what is left of the khatma, then four parts under one
+ * row of tabs: the khatma (its map, the day's portion, the reward and the shared khatmas), surahs, juz and marks.
+ */
 @Composable fun QuranScreen(onOpen: (ReaderTarget)->Unit,onFamily: (String?)->Unit={},onStats: ()->Unit={}) {
+    val context=LocalContext.current
     val c=LocalPalette.current
     val d=rememberMushaf()
     var query by rememberSaveable {mutableStateOf("")}
@@ -190,13 +200,30 @@ internal fun ReadingColors.palette()=Palette(page,band,ink,muted,frame,marker,ac
         query.isNotBlank() -> MushafResults(d,query,onOpen)
         else -> {
             var marks by remember {mutableIntStateOf(0)}
-            // A tablet or a wide window: what you are reading on one side, the index on the other.
-            if(LocalConfiguration.current.screenWidthDp>=900) Row(horizontalArrangement=Arrangement.spacedBy(22.dp)) {
-                Column(Modifier.weight(1f)) {Mine(d,marks,onOpen,onFamily,onStats) {marks++}}
-                Column(Modifier.weight(1f)) {MushafIndexView(d,onOpen) {marks++}}
+            // Any change to the khatma (the portion, a page set by hand) redraws everything that depends on it.
+            var version by remember {mutableIntStateOf(0)}
+            OnResume {version++}
+            val q=remember(version) {QuranStore.read(context)}
+            val ui=remember {context.getSharedPreferences("quran_hub",android.content.Context.MODE_PRIVATE)}
+            var part by remember {mutableStateOf(QuranPart.entries.getOrElse(ui.getInt("part",0)) {QuranPart.KHATMA})}
+            fun choose(p: QuranPart) {part=p;ui.edit().putInt("part",p.ordinal).apply()}
+            val wide=LocalConfiguration.current.screenWidthDp>=900
+            // A tablet or a wide window: the khatma on one side, the index on the other.
+            if(wide) Row(horizontalArrangement=Arrangement.spacedBy(22.dp)) {
+                Column(Modifier.weight(1f)) {
+                    KhatmaHero(d,q,onOpen,version)
+                    KhatmaPart(d,q,onOpen,onFamily,onStats) {version++}
+                }
+                Column(Modifier.weight(1f)) {
+                    val index=QuranPart.entries.drop(1)
+                    PartTabs(index,if(part==QuranPart.KHATMA) QuranPart.SURAHS else part,::choose)
+                    IndexPart(d,q,if(part==QuranPart.KHATMA) QuranPart.SURAHS else part,marks,onOpen) {marks++}
+                }
             } else {
-                Mine(d,marks,onOpen,onFamily,onStats) {marks++}
-                MushafIndexView(d,onOpen) {marks++}
+                KhatmaHero(d,q,onOpen,version)
+                PartTabs(QuranPart.entries,part,::choose)
+                if(part==QuranPart.KHATMA)KhatmaPart(d,q,onOpen,onFamily,onStats) {version++}
+                else IndexPart(d,q,part,marks,onOpen) {marks++}
             }
             Text(stringResource(R.string.mushaf_source),color=c.secondary,fontSize=11.sp,lineHeight=17.sp,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth().padding(vertical=12.dp))
         }
@@ -215,56 +242,92 @@ internal fun ReadingColors.palette()=Palette(page,band,ink,muted,frame,marker,ac
             focusedContainerColor=c.surface,unfocusedContainerColor=c.surface))
 }
 
-@Composable private fun Mine(d: Mushaf.Data,marks: Int,onOpen: (ReaderTarget)->Unit,onFamily: (String?)->Unit,onStats: ()->Unit,onMarks: ()->Unit) {
+/** One row of tabs, each the same width, the chosen one filled. */
+@Composable private fun PartTabs(parts: List<QuranPart>,part: QuranPart,onChoose: (QuranPart)->Unit) {
+    val c=LocalPalette.current
+    Row(Modifier.fillMaxWidth().padding(bottom=14.dp).clip(RoundedCornerShape(20.dp)).background(c.surface).border(1.dp,c.border,RoundedCornerShape(20.dp)).padding(4.dp),
+        horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+        parts.forEach {p->
+            val on=p==part
+            Box(Modifier.weight(1f).heightIn(min=44.dp).clip(RoundedCornerShape(16.dp)).background(if(on) c.green else Color.Transparent)
+                .clickable(role=Role.Tab) {onChoose(p)}.semantics {selected=on}.padding(horizontal=4.dp),contentAlignment=Alignment.Center) {
+                Text(stringResource(p.label),color=if(on) c.bg else c.text,fontSize=13.sp,fontWeight=if(on) FontWeight.Bold else FontWeight.Medium,
+                    maxLines=1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
+            }
+        }
+    }
+}
+
+@Composable private fun IndexPart(d: Mushaf.Data,q: QuranStore.State,part: QuranPart,marks: Int,onOpen: (ReaderTarget)->Unit,onMarks: ()->Unit) {
+    when(part) {
+        QuranPart.SURAHS -> {AtHand(d,marks,onOpen,onMarks);SurahList(d,onOpen,onMarks,q.page)}
+        QuranPart.JUZ -> JuzList(d,onOpen,q.page)
+        else -> MarksOf(d,onOpen,onMarks)
+    }
+}
+
+/** Where you stopped, the way back, and what is left of the khatma in three numbers. */
+@Composable private fun KhatmaHero(d: Mushaf.Data,q: QuranStore.State,onOpen: (ReaderTarget)->Unit,version: Int) {
     val context=LocalContext.current
     val c=LocalPalette.current
-    var version by remember {mutableIntStateOf(0)}
-    val q=remember(version) {QuranStore.read(context)}
-
-    // Where you stopped, and the way back to it.
-    val last=remember {QuranStore.lastViewed(context)}
+    val last=remember(version) {QuranStore.lastViewed(context)}
     val khatmaPage=(q.page+1).coerceIn(1,Mushaf.PAGES)
-    Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=28,selected=true) {
-        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.mushaf_stopped),color=c.mint,fontSize=12.sp,fontWeight=FontWeight.Bold)
-                    Text(d.surahsOn(last).last().name,color=c.text,fontSize=30.sp,fontFamily=QuranFont,maxLines=1,overflow=TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.mushaf_last,digits(last),digits(d.juzOf(last))),color=c.secondary,fontSize=13.sp)
-                }
-                RingOf(q.page/Mushaf.PAGES.toFloat(),c.green,86.dp,8.dp) {
-                    Text("${digits(q.page*100/Mushaf.PAGES)}%",color=c.text,fontSize=17.sp,fontWeight=FontWeight.Bold)
-                    Text(stringResource(R.string.quran_of_khatma),color=c.secondary,fontSize=10.sp,maxLines=1)
-                }
+    val left=Mushaf.PAGES-q.page
+    val juzLeft=remember(q.page) {(1..30).count {j->juzShare(d,j,q.page)<1f}}
+    val finish=remember(q,version) {QuranStore.finishDate(context,WorshipDay.today(context))}
+    val hero=Brush.linearGradient(if(c.dark) listOf(Color(0xFF184B3C),Color(0xFF0E2D26)) else listOf(Color(0xFFDDF2E6),Color(0xFFF7FBF8)))
+    Column(Modifier.fillMaxWidth().padding(bottom=14.dp).clip(RoundedCornerShape(28.dp)).background(hero).border(1.dp,c.green.copy(alpha=.35f),RoundedCornerShape(28.dp))
+        .padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.mushaf_stopped),color=c.mint,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                Text(d.surahsOn(last).last().name,color=c.text,fontSize=32.sp,fontFamily=QuranFont,maxLines=1,overflow=TextOverflow.Ellipsis)
+                Text(stringResource(R.string.q19_page_juz_hizb,digits(last),digits(d.juzOf(last)),digits(d.hizbOf(last))),color=c.secondary,fontSize=13.sp)
             }
-            Button(onClick={onOpen(ReaderTarget(last))},modifier=Modifier.fillMaxWidth().heightIn(min=50.dp),shape=RoundedCornerShape(18.dp),
-                colors=ButtonDefaults.buttonColors(containerColor=c.green,contentColor=c.bg)) {Text(stringResource(R.string.mushaf_continue),fontSize=16.sp,fontWeight=FontWeight.Bold)}
-            if(q.page>0 && last!=khatmaPage)Action(stringResource(R.string.mushaf_to_khatma,digits(khatmaPage)),Modifier.fillMaxWidth()) {onOpen(ReaderTarget(khatmaPage))}
-        }
-    }
-
-    // The surahs kept at hand, then those opened last.
-    val pinned=remember(marks) {AyahMarks.pinned(context)}
-    val hand=remember(marks) {pinned+AyahMarks.recent(context).filter {it !in pinned}}
-    if(hand.isNotEmpty())Column(Modifier.padding(bottom=14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.mushaf_at_hand))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            hand.forEach {n->
-                val s=d.surahs[n-1]
-                WithMenu({close->PinItem(n) {close();onMarks()}},{AyahMarks.opened(context,n);onMarks();onOpen(ReaderTarget(s.page))},
-                    Modifier.clip(CircleShape).background(c.surface).border(1.dp,c.border,CircleShape)) {
-                    Row(Modifier.heightIn(min=48.dp).padding(horizontal=15.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-                        Glyph(if(n in pinned) "pushpin" else "clock",if(n in pinned) c.amber else c.secondary,Modifier.size(14.dp))
-                        Text(title(s),color=c.text,fontSize=14.sp,fontWeight=FontWeight.Medium)
-                    }
-                }
+            RingOf(q.page/Mushaf.PAGES.toFloat(),c.green,88.dp,8.dp) {
+                Text("${digits(q.page*100/Mushaf.PAGES)}%",color=c.text,fontSize=18.sp,fontWeight=FontWeight.Bold)
+                Text(stringResource(R.string.quran_of_khatma),color=c.secondary,fontSize=10.sp,maxLines=1)
             }
         }
-        if(pinned.isEmpty())Text(stringResource(R.string.mushaf_pin_hint),color=c.secondary,fontSize=12.sp)
+        // What is left, at a glance: pages, juz and the day it ends at this pace.
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha=if(c.dark) .45f else .8f)).padding(vertical=10.dp)) {
+            Fact(digits(left),stringResource(R.string.q19_stat_pages_left),Modifier.weight(1f))
+            VerticalDivider(color=c.border)
+            Fact(digits(juzLeft),stringResource(R.string.q19_stat_juz_left),Modifier.weight(1f))
+            VerticalDivider(color=c.border)
+            Fact(shortDay(finish,"dMMM"),stringResource(R.string.q19_stat_finish),Modifier.weight(1f))
+        }
+        Button(onClick={onOpen(ReaderTarget(last))},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp),shape=RoundedCornerShape(18.dp),
+            colors=ButtonDefaults.buttonColors(containerColor=c.green,contentColor=c.bg)) {
+            Glyph("mushaf",c.bg,Modifier.size(18.dp));Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.mushaf_continue),fontSize=16.sp,fontWeight=FontWeight.Bold)
+        }
+        if(q.page>0 && last!=khatmaPage)Action(stringResource(R.string.mushaf_to_khatma,digits(khatmaPage)),Modifier.fillMaxWidth()) {onOpen(ReaderTarget(khatmaPage))}
     }
+}
+@Composable private fun Fact(value: String,label: String,modifier: Modifier) {
+    val c=LocalPalette.current
+    Column(modifier.padding(horizontal=4.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+        Text(value,color=c.text,fontSize=17.sp,fontWeight=FontWeight.Bold,maxLines=1)
+        Text(label,color=c.secondary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
+    }
+}
 
-    WirdCard(q,onStats) {version++}
+/** How much of juz [j] lies before [page] (the last page read of the khatma): 0 to 1. */
+internal fun juzShare(d: Mushaf.Data,j: Int,page: Int): Float {
+    val start=d.pageOfJuz(j);val end=if(j<30) d.pageOfJuz(j+1)-1 else Mushaf.PAGES
+    // A juz that begins in the middle of a page shares that page with the one before.
+    val last=end.coerceAtLeast(start)
+    return ((page-start+1).toFloat()/(last-start+1)).coerceIn(0f,1f)
+}
 
+/** The khatma part: its map, the day's portion, the reward, the shared khatmas and the pages due for review. */
+@Composable private fun KhatmaPart(d: Mushaf.Data,q: QuranStore.State,onOpen: (ReaderTarget)->Unit,onFamily: (String?)->Unit,onStats: ()->Unit,onChanged: ()->Unit) {
+    val context=LocalContext.current
+    val c=LocalPalette.current
+    JuzMap(d,q.page,onOpen)
+    WirdCard(q,onStats,onChanged)
+    RewardCard(q,onStats)
     // Shared khatmas: this phone's share, or the way to begin one.
     val families=remember {FamilyStore.all(context)}
     if(families.isEmpty())Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=22) {
@@ -284,8 +347,133 @@ internal fun ReadingColors.palette()=Palette(page,band,ink,muted,frame,marker,ac
         families.take(2).forEach {FamilyRow(it) {onFamily(it.id)}}
         Spacer(Modifier.height(4.dp))
     }
-
     Reviews(d,onOpen)
+}
+
+/** Thirty cells, one per juz, filled as far as the khatma has come; a touch opens the juz. */
+@Composable private fun JuzMap(d: Mushaf.Data,page: Int,onOpen: (ReaderTarget)->Unit) {
+    val c=LocalPalette.current
+    val done=(1..30).count {juzShare(d,it,page)>=1f}
+    val current=(1..30).firstOrNull {juzShare(d,it,page)<1f}
+    val gold=Color(0xFFD9A441)
+    Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=24) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                SectionTitle(stringResource(R.string.q19_map_title),Modifier.weight(1f))
+                Text(stringResource(R.string.family_done,digits(done),digits(30)),color=c.secondary,fontSize=12.sp)
+            }
+            (1..30).chunked(6).forEach {row->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    row.forEach {j->
+                        val share=juzShare(d,j,page)
+                        val here=j==current
+                        val label=stringResource(R.string.juz,digits(j))
+                        Box(Modifier.weight(1f).aspectRatio(1.15f).clip(RoundedCornerShape(12.dp)).background(c.track)
+                            .then(if(here) Modifier.border(2.dp,gold,RoundedCornerShape(12.dp)) else Modifier)
+                            .clickable(role=Role.Button) {onOpen(ReaderTarget(d.pageOfJuz(j),d.quarterStarts[(j-1)*8]))}
+                            .semantics {contentDescription="$label ${(share*100).toInt()}%"},contentAlignment=Alignment.Center) {
+                            // The fill rises from the bottom, as a vessel fills.
+                            if(share>0f)Box(Modifier.fillMaxWidth().fillMaxHeight(share).align(Alignment.BottomCenter).background(if(share>=1f) c.green else c.green.copy(alpha=.45f)))
+                            Text(digits(j),color=if(share>=.6f) c.bg else c.text,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically) {
+                Legend(c.green,stringResource(R.string.q19_map_done))
+                Legend(gold,stringResource(R.string.q19_map_now),ring=true)
+                Legend(c.track,stringResource(R.string.q19_map_left))
+            }
+        }
+    }
+}
+@Composable private fun Legend(color: Color,label: String,ring: Boolean=false) {
+    val c=LocalPalette.current
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.size(11.dp).clip(RoundedCornerShape(3.dp)).then(if(ring) Modifier.border(2.dp,color,RoundedCornerShape(3.dp)) else Modifier.background(color)))
+        Text(label,color=c.secondary,fontSize=11.sp)
+    }
+}
+
+/**
+ * The hoped-for reward of reading, by the approved rule of ten hasanat a letter (At-Tirmidhi 2910): today, this
+ * khatma so far, what finishing it adds, and a whole khatma. Shown only while the worship companion is on and the
+ * page letter table is bundled; the figures are a hope, never a promise, and the card says so.
+ */
+@Composable private fun RewardCard(q: QuranStore.State,onStats: ()->Unit) {
+    val context=LocalContext.current
+    val c=LocalPalette.current
+    val companion=remember {WorshipSettingsStore.read(context).enabled}
+    if(!companion)return
+    val table=remember {org.najwa.app.platform.QuranPageLetters.table(context)} ?: return
+    val per=org.najwa.core.WorshipCatalog.rule("quran.letters")?.outcomes?.firstOrNull()?.quantity ?: return
+    val today by produceState<Long?>(null,q) {value=withContext(Dispatchers.Default) {runCatching {org.najwa.app.platform.DaySnapshot.get(context).sources.quran}.getOrNull()}}
+    val whole=remember {table.sum().toLong()}
+    val read=remember(q.page) {table.take(q.page).sum().toLong()}
+    val gold=accent("amber")
+    Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=24) {
+        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                IconBadge("star",gold,40)
+                Column(Modifier.weight(1f)) {
+                    SectionTitle(stringResource(R.string.q19_reward_title))
+                    Text(stringResource(R.string.q19_reward_rule),color=c.secondary,fontSize=12.sp,lineHeight=18.sp)
+                }
+            }
+            // Today's reading first, the largest number: what the person did, not what is possible.
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(gold.tint).clickable(role=Role.Button,onClick=onStats).padding(14.dp),
+                verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.q19_reward_today),color=gold.ink,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                    Text(today?.let {Counts.hasanat(context,it)} ?: "…",color=c.text,fontSize=22.sp,fontWeight=FontWeight.Bold)
+                }
+                Glyph("chevron",gold.ink,Modifier.size(15.dp))
+            }
+            // Before the first page of a khatma, a whole khatma says it all.
+            if(read>0) {
+                RewardLine(stringResource(R.string.q19_reward_khatma),Counts.hasanat(context,read*per),Counts.letters(context,read))
+                ProgressLine(read/whole.toFloat(),Color(0xFFD9A441),height=6.dp)
+                RewardLine(stringResource(R.string.q19_reward_left),Counts.hasanat(context,(whole-read)*per),Counts.letters(context,whole-read))
+            }
+            RewardLine(stringResource(R.string.q19_reward_whole),Counts.hasanat(context,whole*per),Counts.letters(context,whole))
+            if(q.khatmas>0)Text(stringResource(R.string.q19_khatmas_done,digits(q.khatmas)),color=c.mint,fontSize=13.sp,fontWeight=FontWeight.Bold)
+            Text(stringResource(R.string.q19_reward_note),color=c.secondary,fontSize=11.sp,lineHeight=17.sp)
+        }
+    }
+}
+@Composable private fun RewardLine(label: String,value: String,detail: String) {
+    val c=LocalPalette.current
+    Row(verticalAlignment=Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label,color=c.text,fontSize=14.sp,fontWeight=FontWeight.Medium)
+            Text(detail,color=c.secondary,fontSize=11.sp)
+        }
+        Text(value,color=c.text,fontSize=15.sp,fontWeight=FontWeight.Bold)
+    }
+}
+
+/** The surahs kept at hand, then those opened last. */
+@Composable private fun AtHand(d: Mushaf.Data,marks: Int,onOpen: (ReaderTarget)->Unit,onMarks: ()->Unit) {
+    val context=LocalContext.current
+    val c=LocalPalette.current
+    val pinned=remember(marks) {AyahMarks.pinned(context)}
+    val hand=remember(marks) {pinned+AyahMarks.recent(context).filter {it !in pinned}}
+    if(hand.isNotEmpty())Column(Modifier.padding(bottom=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        SectionTitle(stringResource(R.string.mushaf_at_hand))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            hand.forEach {n->
+                val s=d.surahs[n-1]
+                WithMenu({close->PinItem(n) {close();onMarks()}},{AyahMarks.opened(context,n);onMarks();onOpen(ReaderTarget(s.page))},
+                    Modifier.clip(CircleShape).background(c.surface).border(1.dp,c.border,CircleShape)) {
+                    Row(Modifier.heightIn(min=48.dp).padding(horizontal=15.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                        Glyph(if(n in pinned) "pushpin" else "clock",if(n in pinned) c.amber else c.secondary,Modifier.size(14.dp))
+                        Text(title(s),color=c.text,fontSize=14.sp,fontWeight=FontWeight.Medium)
+                    }
+                }
+            }
+        }
+        if(pinned.isEmpty())Text(stringResource(R.string.mushaf_pin_hint),color=c.secondary,fontSize=12.sp)
+    }
 }
 
 /** The day's portion: how much was read, what was read elsewhere, and the plan. */
@@ -419,7 +607,8 @@ internal fun ReadingColors.palette()=Palette(page,band,ink,muted,frame,marker,ac
     }
 }
 
-@Composable private fun SurahList(d: Mushaf.Data,onOpen: (ReaderTarget)->Unit,onMarks: ()->Unit) {
+/** [page]: the last page read of the khatma, to mark the surahs already read in it (0 marks none). */
+@Composable private fun SurahList(d: Mushaf.Data,onOpen: (ReaderTarget)->Unit,onMarks: ()->Unit,page: Int=0) {
     val context=LocalContext.current
     val c=LocalPalette.current
     var kind by rememberSaveable {mutableIntStateOf(0)}
@@ -438,34 +627,42 @@ internal fun ReadingColors.palette()=Palette(page,band,ink,muted,frame,marker,ac
     Panel(Modifier.fillMaxWidth(),radius=24) {
         list.forEachIndexed {i,s->
             if(i>0)HorizontalDivider(Modifier.padding(start=64.dp),color=c.border.copy(alpha=.6f))
-            SurahRow(s,onMarks) {AyahMarks.opened(context,s.number);onMarks();onOpen(ReaderTarget(s.page))}
+            val end=if(s.number<114) d.pageOf(d.surahs[s.number].start-1) else Mushaf.PAGES
+            SurahRow(s,onMarks,when {page<=0 -> null;end<=page -> true;s.page<=page+1 -> false;else -> null}) {AyahMarks.opened(context,s.number);onMarks();onOpen(ReaderTarget(s.page))}
         }
     }
 }
 
-@Composable private fun SurahRow(s: Mushaf.Surah,onMarks: ()->Unit,onClick: ()->Unit) {
+/** [read]: true once the khatma has passed the surah, false for the surah it has reached, null otherwise. */
+@Composable private fun SurahRow(s: Mushaf.Surah,onMarks: ()->Unit,read: Boolean?=null,onClick: ()->Unit) {
     val c=LocalPalette.current
     val arabic=LocalConfiguration.current.locales[0].language=="ar"
     WithMenu({close->PinItem(s.number) {close();onMarks()}},onClick,Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal=14.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-            NumberBadge(s.number)
+            NumberBadge(s.number,read)
             Column(Modifier.weight(1f)) {
                 Text(title(s),color=c.text,fontSize=if(arabic)21.sp else 16.sp,fontFamily=if(arabic)QuranFont else null,fontWeight=if(arabic)null else FontWeight.Bold)
+                if(read==false)Text(stringResource(R.string.q19_here),color=Color(0xFFD9A441),fontSize=11.sp,fontWeight=FontWeight.Bold)
                 Text(Counts.digits(LocalContext.current,stringResource(R.string.mushaf_surah_info,stringResource(if(s.meccan)R.string.mushaf_meccan else R.string.mushaf_medinan),s.verses)),color=c.secondary,fontSize=12.sp)
             }
             Text(digits(s.page),color=c.secondary,fontSize=14.sp)
         }
     }
 }
-@Composable private fun NumberBadge(n: Int) {
+/** The number of a surah or juz; [read] true fills it (read in this khatma), false rings it in gold (where the khatma is). */
+@Composable private fun NumberBadge(n: Int,read: Boolean?=null) {
     val c=LocalPalette.current
-    Box(Modifier.size(38.dp).background(if(c.selected==c.surface) c.track else c.selected,RoundedCornerShape(13.dp)),contentAlignment=Alignment.Center) {
-        Text(digits(n),color=c.mint,fontSize=14.sp,fontWeight=FontWeight.Bold)
+    val shape=RoundedCornerShape(13.dp)
+    val said=if(read==true) stringResource(R.string.q19_map_done) else null
+    Box(Modifier.size(38.dp).background(if(read==true) c.green else if(c.selected==c.surface) c.track else c.selected,shape)
+        .then(if(read==false) Modifier.border(2.dp,Color(0xFFD9A441),shape) else Modifier)
+        .semantics {if(said!=null)stateDescription=said},contentAlignment=Alignment.Center) {
+        Text(digits(n),color=if(read==true) c.bg else c.mint,fontSize=14.sp,fontWeight=FontWeight.Bold)
     }
 }
 
 /** Thirty juz, each opening on its two hizbs and their quarters, and the places of sajdah. */
-@Composable private fun JuzList(d: Mushaf.Data,onOpen: (ReaderTarget)->Unit) {
+@Composable private fun JuzList(d: Mushaf.Data,onOpen: (ReaderTarget)->Unit,page: Int=0) {
     val c=LocalPalette.current
     var opened by rememberSaveable {mutableStateOf(listOf<Int>())}
     var sajdahs by rememberSaveable {mutableStateOf(false)}
@@ -476,10 +673,13 @@ internal fun ReadingColors.palette()=Palette(page,band,ink,muted,frame,marker,ac
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).clickable(role=Role.Button) {onOpen(ReaderTarget(d.pageOfJuz(j),start))}.padding(start=14.dp,top=9.dp,bottom=9.dp),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    NumberBadge(j)
-                    Column(Modifier.weight(1f)) {
+                    val share=if(page>0) juzShare(d,j,page) else 0f
+                    NumberBadge(j,when {share>=1f -> true;page>0 && share>0f -> false;else -> null})
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                         Text(stringResource(R.string.juz,digits(j)),color=c.text,fontSize=15.sp,fontWeight=FontWeight.Bold)
                         Text(stringResource(R.string.index_from,title(d.surahs[first.sura-1]),digits(first.aya)),color=c.secondary,fontSize=12.sp)
+                        // The juz being read: how far into it the khatma is.
+                        if(share>0f && share<1f)ProgressLine(share,c.green,Modifier.padding(top=2.dp,end=8.dp),height=4.dp)
                     }
                     Text(digits(d.pageOfJuz(j)),color=c.secondary,fontSize=14.sp)
                 }
