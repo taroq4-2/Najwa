@@ -40,4 +40,9 @@
     <string name="q19_move_up">Move %1$s up</string>
     <string name="q19_move_down">Move %1$s down</string>
     <string name="q19_adhan">At the adhan</string>
+    <string name="new19_0">A new Quran tab: khatma, surahs, juz and marks, with a map of the thirty juz and what is left of your khatma</string>
+    <string name="new19_1">Reward card: the hasanat of today\'s reading, of your khatma and what finishing it adds, by the hadith of ten for every letter</string>
+    <string name="new19_2">The Hajj and Umrah guide is approved for everyone, redesigned around the rite at hand with a quick round counter</string>
+    <string name="new19_3">In adhkar: ruqyah from the Quran and authentic hadith with their numbers, and the duas at the adhan</string>
+    <string name="new19_4">Customize home: show what you need, hide the rest and order it your way</string>
 </resources>

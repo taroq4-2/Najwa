@@ -40,4 +40,9 @@
     <string name="q19_move_up">Pindahkan %1$s ke atas</string>
     <string name="q19_move_down">Pindahkan %1$s ke bawah</string>
     <string name="q19_adhan">Saat azan</string>
+    <string name="new19_0">Tab Al-Qur\'an baru: khatam, surah, juz, dan tanda, dengan peta tiga puluh juz dan sisa khatam Anda</string>
+    <string name="new19_1">Kartu pahala: kebaikan bacaan hari ini, khatam Anda, dan tambahan bila selesai, menurut hadis sepuluh kebaikan tiap huruf</string>
+    <string name="new19_2">Panduan haji dan umrah kini untuk semua, dengan desain baru dan penghitung putaran cepat</string>
+    <string name="new19_3">Di zikir: ruqyah dari Al-Qur\'an dan hadis sahih beserta nomornya, serta doa saat azan</string>
+    <string name="new19_4">Atur beranda: tampilkan yang perlu, sembunyikan sisanya, dan urutkan sesuka Anda</string>
 </resources>

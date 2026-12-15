@@ -40,4 +40,9 @@
     <string name="q19_move_up">%1$s yukarı taşı</string>
     <string name="q19_move_down">%1$s aşağı taşı</string>
     <string name="q19_adhan">Ezan okunurken</string>
+    <string name="new19_0">Yeni Kur\'an bölümü: hatim, sureler, cüzler ve işaretler; otuz cüzün haritası ve hatminizden kalanlarla</string>
+    <string name="new19_1">Sevap kartı: bugünkü okumanın ve hatminizin sevapları, bitirince eklenecek olanlar</string>
+    <string name="new19_2">Hac ve umre rehberi herkese açık; yeni tasarım ve hızlı şavt sayacıyla</string>
+    <string name="new19_3">Zikirlerde: Kur\'an\'dan ve sahih hadislerden numaralarıyla rukye ve ezan duaları</string>
+    <string name="new19_4">Ana ekranı düzenleyin: gerekeni gösterin, gerisini gizleyin, dilediğiniz gibi sıralayın</string>
 </resources>
