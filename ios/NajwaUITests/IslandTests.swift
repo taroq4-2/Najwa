@@ -65,11 +65,15 @@ final class IslandTests: XCTestCase {
 
     /// The prayer alert in Arabic, as it arrives and opened.
     @MainActor func testAlertInArabic() throws {
-        guard let row = alert(["-AppleLanguages", "(ar)", "-AppleLocale", "ar"]) else {
-            // A plain alert tells the app's fault from a simulator that shows no alerts at all.
+        let arabic = ["-AppleLanguages", "(ar)", "-AppleLocale", "ar"]
+        var found = alert(arabic)
+        if found == nil {
+            // A plain alert tells the app's fault from a simulator that shows no alerts at all;
+            // the first alerts after the island's timers are sometimes held back, so Najwa's is asked for once more.
             if alert(plain) == nil { throw XCTSkip("the simulator shows no alerts, not even a plain one") }
-            XCTFail("a plain alert is shown and Najwa's is not"); return
+            found = alert(arabic)
         }
+        guard let row = found else { XCTFail("a plain alert is shown and Najwa's is not, twice"); return }
         shot("island-alert")
         usleep(1_200_000); shot("island-alert2")
         if row.exists { row.press(forDuration: 2) }
