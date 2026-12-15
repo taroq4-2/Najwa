@@ -1600,3 +1600,33 @@
 "worship_intro" = "Namazlarınız etrafında nazik hatırlatmalar, hepsi isteğe bağlı";
 "worship_not_saved_ios" = "Kaydınız saklanamadı. iPhone'da boş alan olduğundan emin olun.";
 "worship_preview_badge" = "Deneme · tümü onaylı değil";
+
+/* Najwa 1.9 */
+"q19_adhan" = "Ezan okunurken";
+"q19_here_ios" = "Hatminizin yeri";
+"q19_home_customize" = "Ana ekranı düzenle";
+"q19_home_customize_help" = "İhtiyacınızı gösterin, gerisini gizleyin ve oklarla sıralayın. Sonraki namaz hep en üstte kalır.";
+"q19_khatmas_done_ios" = "Tamamlanan hatim: %1$@";
+"q19_man_open_rite_ios" = "Nasıl yapılır, ne söylenir";
+"q19_man_progress_ios" = "%2$@ adımdan %1$@ tamam";
+"q19_man_tap_ring_ios" = "Her şavtta veya taşta daireye dokunun, başka sayfa açmadan.";
+"q19_map_done_ios" = "%2$@ cüzden %1$@ tamam";
+"q19_map_done_one_ios" = "Okundu";
+"q19_map_left_ios" = "Kalan";
+"q19_map_now_ios" = "Buradasınız";
+"q19_map_title_ios" = "Hatim haritası";
+"q19_page_juz_hizb_ios" = "Sayfa %1$@ · cüz %2$@ · hizb %3$@";
+"q19_reward_khatma_ios" = "Bu hatimden okunan";
+"q19_reward_left_ios" = "Bitirince eklenen: %1$@";
+"q19_reward_note_ios" = "Mushafta yazılı harflerden umulan rakamlar, kesin değil. Allah dilediğine kat kat verir, lütfu daha geniştir.";
+"q19_reward_rule_ios" = "“Kim Allah'ın Kitabından bir harf okursa ona bir iyilik vardır, iyilik de on katıdır.” · Tirmizî 2910";
+"q19_reward_title_ios" = "Okumanın sevabı";
+"q19_reward_today_ios" = "Bugünkü okuma";
+"q19_reward_whole_ios" = "Tam bir hatim";
+"q19_ruqyah" = "Rukye";
+"q19_ruqyah_intro" = "Kendinize veya hastaya yakînle okuyun, rivayet edildiği gibi hafifçe üfleyin. Hepsi Kur'an'dan veya sahih hadislerden, numaralarıyla.";
+"q19_stat_finish_ios" = "bitiş";
+"q19_stat_juz_left_ios" = "cüz kaldı";
+"q19_stat_pages_left_ios" = "sayfa kaldı";
+"q19_tab_juz_ios" = "Cüzler";
+"q19_tab_khatma_ios" = "Hatim";

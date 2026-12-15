@@ -269,6 +269,8 @@ final class FeatureTests: FeatureBase {
     func test05Mushaf() {
         start()
         tab("Mushaf"); sleep(3)
+        // The Quran tab opens on the khatma; the surahs have their own part.
+        tap("Surahs"); sleep(1)
         let first = app.buttons.matching(NSPredicate(format: "(label CONTAINS 'Al-Fatihah' OR label CONTAINS 'Al-Faatiha' OR label CONTAINS 'Fatiha') AND NOT (label BEGINSWITH 'From')")).firstMatch
         // Short drags: a quick swipe can throw the list far past the first surah.
         for _ in 0..<12 where !(first.exists && first.isHittable && first.frame.midY < app.frame.maxY - 175) {
@@ -522,6 +524,7 @@ final class FeatureTests3: FeatureBase {
     func test30FamilyKhatma() {
         start()
         tab("Mushaf"); sleep(2)
+        tap("Khatma"); sleep(1); shot("quran-khatma")
         tap("Family khatma"); sleep(1); shot("family")
         tap("New family khatma"); sleep(1)
         func write(_ id: String, _ text: String) { let f = app.descendants(matching: .any)[id].firstMatch; XCTAssertTrue(f.waitForExistence(timeout: 4), id); f.tap(); f.typeText(text) }
@@ -578,17 +581,11 @@ final class FeatureTests3: FeatureBase {
         XCTAssertFalse(app.buttons["Monthly timetable"].exists)
     }
 
-    /// The guide stays hidden until its trial is turned on; then a tawaf is counted, taken back and finished.
+    /// The approved guide is there for everyone; a tawaf is counted, taken back and finished.
     func test26HajjAndUmrah() {
         start()
-        XCTAssertFalse(app.buttons["manasik.card"].exists)
-        settings("homeLayout")
-        flip("Hajj and Umrah guide"); sleep(1)
-        let guide = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Hajj and Umrah guide'")).firstMatch
-        until("the guide is on") { (guide.value as? String) == "1" }
-        // Opening a link starts the app again with the same arguments: without this it would erase the choice just made.
-        app.launchArguments.removeAll { $0 == "-NajwaReset" }
         app.open(URL(string: "najwa://manasik")!); sleep(3); shot("manasik")
+        XCTAssertTrue(app.buttons["manasik.next"].waitForExistence(timeout: 8), "the guide opens with the rite at hand")
         let tawaf = app.buttons["manasik.open.umrah.tawaf"]
         XCTAssertTrue(tawaf.waitForExistence(timeout: 8), "the guide opens")
         for turn in 1..<6 where !(tawaf.isHittable && tawaf.frame.midY < app.frame.maxY - 175) { scroll(turn) }

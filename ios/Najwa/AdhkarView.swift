@@ -28,6 +28,12 @@ struct AdhkarView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 categories
+                if category == .ruqyah {
+                    Label { Text(t: "q19_ruqyah_intro").font(.footnote) } icon: { Image(systemName: "shield.fill").foregroundStyle(Madar.coral) }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                        .background(Madar.coral.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .padding(.horizontal, 18).padding(.bottom, 6)
+                }
                 if model.prefs.adhkarList { list } else { cards }
             }
             .environment(\.colorScheme, model.prefs.adhkarColors ? (palette.dark ? .dark : .light) : scheme)
@@ -79,7 +85,8 @@ struct AdhkarView: View {
             model.record { $0.restart(.after, d) }
         }
         // The mosque adhkar begin afresh with each adhan.
-        if c == .mosque, model.worship.left(.mosque, model.day) == 0 { let d = model.day; model.record { $0.restart(.mosque, d) } }
+        // Like the mosque adhkar, ruqyah and the adhan duas open afresh once finished.
+        if [.mosque, .ruqyah, .adhan].contains(c), model.worship.left(c, model.day) == 0 { let d = model.day; model.record { $0.restart(c, d) } }
         remaining = model.worship.remaining(c, model.day)
         history = []
         index = remaining.firstIndex { $0 > 0 } ?? 0

@@ -1600,3 +1600,33 @@
 "worship_intro" = "Pengingat lembut di sekitar salat, semuanya opsional";
 "worship_not_saved_ios" = "Catatan Anda tidak tersimpan. Pastikan iPhone memiliki ruang kosong.";
 "worship_preview_badge" = "Uji coba · belum semua disetujui";
+
+/* Najwa 1.9 */
+"q19_adhan" = "Saat azan";
+"q19_here_ios" = "Posisi khatam Anda";
+"q19_home_customize" = "Atur beranda";
+"q19_home_customize_help" = "Tampilkan yang Anda perlukan, sembunyikan sisanya, dan urutkan dengan panah. Salat berikutnya selalu di atas.";
+"q19_khatmas_done_ios" = "Khatam selesai: %1$@";
+"q19_man_open_rite_ios" = "Tata cara dan bacaannya";
+"q19_man_progress_ios" = "%1$@ dari %2$@ selesai";
+"q19_man_tap_ring_ios" = "Ketuk lingkaran di setiap putaran atau kerikil, tanpa membuka halaman lain.";
+"q19_map_done_ios" = "%1$@ dari %2$@ selesai";
+"q19_map_done_one_ios" = "Dibaca";
+"q19_map_left_ios" = "Tersisa";
+"q19_map_now_ios" = "Posisi Anda";
+"q19_map_title_ios" = "Peta khatam";
+"q19_page_juz_hizb_ios" = "Halaman %1$@ · juz %2$@ · hizb %3$@";
+"q19_reward_khatma_ios" = "Yang dibaca dari khatam ini";
+"q19_reward_left_ios" = "Tambahan jika diselesaikan: %1$@";
+"q19_reward_note_ios" = "Angka yang diharapkan, dari huruf yang tertulis dalam mushaf, bukan kepastian. Allah melipatgandakan bagi siapa yang Dia kehendaki.";
+"q19_reward_rule_ios" = "“Siapa membaca satu huruf dari Kitab Allah, baginya satu kebaikan, dan kebaikan dilipatkan sepuluh.” · At-Tirmidzi 2910";
+"q19_reward_title_ios" = "Pahala membaca";
+"q19_reward_today_ios" = "Bacaan hari ini";
+"q19_reward_whole_ios" = "Satu khatam penuh";
+"q19_ruqyah" = "Ruqyah";
+"q19_ruqyah_intro" = "Bacakan untuk diri sendiri atau orang sakit dengan yakin, sambil meniup ringan seperti yang diriwayatkan. Semuanya dari Al-Qur'an atau hadis sahih, beserta nomornya.";
+"q19_stat_finish_ios" = "selesai";
+"q19_stat_juz_left_ios" = "juz tersisa";
+"q19_stat_pages_left_ios" = "halaman tersisa";
+"q19_tab_juz_ios" = "Juz";
+"q19_tab_khatma_ios" = "Khatam";

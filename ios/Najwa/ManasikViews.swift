@@ -54,26 +54,17 @@ struct ManasikView: View {
                     }
                 }
             }
-            if let next = s.next {
-                Button { model.homePath.append(.rite(next.id)) } label: {
-                    GlassCard(tint: Madar.green, interactive: true) {
-                        HStack(spacing: 14) {
-                            IconBadge(symbol: next.rite.symbol, size: 44)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(t: "man_next_ios").font(.caption).foregroundStyle(Ui.secondary)
-                                Text(next.title).font(.title3.weight(.semibold))
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.forward").foregroundStyle(Ui.mint)
-                        }
+            NowCard(steps: steps)
+            // Every rite on one line: done, now, ahead; the days of Hajj with their dates.
+            GlassCard(padding: 14) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(parts, id: \.self) { part in
+                        let date = part.hijriDay.flatMap { d in eighth.map { $0.adding(days: d - 8) } }
+                        header(part, date)
+                        let list = steps.filter { $0.part == part }
+                        ForEach(list) { step in timeline(step, s, last: step == list.last && part == parts.last) }
                     }
-                }.buttonStyle(.plain).accessibilityIdentifier("manasik.next")
-            } else {
-                GlassCard(tint: Madar.green) { Label(T("man_complete_ios"), systemImage: "checkmark.seal.fill").font(.headline).frame(maxWidth: .infinity) }
-            }
-            ForEach(parts, id: \.self) { part in
-                let date = part.hijriDay.flatMap { d in eighth.map { $0.adding(days: d - 8) } }
-                section(part, steps.filter { $0.part == part }, date, s)
+                }
             }
             Button { model.homePath.append(.ihramRules) } label: {
                 GlassCard(radius: 20, padding: 14, interactive: true) {
@@ -87,35 +78,111 @@ struct ManasikView: View {
             Button(T("man_restart_ios"), role: .destructive) { model.record { $0.manasik.restart() } }
         } message: { Text(t: "man_restart_text_ios") }
     }
-    private func section(_ part: Manasik.Part, _ steps: [Manasik.Step], _ date: CivilDate?, _ s: ManasikState) -> some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(T("man_part_\(part.rawValue)_ios")).font(.headline).accessibilityAddTraits(.isHeader)
+    private func header(_ part: Manasik.Part, _ date: CivilDate?) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(T("man_part_\(part.rawValue)_ios")).font(.subheadline.weight(.bold)).foregroundStyle(Ui.mint).accessibilityAddTraits(.isHeader)
+            Spacer()
+            if let date {
+                if date == model.day { Text(t: "log_today").font(.caption.weight(.semibold)).foregroundStyle(Ui.amber) }
+                else { Text(NajwaFormat.weekdayDate(date.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!, digits: model.prefs.digits)).font(.caption).foregroundStyle(Ui.secondary) }
+            }
+        }
+        .padding(.top, 10).padding(.bottom, 4)
+    }
+    /// A rite on the line: a circle (done, now, ahead) joined to the next by a thin line.
+    private func timeline(_ step: Manasik.Step, _ s: ManasikState, last: Bool) -> some View {
+        let done = s.done.contains(step.id), now = s.next == step, n = s.count(step)
+        return HStack(alignment: .top, spacing: 12) {
+            Button { model.record { $0.manasik.set(step, !done) }; Haptic.tap(model.prefs.haptics) } label: {
+                VStack(spacing: 0) {
+                    ZStack {
+                        Circle().fill(done ? Madar.green : now ? Ui.amber : Color.clear).frame(width: 30, height: 30)
+                        Circle().stroke(done ? Madar.green : now ? Ui.amber : Ui.secondary.opacity(0.4), lineWidth: 1.5).frame(width: 30, height: 30)
+                        Image(systemName: done ? "checkmark" : step.rite.symbol).font(.caption.weight(.bold)).foregroundStyle(done || now ? .white : Ui.secondary)
+                    }
+                    if !last { Rectangle().fill(done ? Madar.green.opacity(0.6) : Ui.secondary.opacity(0.25)).frame(width: 2).frame(maxHeight: .infinity) }
+                }
+                .frame(width: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityLabel(step.title + ", " + T("man_finish_ios")).accessibilityAddTraits(done ? .isSelected : [])
+            Button { model.homePath.append(.rite(step.id)) } label: {
+                HStack {
+                    Text(step.title).font(now ? .body.weight(.semibold) : .body).foregroundStyle(done ? Ui.secondary : Ui.text).multilineTextAlignment(.leading)
                     Spacer()
-                    if let date {
-                        if date == model.day { Text(t: "log_today").font(.caption.weight(.semibold)).foregroundStyle(Ui.mint) }
-                        else { Text(NajwaFormat.weekdayDate(date.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!, digits: model.prefs.digits)).font(.caption).foregroundStyle(Ui.secondary) }
+                    if step.rite.count > 0 && !done { Text(model.number(n) + " / " + model.number(step.rite.count)).font(.subheadline.monospacedDigit()).foregroundStyle(now ? Ui.amber : Ui.secondary) }
+                    Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary)
+                }
+                .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityIdentifier("manasik.open." + step.id)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Where you are: how far, the rite at hand, and its rounds counted right here.
+private struct NowCard: View {
+    @EnvironmentObject private var model: AppModel
+    let steps: [Manasik.Step]
+    var body: some View {
+        let s = model.worship.manasik, done = steps.filter { s.done.contains($0.id) }.count
+        GlassCard(radius: 28, tint: Ui.amber) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text(T("q19_man_progress_ios", model.number(done), model.number(steps.count))).font(.subheadline.weight(.semibold)).foregroundStyle(Ui.amber)
+                    Spacer()
+                }
+                HStack(spacing: 3) {
+                    ForEach(steps) { st in
+                        Capsule().fill(s.done.contains(st.id) ? Madar.green : st == s.next ? Ui.amber : Ui.secondary.opacity(0.2)).frame(height: 5)
                     }
                 }
-                ForEach(steps) { step in
-                    let done = s.done.contains(step.id), n = s.count(step)
-                    HStack(spacing: 12) {
-                        Button { model.record { $0.manasik.set(step, !done) }; Haptic.tap(model.prefs.haptics) } label: {
-                            Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.title2).foregroundStyle(done ? Ui.mint : Ui.secondary).frame(width: 44, height: 44)
-                        }.buttonStyle(.plain).accessibilityLabel(step.title + ", " + T("man_finish_ios")).accessibilityAddTraits(done ? .isSelected : [])
-                        Button { model.homePath.append(.rite(step.id)) } label: {
-                            HStack {
-                                Text(step.title).foregroundStyle(done ? Ui.secondary : Ui.text).multilineTextAlignment(.leading)
-                                Spacer()
-                                if n > 0 && !done { Text(model.number(n) + " / " + model.number(step.rite.count)).font(.subheadline.monospacedDigit()).foregroundStyle(Ui.mint) }
-                                Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary)
-                            }.frame(minHeight: 44).contentShape(Rectangle())
-                        }.buttonStyle(.plain).accessibilityIdentifier("manasik.open." + step.id)
+                .accessibilityHidden(true)
+                if let next = s.next {
+                    HStack(alignment: .center, spacing: 16) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(t: "man_next_ios").font(.caption).foregroundStyle(Ui.secondary)
+                            Text(next.title).font(.title2.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+                            if next.rite.count > 0 { Text(t: "q19_man_tap_ring_ios").font(.caption).foregroundStyle(Ui.secondary) }
+                        }
+                        Spacer(minLength: 0)
+                        if next.rite.count > 0 { ring(next, s) } else { IconBadge(symbol: next.rite.symbol, color: Ui.amber, size: 54) }
                     }
+                    HStack {
+                        Button { model.homePath.append(.rite(next.id)) } label: {
+                            Label(T("q19_man_open_rite_ios"), systemImage: "book").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 4)
+                        }
+                        .prominent().accessibilityIdentifier("manasik.next")
+                        if next.rite.count > 0 && s.count(next) > 0 {
+                            Button { model.record { $0.manasik.untap(next) }; Haptic.tap(model.prefs.haptics) } label: { Image(systemName: "arrow.uturn.backward").frame(minWidth: 30, minHeight: 30) }
+                                .buttonStyle(.glass).accessibilityLabel(T("undo"))
+                        }
+                    }
+                } else {
+                    Label(T("man_complete_ios"), systemImage: "checkmark.seal.fill").font(.headline).foregroundStyle(Ui.mint).frame(maxWidth: .infinity)
                 }
             }
         }
+    }
+    /// The rounds of the rite at hand: a tap counts one; the seventh finishes it.
+    private func ring(_ step: Manasik.Step, _ s: ManasikState) -> some View {
+        let n = s.count(step), total = step.rite.count
+        return Button {
+            let finished = model.record { $0.manasik.tap(step) }
+            if finished { Haptic.done(model.prefs.haptics) } else { Haptic.tap(model.prefs.haptics) }
+        } label: {
+            ZStack {
+                Ring(value: Double(n) / Double(max(total, 1)), color: Ui.amber, width: 8)
+                VStack(spacing: 0) {
+                    Text(model.number(n)).font(.title.weight(.bold).monospacedDigit())
+                    Text("/ " + model.number(total)).font(.caption2).foregroundStyle(Ui.secondary)
+                }
+            }
+            .frame(width: 104, height: 104).contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(step.title).accessibilityValue(model.number(n) + " / " + model.number(total)).accessibilityHint(T("q19_man_tap_ring_ios"))
+        .accessibilityIdentifier("manasik.quick")
     }
 }
 

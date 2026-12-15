@@ -12,6 +12,8 @@ extension AdhkarCategory {
         case .sleep: "adhkar_sleep"
         case .waking: "adhkar_waking"
         case .mosque: "adhkar_mosque"
+        case .adhan: "q19_adhan"
+        case .ruqyah: "q19_ruqyah"
         }
     }
     var symbol: String {
@@ -22,6 +24,8 @@ extension AdhkarCategory {
         case .sleep: "bed.double.fill"
         case .waking: "sunrise.fill"
         case .mosque: "building.columns.fill"
+        case .adhan: "bell.fill"
+        case .ruqyah: "shield.fill"
         }
     }
 }

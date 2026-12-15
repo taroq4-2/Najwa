@@ -19,6 +19,9 @@ struct MushafHub: View {
     @State private var pageText = ""
     /// Pages to add by hand, waiting for a yes.
     @State private var outside: Int?
+    /// The part of the Quran tab in view: the khatma, the surahs, the juz or the marks; kept between visits.
+    @AppStorage("quran.part") private var partRaw = QuranPart.khatma.rawValue
+    private var part: QuranPart { QuranPart(rawValue: partRaw) ?? .khatma }
 
     var body: some View {
         NavigationStack {
@@ -71,13 +74,24 @@ struct MushafHub: View {
         ScrollView {
             LazyVStack(spacing: 16) {
                 if wide && search.query.isEmpty {
+                    // An iPad turned: the khatma on one side, the index on the other.
                     HStack(alignment: .top, spacing: 22) {
-                        VStack(spacing: 16) { mine(m) }.frame(maxWidth: .infinity)
-                        LazyVStack(spacing: 16) { MushafIndex(mushaf: m, search: search) { model.reader = $0 } }.frame(maxWidth: .infinity)
+                        VStack(spacing: 16) { khatma(m) }.frame(maxWidth: .infinity)
+                        LazyVStack(spacing: 16) {
+                            partPicker(QuranPart.allCases.filter { $0 != .khatma })
+                            if part == .surahs || part == .khatma { atHand(m) }
+                            MushafIndex(mushaf: m, search: search, part: part == .khatma ? .surahs : part) { model.reader = $0 }
+                        }.frame(maxWidth: .infinity)
                     }
-                } else {
-                    if search.query.isEmpty { mine(m) }
+                } else if !search.query.isEmpty {
                     MushafIndex(mushaf: m, search: search) { model.reader = $0 }
+                } else {
+                    partPicker(QuranPart.allCases)
+                    switch part {
+                    case .khatma: khatma(m)
+                    case .surahs: atHand(m); MushafIndex(mushaf: m, search: search, part: .surahs) { model.reader = $0 }
+                    case .juz, .marks: MushafIndex(mushaf: m, search: search, part: part) { model.reader = $0 }
+                    }
                 }
                 if search.query.isEmpty { Text(t: "mushaf_source").font(.caption).foregroundStyle(Ui.secondary).multilineTextAlignment(.center).padding(.top, 6) }
             }
@@ -86,10 +100,18 @@ struct MushafHub: View {
         }
         .onGeometryChange(for: Bool.self) { $0.size.width >= 900 } action: { wide = $0 }
     }
-    @ViewBuilder private func mine(_ m: Mushaf) -> some View {
+    /// Four plain choices, in place of one long page.
+    private func partPicker(_ parts: [QuranPart]) -> some View {
+        Picker("", selection: Binding(get: { parts.contains(part) ? part : parts[0] }, set: { partRaw = $0.rawValue })) {
+            ForEach(parts, id: \.self) { Text(t: $0.title).tag($0) }
+        }
+        .pickerStyle(.segmented).labelsHidden().accessibilityIdentifier("quran.parts")
+    }
+    @ViewBuilder private func khatma(_ m: Mushaf) -> some View {
         hero(m)
-        atHand(m)
+        JuzMap(mushaf: m) { model.reader = ReaderTarget(page: m.page(ofJuz: $0)) }
         wird
+        RewardCard(mushaf: m)
         family
         if !model.worship.quran.memo.isEmpty { reviews(m) }
     }
@@ -103,7 +125,7 @@ struct MushafHub: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(t: "mushaf_stopped_ios").font(.caption.weight(.semibold)).foregroundStyle(Ui.mint)
                         Text(m.surah(on: lastPage).name).font(.custom(MushafFont.name, size: 32)).lineLimit(1).minimumScaleFactor(0.6)
-                        Text(T("mushaf_last_ios", model.number(lastPage), model.number(m.juz(of: lastPage)))).font(.subheadline).foregroundStyle(Ui.secondary)
+                        Text(T("q19_page_juz_hizb_ios", model.number(lastPage), model.number(m.juz(of: lastPage)), model.number(m.hizb(of: lastPage)))).font(.subheadline).foregroundStyle(Ui.secondary)
                     }
                     Spacer(minLength: 0)
                     ZStack {
@@ -113,6 +135,12 @@ struct MushafHub: View {
                             Text(t: "quran_of_khatma").font(.caption2).foregroundStyle(Ui.secondary).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 10)
                         }
                     }.frame(width: 82, height: 82).dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityElement(children: .combine)
+                }
+                // What is left of the khatma, at a glance.
+                HStack(spacing: 8) {
+                    fact(model.number(604 - q.page), "q19_stat_pages_left_ios")
+                    fact(model.number(30 - m.juzDone(q.page)), "q19_stat_juz_left_ios")
+                    fact(date(model.worship.finishDate(model.day)), "q19_stat_finish_ios")
                 }
                 Button { model.reader = ReaderTarget(page: lastPage) } label: {
                     Label(T("mushaf_continue"), systemImage: "book.fill").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
@@ -124,6 +152,16 @@ struct MushafHub: View {
                 }
             }
         }
+    }
+
+    private func fact(_ value: String, _ key: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value).font(.headline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+            Text(t: key).font(.caption2).foregroundStyle(Ui.secondary).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 9)
+        .background(Madar.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     /// The surahs kept at hand, then those opened last.
@@ -272,6 +310,119 @@ struct MushafHub: View {
     }
 }
 
+/// The parts of the Quran tab.
+enum QuranPart: String, CaseIterable {
+    case khatma, surahs, juz, marks
+    var title: String { switch self { case .khatma: "q19_tab_khatma_ios"; case .surahs: "index_surahs_ios"; case .juz: "q19_tab_juz_ios"; case .marks: "mushaf_marks" } }
+}
+
+extension Mushaf {
+    /// The last page of a juz.
+    func lastPage(ofJuz j: Int) -> Int { j >= 30 ? Mushaf.pages : page(ofJuz: j + 1) - 1 }
+    /// Juz finished when the khatma has reached [page].
+    func juzDone(_ page: Int) -> Int { (1...30).filter { lastPage(ofJuz: $0) <= page }.count }
+    /// How much of juz [j] lies at or before [page], 0…1.
+    func juzShare(_ j: Int, _ page: Int) -> Double {
+        let first = self.page(ofJuz: j), last = lastPage(ofJuz: j)
+        return min(max(Double(page - first + 1) / Double(last - first + 1), 0), 1)
+    }
+}
+
+/// Thirty cells, one per juz, filled as far as the khatma has read; the current one ringed in gold.
+struct JuzMap: View {
+    @EnvironmentObject private var model: AppModel
+    let mushaf: Mushaf
+    let open: (Int) -> Void
+    var body: some View {
+        let page = model.worship.quran.page, now = page >= Mushaf.pages ? 30 : mushaf.juz(of: min(page + 1, Mushaf.pages))
+        GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text(t: "q19_map_title_ios").font(.headline)
+                    Spacer()
+                    Text(T("q19_map_done_ios", model.number(mushaf.juzDone(page)), model.number(30))).font(.caption.weight(.semibold)).foregroundStyle(Ui.mint)
+                }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 6), spacing: 7) {
+                    ForEach(1...30, id: \.self) { j in
+                        let share = mushaf.juzShare(j, page), current = j == now && page < Mushaf.pages
+                        Button { open(j) } label: {
+                            ZStack(alignment: .bottom) {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Ui.secondary.opacity(0.10))
+                                GeometryReader { g in
+                                    VStack { Spacer(minLength: 0); Rectangle().fill(share >= 1 ? Madar.green : Madar.green.opacity(0.55)).frame(height: g.size.height * share) }
+                                }.clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                Text(model.number(j)).font(.footnote.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(share >= 1 ? .white : Ui.text).frame(maxWidth: .infinity, maxHeight: .infinity)
+                            }
+                            .frame(height: 44)
+                            .overlay { if current { RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Madar.gold, lineWidth: 2.5) } }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(T("juz_ios", model.number(j)))
+                        .accessibilityValue(share >= 1 ? T("q19_map_done_one_ios") : current ? T("q19_map_now_ios") : "")
+                    }
+                }
+                HStack(spacing: 14) {
+                    legend(Madar.green, "q19_map_done_one_ios"); legend(Madar.gold, "q19_map_now_ios"); legend(Ui.secondary.opacity(0.25), "q19_map_left_ios")
+                }.font(.caption2).foregroundStyle(Ui.secondary)
+            }
+        }
+    }
+    private func legend(_ c: Color, _ key: String) -> some View {
+        HStack(spacing: 5) { RoundedRectangle(cornerRadius: 3).fill(c).frame(width: 10, height: 10); Text(t: key) }
+    }
+}
+
+/// The reward of reading, by the hadith of the ten hasanat for every letter: today, this khatma, a whole khatma.
+struct RewardCard: View {
+    @EnvironmentObject private var model: AppModel
+    let mushaf: Mushaf
+    var body: some View {
+        if model.prefs.companion && mushaf.pageLetters.count == Mushaf.pages {
+            let page = model.worship.quran.page
+            let read = mushaf.letters(from: 1, count: page) * 10, whole = mushaf.letters(from: 1, count: Mushaf.pages) * 10
+            GlassCard(tint: Madar.gold) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) {
+                        IconBadge(symbol: "sparkles", color: Madar.gold, size: 34)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(t: "q19_reward_title_ios").font(.headline)
+                            Text(t: "q19_reward_rule_ios").font(.caption).foregroundStyle(Ui.secondary)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t: "q19_reward_today_ios").font(.caption.weight(.semibold)).foregroundStyle(Ui.secondary)
+                        Text(T("mushaf_hasanat", model.number(model.summary.sources.quran))).font(.title2.weight(.bold).monospacedDigit()).foregroundStyle(Madar.gold)
+                    }
+                    if read > 0 {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(t: "q19_reward_khatma_ios").font(.subheadline)
+                                Spacer()
+                                Text(T("mushaf_hasanat", model.number(read))).font(.subheadline.weight(.semibold).monospacedDigit())
+                            }
+                            ProgressView(value: Double(read) / Double(max(whole, 1))).tint(Madar.gold)
+                            Text(T("q19_reward_left_ios", T("mushaf_hasanat", model.number(whole - read)))).font(.caption).foregroundStyle(Ui.secondary)
+                        }
+                    }
+                    Divider()
+                    HStack {
+                        Text(t: "q19_reward_whole_ios").font(.subheadline)
+                        Spacer()
+                        Text(T("mushaf_hasanat", model.number(whole))).font(.subheadline.weight(.semibold).monospacedDigit())
+                    }
+                    if model.worship.quran.khatmas > 0 {
+                        Label(T("q19_khatmas_done_ios", model.number(model.worship.quran.khatmas)), systemImage: "checkmark.seal.fill").font(.subheadline).foregroundStyle(Ui.mint)
+                    }
+                    Text(t: "q19_reward_note_ios").font(.caption2).foregroundStyle(Ui.secondary)
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("quran.reward")
+        }
+    }
+}
+
 extension Mushaf.Surah {
     /// Its name as the person reads it.
     var title: String { Locale.current.language.languageCode?.identifier == "ar" ? name : latin }
@@ -281,16 +432,19 @@ extension Mushaf.Surah {
 struct SurahRow: View {
     @EnvironmentObject private var model: AppModel
     let surah: Mushaf.Surah
+    /// In the khatma: true read, false the khatma is here, nil ahead or not shown.
+    var read: Bool? = nil
     var body: some View {
         let arabic = Locale.current.language.languageCode?.identifier == "ar"
         HStack(spacing: 14) {
             ZStack {
-                Image(systemName: "seal").font(.system(size: 34, weight: .ultraLight)).foregroundStyle(Ui.mint)
-                Text(model.number(surah.number)).font(.caption2.weight(.semibold))
+                Image(systemName: read == true ? "seal.fill" : "seal").font(.system(size: 34, weight: .ultraLight)).foregroundStyle(read == false ? Madar.gold : Ui.mint)
+                Text(model.number(surah.number)).font(.caption2.weight(.semibold)).foregroundStyle(read == true ? .white : Ui.text)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(surah.title).font(arabic ? .custom(MushafFont.name, size: 21) : .headline)
                 Text(T(surah.meccan ? "mushaf_meccan" : "mushaf_medinan") + " · " + model.number(surah.verses)).font(.caption).foregroundStyle(Ui.secondary)
+                if read == false { Text(t: "q19_here_ios").font(.caption2.weight(.bold)).foregroundStyle(Madar.gold) }
             }
             Spacer()
             Text(model.number(surah.page)).font(.subheadline.monospacedDigit()).foregroundStyle(Ui.secondary)

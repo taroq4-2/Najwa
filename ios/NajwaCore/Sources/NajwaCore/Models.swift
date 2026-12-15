@@ -76,7 +76,7 @@ public enum Accent: String, CaseIterable, Codable, Sendable { case jade = "JADE"
 /// The script of adhkar and duas.
 public enum ArabicFont: String, CaseIterable, Codable, Sendable { case geeza = "GEEZA", naskh = "NASKH", damascus = "DAMASCUS", nile = "NILE", system = "SYSTEM" }
 /// The parts of home, in the person's own order.
-public enum HomeBlock: String, CaseIterable, Codable, Sendable { case tools = "TOOLS", ramadan = "RAMADAN", kahf = "KAHF", day = "DAY", times = "TIMES", extras = "EXTRAS", second = "SECOND", dua = "DUA" }
+public enum HomeBlock: String, CaseIterable, Codable, Sendable { case tools = "TOOLS", manasik = "MANASIK", ramadan = "RAMADAN", kahf = "KAHF", day = "DAY", times = "TIMES", extras = "EXTRAS", second = "SECOND", dua = "DUA" }
 /// The look of the Dynamic Island and lock-screen timer.
 public enum TimerLook: String, CaseIterable, Codable, Sendable { case ring = "RING", bar = "BAR", minimal = "MINIMAL" }
 /// What the daily goal counts; automatic is today's hoped-for hasanat.

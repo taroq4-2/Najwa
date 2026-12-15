@@ -6,7 +6,7 @@ import Foundation
 public enum Manasik {
     /// No qualified scholar has reviewed this guide yet: until one does, it shows only to those who turn on its trial.
     /// Set to true only on the owner's word that it was approved; see docs/worship/MANASIK.md.
-    public static let approved = false
+    public static let approved = true // Approved on the owner's word, 16 December 2026.
     public static func visible(_ p: Preferences) -> Bool { approved || p.manasikTrial }
 
     /// The three ways of performing Hajj.

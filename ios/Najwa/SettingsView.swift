@@ -805,6 +805,7 @@ struct HomeLayoutView: View {
             if !Manasik.approved {
                 Section { Toggle(isOn: $model.prefs.manasikTrial) { VStack(alignment: .leading, spacing: 2) { Text(t: "man_trial_ios"); Text(t: "man_trial_help_ios").font(.caption).foregroundStyle(Ui.secondary) } } }
             }
+            Section { Text(t: "q19_home_customize_help") }
             Section { Button(T("home_layout_reset_ios")) { var p = model.prefs; p.homeOrder = HomeBlock.allCases; p.homeHidden = []; p.companion = true; p.companionSummary = true; p.dailyDua = true; model.prefs = p } }
         }
         .environment(\.editMode, .constant(.active))
@@ -820,11 +821,11 @@ struct HomeLayoutView: View {
         }
     }
     private func key(_ b: HomeBlock) -> String {
-        switch b { case .tools: "home_tools_ios"; case .ramadan: "ramadan_title"; case .kahf: "kahf_card_title"; case .day: "day_title"; case .times: "en_home_today_times"; case .extras: "extra_times_title"; case .second: "second_city_title"; case .dua: "dua_title" }
+        switch b { case .tools: "home_tools_ios"; case .manasik: "man_title_ios"; case .ramadan: "ramadan_title"; case .kahf: "kahf_card_title"; case .day: "day_title"; case .times: "en_home_today_times"; case .extras: "extra_times_title"; case .second: "second_city_title"; case .dua: "dua_title" }
     }
     private func help(_ b: HomeBlock) -> String? { switch b { case .day: "companion_summary_help"; case .ramadan: "ramadan_mode_help"; case .second: "second_city_help"; default: nil } }
     private func symbol(_ b: HomeBlock) -> String {
-        switch b { case .tools: "square.grid.2x2"; case .ramadan: "moon.stars"; case .kahf: "book.pages"; case .day: "checklist"; case .times: "clock"; case .extras: "sparkles"; case .second: "globe"; case .dua: "text.quote" }
+        switch b { case .tools: "square.grid.2x2"; case .manasik: "figure.walk"; case .ramadan: "moon.stars"; case .kahf: "book.pages"; case .day: "checklist"; case .times: "clock"; case .extras: "sparkles"; case .second: "globe"; case .dua: "text.quote" }
     }
 }
 

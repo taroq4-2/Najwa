@@ -53,6 +53,7 @@ struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     @State private var showCity = false
     @State private var showDays = false
+    @State private var showLayout = false
     @State private var wide = false
     /// What home shows, in the person's order.
     private var shown: [HomeBlock] { model.prefs.simpleMode ? [.times, .tools] : model.prefs.homeBlocks.filter { !model.prefs.homeHidden.contains($0) } }
@@ -116,6 +117,12 @@ struct HomeView: View {
             }
             .sheet(isPresented: $showCity) { CityPickerView() }
             .sheet(isPresented: $showDays) { UpcomingDaysView() }
+            .sheet(isPresented: $showLayout) {
+                NavigationStack {
+                    HomeLayoutView().toolbar { ToolbarItem(placement: .confirmationAction) { Button(T("mushaf_done")) { showLayout = false } } }
+                }
+                .presentationDetents([.large])
+            }
         }
     }
     @ViewBuilder private func next(_ countdown: Countdown?, _ today: PrayerDay?) -> some View {
@@ -126,7 +133,7 @@ struct HomeView: View {
         switch b {
         case .tools:
             QuickTools()
-            if Manasik.visible(model.prefs) { ManasikCard() }
+        case .manasik: if Manasik.visible(model.prefs) { ManasikCard() }
         case .ramadan: if model.prefs.ramadanMode, let today { RamadanCard(civil: civil, today: today, tomorrow: days.first { $0.date == civil.adding(days: 1) }) }
         // Friday as the worship day counts it, the day the pages are recorded for.
         case .kahf: if model.day.isoWeekday == 5 { kahf }
@@ -159,6 +166,12 @@ struct HomeView: View {
                     Text(t: model.prefs.companion ? "brand_line" : "en_home_tagline").font(.caption2).foregroundStyle(Ui.secondary).lineLimit(2).minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 4)
+                // Arrange home, right from home.
+                Button { showLayout = true } label: {
+                    Image(systemName: "square.grid.2x2").font(.subheadline.weight(.semibold)).foregroundStyle(Ui.mint).frame(width: 44, height: 44)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                }
+                .buttonStyle(.plain).accessibilityLabel(T("q19_home_customize")).accessibilityIdentifier("home.customize")
                 Button { showCity = true } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "mappin.and.ellipse").foregroundStyle(Ui.mint)

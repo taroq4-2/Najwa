@@ -34,23 +34,33 @@ struct MushafIndex: View {
     @EnvironmentObject private var model: AppModel
     let mushaf: Mushaf
     @ObservedObject var search: MushafSearch
+    /// The part chosen by the Quran tab; nil keeps the index's own choice.
+    var part: QuranPart? = nil
     let open: (ReaderTarget) -> Void
     private enum Part { case surahs, juz, marks }
     private enum Kind { case all, meccan, medinan }
-    @State private var part = Part.surahs
+    @State private var own = Part.surahs
     @State private var kind = Kind.all
     @State private var fromEnd = false
     @State private var opened: Set<Int> = []
     @State private var sajdahs = false
 
+    init(mushaf: Mushaf, search: MushafSearch, part: QuranPart? = nil, open: @escaping (ReaderTarget) -> Void) {
+        self.mushaf = mushaf; self.search = search; self.part = part; self.open = open
+    }
+    private var visiblePart: Part {
+        switch part { case .juz: .juz; case .marks: .marks; case .surahs, .khatma: .surahs; case nil: own }
+    }
     @ViewBuilder var body: some View {
         if search.query.isEmpty {
-            Picker("", selection: $part) {
-                Text(t: "index_surahs_ios").tag(Part.surahs)
-                Text(t: "index_juz_ios").tag(Part.juz)
-                Text(t: "mushaf_marks").tag(Part.marks)
-            }.pickerStyle(.segmented).labelsHidden()
-            switch part {
+            if part == nil {
+                Picker("", selection: $own) {
+                    Text(t: "index_surahs_ios").tag(Part.surahs)
+                    Text(t: "index_juz_ios").tag(Part.juz)
+                    Text(t: "mushaf_marks").tag(Part.marks)
+                }.pickerStyle(.segmented).labelsHidden()
+            }
+            switch visiblePart {
             case .surahs: surahs
             case .juz: juzs; sajdahList
             case .marks: marks
@@ -84,7 +94,7 @@ struct MushafIndex: View {
         }
         LazyVStack(spacing: 0) {
             ForEach(fromEnd ? Array(list.reversed()) : list) { s in
-                Button { go(s) } label: { SurahRow(surah: s).padding(.horizontal, 14).padding(.vertical, 8).contentShape(Rectangle()) }
+                Button { go(s) } label: { SurahRow(surah: s, read: state(s)).padding(.horizontal, 14).padding(.vertical, 8).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
                     .contextMenu { PinButton(surah: s.number) }
                 Divider().padding(.leading, 62)
@@ -92,6 +102,15 @@ struct MushafIndex: View {
         }
         .padding(.vertical, 6)
         .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
+    }
+
+    /// Where a surah stands in the khatma: read, the khatma is in it, or ahead.
+    private func state(_ s: Mushaf.Surah) -> Bool? {
+        let page = model.worship.quran.page
+        guard page > 0 else { return nil }
+        let end = max(s.page, s.number < 114 ? mushaf.surahs[s.number].page - 1 : Mushaf.pages)
+        if (s.page...end).contains(min(page + 1, Mushaf.pages)) && page < Mushaf.pages { return false }
+        return end <= page ? true : nil
     }
 
     // MARK: Juz, hizbs and the places of sajdah
@@ -112,10 +131,14 @@ struct MushafIndex: View {
         return HStack(spacing: 0) {
             Button { open(ReaderTarget(page: mushaf.page(ofJuz: j), verse: start)) } label: {
                 HStack(spacing: 14) {
-                    Text(model.number(j)).font(.headline).foregroundStyle(Ui.mint).frame(width: 38, height: 38).background(Madar.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    VStack(alignment: .leading, spacing: 1) {
+                    let page = model.worship.quran.page, share = mushaf.juzShare(j, page), done = share >= 1, here = !done && share > 0
+                    Text(model.number(j)).font(.headline).foregroundStyle(done ? .white : Ui.mint).frame(width: 38, height: 38)
+                        .background(done ? Madar.green : Madar.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay { if here { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Madar.gold, lineWidth: 2) } }
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(T("juz_ios", model.number(j))).font(.headline)
                         Text(T("index_from_ios", mushaf.surahs[first.sura - 1].title, model.number(first.aya))).font(.caption).foregroundStyle(Ui.secondary)
+                        if here { ProgressView(value: share).tint(Madar.gold).frame(maxWidth: 160) }
                     }
                     Spacer()
                     Text(model.number(mushaf.page(ofJuz: j))).font(.subheadline.monospacedDigit()).foregroundStyle(Ui.secondary)

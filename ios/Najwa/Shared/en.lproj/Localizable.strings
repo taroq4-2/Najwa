@@ -1600,3 +1600,33 @@
 "worship_intro" = "Gentle reminders around your prayers, all optional";
 "worship_not_saved_ios" = "What you recorded was not saved. Make sure iPhone has free space.";
 "worship_preview_badge" = "Trial · not all approved";
+
+/* Najwa 1.9 */
+"q19_adhan" = "At the adhan";
+"q19_here_ios" = "Where your khatma is";
+"q19_home_customize" = "Customize home";
+"q19_home_customize_help" = "Show what you need, hide the rest, and order it with the arrows. The next prayer always stays on top.";
+"q19_khatmas_done_ios" = "Khatmas completed: %1$@";
+"q19_man_open_rite_ios" = "How it is done and what is said";
+"q19_man_progress_ios" = "%1$@ of %2$@ done";
+"q19_man_tap_ring_ios" = "Tap the circle at each round or pebble, without opening another page.";
+"q19_map_done_ios" = "%1$@ of %2$@ done";
+"q19_map_done_one_ios" = "Read";
+"q19_map_left_ios" = "Left";
+"q19_map_now_ios" = "You are here";
+"q19_map_title_ios" = "Khatma map";
+"q19_page_juz_hizb_ios" = "Page %1$@ · juz %2$@ · hizb %3$@";
+"q19_reward_khatma_ios" = "Read of this khatma";
+"q19_reward_left_ios" = "What finishing it adds: %1$@";
+"q19_reward_note_ios" = "Hoped-for figures, from the letters written in the mushaf, never certain. Allah multiplies for whom He wills, and His bounty is greater.";
+"q19_reward_rule_ios" = "“Whoever reads a letter of the Book of Allah has a good deed for it, and a good deed is tenfold.” · At-Tirmidhi 2910";
+"q19_reward_title_ios" = "Reward of reading";
+"q19_reward_today_ios" = "Today's reading";
+"q19_reward_whole_ios" = "A whole khatma";
+"q19_ruqyah" = "Ruqyah";
+"q19_ruqyah_intro" = "Read it over yourself or over the sick with certainty, blowing lightly as narrated. All of it is Quran or authentic hadith, each with its number.";
+"q19_stat_finish_ios" = "finish";
+"q19_stat_juz_left_ios" = "juz left";
+"q19_stat_pages_left_ios" = "pages left";
+"q19_tab_juz_ios" = "Juz";
+"q19_tab_khatma_ios" = "Khatma";
