@@ -176,7 +176,8 @@ final class PermissionTests: FeatureBase {
         for _ in 0..<3 {
             start(ready: false)
             if !app.buttons["Next"].waitForExistence(timeout: 20) { continue }
-            app.buttons["Next"].tap(); sleep(2); app.buttons["Next"].tap(); sleep(2)
+            // Place, iqama at the mosque, features: then the permissions.
+            app.buttons["Next"].tap(); sleep(2); app.buttons["Next"].tap(); sleep(2); app.buttons["Next"].tap(); sleep(2)
             let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow notifications'")).firstMatch
             if !ask.waitForExistence(timeout: 5) { break }
             ask.tap(); allow(60); sleep(4)
