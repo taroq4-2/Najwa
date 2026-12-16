@@ -60,6 +60,8 @@ import java.time.Instant
     var family by rememberSaveable {mutableStateOf("")}
     var incoming by remember {mutableStateOf<org.najwa.core.FamilyKhatma?>(null)}
     var rite by rememberSaveable {mutableStateOf("")}
+    var tahfizStudent by rememberSaveable {mutableStateOf("")}
+    var tahfizPage by rememberSaveable {mutableIntStateOf(582)}
     var mosqueImport by rememberSaveable {mutableStateOf<String?>(null)}
     var mosques by remember {mutableStateOf(runtime.mosqueList())}
     var log by remember {mutableStateOf(runtime.log())}
@@ -96,6 +98,7 @@ import java.time.Instant
             org.najwa.app.platform.ACTION_HEALTH -> trail=navigateScreens(trail,Screen.SETTINGS,true)
             org.najwa.app.platform.ACTION_PRAYER_LOG -> {log=runtime.log();trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.PRAYER_LOG)}
             org.najwa.app.platform.ACTION_TASBEEH -> trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.TASBEEH)
+            org.najwa.app.platform.ACTION_RAWATIB -> trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.RAWATIB)
             org.najwa.app.platform.ACTION_QURAN -> {
                 val page=actionData?.toIntOrNull()
                 trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.QURAN)
@@ -168,7 +171,7 @@ import java.time.Instant
                                     adhanNotifications=prefs.adhanNotifications || choice.adhan,
                                     iqamaNotifications=prefs.iqamaNotifications || choice.iqama,
                                     fridayReminder=prefs.fridayReminder || choice.friday,
-                                    adhkarReminders=prefs.adhkarReminders || choice.adhkar,
+                                    adhkarReminders=prefs.adhkarReminders || choice.adhkar,rawatibReminder=prefs.rawatibReminder || choice.rawatib,
                                     autoSilent=prefs.autoSilent || (choice.silence && runtime.audio.capable() && runtime.alarms.exactAccess)
                                 ))
                                 finishSetup()
@@ -204,9 +207,14 @@ import java.time.Instant
                         Screen.TASBEEH -> TasbeehScreen(::back) {NextStepCard(::adhkar,::open)}
                         Screen.ADHKAR -> AdhkarScreen(adhkarTab,adhkarAsk) {pick->NextStepCard(pick,::open)}
                         Screen.TIMETABLE -> TimetableScreen(prefs,::back)
-                        Screen.PRAYER_LOG -> PrayerLogScreen(runtime,prefs,{save(it)},{adhkar(2)}) {log=runtime.log();back()}
-                        Screen.QURAN -> QuranScreen(::read,onFamily={id->if(id==null) navigate(Screen.FAMILY) else {family=id;navigate(Screen.FAMILY_KHATMA)}},onStats={navigate(Screen.READING_STATS)})
+                        Screen.PRAYER_LOG -> {PrayerLogScreen(runtime,prefs,{save(it)},{adhkar(2)}) {log=runtime.log();back()};RawatibHomeCard(prefs,log.hashCode().toLong()) {navigate(Screen.RAWATIB)}}
+                        Screen.QURAN -> QuranScreen(::read,onFamily={id->if(id==null) navigate(Screen.FAMILY) else {family=id;navigate(Screen.FAMILY_KHATMA)}},onStats={navigate(Screen.READING_STATS)},onSettings={navigate(Screen.QURAN_SETTINGS)},onTahfiz={navigate(Screen.TAHFIZ)})
                         Screen.READING_STATS -> ReadingStatsScreen(::back)
+                        Screen.RAWATIB -> RawatibScreen(runtime,prefs,{save(it)},::back)
+                        Screen.QURAN_SETTINGS -> QuranSettingsScreen(prefs,{save(it)},{navigate(Screen.TAHFIZ)},::back)
+                        Screen.TAHFIZ -> TahfizHome({tahfizStudent=it;navigate(Screen.TAHFIZ_STUDENT)},::back)
+                        Screen.TAHFIZ_STUDENT -> TahfizStudentScreen(tahfizStudent,{page->tahfizPage=page;navigate(Screen.TAHFIZ_SESSION)},{read(ReaderTarget(it))},::back)
+                        Screen.TAHFIZ_SESSION -> TahfizSessionScreen(tahfizStudent,tahfizPage,::back)
                         Screen.FAMILY -> FamilyListScreen({family=it;navigate(Screen.FAMILY_KHATMA)},{incoming=it},::back)
                         Screen.FAMILY_KHATMA -> FamilyScreen(family,::read,::back)
                         Screen.MANASIK -> ManasikScreen(prefs,{rite=it;navigate(Screen.RITE)},{navigate(Screen.IHRAM_RULES)},::back)

@@ -8,6 +8,8 @@ import org.najwa.core.DayVirtues
 import org.najwa.core.GoalKind
 import org.najwa.core.GoalProgress
 import org.najwa.core.PrayerLog
+import org.najwa.core.Ratiba
+import org.najwa.core.SunnahPrayer
 import org.najwa.core.PrayerStatus
 import org.najwa.core.QuranLetters
 import org.najwa.core.RoutineState
@@ -127,6 +129,15 @@ object WorshipSummary {
             if(status?.prayed==true)add(fatihahRecord(prayer,date))
             if(status==PrayerStatus.JAMAAH)add(WorshipRecord("j:$prayer",WorshipActions.PRAYER_JAMAAH,1,TimeWindow.ANY_TIME,date))
         }
+    } + rawatibRecords(log,date)
+
+    /**
+     * The confirmed sunnah prayers feed the counter the same way as the obligatory ones: al-Fatihah in each of their
+     * rak'at (no number is invented for the prayer itself; its virtue, a house in Paradise, is shown in words).
+     */
+    fun rawatibRecords(log: PrayerLog,date: LocalDate): List<WorshipRecord> {
+        val marked=log.rawatib[date].orEmpty().ifEmpty {if(SunnahPrayer.RAWATIB in log.sunnah[date].orEmpty()) Ratiba.entries.toSet() else emptySet()}
+        return marked.map {WorshipRecord("r:${it.name}",WorshipActions.PRAYER_FATIHAH,QuranLetters.FATIHAH.toLong()*it.rakahs,TimeWindow.ANY_TIME,date)}
     }
 
     /**
@@ -167,7 +178,7 @@ object WorshipSummary {
         val readings=records.filter {it.id.startsWith("q:") || it.id.startsWith("k:")}
         val adhkarRecords=records.filter {it.id.startsWith("a:") || it.id.startsWith("t:")}
         val sources=HasanatSources(hasanatOf(readings),hasanatOf(adhkarRecords),
-            hasanatOf(records.filter {it.id.startsWith("p:") || it.id.startsWith("j:") || it.id.startsWith("f:")}))
+            hasanatOf(records.filter {it.id.startsWith("p:") || it.id.startsWith("j:") || it.id.startsWith("f:") || it.id.startsWith("r:")}))
         val dueRecord=listOfNotNull(dueLetters?.takeIf {it>0}?.let {WorshipRecord("q:due",WorshipActions.QURAN_LETTER,it,TimeWindow.ANY_TIME,date)})
         val wirdHasanat=if(virtues.hasanat==null || wirdLetters==null) null else hasanatOf(readings+dueRecord)
         // The day completed: the portion, the morning, evening and sleep adhkar, and the five prayers (ids already

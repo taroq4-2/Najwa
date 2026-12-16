@@ -217,7 +217,7 @@ private fun healthText(issue: HealthIssue)=when(issue) {
 
 @Composable fun WhatsNewDialog(onDismiss: ()->Unit) {
     val c=LocalPalette.current
-    val items=listOf(R.string.new19_0,R.string.new19_1,R.string.new19_2,R.string.new19_3,R.string.new19_4,R.string.new18_0,R.string.new18_1,R.string.new18_2,R.string.new18_3,R.string.new18_4,R.string.new18_5,R.string.new18_6,R.string.new171_0,R.string.new172_0,R.string.new172_1,R.string.new17_0,R.string.new17_1,R.string.new17_2,R.string.new17_3,R.string.new16_1,R.string.new16_2,R.string.new16_3,R.string.new16_4,R.string.new16_5,R.string.new16_6,
+    val items=listOf(R.string.new20_0,R.string.new20_1,R.string.new20_2,R.string.new20_3,R.string.new19_0,R.string.new19_1,R.string.new19_2,R.string.new19_3,R.string.new19_4,R.string.new18_0,R.string.new18_1,R.string.new18_2,R.string.new18_3,R.string.new18_4,R.string.new18_5,R.string.new18_6,R.string.new171_0,R.string.new172_0,R.string.new172_1,R.string.new17_0,R.string.new17_1,R.string.new17_2,R.string.new17_3,R.string.new16_1,R.string.new16_2,R.string.new16_3,R.string.new16_4,R.string.new16_5,R.string.new16_6,
         R.string.new_1,R.string.new_2,R.string.new_3,R.string.new_5)
     AlertDialog(onDismissRequest=onDismiss,title={Text(stringResource(R.string.whats_new_heading,BuildConfig.VERSION_NAME))},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -256,6 +256,7 @@ private fun healthText(issue: HealthIssue)=when(issue) {
     }
     SettingsCard(stringResource(R.string.sunnah_reminders_title),stringResource(R.string.sunnah_reminders_help)) {
         // Adhkar and Al-Kahf reminders live in the worship plan above.
+        PreferenceSwitch(stringResource(R.string.r20_reminders_switch),stringResource(R.string.r20_reminders_switch_help),p.rawatibReminder) {onSave(p.copy(rawatibReminder=it))}
         PreferenceSwitch(stringResource(R.string.fasting_reminders),stringResource(R.string.fasting_reminders_help),p.fastingReminders) {onSave(p.copy(fastingReminders=it))}
     }
     Text(stringResource(R.string.sunnah_note),color=c.secondary,fontSize=12.sp)

@@ -122,6 +122,12 @@ val QuranFont=FontFamily(Font(R.font.kfgqpc_hafs))
     var styleTick by remember {mutableIntStateOf(0)}
     val r=remember(mode,styleTick) {readingColors(mode)}
     var tajweed by remember {mutableStateOf(ReadingPrefs.tajweed(context))}
+    // Keep the screen on while reading, when chosen in the Quran settings.
+    val hostView=androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(Unit) {
+        hostView.keepScreenOn=ReadingPrefs.keepAwake(context)
+        onDispose {hostView.keepScreenOn=false}
+    }
     var appearance by remember {mutableStateOf(false)}
     var index by rememberSaveable {mutableStateOf(openIndex)}
     var plan by rememberSaveable {mutableStateOf(false)}

@@ -63,6 +63,7 @@ class PreferencesStore(context: Context) {
             taraweehReminder=j.optBoolean("taraweehReminder",false),taraweehMinutes=j.optInt("taraweehMinutes",20).coerceIn(0,120),
             sunriseReminder=j.optBoolean("sunriseReminder",false),sunriseLeadMinutes=j.optInt("sunriseLeadMinutes",15).coerceIn(5,60),
             duhaReminder=j.optBoolean("duhaReminder",false),qiyamReminder=j.optBoolean("qiyamReminder",false),
+            rawatibReminder=j.optBoolean("rawatibReminder",false),
             adhkarReminders=j.optBoolean("adhkarReminders",false),kahfReminder=j.optBoolean("kahfReminder",false),
             fastingReminders=j.optBoolean("fastingReminders",false),
             liveIqama=j.optBoolean("liveIqama",true),
@@ -113,7 +114,7 @@ class PreferencesStore(context: Context) {
         .put("suhoorReminder",p.suhoorReminder).put("suhoorMinutes",p.suhoorMinutes)
         .put("taraweehReminder",p.taraweehReminder).put("taraweehMinutes",p.taraweehMinutes)
         .put("sunriseReminder",p.sunriseReminder).put("sunriseLeadMinutes",p.sunriseLeadMinutes)
-        .put("duhaReminder",p.duhaReminder).put("qiyamReminder",p.qiyamReminder).put("adhkarReminders",p.adhkarReminders)
+        .put("duhaReminder",p.duhaReminder).put("qiyamReminder",p.qiyamReminder).put("rawatibReminder",p.rawatibReminder).put("adhkarReminders",p.adhkarReminders)
         .put("kahfReminder",p.kahfReminder).put("fastingReminders",p.fastingReminders).put("liveIqama",p.liveIqama)
         .put("enhancedAdhan",p.enhancedAdhan).put("adhanFadeIn",p.adhanFadeIn).put("flipToStop",p.flipToStop)
         .put("headphonesOnly",p.headphonesOnly).put("quietDuringCalls",p.quietDuringCalls).put("announceAdhan",p.announceAdhan)

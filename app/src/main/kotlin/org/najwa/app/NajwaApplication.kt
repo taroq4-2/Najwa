@@ -312,7 +312,12 @@ class NajwaRuntime(private val context: Context,private val clock: ()->Instant =
         org.najwa.app.platform.DayWidget.update(context)
     }
     @Synchronized fun setSunnah(date: java.time.LocalDate,prayer: SunnahPrayer,done: Boolean) =
-        prayerLog.write(prayerLog.read().withSunnah(date,prayer,done))
+        prayerLog.write(prayerLog.read().let {if(prayer==SunnahPrayer.RAWATIB) it.withAllRawatib(date,done) else it.withSunnah(date,prayer,done)})
+    /** One of the confirmed sunnah prayers; the day's worship summary and widgets follow. */
+    @Synchronized fun setRatiba(date: java.time.LocalDate,ratiba: org.najwa.core.Ratiba,done: Boolean) {
+        changeLog {it.withRatiba(date,ratiba,done)}
+        runCatching {context.getSystemService(android.app.NotificationManager::class.java).cancel(org.najwa.app.platform.RAWATIB_NOTIFICATION+ratiba.ordinal)}
+    }
     /** The lawful excuse: turned on or off from today, or one day marked in the log. */
     @Synchronized fun setExcuse(on: Boolean,today: java.time.LocalDate) = changeLog {if(on) it.startExcuse(today) else it.endExcuse(today)}
     @Synchronized fun setExcusedDay(date: java.time.LocalDate,on: Boolean,today: java.time.LocalDate) = changeLog {it.withExcused(date,on,today)}

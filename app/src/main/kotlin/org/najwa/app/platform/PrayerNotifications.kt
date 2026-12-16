@@ -43,6 +43,7 @@ class PrayerNotifications(
         const val ADHAN_VISUAL="adhan_visual_v1"
         const val MARK_PRAYED="org.najwa.notification.MARK_PRAYED"
         const val SNOOZE_WIRD="org.najwa.notification.SNOOZE_WIRD"
+        const val MARK_RATIBA="org.najwa.notification.MARK_RATIBA"
         const val WIRD_AGAIN="org.najwa.notification.WIRD_AGAIN"
         const val ENABLE_RAMADAN="org.najwa.notification.ENABLE_RAMADAN"
         const val RETURN_HOME="org.najwa.notification.RETURN_HOME"
@@ -336,7 +337,7 @@ object ReminderChannels {
         Reminder.MORNING_ADHKAR,Reminder.EVENING_ADHKAR,Reminder.SLEEP_ADHKAR -> ADHKAR
         Reminder.WIRD,Reminder.KAHF -> QURAN
         Reminder.SUHOOR,Reminder.TARAWEEH,Reminder.FASTING,Reminder.RAMADAN -> SEASON
-        Reminder.SUNRISE,Reminder.DUHA,Reminder.QIYAM -> SUNNAH
+        Reminder.SUNRISE,Reminder.DUHA,Reminder.QIYAM,Reminder.RAWATIB_BEFORE,Reminder.RAWATIB_AFTER -> SUNNAH
         Reminder.LOG_CHECK,Reminder.AFTER_PRAYER,Reminder.WEEKLY -> PRAYER
     }
 }
@@ -381,6 +382,7 @@ fun PrayerNotifications.showReminder(task: ScheduledPrayer,p: Preferences): Noti
         Reminder.WIRD -> return showWird(p)
         Reminder.RAMADAN -> return showRamadan(task,p)
         Reminder.WEEKLY -> return showWeekly(p)
+        Reminder.RAWATIB_BEFORE,Reminder.RAWATIB_AFTER -> return showRatiba(task,p)
         else -> {}
     }
     // Adhkar reminders ask the day's records first: nothing to remind once a routine is done.
@@ -615,6 +617,37 @@ const val ACTION_HEALTH="org.najwa.action.HEALTH"
 const val ACTION_PRAYER_LOG="org.najwa.action.PRAYER_LOG"
 const val ACTION_TASBEEH="org.najwa.action.TASBEEH"
 const val ACTION_QURAN="org.najwa.action.QURAN"
+const val ACTION_RAWATIB="org.najwa.action.RAWATIB"
 
 private fun iqamaDeadline(task: ScheduledPrayer,p: Preferences) =
     p.iqamaAt(task.event).toEpochMilli()
+
+
+/** The confirmed sunnah prayers' notifications: one id each, so marking one clears its card. */
+const val RAWATIB_NOTIFICATION=640
+
+/**
+ * The sunnah before or after a prayer, with its virtue in one line and a button that marks it prayed (and so feeds
+ * the prayer log and the day's counter). Nothing is posted once it is marked, or on a day of excuse.
+ */
+fun PrayerNotifications.showRatiba(task: ScheduledPrayer,p: Preferences): NotificationDelivery {
+    val context=appContext
+    val reminder=task.reminder ?: return NotificationDelivery.BLOCKED
+    val ratiba=org.najwa.core.Ratiba.of(task.event.prayer,reminder==Reminder.RAWATIB_BEFORE) ?: return NotificationDelivery.BLOCKED
+    val runtime=(context.applicationContext as org.najwa.app.NajwaApplication).runtime
+    val date=task.event.time.atZone(p.city.zoneId).toLocalDate()
+    val log=runtime.log()
+    if(ratiba in log.rawatib[date].orEmpty() || org.najwa.core.SunnahPrayer.RAWATIB in log.sunnah[date].orEmpty() || log.excusedNow(date))
+        return NotificationDelivery.ALREADY_POSTED
+    val strings=context.prayerLanguage()
+    val title=strings.getString(org.najwa.app.ui.ratibaTitle(ratiba))
+    val left=org.najwa.core.Ratiba.DAY_RAKAHS-log.rawatibRakahs(date)
+    val text=Counts.digits(context,strings.getString(org.najwa.app.ui.ratibaVirtue(ratiba))+"\n"+strings.getString(R.string.r20_left_today,left,org.najwa.core.Ratiba.DAY_RAKAHS))
+    val open=openApp(230+ratiba.ordinal,ACTION_RAWATIB)
+    val mark=PendingIntent.getBroadcast(context,770+ratiba.ordinal,Intent(context,NotificationActionReceiver::class.java).setAction(PrayerNotifications.MARK_RATIBA)
+        .putExtra("ratiba",ratiba.name).putExtra("date",date.toString()),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    val builder=reminderBuilder(ReminderChannels.SUNNAH,title,text,open,p)
+        .addAction(NotificationCompat.Action.Builder(R.drawable.ic_notification,strings.getString(R.string.r20_mark_prayed),mark).build())
+        .setTimeoutAfter(if(ratiba.before) 40*60_000L else 2*3600_000L)
+    return postReminder(RAWATIB_NOTIFICATION+ratiba.ordinal,builder)
+}

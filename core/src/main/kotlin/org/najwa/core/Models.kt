@@ -70,6 +70,8 @@ data class Preferences(
     val taraweehReminder: Boolean = false, val taraweehMinutes: Int = 20,
     val sunriseReminder: Boolean = false, val sunriseLeadMinutes: Int = 15,
     val duhaReminder: Boolean = false, val qiyamReminder: Boolean = false,
+    /** Reminders for the twelve rak'at of the confirmed sunnah prayers (see [Ratiba]). */
+    val rawatibReminder: Boolean = false,
     val adhkarReminders: Boolean = false, val kahfReminder: Boolean = false, val fastingReminders: Boolean = false,
     /** Ongoing iqama countdown (Live Updates / Now Bar on Android 16+). */
     val liveIqama: Boolean = true,
@@ -214,4 +216,4 @@ enum class Digits { AUTO, ARABIC, LATIN;
 }
 
 /** The parts of the home screen that can be moved or hidden; the next prayer always stays first. */
-enum class HomeBlock {TOOLS,MANASIK,RAMADAN,KAHF,DAY,TIMES,EXTRAS,SECOND,DUA}
+enum class HomeBlock {TOOLS,MANASIK,RAMADAN,KAHF,DAY,TIMES,EXTRAS,SECOND,DUA,RAWATIB}

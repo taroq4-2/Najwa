@@ -237,7 +237,7 @@ private fun AlertPrayerCheck(label: String,selected: Boolean,active: Boolean,onC
 }
 
 /** An iqama at the same hour whatever the adhan: chosen per prayer, with a note on a day it cannot apply. */
-@Composable private fun IqamaClockSettings(p: Preferences,onSave: (Preferences)->Unit) {
+@Composable internal fun IqamaClockSettings(p: Preferences,onSave: (Preferences)->Unit) {
     val c=LocalPalette.current
     val context=LocalContext.current
     val today=remember(p) {runCatching {PrayerCalculator().calculate(java.time.LocalDate.now(p.city.zoneId),p).events.filter {it.prayer.isPrayer}}.getOrDefault(emptyList())}

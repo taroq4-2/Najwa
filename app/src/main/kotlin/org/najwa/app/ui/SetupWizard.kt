@@ -29,9 +29,9 @@ import org.najwa.core.Method
 import org.najwa.core.Preferences
 
 /** What the person chose in the wizard; applied once at the end. */
-data class SetupChoices(val adhan: Boolean,val iqama: Boolean,val friday: Boolean,val silence: Boolean,val adhkar: Boolean=false)
+data class SetupChoices(val adhan: Boolean,val iqama: Boolean,val friday: Boolean,val silence: Boolean,val adhkar: Boolean=false,val rawatib: Boolean=false)
 
-private const val STEPS=4
+private const val STEPS=5
 
 /**
  * First-run setup in four short steps: place → features → permissions → summary.
@@ -49,6 +49,7 @@ private const val STEPS=4
     var friday by rememberSaveable {mutableStateOf(true)}
     var silence by rememberSaveable {mutableStateOf(false)}
     var adhkar by rememberSaveable {mutableStateOf(false)}
+    var rawatib by rememberSaveable {mutableStateOf(false)}
     var restoring by rememberSaveable {mutableStateOf(false)}
     // A first guess from the phone's own time zone, instead of a city far away.
     LaunchedEffect(Unit) {
@@ -62,7 +63,7 @@ private const val STEPS=4
         androidx.activity.compose.BackHandler {restoring=false}
         BackupScreen(runtime,{restoring=false}) {
             val r=runtime.preferences
-            adhan=r.adhanNotifications;iqama=r.iqamaNotifications;friday=r.fridayReminder;silence=r.autoSilent;adhkar=r.adhkarReminders
+            adhan=r.adhanNotifications;iqama=r.iqamaNotifications;friday=r.fridayReminder;silence=r.autoSilent;adhkar=r.adhkarReminders;rawatib=r.rawatibReminder
             onRestored()
         }
         return
@@ -86,7 +87,7 @@ private const val STEPS=4
     val exactOk=access.exact
     val policyOk=access.ringer
     val fixed=runtime.audio.fixed
-    val alerts=adhan || iqama || friday || adhkar
+    val alerts=adhan || iqama || friday || adhkar || rawatib
 
     StepHeader(step)
     when(step) {
@@ -123,23 +124,47 @@ private const val STEPS=4
             Action(stringResource(R.string.backup_restore),Modifier.fillMaxWidth()) {restoring=true}
         }
         1 -> {
+            // The iqama: as many minutes after each adhan as the person's mosque waits, or a fixed hour.
+            WizardTitle(stringResource(R.string.s20_iqama_title))
+            Text(stringResource(R.string.s20_iqama_help),color=c.secondary,fontSize=13.sp,modifier=Modifier.padding(top=6.dp,bottom=14.dp))
+            Panel(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                    FeatureRow("dot",uiText("تذكير الإقامة"),uiText("إشعار مرئي دون صوت أو اهتزاز"),iqama) {iqama=it}
+                    Text(stringResource(R.string.s20_presets),color=c.secondary,fontSize=13.sp)
+                    val presets=listOf(R.string.s20_preset_default to org.najwa.core.defaultIqamaMinutes(),
+                        R.string.s20_preset_10 to org.najwa.core.dailyPrayers.associateWith {10},
+                        R.string.s20_preset_15 to org.najwa.core.dailyPrayers.associateWith {15},
+                        R.string.s20_preset_20 to org.najwa.core.dailyPrayers.associateWith {20})
+                    OptionGrid(presets,presets.firstOrNull {it.second==prefs.iqamaMinutes} ?: presets[0],{context.getString(it.first)},2) {
+                        onSave(prefs.copy(iqamaMinutes=it.second+(prefs.iqamaMinutes-it.second.keys)))
+                    }
+                    PrayerDurations(uiText("الإقامة بعد الأذان"),stringResource(R.string.s20_minutes_help),prefs.iqamaMinutes,org.najwa.core.defaultIqamaMinutes(),1,framed=false) {
+                        onSave(prefs.copy(iqamaMinutes=it))
+                    }
+                }
+            }
+            IqamaClockSettings(prefs,onSave)
+            Spacer(Modifier.height(16.dp))
+            NavigationButtons(onBack={step=0}) {step=2}
+        }
+        2 -> {
             WizardTitle(stringResource(R.string.setup_features_title))
             Text(stringResource(R.string.setup_features_help),color=c.secondary,fontSize=13.sp,modifier=Modifier.padding(top=6.dp,bottom=18.dp))
             Panel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
                     FeatureRow("bell",uiText("تنبيه الأذان"),uiText("إشعار مع صوت للصلوات المختارة"),adhan) {adhan=it}
-                    FeatureRow("dot",uiText("تذكير الإقامة"),uiText("إشعار مرئي دون صوت أو اهتزاز"),iqama) {iqama=it}
                     FeatureRow("check",uiText("تذكير يوم الجمعة"),stringResource(R.string.alerts_friday_subtitle),friday) {friday=it}
                     FeatureRow("beads",stringResource(R.string.adhkar_reminders),stringResource(R.string.adhkar_reminders_help),adhkar) {adhkar=it}
+                    FeatureRow("home",stringResource(R.string.r20_title),stringResource(R.string.r20_setup_help),rawatib) {rawatib=it}
                     FeatureRow("sound",stringResource(R.string.settings_quick_silence),
                         if(fixed)stringResource(R.string.en_setup_fixed_volume) else stringResource(R.string.settings_quick_silence_help),
                         silence && !fixed,enabled=!fixed) {silence=it}
                 }
             }
             Spacer(Modifier.height(16.dp))
-            NavigationButtons(onBack={step=0}) {step=2}
+            NavigationButtons(onBack={step=1}) {step=3}
         }
-        2 -> {
+        3 -> {
             WizardTitle(stringResource(R.string.setup_permissions_title))
             Text(stringResource(R.string.setup_permissions_help),color=c.secondary,fontSize=13.sp,modifier=Modifier.padding(top=6.dp,bottom=18.dp))
             val needed=buildList {
@@ -155,7 +180,7 @@ private const val STEPS=4
             needed.forEach {PermissionRow(it)}
             if(needed.any {!it.granted})Text(stringResource(R.string.setup_permissions_pending),color=c.secondary,fontSize=12.sp,modifier=Modifier.padding(bottom=12.dp))
             error?.let {Text(it,color=c.amber,fontSize=13.sp)}
-            NavigationButtons(onBack={step=1}) {step=3}
+            NavigationButtons(onBack={step=2}) {step=4}
         }
         else -> {
             WizardTitle(stringResource(R.string.setup_done_title))
@@ -165,9 +190,11 @@ private const val STEPS=4
                     SummaryRow("pin",prefs.city.name,localizedMethodName(prefs.method),true)
                     val alertsReady=notificationsOk && exactOk
                     if(adhan)SummaryRow("bell",uiText("تنبيه الأذان"),null,alertsReady)
-                    if(iqama)SummaryRow("dot",uiText("تذكير الإقامة"),null,alertsReady)
+                    SummaryRow("dot",stringResource(R.string.s20_iqama_title),org.najwa.core.dailyPrayers.joinToString(" · ") {pr->
+                        prefs.iqamaClock[pr]?.let {m->"%d:%02d".format(m/60,m%60)} ?: prefs.iqamaMinutes.getValue(pr).toString()}.let {org.najwa.app.platform.Counts.digits(context,it)},!iqama || alertsReady)
                     if(friday)SummaryRow("check",uiText("تذكير يوم الجمعة"),null,alertsReady)
                     if(adhkar)SummaryRow("beads",stringResource(R.string.adhkar_reminders),null,notificationsOk)
+                    if(rawatib)SummaryRow("home",stringResource(R.string.r20_title),null,alertsReady)
                     if(silence && !fixed)SummaryRow("sound",stringResource(R.string.settings_quick_silence),null,policyOk && exactOk)
                 }
             }
@@ -182,10 +209,10 @@ private const val STEPS=4
                 }
             }
             Spacer(Modifier.height(18.dp))
-            Action(stringResource(R.string.setup_start),Modifier.fillMaxWidth(),true) {onFinish(SetupChoices(adhan,iqama,friday,silence && !fixed,adhkar),false)}
+            Action(stringResource(R.string.setup_start),Modifier.fillMaxWidth(),true) {onFinish(SetupChoices(adhan,iqama,friday,silence && !fixed,adhkar,rawatib),false)}
             Spacer(Modifier.height(8.dp))
-            Action(stringResource(R.string.setup_advanced),Modifier.fillMaxWidth()) {onFinish(SetupChoices(adhan,iqama,friday,silence && !fixed,adhkar),true)}
-            TextButton(onClick={step=2},modifier=Modifier.fillMaxWidth()) {Text(stringResource(R.string.setup_back))}
+            Action(stringResource(R.string.setup_advanced),Modifier.fillMaxWidth()) {onFinish(SetupChoices(adhan,iqama,friday,silence && !fixed,adhkar,rawatib),true)}
+            TextButton(onClick={step=3},modifier=Modifier.fillMaxWidth()) {Text(stringResource(R.string.setup_back))}
         }
     }
     if(step==0) {

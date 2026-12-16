@@ -254,6 +254,7 @@ import androidx.compose.ui.semantics.Role
         }
         HomeBlock.SECOND -> SecondCityCard(p,now)
         HomeBlock.DUA -> if(p.dailyDua)DuaOfDay(now.atZone(p.city.zoneId).toLocalDate())
+        HomeBlock.RAWATIB -> if(p.prayerLog)RawatibHomeCard(p,minute+logged.hashCode()) {onTool(Screen.RAWATIB)}
     }}
     // Simple mode keeps to the times and the tools; otherwise what the person chose to show.
     val shown=if(simple) listOf(HomeBlock.TIMES,HomeBlock.TOOLS) else p.homeBlocks.filter {it !in p.homeHidden}
@@ -465,10 +466,11 @@ private fun homeLabel(b: HomeBlock)=when(b) {
     HomeBlock.EXTRAS -> R.string.q19_home_extras
     HomeBlock.SECOND -> R.string.q19_home_second
     HomeBlock.DUA -> R.string.dua_title
+    HomeBlock.RAWATIB -> R.string.r20_title
 }
 private fun homeGlyph(b: HomeBlock)=when(b) {
     HomeBlock.TOOLS -> "widget";HomeBlock.MANASIK -> "restore";HomeBlock.RAMADAN -> "moon";HomeBlock.KAHF -> "mushaf";HomeBlock.DAY -> "check"
-    HomeBlock.TIMES -> "clock";HomeBlock.EXTRAS -> "sparkle";HomeBlock.SECOND -> "globe";HomeBlock.DUA -> "star"
+    HomeBlock.TIMES -> "clock";HomeBlock.EXTRAS -> "sparkle";HomeBlock.SECOND -> "globe";HomeBlock.DUA -> "star";HomeBlock.RAWATIB -> "home"
 }
 
 /**

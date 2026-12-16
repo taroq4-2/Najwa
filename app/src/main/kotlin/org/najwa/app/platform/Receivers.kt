@@ -70,6 +70,11 @@ class NotificationActionReceiver: BroadcastReceiver() {
         when(intent.action) {
             PrayerNotifications.STOP_ADHAN -> runPrayerWork { runtime.notifications.stopAdhan(intent,runtime.preferences) }
             PrayerNotifications.SNOOZE_WIRD -> runtime.notifications.snoozeWird()
+            PrayerNotifications.MARK_RATIBA -> runPrayerWork {
+                val ratiba=runCatching {org.najwa.core.Ratiba.valueOf(intent.getStringExtra("ratiba") ?: "")}.getOrNull() ?: return@runPrayerWork
+                val date=runCatching {java.time.LocalDate.parse(intent.getStringExtra("date"))}.getOrNull() ?: return@runPrayerWork
+                runtime.setRatiba(date,ratiba,true)
+            }
             PrayerNotifications.RETURN_HOME -> runPrayerWork {
                 TravelHome.read(context)?.let {home->runtime.update(runtime.preferences.copy(city=home));TravelHome.clear(context)}
                 PrayerWidget.updateAll(context)

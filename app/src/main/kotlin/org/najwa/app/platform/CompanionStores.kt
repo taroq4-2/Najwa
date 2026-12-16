@@ -64,7 +64,13 @@ class PrayerLogStore(context: Context) {
         }.toMap(),
         j.optJSONArray("excused")?.let {a->(0 until a.length()).mapNotNull {day(a.optString(it))}.toSet()} ?: emptySet(),
         day(j.optString("excusedSince")),day(j.optString("resumed")),
-        j.optJSONObject("owed")?.let {o->o.keys().asSequence().associateWith {o.optBoolean(it,false)}} ?: emptyMap())
+        j.optJSONObject("owed")?.let {o->o.keys().asSequence().associateWith {o.optBoolean(it,false)}} ?: emptyMap(),
+        j.optJSONObject("rawatib")?.let {o->o.keys().asSequence().mapNotNull {key->
+            runCatching {
+                val a=o.getJSONArray(key)
+                LocalDate.parse(key) to (0 until a.length()).mapNotNull {runCatching {org.najwa.core.Ratiba.valueOf(a.getString(it))}.getOrNull()}.toSet()
+            }.getOrNull()
+        }.toMap()} ?: emptyMap())
     }.getOrDefault(PrayerLog())
     private fun day(text: String)=runCatching {LocalDate.parse(text)}.getOrNull()
     fun write(log: PrayerLog) {
@@ -75,7 +81,8 @@ class PrayerLogStore(context: Context) {
         }).put("sunnah",JSONObject().apply {
             log.sunnah.forEach {(date,done)->put(date.toString(),JSONArray(done.map {it.name}))}
         }).put("excused",JSONArray(log.excused.map {it.toString()})).put("excusedSince",log.excusedSince?.toString() ?: "")
-            .put("resumed",log.resumed?.toString() ?: "").put("owed",JSONObject().apply {log.owed.forEach {(key,open)->put(key,open)}}))
+            .put("resumed",log.resumed?.toString() ?: "").put("owed",JSONObject().apply {log.owed.forEach {(key,open)->put(key,open)}})
+            .put("rawatib",JSONObject().apply {log.rawatib.forEach {(date,done)->put(date.toString(),JSONArray(done.map {it.name}))}}))
     }
 }
 

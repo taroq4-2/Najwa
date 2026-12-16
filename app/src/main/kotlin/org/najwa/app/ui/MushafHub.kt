@@ -186,13 +186,18 @@ private enum class QuranPart(val label: Int) {KHATMA(R.string.q19_tab_khatma),SU
  * The mushaf tab: the search, then where you stopped with what is left of the khatma, then four parts under one
  * row of tabs: the khatma (its map, the day's portion, the reward and the shared khatmas), surahs, juz and marks.
  */
-@Composable fun QuranScreen(onOpen: (ReaderTarget)->Unit,onFamily: (String?)->Unit={},onStats: ()->Unit={}) {
+@Composable fun QuranScreen(onOpen: (ReaderTarget)->Unit,onFamily: (String?)->Unit={},onStats: ()->Unit={},onSettings: ()->Unit={},onTahfiz: ()->Unit={}) {
     val context=LocalContext.current
     val c=LocalPalette.current
     val d=rememberMushaf()
     var query by rememberSaveable {mutableStateOf("")}
     BackHandler(query.isNotEmpty()) {query=""}
-    PageHeading(stringResource(R.string.mushaf_title),stringResource(R.string.mushaf_intro))
+    Row(verticalAlignment=Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {PageHeading(stringResource(R.string.mushaf_title),stringResource(R.string.mushaf_intro))}
+        val settingsLabel=stringResource(R.string.qs20_title)
+        Box(Modifier.padding(top=12.dp).size(48.dp).clip(CircleShape).clickable(role=Role.Button,onClick=onSettings).semantics {contentDescription=settingsLabel},
+            contentAlignment=Alignment.Center) {Glyph("settings",c.text,Modifier.size(22.dp))}
+    }
     SearchField(query) {query=it}
     Spacer(Modifier.height(14.dp))
     when {
@@ -212,6 +217,7 @@ private enum class QuranPart(val label: Int) {KHATMA(R.string.q19_tab_khatma),SU
             if(wide) Row(horizontalArrangement=Arrangement.spacedBy(22.dp)) {
                 Column(Modifier.weight(1f)) {
                     KhatmaHero(d,q,onOpen,version)
+                    TahfizEntry(onTahfiz)
                     KhatmaPart(d,q,onOpen,onFamily,onStats) {version++}
                 }
                 Column(Modifier.weight(1f)) {
@@ -221,6 +227,7 @@ private enum class QuranPart(val label: Int) {KHATMA(R.string.q19_tab_khatma),SU
                 }
             } else {
                 KhatmaHero(d,q,onOpen,version)
+                TahfizEntry(onTahfiz)
                 PartTabs(QuranPart.entries,part,::choose)
                 if(part==QuranPart.KHATMA)KhatmaPart(d,q,onOpen,onFamily,onStats) {version++}
                 else IndexPart(d,q,part,marks,onOpen) {marks++}
@@ -918,5 +925,32 @@ internal fun juzShare(d: Mushaf.Data,j: Int,page: Int): Float {
             Text(shortDay(date,"dMMMMyyyy"),Modifier.weight(1f),color=c.text,fontSize=14.sp)
             if(took!=null)Text(stringResource(R.string.count_days,digits(took)),color=c.secondary,fontSize=13.sp)
         }}
+    }
+}
+
+
+/** The family memorization circle, when turned on in the Quran settings: the children and what is due today. */
+@Composable private fun TahfizEntry(onOpen: ()->Unit) {
+    val context=LocalContext.current
+    val c=LocalPalette.current
+    var version by remember {mutableIntStateOf(0)}
+    OnResume {version++}
+    if(!remember(version) {TahfizPrefs.enabled(context)}) return
+    val students=remember(version) {org.najwa.app.platform.TahfizStore.students(context)}
+    val today=java.time.LocalDate.now()
+    val due=students.sumOf {it.due(today).size+(if(it.wantsNew(today)) 1 else 0)}
+    val a=accent("violet")
+    Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=22) {
+        Row(Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=onOpen).padding(14.dp),verticalAlignment=Alignment.CenterVertically,
+            horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            IconBadge("people",a,42)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.t20_title),color=c.text,fontSize=15.sp,fontWeight=FontWeight.Bold)
+                Text(if(students.isEmpty()) stringResource(R.string.t20_entry_empty)
+                    else students.joinToString(" · ") {it.name}+" — "+numberText(R.string.t20_today_tasks,due),
+                    color=c.secondary,fontSize=12.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+            }
+            Glyph("chevron",c.secondary,Modifier.size(16.dp))
+        }
     }
 }

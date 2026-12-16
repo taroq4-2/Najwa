@@ -51,7 +51,7 @@ fun extraTimes(today: PrayerDay, tomorrow: PrayerDay?): ExtraTimes? {
 
 // ───────────────────────────── Reminders ─────────────────────────────
 
-enum class Reminder { SUHOOR, TARAWEEH, SUNRISE, DUHA, QIYAM, MORNING_ADHKAR, EVENING_ADHKAR, KAHF, FASTING, LOG_CHECK, WIRD, AFTER_PRAYER, SLEEP_ADHKAR, WEEKLY, RAMADAN }
+enum class Reminder { SUHOOR, TARAWEEH, SUNRISE, DUHA, QIYAM, MORNING_ADHKAR, EVENING_ADHKAR, KAHF, FASTING, LOG_CHECK, WIRD, AFTER_PRAYER, SLEEP_ADHKAR, WEEKLY, RAMADAN, RAWATIB_BEFORE, RAWATIB_AFTER }
 
 /** Prayers after which the Quran portion can be reminded. */
 val WIRD_PRAYERS=setOf(Prayer.FAJR,Prayer.ASR,Prayer.ISHA)
@@ -89,6 +89,11 @@ fun reminderSchedule(days: List<PrayerDay>, p: Preferences): List<ScheduledPraye
             val at=if(p.autoSilent && prayer in p.enabled) e.time.plusSeconds(p.silenceFor(e)*60L)
                 else e.time.plusSeconds((if(p.isJumuah(e)) p.silenceFor(e) else p.iqamaFor(e)+10)*60L)
             add(prayer,Reminder.AFTER_PRAYER,at)
+        }
+        // The confirmed sunnah prayers: before Fajr and Dhuhr just after the adhan, after Dhuhr, Maghrib and Isha after the iqama.
+        if(p.rawatibReminder) Ratiba.entries.forEach {r->
+            val e=event(r.prayer)
+            p.ratibaReminderAt(r,e)?.let {add(r.prayer,if(r.before) Reminder.RAWATIB_BEFORE else Reminder.RAWATIB_AFTER,it)}
         }
         // Sleep adhkar, a chosen time after Isha.
         if(p.sleepReminder) add(Prayer.ISHA,Reminder.SLEEP_ADHKAR,isha.plusSeconds(p.sleepReminderMinutes*60L))
@@ -182,7 +187,9 @@ data class PrayerLog(val days: Map<LocalDate,Set<Prayer>> = emptyMap(), val qada
                      /** The day an excuse ended: it stays excused, yet its remaining prayers are asked about again. */
                      val resumed: LocalDate? = null,
                      /** Missed prayers already counted among those to make up ("day:prayer"); true while correcting the log still takes it back. */
-                     val owed: Map<String,Boolean> = emptyMap()) {
+                     val owed: Map<String,Boolean> = emptyMap(),
+                     /** The confirmed sunnah prayers one by one (see [Ratiba]). */
+                     val rawatib: Map<LocalDate,Set<Ratiba>> = emptyMap()) {
     fun isExcused(day: LocalDate) = day in excused || excusedSince?.let {!day.isBefore(it)}==true
     /** Nothing is asked about this day's prayers. */
     fun excusedNow(day: LocalDate) = isExcused(day) && (excusedSince!=null || resumed!=day)

@@ -111,6 +111,9 @@ object ReadingPrefs {
         prefs(context).edit().putInt("custom_page",page).putInt("custom_ink",ink).apply()
     }
     fun tajweed(context: Context)=prefs(context).getBoolean("tajweed",false)
+    /** The screen stays on while the mushaf is open. */
+    fun keepAwake(context: Context)=prefs(context).getBoolean("keepAwake",false)
+    fun setKeepAwake(context: Context,on: Boolean)=prefs(context).edit().putBoolean("keepAwake",on).apply()
     fun setTajweed(context: Context,on: Boolean)=prefs(context).edit().putBoolean("tajweed",on).apply()
 }
 
