@@ -2,7 +2,7 @@ import ActivityKit
 import SwiftUI
 import NajwaCore
 
-/// First run in four short steps: place → features → permissions → ready.
+/// First run in five short steps: place → iqama at the mosque → features → permissions → ready.
 struct SetupView: View {
     @EnvironmentObject private var model: AppModel
     @StateObject private var location = LocationModel()
@@ -12,6 +12,7 @@ struct SetupView: View {
     // The iqama alert is offered, not on by default: the adhan and the timers already say a lot each day.
     @State private var iqama = false
     @State private var adhkar = false
+    @State private var rawatib = false
     @State private var restore = false
     @State private var friday = true
     @State private var timer = true
@@ -22,7 +23,7 @@ struct SetupView: View {
             BrandBackground()
             VStack(spacing: 18) {
                 HStack(spacing: 6) {
-                    ForEach(0..<4, id: \.self) { i in
+                    ForEach(0..<5, id: \.self) { i in
                         Capsule().fill(i <= step ? Madar.green : Color.primary.opacity(0.15)).frame(height: 5)
                     }
                 }.padding(.top, 14).background { Ui.bg.padding(.horizontal, -22).padding(.bottom, -6).ignoresSafeArea() }.zIndex(1)
@@ -30,8 +31,9 @@ struct SetupView: View {
                     VStack(spacing: 18) {
                         switch step {
                         case 0: place
-                        case 1: features
-                        case 2: permissions
+                        case 1: SetupIqamaStep(iqama: $iqama)
+                        case 2: features
+                        case 3: permissions
                         default: ready
                         }
                     }
@@ -42,7 +44,7 @@ struct SetupView: View {
                 .scrollClipDisabled()
                 HStack(spacing: 12) {
                     if step > 0 { Button { withAnimation { step -= 1 } } label: { Image(systemName: "chevron.backward").frame(width: 28, height: 34) }.accessibilityLabel(T("action_back_ios")).buttonStyle(.glass).buttonBorderShape(.circle) }
-                    Button { next() } label: { Text(step == 3 ? T("setup.start") : T("setup.next")).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.prominent()
+                    Button { next() } label: { Text(step == 4 ? T("setup.start") : T("setup.next")).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }.prominent()
                 }
                 .frame(maxWidth: 560).frame(maxWidth: .infinity).padding(.top, 6)
                 // What scrolls under the buttons fades into the page.
@@ -67,7 +69,7 @@ struct SetupView: View {
         }
         .sheet(isPresented: $restore, onDismiss: {
             // What a restored file chose is what this setup now shows.
-            adhan = model.prefs.adhanNotifications; iqama = model.prefs.iqamaNotifications; friday = model.prefs.fridayReminder
+            adhan = model.prefs.adhanNotifications; iqama = model.prefs.iqamaNotifications; friday = model.prefs.fridayReminder; rawatib = model.prefs.rawatibReminder
             timer = model.prefs.timerAdhan || model.prefs.timerIqama; adhkar = model.prefs.adhkarReminders
         }) { NavigationStack { BackupView() } }
         .onChange(of: location.location) { _, l in
@@ -81,17 +83,18 @@ struct SetupView: View {
 
     private func next() {
         // Leaving the alerts' step: iPhone asks now, right after the explanation.
-        if step == 2, adhan || iqama || friday || adhkar, !model.notificationsAllowed {
+        if step == 3, adhan || iqama || friday || adhkar || rawatib, !model.notificationsAllowed {
             Task { _ = await model.requestNotifications(); withAnimation { step += 1 } }
             return
         }
-        guard step == 3 else { withAnimation { step += 1 }; return }
+        guard step == 4 else { withAnimation { step += 1 }; return }
         model.prefs.adhanNotifications = adhan
         model.prefs.iqamaNotifications = iqama
         model.prefs.fridayReminder = friday
         model.prefs.timerAdhan = timer
         model.prefs.timerIqama = timer
         model.prefs.adhkarReminders = adhkar
+        model.prefs.rawatibReminder = model.prefs.rawatibReminder || rawatib
         if plan > 0 { model.record { $0.setPlan(days: plan, from: model.day) } }
         withAnimation { model.setupDone = true }
     }
@@ -134,10 +137,10 @@ struct SetupView: View {
             GlassCard {
                 VStack(spacing: 16) {
                     feature("bell.fill", Color(hex: 0xD9534A), T("alerts.adhan"), T("alerts.adhan_help"), $adhan)
-                    feature("person.3.fill", Color(hex: 0xC8893A), T("alerts.iqama"), T("alerts.iqama_help"), $iqama)
                     feature("calendar", Color(hex: 0x2F7BD6), T("alerts.friday"), T("alerts.friday_help"), $friday)
                     feature("timer", Color(hex: 0xE08A2B), T("timer_title"), T("timer_setup_help"), $timer)
                     feature("sun.horizon.fill", Color(hex: 0xC8893A), T("adhkar_reminders"), T("adhkar_reminders_help"), $adhkar)
+                    feature("house.fill", Color(hex: 0x2E8B6E), T("r20_title"), T("r20_setup_help"), $rawatib)
                 }
             }
         }
@@ -173,7 +176,9 @@ struct SetupView: View {
                     if friday { summaryRow(model.notificationsAllowed, T("alerts.friday")) }
                     if timer { summaryRow(ActivityAuthorizationInfo().areActivitiesEnabled, T("timer_title")) }
                     if adhkar { summaryRow(model.notificationsAllowed, T("adhkar_reminders")) }
-                    if !model.notificationsAllowed, adhan || iqama || friday || adhkar { Text(t: "setup_permissions_pending").font(.caption).foregroundStyle(Ui.secondary) }
+                    if rawatib { summaryRow(model.notificationsAllowed, T("r20_title")) }
+                    summaryRow(true, T("s20_iqama_title") + ": " + Prayer.daily.map { p in model.prefs.iqamaClock[p].map { String(format: "%02d:%02d", $0 / 60, $0 % 60) } ?? model.number(model.prefs.iqama(p)) }.joined(separator: " · "))
+                    if !model.notificationsAllowed, adhan || iqama || friday || adhkar || rawatib { Text(t: "setup_permissions_pending").font(.caption).foregroundStyle(Ui.secondary) }
                 }
             }
             GlassCard {

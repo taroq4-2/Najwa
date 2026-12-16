@@ -6,7 +6,7 @@ import WidgetKit
 import NajwaCore
 
 enum AppTab: String, Hashable { case home, mushaf, adhkar, settings }
-enum HomeRoute: Hashable { case log, tasbeeh, qibla, timetable, hasanat, silence, timer, manasik, rite(String), ihramRules }
+enum HomeRoute: Hashable { case log, tasbeeh, qibla, timetable, hasanat, silence, timer, manasik, rite(String), ihramRules, rawatib }
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -305,6 +305,7 @@ final class AppModel: ObservableObject {
     func openPath(_ host: String, _ detail: String?) {
         if host == "adhkar", let c = detail.flatMap(AdhkarCategory.init(rawValue:)) { reader = nil; tab = .adhkar; adhkarCategory = c; return }
         if host == "page", let p = detail.flatMap(Int.init), (1...604).contains(p) { reader = nil; tab = .mushaf; openPage = p; return }
+        if host == "rawatib" { reader = nil; tab = .home; homePath = [.rawatib]; return }
         if host == "manasik", Manasik.visible(prefs) { reader = nil; tab = .home; homePath = [.manasik]; return }
         if let page = NajwaPage(rawValue: host) { open(page) }
     }
@@ -393,6 +394,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             reloadNajwaWidgets(prayerWidgets)
             // Its iqama alarm, if one is set, no longer rings.
             if prefs.alarmIqama { await Planner.shared.plan(prefs, foreground: false) }
+        case NotificationScheduler.ratibaAction:
+            guard let r = (info["ratiba"] as? String).flatMap(Ratiba.init(rawValue:)), let raw = info["day"] as? String, let day = CivilDate(iso: raw) else { break }
+            WorshipFile.mutate { $0.log.setRatiba(day, r, true) }
+            reloadNajwaWidgets(prayerWidgets)
         case NotificationScheduler.snoozeAction:
             NotificationScheduler.snooze(content)
         case NotificationScheduler.silenceAction:

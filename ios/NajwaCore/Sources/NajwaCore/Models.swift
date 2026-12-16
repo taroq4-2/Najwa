@@ -76,7 +76,7 @@ public enum Accent: String, CaseIterable, Codable, Sendable { case jade = "JADE"
 /// The script of adhkar and duas.
 public enum ArabicFont: String, CaseIterable, Codable, Sendable { case geeza = "GEEZA", naskh = "NASKH", damascus = "DAMASCUS", nile = "NILE", system = "SYSTEM" }
 /// The parts of home, in the person's own order.
-public enum HomeBlock: String, CaseIterable, Codable, Sendable { case tools = "TOOLS", manasik = "MANASIK", ramadan = "RAMADAN", kahf = "KAHF", day = "DAY", times = "TIMES", extras = "EXTRAS", second = "SECOND", dua = "DUA" }
+public enum HomeBlock: String, CaseIterable, Codable, Sendable { case tools = "TOOLS", manasik = "MANASIK", ramadan = "RAMADAN", kahf = "KAHF", day = "DAY", times = "TIMES", extras = "EXTRAS", second = "SECOND", dua = "DUA", rawatib = "RAWATIB" }
 /// The look of the Dynamic Island and lock-screen timer.
 public enum TimerLook: String, CaseIterable, Codable, Sendable { case ring = "RING", bar = "BAR", minimal = "MINIMAL" }
 /// What the daily goal counts; automatic is today's hoped-for hasanat.
@@ -188,6 +188,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var sunriseReminder = false
     public var sunriseLeadMinutes = 15
     public var duhaReminder = false
+    /// Reminders for the twelve rak'at of the confirmed sunnah prayers.
+    public var rawatibReminder = false
     public var qiyamReminder = false
     public var adhkarReminders = false
     public var kahfReminder = false
@@ -299,7 +301,7 @@ public struct Preferences: Codable, Equatable, Sendable {
     }
     /// Any of the gentle reminders is on.
     public var anyReminder: Bool {
-        adhkarReminders || kahfReminder || fastingReminders || sunriseReminder || duhaReminder || qiyamReminder || sleepReminder || wirdReminder || weeklySummary
+        adhkarReminders || kahfReminder || fastingReminders || sunriseReminder || duhaReminder || rawatibReminder || qiyamReminder || sleepReminder || wirdReminder || weeklySummary
             || (prayerLog && (afterPrayerCard || logCheckIn)) || (ramadanMode && (suhoorReminder || taraweehReminder))
     }
     public var mosque: MosqueProfile? { mosques.first { $0.id == activeMosque } }

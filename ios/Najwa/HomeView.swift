@@ -113,6 +113,7 @@ struct HomeView: View {
                 case .manasik: ManasikView()
                 case .rite(let id): if let step = Manasik.Step(id: id) { RiteView(step: step) }
                 case .ihramRules: IhramRulesView()
+                case .rawatib: RawatibView()
                 }
             }
             .sheet(isPresented: $showCity) { CityPickerView() }
@@ -142,6 +143,7 @@ struct HomeView: View {
         case .extras: if model.prefs.showExtraTimes, let today, let extra = extraTimes(today, days.first { $0.date == civil.adding(days: 1) }) { extras(extra) }
         case .second: if let second = model.prefs.secondCity { SecondCityCard(city: second) }
         case .dua: if model.prefs.dailyDua { dua(civil) }
+        case .rawatib: if model.prefs.prayerLog { RawatibCard() }
         }
     }
     private func issue(_ code: String) -> String {

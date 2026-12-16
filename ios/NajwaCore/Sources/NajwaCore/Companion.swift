@@ -62,6 +62,8 @@ public struct PrayerLog: Codable, Equatable, Sendable {
     public var excusedSince: String?
     /// The day an excuse ended: it stays excused, yet its remaining prayers are asked about again.
     public var resumed: String?
+    /// The confirmed sunnah prayers one by one (see Ratiba).
+    public var rawatib: [String: Set<Ratiba>] = [:]
     public init() {}
 
     public func isExcused(_ day: CivilDate) -> Bool { excused.contains(day.description) || excusedSince.map { day.description >= $0 } == true }

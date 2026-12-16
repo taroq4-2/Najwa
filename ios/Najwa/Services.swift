@@ -10,9 +10,9 @@ import NajwaCore
 // MARK: Notifications
 
 enum NotificationScheduler {
-    static let adhanCategory = "NAJWA_ADHAN", adhanQuietCategory = "NAJWA_ADHAN_QUIET", silenceCategory = "NAJWA_SILENCE_ONLY", hiddenSilenceCategory = "NAJWA_SILENCE_HIDDEN", prayerCategory = "NAJWA_PRAYER", wirdCategory = "NAJWA_WIRD", infoCategory = "NAJWA_INFO", checkCategory = "NAJWA_CHECK", ramadanCategory = "NAJWA_RAMADAN"
+    static let adhanCategory = "NAJWA_ADHAN", adhanQuietCategory = "NAJWA_ADHAN_QUIET", silenceCategory = "NAJWA_SILENCE_ONLY", hiddenSilenceCategory = "NAJWA_SILENCE_HIDDEN", prayerCategory = "NAJWA_PRAYER", wirdCategory = "NAJWA_WIRD", infoCategory = "NAJWA_INFO", checkCategory = "NAJWA_CHECK", ramadanCategory = "NAJWA_RAMADAN", ratibaCategory = "NAJWA_RATIBA"
     static let silenceAction = "NAJWA_SILENCE", prayedAction = "NAJWA_PRAYED", jamaahAction = "NAJWA_JAMAAH", afterAction = "NAJWA_AFTER"
-    static let openAction = "NAJWA_OPEN", snoozeAction = "NAJWA_SNOOZE", ramadanAction = "NAJWA_RAMADAN_ON"
+    static let openAction = "NAJWA_OPEN", snoozeAction = "NAJWA_SNOOZE", ramadanAction = "NAJWA_RAMADAN_ON", ratibaAction = "NAJWA_RATIBA_DONE"
 
     static func registerCategories() {
         func action(_ id: String, _ key: String, _ symbol: String, open: Bool = false) -> UNNotificationAction {
@@ -31,6 +31,7 @@ enum NotificationScheduler {
             UNNotificationCategory(identifier: prayerCategory, actions: [prayed, jamaah, action(afterAction, "action_after_adhkar", "circle.dotted.circle", open: true)], intentIdentifiers: []),
             UNNotificationCategory(identifier: wirdCategory, actions: [action(openAction, "reminder_wird_open", "book", open: true), action(snoozeAction, "notify_snooze", "clock")], intentIdentifiers: []),
             UNNotificationCategory(identifier: ramadanCategory, actions: [action(ramadanAction, "ramadan_prompt_enable", "moon.stars", open: true)], intentIdentifiers: []),
+            UNNotificationCategory(identifier: ratibaCategory, actions: [action(ratibaAction, "r20_mark_prayed", "checkmark")], intentIdentifiers: []),
         ])
     }
     static func allowed() async -> Bool {
@@ -234,6 +235,16 @@ enum NotificationScheduler {
         case .sunrise: c.title = T("reminder_sunrise_title", p.sunriseLeadMinutes); c.body = T("notify_sunrise_at", time)
         case .duha: c.title = T("reminder_duha_title"); c.body = T("reminder_duha_text")
         case .qiyam: c.title = T("reminder_qiyam_title"); c.body = T("reminder_qiyam_text")
+        case .rawatibBefore, .rawatibAfter:
+            // The sunnah before or after this prayer: nothing once it is marked, or on a day of excuse.
+            guard let r = Ratiba.of(q, before: a.kind == .rawatibBefore) else { return nil }
+            if soonToday && (state.log.rawatibDone(day).contains(r) || state.log.excusedNow(day)) { return nil }
+            c.title = T(RatibaText.title(r))
+            c.body = T(RatibaText.virtue(r)) + "\n" + T("r20_left_today", Ratiba.dayRakahs - (soonToday ? state.log.rawatibRakahs(day) : 0), Ratiba.dayRakahs)
+            c.categoryIdentifier = ratibaCategory
+            c.userInfo["ratiba"] = r.rawValue
+            c.userInfo["day"] = day.description
+            page("rawatib")
         case .morningAdhkar, .eveningAdhkar, .sleepAdhkar:
             let k: AdhkarCategory = a.kind == .morningAdhkar ? .morning : a.kind == .eveningAdhkar ? .evening : .sleep
             let left = state.left(k, day)

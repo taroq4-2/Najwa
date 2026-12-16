@@ -821,11 +821,11 @@ struct HomeLayoutView: View {
         }
     }
     private func key(_ b: HomeBlock) -> String {
-        switch b { case .tools: "home_tools_ios"; case .manasik: "man_title_ios"; case .ramadan: "ramadan_title"; case .kahf: "kahf_card_title"; case .day: "day_title"; case .times: "en_home_today_times"; case .extras: "extra_times_title"; case .second: "second_city_title"; case .dua: "dua_title" }
+        switch b { case .tools: "home_tools_ios"; case .manasik: "man_title_ios"; case .ramadan: "ramadan_title"; case .kahf: "kahf_card_title"; case .day: "day_title"; case .times: "en_home_today_times"; case .extras: "extra_times_title"; case .second: "second_city_title"; case .dua: "dua_title"; case .rawatib: "r20_title" }
     }
     private func help(_ b: HomeBlock) -> String? { switch b { case .day: "companion_summary_help"; case .ramadan: "ramadan_mode_help"; case .second: "second_city_help"; default: nil } }
     private func symbol(_ b: HomeBlock) -> String {
-        switch b { case .tools: "square.grid.2x2"; case .manasik: "figure.walk"; case .ramadan: "moon.stars"; case .kahf: "book.pages"; case .day: "checklist"; case .times: "clock"; case .extras: "sparkles"; case .second: "globe"; case .dua: "text.quote" }
+        switch b { case .tools: "square.grid.2x2"; case .manasik: "figure.walk"; case .ramadan: "moon.stars"; case .kahf: "book.pages"; case .day: "checklist"; case .times: "clock"; case .extras: "sparkles"; case .second: "globe"; case .dua: "text.quote"; case .rawatib: "house.fill" }
     }
 }
 
@@ -980,6 +980,7 @@ struct RemindersView: View {
                 item("sunrise_reminder", "sunrise_reminder_help", p.sunriseReminder)
                 if model.prefs.sunriseReminder { lead(p.sunriseLeadMinutes, [10, 15, 20, 30]) }
                 item("duha_reminder", "duha_reminder_help", p.duhaReminder)
+                item("r20_reminders_switch", "r20_reminders_switch_help", p.rawatibReminder)
                 item("qiyam_reminder", "qiyam_reminder_help", p.qiyamReminder)
                 item("sleep_reminder_title", "sleep_reminder_help", p.sleepReminder)
                 if model.prefs.sleepReminder { lead(p.sleepReminderMinutes, [60, 90, 120, 180]) }

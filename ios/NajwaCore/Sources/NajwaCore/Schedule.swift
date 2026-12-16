@@ -1,7 +1,7 @@
 import Foundation
 
 public enum AlertKind: String, Codable, Sendable {
-    case adhan, iqama, friday, preAdhan, suhoor, taraweeh, sunrise, duha, qiyam, morningAdhkar, eveningAdhkar, kahf, fasting, sleepAdhkar, wird, afterPrayer, logCheck, weekly, ramadan, renew
+    case adhan, iqama, friday, preAdhan, suhoor, taraweeh, sunrise, duha, qiyam, morningAdhkar, eveningAdhkar, kahf, fasting, sleepAdhkar, wird, afterPrayer, logCheck, weekly, ramadan, renew, rawatibBefore, rawatibAfter
     /// Prayer alerts come first when iOS's limit of 64 pending notifications is reached.
     public var essential: Bool { [.adhan, .iqama, .friday, .preAdhan, .renew].contains(self) }
     var tier: Int { switch self { case .adhan, .friday, .renew: 0; case .iqama, .preAdhan: 1; default: 3 } }
@@ -63,6 +63,9 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
         if p.kahfReminder && friday { add(.kahf, .sunrise, sunrise.addingTimeInterval(7200)) }
         if p.fastingReminders && fastingReason(day.date.adding(days: 1), p) != nil { add(.fasting, .isha, isha.addingTimeInterval(1800)) }
         if p.wirdReminder { add(.wird, p.wirdReminderAfter, event(p.wirdReminderAfter).time.addingTimeInterval(2700)) }
+        if p.rawatibReminder {
+            for r in Ratiba.allCases { if let at = p.ratibaReminder(r, event(r.prayer)) { add(r.before ? .rawatibBefore : .rawatibAfter, r.prayer, at) } }
+        }
         if p.sleepReminder { add(.sleepAdhkar, .isha, isha.addingTimeInterval(TimeInterval(p.sleepReminderMinutes * 60))) }
     }
     let future = alerts.filter { $0.at > now }.sorted { $0.at < $1.at }

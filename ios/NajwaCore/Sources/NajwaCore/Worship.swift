@@ -180,6 +180,10 @@ public enum WorshipRecorder {
             var r = [WorshipRecord("p:\(p.rawValue)", Act.prayer, 1, .anyTime), fatihah(p, date)]
             if status == .jamaah { r.append(WorshipRecord("j:\(p.rawValue)", Act.jamaah, 1, .anyTime)) }
             return r
-        }
+        } + rawatib(log, date)
+    }
+    /// The confirmed sunnah prayers count like the obligatory ones: al-Fatihah in each of their rak'at (approved rule).
+    public static func rawatib(_ log: PrayerLog, _ date: CivilDate) -> [WorshipRecord] {
+        log.rawatibDone(date).sorted { $0.rawValue < $1.rawValue }.map { WorshipRecord("r:\($0.rawValue)", Act.fatihah, QuranLetters.fatihah * $0.rakahs, .anyTime) }
     }
 }

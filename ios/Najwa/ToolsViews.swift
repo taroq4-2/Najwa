@@ -65,13 +65,18 @@ struct LogView: View {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         ForEach(SunnahPrayer.allCases, id: \.self) { s in
                             let on = log.sunnah[day.description]?.contains(s) == true
-                            Button { model.record { $0.log.setSunnah(day, s, !on) }; Haptic.tap(model.prefs.haptics) } label: {
+                            Button { model.record { s == .rawatib ? $0.log.setAllRawatib(day, !on) : $0.log.setSunnah(day, s, !on) }; Haptic.tap(model.prefs.haptics) } label: {
                                 Label { Text(T("log_sunnah_" + s.rawValue.lowercased())) } icon: { Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Ui.mint : Ui.secondary) }
                                     .font(.subheadline.weight(on ? .semibold : .regular)).frame(maxWidth: .infinity, alignment: .leading).padding(11)
                                     .background(on ? Madar.green.opacity(0.18) : Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
+                    // The twelve rak'at one by one, their reminders and their virtue.
+                    Button { model.homePath.append(.rawatib) } label: {
+                        Label { Text(T("r20_left_today", max(Ratiba.dayRakahs - log.rawatibRakahs(day), 0), Ratiba.dayRakahs)).font(.subheadline.weight(.semibold)) } icon: { Image(systemName: "house") }
+                            .frame(maxWidth: .infinity, alignment: .leading).frame(minHeight: 44)
+                    }.buttonStyle(.plain).foregroundStyle(Ui.mint).accessibilityIdentifier("log.rawatib")
                 }
             }
             GlassCard {

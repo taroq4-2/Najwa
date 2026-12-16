@@ -195,6 +195,10 @@ final class FeatureTests: FeatureBase {
         start(ready: false)
         XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 10))
         shot("setup1")
+        app.buttons["Next"].tap(); sleep(1); shot("setup-iqama")
+        // The iqama step: a quick choice for every prayer.
+        XCTAssertTrue(app.buttons["setup.iqama.15"].waitForExistence(timeout: 5))
+        app.buttons["setup.iqama.15"].tap()
         app.buttons["Next"].tap(); sleep(1); shot("setup2")
         app.buttons["Next"].tap(); sleep(1)
         let ask = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow notifications'")).firstMatch

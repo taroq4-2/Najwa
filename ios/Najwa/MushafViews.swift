@@ -33,6 +33,10 @@ struct MushafHub: View {
             .searchable(text: $search.query, placement: .navigationBarDrawer(displayMode: .always), prompt: T("mushaf_search_all_ios"))
             .onChange(of: search.query) { _, _ in search.run(model.mushaf) }
             .toolbar {
+                // Every Quran setting on one page.
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { QuranSettingsView() } label: { Image(systemName: "gearshape") }.accessibilityLabel(T("qs20_title")).accessibilityIdentifier("quran.settings")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button { showPlan = true } label: { Label(T("mushaf_plan_title"), systemImage: "target") }
@@ -76,7 +80,7 @@ struct MushafHub: View {
                 if wide && search.query.isEmpty {
                     // An iPad turned: the khatma on one side, the index on the other.
                     HStack(alignment: .top, spacing: 22) {
-                        VStack(spacing: 16) { khatma(m) }.frame(maxWidth: .infinity)
+                        VStack(spacing: 16) { khatma(m); TahfizEntry() }.frame(maxWidth: .infinity)
                         LazyVStack(spacing: 16) {
                             partPicker(QuranPart.allCases.filter { $0 != .khatma })
                             if part == .surahs || part == .khatma { atHand(m) }
@@ -88,7 +92,7 @@ struct MushafHub: View {
                 } else {
                     partPicker(QuranPart.allCases)
                     switch part {
-                    case .khatma: khatma(m)
+                    case .khatma: khatma(m); TahfizEntry()
                     case .surahs: atHand(m); MushafIndex(mushaf: m, search: search, part: .surahs) { model.reader = $0 }
                     case .juz, .marks: MushafIndex(mushaf: m, search: search, part: part) { model.reader = $0 }
                     }
