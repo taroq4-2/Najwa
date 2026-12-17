@@ -588,12 +588,16 @@ struct TahfizStudentView: View {
     @State private var juz = 30
     @State private var editing: Student?
     @State private var reciting: Int?
+    @State private var linking = false
     var body: some View {
         if let s = circle.student(id) {
             ToolPage(title: "t20_title") {
                 header(s)
                 today(s)
                 metrics(s)
+                if let m = model.mushaf { HifzForecast(student: s, mushaf: m) }
+                HifzCalendar(student: s)
+                if let m = model.mushaf { HifzBadges(student: s, mushaf: m) }
                 if let m = model.mushaf { path(s, m); slips(s, m) }
                 if s.promiseAt > 0 && !s.promise.isEmpty { promise(s) }
                 sessions(s)
@@ -602,6 +606,7 @@ struct TahfizStudentView: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(T("t20_edit")) { editing = s } } }
             .sheet(item: $editing) { s in StudentEditor(student: s, isNew: false) }
             .navigationDestination(item: $reciting) { page in TahfizSessionView(id: id, page: page) }
+            .navigationDestination(isPresented: $linking) { TahfizLinksView(id: id) }
             .onAppear { if let next = s.nextNew() { juz = Mushaf.juz(page: next) } }
         } else {
             ContentUnavailableView(T("t20_title"), systemImage: "person.crop.circle.badge.questionmark")
@@ -624,6 +629,26 @@ struct TahfizStudentView: View {
             SectionTitle(key: "t20_today")
             if s.wantsNew(model.day), let next = s.nextNew() { task(next, "t20_new_page", "sparkles", TahfizLook.color(s.color)) }
             ForEach(due.prefix(5), id: \.self) { p in task(p, "t20_review", "arrow.triangle.2.circlepath", Madar.green) }
+            // The teacher's test across everything memorized: once a day, from two pages on.
+            if s.canLink {
+                if s.linkedToday(model.day) {
+                    GlassCard { Label(T("h21_links_today"), systemImage: "checkmark.circle.fill").foregroundStyle(Ui.mint) }
+                } else {
+                    Button { linking = true } label: {
+                        GlassCard(tint: Color(hex: 0x8A5CD0), interactive: true) {
+                            HStack(spacing: 12) {
+                                IconBadge(symbol: "link", color: Color(hex: 0x8A5CD0))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t: "h21_f_links").font(.caption).foregroundStyle(Ui.secondary)
+                                    Text(T("h21_links_task", TahfizLinks.count)).font(.headline)
+                                }
+                                Spacer(minLength: 4)
+                                Text(t: "t20_recite").font(.subheadline.weight(.bold)).foregroundStyle(Ui.mint)
+                            }
+                        }
+                    }.buttonStyle(.plain).accessibilityIdentifier("tahfiz.links")
+                }
+            }
             if due.isEmpty && !s.wantsNew(model.day) {
                 GlassCard { Label(T("t20_all_done"), systemImage: "checkmark.seal.fill").foregroundStyle(Ui.mint) }
             }
@@ -645,7 +670,7 @@ struct TahfizStudentView: View {
         }.buttonStyle(.plain).accessibilityIdentifier("tahfiz.recite.\(page)")
     }
     private func metrics(_ s: Student) -> some View {
-        let letters = model.mushaf.map { m in s.sessions.reduce(0) { sum, x in sum + m.letters(from: m.firstIndex(x.page), count: m.page(x.page).count) } } ?? 0
+        let letters = model.mushaf.map { m in s.sessions.filter { $0.kind != .links }.reduce(0) { sum, x in sum + m.letters(from: m.firstIndex(x.page), count: m.page(x.page).count) } } ?? 0
         return VStack(spacing: 10) {
             HStack(spacing: 8) {
                 metric("t20_m_memorized", s.memorized)
@@ -737,8 +762,8 @@ struct TahfizStudentView: View {
                     ForEach(Array(s.sessions.suffix(6).reversed().enumerated()), id: \.offset) { pair in
                         let x = pair.element
                         HStack {
-                            Text(T("t20_page", x.page)).font(.subheadline.weight(.semibold))
-                            Text(t: x.kind == .new ? "t20_new_page" : "t20_review").font(.caption).foregroundStyle(Ui.secondary)
+                            Text(x.kind == .links ? T("h21_f_links") : T("t20_page", x.page)).font(.subheadline.weight(.semibold))
+                            if x.kind != .links { Text(t: x.kind == .new ? "t20_new_page" : "t20_review").font(.caption).foregroundStyle(Ui.secondary) }
                             Spacer()
                             Text(model.number(x.score)).font(.subheadline.weight(.bold))
                             Text(t: TahfizLook.gradeKey(x.score)).font(.caption.weight(.bold)).foregroundStyle(.white)
@@ -779,6 +804,7 @@ struct TahfizSessionView: View {
     @State private var started = Date()
     @State private var result: Student?
     @State private var askUnmarked = false
+    @State private var earned: [Milestone] = []
     var body: some View {
         Group {
             if circle.hasCode && !unlocked { gate } else if let m = model.mushaf, let s = circle.student(id) { recitation(m, s) } else { ProgressView() }
@@ -864,6 +890,7 @@ struct TahfizSessionView: View {
         let all = Dictionary(uniqueKeysWithValues: verses.map { ($0, marks[$0] ?? .clean) })
         let next = s.recite(page, all, today: model.day, seconds: Int(Date().timeIntervalSince(started)))
         circle.put(next)
+        if let m = model.mushaf { let r = TahfizRanges.of(m); earned = TahfizMilestones.earned(s, next, juzPages: r.juz, surahPages: r.surahs) }
         Haptic.done(model.prefs.haptics)
         result = next
     }
@@ -878,34 +905,8 @@ struct TahfizSessionView: View {
             T("t20_result_next", p.due.utcStart.addingTimeInterval(43_200).formatted(style)),
             T("t20_result_hasanat", model.number(letters * 10)),
             p.lastScore >= Tahfiz.pass ? T("t20_result_praise", s.name) : T("t20_result_again"),
-        ]
+        ] + earned.compactMap { e in model.mushaf.map { "🏅 " + T("h21_new_badge", HifzText.badge(e, $0, model)) } }
         return lines.joined(separator: "\n")
     }
 }
 
-/// In the Quran tab, once the circle is turned on in the Quran settings.
-struct TahfizEntry: View {
-    @EnvironmentObject private var model: AppModel
-    @AppStorage(TahfizKeys.enabled) private var on = false
-    @StateObject private var circle = TahfizModel.shared
-    var body: some View {
-        if on {
-            NavigationLink { TahfizHomeView() } label: {
-                GlassCard(tint: Madar.green, interactive: true) {
-                    HStack(spacing: 12) {
-                        IconBadge(symbol: "person.2.wave.2.fill", color: Madar.green)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(t: "t20_title").font(.headline)
-                            Text(circle.students.isEmpty ? T("t20_entry_empty") : circle.students.map { s in
-                                let n = s.due(model.day).count + (s.wantsNew(model.day) ? 1 : 0)
-                                return n > 0 ? s.name + " · " + T("t20_today_tasks", n) : s.name
-                            }.joined(separator: "، ")).font(.caption).foregroundStyle(Ui.secondary).lineLimit(2)
-                        }
-                        Spacer(minLength: 4)
-                        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Ui.secondary).flipsForRightToLeftLayoutDirection(true)
-                    }
-                }
-            }.buttonStyle(.plain).accessibilityIdentifier("quran.tahfiz")
-        }
-    }
-}

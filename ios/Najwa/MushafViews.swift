@@ -80,11 +80,12 @@ struct MushafHub: View {
                 if wide && search.query.isEmpty {
                     // An iPad turned: the khatma on one side, the index on the other.
                     HStack(alignment: .top, spacing: 22) {
-                        VStack(spacing: 16) { khatma(m); TahfizEntry() }.frame(maxWidth: .infinity)
+                        VStack(spacing: 16) { khatma(m) }.frame(maxWidth: .infinity)
                         LazyVStack(spacing: 16) {
                             partPicker(QuranPart.allCases.filter { $0 != .khatma })
                             if part == .surahs || part == .khatma { atHand(m) }
-                            MushafIndex(mushaf: m, search: search, part: part == .khatma ? .surahs : part) { model.reader = $0 }
+                            if part == .hifz { HifzPart() }
+                            else { MushafIndex(mushaf: m, search: search, part: part == .khatma ? .surahs : part) { model.reader = $0 } }
                         }.frame(maxWidth: .infinity)
                     }
                 } else if !search.query.isEmpty {
@@ -92,7 +93,8 @@ struct MushafHub: View {
                 } else {
                     partPicker(QuranPart.allCases)
                     switch part {
-                    case .khatma: khatma(m); TahfizEntry()
+                    case .khatma: khatma(m)
+                    case .hifz: HifzPart()
                     case .surahs: atHand(m); MushafIndex(mushaf: m, search: search, part: .surahs) { model.reader = $0 }
                     case .juz, .marks: MushafIndex(mushaf: m, search: search, part: part) { model.reader = $0 }
                     }
@@ -316,8 +318,8 @@ struct MushafHub: View {
 
 /// The parts of the Quran tab.
 enum QuranPart: String, CaseIterable {
-    case khatma, surahs, juz, marks
-    var title: String { switch self { case .khatma: "q19_tab_khatma_ios"; case .surahs: "index_surahs_ios"; case .juz: "q19_tab_juz_ios"; case .marks: "mushaf_marks" } }
+    case khatma, surahs, juz, marks, hifz
+    var title: String { switch self { case .khatma: "q19_tab_khatma_ios"; case .surahs: "index_surahs_ios"; case .juz: "q19_tab_juz_ios"; case .marks: "mushaf_marks"; case .hifz: "h21_tab" } }
 }
 
 extension Mushaf {

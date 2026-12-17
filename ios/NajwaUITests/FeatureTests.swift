@@ -482,7 +482,8 @@ final class FeatureTests2: FeatureBase {
 }
 
 final class FeatureTests3: FeatureBase {
-    /// Najwa 1.10: the rawatib page, the Quran settings page and a whole recitation in the family circle.
+    /// Najwa 1.10–1.11: the rawatib page, the Quran settings page, then the family circle from its own tab: start it,
+    /// add a child, recite two pages (badges), and a round of ayah links.
     func test19RawatibQuranSettingsAndCircle() {
         start()
         app.open(URL(string: "najwa://rawatib")!); sleep(2)
@@ -494,15 +495,17 @@ final class FeatureTests3: FeatureBase {
         let gear = app.buttons["quran.settings"].firstMatch
         XCTAssertTrue(gear.waitForExistence(timeout: 6), "the Quran settings button")
         gear.tap(); sleep(1); shot("quran-settings")
-        let toggle = app.switches["quran.tahfiz.toggle"].firstMatch
-        for _ in 0..<6 where !(toggle.exists && toggle.isHittable) { app.swipeUp(); sleep(1) }
-        if toggle.exists { toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap(); sleep(1); shot("quran-settings-hifz") } else { XCTFail("the family circle switch") }
         back()
 
-        let entry = app.buttons["quran.tahfiz"].firstMatch
-        for _ in 0..<6 where !(entry.exists && entry.isHittable) { app.swipeUp(); sleep(1) }
-        guard entry.exists else { return XCTFail("the family circle entry") }
-        entry.tap(); sleep(1); shot("tahfiz-empty")
+        // The Hifz tab: what the circle is, and one button to start it.
+        let hifz = app.segmentedControls.buttons["Hifz"].firstMatch
+        XCTAssertTrue(hifz.waitForExistence(timeout: 6), "the Hifz tab")
+        hifz.tap(); sleep(1)
+        let begin = app.buttons["hifz.start"].firstMatch
+        for _ in 0..<6 where !(begin.exists && begin.isHittable) { app.swipeUp(); sleep(1) }
+        shot("hifz-landing")
+        guard begin.exists else { return XCTFail("the start button") }
+        begin.tap(); sleep(1); shot("tahfiz-empty")
         app.buttons["tahfiz.add"].firstMatch.tap(); sleep(1)
         let name = app.textFields["tahfiz.name"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 4))
@@ -511,17 +514,41 @@ final class FeatureTests3: FeatureBase {
         let child = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Yusuf'")).firstMatch
         if child.waitForExistence(timeout: 4) { child.tap(); sleep(2) }
         shot("tahfiz-student")
-        let recite = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tahfiz.recite.'")).firstMatch
-        guard recite.waitForExistence(timeout: 6) else { return XCTFail("a page to recite") }
-        recite.tap(); sleep(3); shot("tahfiz-session")
-        let finish = app.buttons["tahfiz.finish"].firstMatch
-        for _ in 0..<10 where !(finish.exists && finish.isHittable) { app.swipeUp(); sleep(1) }
-        finish.tap(); sleep(1); shot("tahfiz-unmarked")
-        // Nothing was marked: the parent is asked before the page counts as all clean.
-        let yes = app.buttons["Yes, all clean"].firstMatch
-        if yes.waitForExistence(timeout: 3) { yes.tap() }
-        sleep(2); shot("tahfiz-result")
-        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 4), "the result")
+
+        // Two pages, each finished without marks: the parent is asked first; the surahs on them earn badges.
+        for page in [604, 603] {
+            let recite = app.buttons["tahfiz.recite.\(page)"].firstMatch
+            guard recite.waitForExistence(timeout: 6) else { return XCTFail("page \(page) to recite") }
+            recite.tap(); sleep(3)
+            if page == 604 { shot("tahfiz-session") }
+            let finish = app.buttons["tahfiz.finish"].firstMatch
+            for _ in 0..<10 where !(finish.exists && finish.isHittable) { app.swipeUp(); sleep(1) }
+            finish.tap(); sleep(1)
+            if page == 604 { shot("tahfiz-unmarked") }
+            let yes = app.buttons["Yes, all clean"].firstMatch
+            if yes.waitForExistence(timeout: 3) { yes.tap() }
+            sleep(2)
+            XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 4), "the result")
+            shot("tahfiz-result-\(page)")
+            app.alerts.firstMatch.buttons.firstMatch.tap(); sleep(2)
+        }
+        for _ in 0..<3 { app.swipeUp(); sleep(1) }
+        shot("tahfiz-forecast-badges")
+        for _ in 0..<4 { app.swipeDown(); sleep(1) }
+
+        // Ayah links: five joins, each revealed and marked.
+        let links = app.buttons["tahfiz.links"].firstMatch
+        guard links.waitForExistence(timeout: 6) else { return XCTFail("the ayah links task") }
+        links.tap(); sleep(2); shot("links-question")
+        for i in 0..<5 {
+            let reveal = app.buttons["links.reveal"].firstMatch
+            guard reveal.waitForExistence(timeout: 4) else { return XCTFail("question \(i + 1)") }
+            reveal.tap(); sleep(1)
+            if i == 0 { shot("links-answer") }
+            app.buttons[i == 2 ? "links.mark.MISSED" : "links.mark.CLEAN"].firstMatch.tap(); sleep(1)
+        }
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 4), "the links result")
+        shot("links-result")
     }
 
     func test18ReaderZoomsBothWays() {
