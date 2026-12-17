@@ -1535,6 +1535,10 @@
 "t20_title" = "Family hifz circle";
 "t20_today" = "Today";
 "t20_today_tasks" = "%1$ld today";
+"t20_unmarked_back" = "Go back and mark";
+"t20_unmarked_text" = "No ayah was marked on this page. Was every ayah clean?";
+"t20_unmarked_title" = "Nothing marked";
+"t20_unmarked_yes" = "Yes, all clean";
 "t20_weak_first" = "%1$ld places they stumbled before are on this page, marked in red: start with them";
 "tab.home" = "Home";
 "tab.settings" = "Settings";

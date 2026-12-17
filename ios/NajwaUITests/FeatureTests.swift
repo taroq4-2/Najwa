@@ -482,6 +482,48 @@ final class FeatureTests2: FeatureBase {
 }
 
 final class FeatureTests3: FeatureBase {
+    /// Najwa 1.10: the rawatib page, the Quran settings page and a whole recitation in the family circle.
+    func test19RawatibQuranSettingsAndCircle() {
+        start()
+        app.open(URL(string: "najwa://rawatib")!); sleep(2)
+        shot("rawatib")
+        let fajr = app.buttons["rawatib.FAJR_BEFORE"].firstMatch
+        if fajr.waitForExistence(timeout: 6) { fajr.tap(); sleep(1); shot("rawatib-marked") } else { XCTFail("the rawatib page") }
+
+        tab("Mushaf"); sleep(3)
+        let gear = app.buttons["quran.settings"].firstMatch
+        XCTAssertTrue(gear.waitForExistence(timeout: 6), "the Quran settings button")
+        gear.tap(); sleep(1); shot("quran-settings")
+        let toggle = app.switches["quran.tahfiz.toggle"].firstMatch
+        for _ in 0..<6 where !(toggle.exists && toggle.isHittable) { app.swipeUp(); sleep(1) }
+        if toggle.exists { toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap(); sleep(1); shot("quran-settings-hifz") } else { XCTFail("the family circle switch") }
+        back()
+
+        let entry = app.buttons["quran.tahfiz"].firstMatch
+        for _ in 0..<6 where !(entry.exists && entry.isHittable) { app.swipeUp(); sleep(1) }
+        guard entry.exists else { return XCTFail("the family circle entry") }
+        entry.tap(); sleep(1); shot("tahfiz-empty")
+        app.buttons["tahfiz.add"].firstMatch.tap(); sleep(1)
+        let name = app.textFields["tahfiz.name"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 4))
+        name.tap(); name.typeText("Yusuf"); shot("tahfiz-editor")
+        app.buttons["tahfiz.save"].firstMatch.tap(); sleep(1)
+        let child = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Yusuf'")).firstMatch
+        if child.waitForExistence(timeout: 4) { child.tap(); sleep(2) }
+        shot("tahfiz-student")
+        let recite = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tahfiz.recite.'")).firstMatch
+        guard recite.waitForExistence(timeout: 6) else { return XCTFail("a page to recite") }
+        recite.tap(); sleep(3); shot("tahfiz-session")
+        let finish = app.buttons["tahfiz.finish"].firstMatch
+        for _ in 0..<10 where !(finish.exists && finish.isHittable) { app.swipeUp(); sleep(1) }
+        finish.tap(); sleep(1); shot("tahfiz-unmarked")
+        // Nothing was marked: the parent is asked before the page counts as all clean.
+        let yes = app.buttons["Yes, all clean"].firstMatch
+        if yes.waitForExistence(timeout: 3) { yes.tap() }
+        sleep(2); shot("tahfiz-result")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 4), "the result")
+    }
+
     func test18ReaderZoomsBothWays() {
         start()
         app.open(URL(string: "najwa://page/50")!); sleep(4)

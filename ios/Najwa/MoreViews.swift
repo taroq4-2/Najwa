@@ -289,12 +289,16 @@ struct KhatmaMomentView: View {
 
 /// Najwa's backup: one JSON file, with a password if wanted. Android's files open too.
 enum Backup {
-    struct Archive: Codable { var version: Int, prefs: Preferences, worship: WorshipState }
+    struct Archive: Codable {
+        var version: Int, prefs: Preferences, worship: WorshipState
+        /// The family hifz circle, as kept on the phone (absent in older files).
+        var tahfiz: TahfizFile?
+    }
     enum Failure: Error { case invalid, needsPassword, wrongPassword }
     private static let rounds = 210_000
 
     static func make(_ p: Preferences, _ w: WorshipState, password: String?) throws -> Data {
-        let plain = try JSONEncoder().encode(Archive(version: 2, prefs: p, worship: w))
+        let plain = try JSONEncoder().encode(Archive(version: 2, prefs: p, worship: w, tahfiz: TahfizFile.stored()))
         guard let password, !password.isEmpty else { return plain }
         var salt = Data(count: 16)
         guard salt.withUnsafeMutableBytes({ SecRandomCopyBytes(kSecRandomDefault, 16, $0.baseAddress!) }) == errSecSuccess else { throw Failure.invalid }
@@ -325,7 +329,9 @@ enum Backup {
         if o["najwaBackup"] != nil { return try AndroidBackup.read(o, current: current, worship: worship) }
         guard let pd = o["prefs"], let wd = o["worship"], let p = Preferences.decode(try JSONSerialization.data(withJSONObject: pd), limit: 64 << 20), p.city.isValid,
               let w = Tolerant.decode(try JSONSerialization.data(withJSONObject: wd), WorshipState(), limit: 64 << 20) else { throw Failure.invalid }
-        return Archive(version: 2, prefs: settle(p, current), worship: clean(w))
+        // A circle that cannot be read is left out, never the rest.
+        let circle = o["tahfiz"].flatMap { try? JSONSerialization.data(withJSONObject: $0) }.flatMap { try? JSONDecoder().decode(TahfizFile.self, from: $0) }?.sanitized()
+        return Archive(version: 2, prefs: settle(p, current), worship: clean(w), tahfiz: circle)
     }
     /// Ranges kept, the sound really here, and the Shortcut the silence button runs never changed by a file.
     static func settle(_ p: Preferences, _ current: Preferences) -> Preferences {
@@ -585,7 +591,7 @@ struct BackupView: View {
         }
         .confirmationDialog(T("backup_preview_title"), isPresented: Binding(get: { preview != nil }, set: { if !$0 { preview = nil } }), titleVisibility: .visible) {
             Button(T("backup_replace"), role: .destructive) {
-                if let a = preview { model.prefs = a.prefs; message = T(model.replaceWorship(a.worship) ? "backup_restored" : "backup_save_failed") }
+                if let a = preview { model.prefs = a.prefs; if let c = a.tahfiz { TahfizModel.shared.restore(c) }; message = T(model.replaceWorship(a.worship) ? "backup_restored" : "backup_save_failed") }
                 preview = nil
             }
             Button(T("action_cancel"), role: .cancel) { preview = nil }

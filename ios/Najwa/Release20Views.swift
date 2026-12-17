@@ -350,20 +350,36 @@ struct QuranSettingsView: View {
 
 enum TahfizKeys { static let enabled = "tahfiz.enabled" }
 
+/// What the circle keeps: the children, and the parent's code as a salted digest.
+struct TahfizFile: Codable, Sendable {
+    var students: [Student] = []
+    var salt: String?
+    var hash: String?
+    private static let key = "najwa.tahfiz"
+    static func stored() -> TahfizFile? {
+        guard let d = SettingsStore.defaults.data(forKey: key), let f = try? JSONDecoder().decode(TahfizFile.self, from: d) else { return nil }
+        return f.sanitized()
+    }
+    func store() { if let d = try? JSONEncoder().encode(self) { SettingsStore.defaults.set(d, forKey: Self.key) } }
+    func sanitized() -> TahfizFile {
+        var f = self
+        var ids = Set<String>()
+        f.students = Array(students.map { $0.sanitized() }.filter { !$0.name.isEmpty && ids.insert($0.id).inserted }.prefix(20))
+        if salt == nil || hash == nil { f.salt = nil; f.hash = nil }
+        return f
+    }
+}
+
 /// The children and the parent's code, kept on this phone only.
 @MainActor final class TahfizModel: ObservableObject {
     static let shared = TahfizModel()
-    private static let key = "najwa.tahfiz"
-    struct File: Codable { var students: [Student] = []; var salt: String?; var hash: String? }
+    typealias File = TahfizFile
     @Published private(set) var file: File
 
-    init() {
-        if let d = SettingsStore.defaults.data(forKey: Self.key), var f = try? JSONDecoder().decode(File.self, from: d) {
-            f.students = f.students.map { $0.sanitized() }.filter { !$0.name.isEmpty }
-            file = f
-        } else { file = File() }
-    }
-    private func save() { if let d = try? JSONEncoder().encode(file) { SettingsStore.defaults.set(d, forKey: Self.key) } }
+    init() { file = TahfizFile.stored() ?? TahfizFile() }
+    private func save() { file.store() }
+    /// From a backup: the circle as it was saved, replacing this one.
+    func restore(_ f: File) { file = f.sanitized(); save() }
     var students: [Student] { file.students }
     func student(_ id: String) -> Student? { file.students.first { $0.id == id } }
     func put(_ s: Student) {
@@ -762,6 +778,7 @@ struct TahfizSessionView: View {
     @State private var revealAll = false
     @State private var started = Date()
     @State private var result: Student?
+    @State private var askUnmarked = false
     var body: some View {
         Group {
             if circle.hasCode && !unlocked { gate } else if let m = model.mushaf, let s = circle.student(id) { recitation(m, s) } else { ProgressView() }
@@ -797,8 +814,13 @@ struct TahfizSessionView: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(verses, id: \.self) { v in verseCard(m, v, weak.contains(v)) }
                 Text(T("t20_live_score", TahfizScore.of(verses.map { marks[$0] ?? .clean }))).font(.headline).contentTransition(.numericText())
-                Button { finish(s, verses) } label: { Text(t: "t20_finish").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }
+                Button { if marks.isEmpty && verses.count >= 3 { askUnmarked = true } else { finish(s, verses) } } label: { Text(t: "t20_finish").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8) }
                     .prominent().accessibilityIdentifier("tahfiz.finish")
+                    // A page left all clean is often a parent who forgot to mark: ask once before it counts.
+                    .confirmationDialog(T("t20_unmarked_title"), isPresented: $askUnmarked, titleVisibility: .visible) {
+                        Button(T("t20_unmarked_yes")) { finish(s, verses) }
+                        Button(T("t20_unmarked_back"), role: .cancel) {}
+                    } message: { Text(t: "t20_unmarked_text") }
             }
             .padding(.horizontal, 18).padding(.bottom, 30).frame(maxWidth: 720).frame(maxWidth: .infinity)
         }
