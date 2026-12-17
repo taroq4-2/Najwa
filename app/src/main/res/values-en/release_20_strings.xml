@@ -155,6 +155,10 @@
     <string name="t20_report_next">Next: page %1$d (%2$s)</string>
     <string name="t20_report_slips">Needs firming: %1$s</string>
     <string name="t20_report_footer">From the family circle in Najwa</string>
+    <string name="t20_unmarked_title">Nothing marked</string>
+    <string name="t20_unmarked_text">No ayah was marked on this page. Was every ayah clean?</string>
+    <string name="t20_unmarked_yes">Yes, all clean</string>
+    <string name="t20_unmarked_back">Go back and mark</string>
     <string name="new20_0">Iqama is a step of the first setup: minutes per prayer or a fixed time</string>
     <string name="new20_1">Sunnah rawatib: the twelve rak\'at, reminders with a “Prayed it” button, their virtue from the hadith, linked to the prayer log and the hasanat counter</string>
     <string name="new20_2">All Quran settings on one page, with keep the screen on</string>

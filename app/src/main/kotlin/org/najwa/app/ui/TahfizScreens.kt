@@ -533,11 +533,18 @@ private fun weeklyReport(context: android.content.Context,s: Student,d: Mushaf.D
     val all=verses.indices.associate {(first+it) to (marks[first+it] ?: AyahMark.CLEAN)}
     val score=TahfizScore.of(all.values)
     Text(numberText(R.string.t20_live_score,score),color=c.secondary,fontSize=13.sp,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth().padding(vertical=8.dp))
-    Action(stringResource(R.string.t20_finish),Modifier.fillMaxWidth(),true) {
+    var askUnmarked by remember(page) {mutableStateOf(false)}
+    val save={
         val updated=s.recite(page,all,today(),seconds)
         TahfizStore.save(context,updated)
         finished=updated
     }
+    // A page left all clean is often a parent who forgot to mark: ask once before it counts.
+    Action(stringResource(R.string.t20_finish),Modifier.fillMaxWidth(),true) {if(marks.isEmpty() && verses.size>=3) askUnmarked=true else save()}
+    if(askUnmarked) AlertDialog(onDismissRequest={askUnmarked=false},title={Text(stringResource(R.string.t20_unmarked_title))},
+        text={Text(stringResource(R.string.t20_unmarked_text))},
+        confirmButton={TextButton({askUnmarked=false;save()}) {Text(stringResource(R.string.t20_unmarked_yes))}},
+        dismissButton={TextButton({askUnmarked=false}) {Text(stringResource(R.string.t20_unmarked_back))}})
     Spacer(Modifier.height(24.dp))
 
     finished?.let {u->
