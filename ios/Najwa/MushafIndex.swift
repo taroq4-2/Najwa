@@ -49,7 +49,7 @@ struct MushafIndex: View {
         self.mushaf = mushaf; self.search = search; self.part = part; self.open = open
     }
     private var visiblePart: Part {
-        switch part { case .juz: .juz; case .marks: .marks; case .surahs, .khatma: .surahs; case nil: own }
+        switch part { case .juz: .juz; case .marks: .marks; case .surahs, .khatma, .hifz: .surahs; case nil: own }
     }
     @ViewBuilder var body: some View {
         if search.query.isEmpty {
