@@ -5056,5 +5056,212 @@
 "আইপ্যাড আড়াআড়ি হলে মুখোমুখি দুই পৃষ্ঠা",
 "iPad आड़ा हो तो आमने-सामने दो पृष्ठ",
 "iPad yatayken karşılıklı iki sayfa"
+],
+"q19_tab_khatma_ios": [
+"الختمة",
+"Khatma",
+"Khatam",
+"ختم",
+"খতম",
+"ख़त्म",
+"Hatim"
+],
+"q19_tab_juz_ios": [
+"الأجزاء",
+"Juz",
+"Juz",
+"پارے",
+"পারা",
+"पारे",
+"Cüzler"
+],
+"q19_here_ios": [
+"موضع ختمتك",
+"Where your khatma is",
+"Posisi khatam Anda",
+"آپ کے ختم کی جگہ",
+"আপনার খতমের স্থান",
+"आपके ख़त्म की जगह",
+"Hatminizin yeri"
+],
+"q19_khatmas_done_ios": [
+"ختمات أتممتها: %1$@",
+"Khatmas completed: %1$@",
+"Khatam selesai: %1$@",
+"مکمل ختم: %1$@",
+"সম্পন্ন খতম: %1$@",
+"पूरे ख़त्म: %1$@",
+"Tamamlanan hatim: %1$@"
+],
+"q19_man_open_rite_ios": [
+"كيفيته وما يُقال فيه",
+"How it is done and what is said",
+"Tata cara dan bacaannya",
+"طریقہ اور اس میں کیا کہا جائے",
+"পদ্ধতি ও যা বলা হয়",
+"तरीका और इसमें क्या कहा जाए",
+"Nasıl yapılır, ne söylenir"
+],
+"q19_man_progress_ios": [
+"أتممت %1$@ من %2$@",
+"%1$@ of %2$@ done",
+"%1$@ dari %2$@ selesai",
+"%2$@ میں سے %1$@ مکمل",
+"%2$@টির মধ্যে %1$@টি সম্পন্ন",
+"%2$@ में से %1$@ पूरे",
+"%2$@ adımdan %1$@ tamam"
+],
+"q19_man_tap_ring_ios": [
+"اضغط الدائرة عند كل شوط أو حصاة، دون أن تفتح صفحة أخرى.",
+"Tap the circle at each round or pebble, without opening another page.",
+"Ketuk lingkaran di setiap putaran atau kerikil, tanpa membuka halaman lain.",
+"ہر چکر یا کنکری پر دائرہ دبائیں، کوئی اور صفحہ کھولے بغیر۔",
+"প্রতিটি চক্কর বা কঙ্করে বৃত্তটি চাপুন, অন্য পাতা না খুলেই।",
+"हर चक्कर या कंकरी पर घेरा दबाएँ, दूसरा पेज खोले बिना।",
+"Her şavtta veya taşta daireye dokunun, başka sayfa açmadan."
+],
+"q19_map_done_ios": [
+"الأجزاء المقروءة: %1$@ من %2$@",
+"Juz read: %1$@ of %2$@",
+"Juz dibaca: %1$@ dari %2$@",
+"پڑھے گئے پارے: %2$@ میں سے %1$@",
+"পড়া পারা: %2$@-এর মধ্যে %1$@",
+"पढ़े गए पारे: %2$@ में से %1$@",
+"Okunan cüz: %1$@ / %2$@"
+],
+"q19_map_now_ios": [
+"موضعك",
+"You are here",
+"Posisi Anda",
+"آپ یہاں ہیں",
+"আপনি এখানে",
+"आप यहाँ हैं",
+"Buradasınız"
+],
+"q19_map_left_ios": [
+"متبقٍ",
+"Left",
+"Tersisa",
+"باقی",
+"বাকি",
+"शेष",
+"Kalan"
+],
+"q19_map_title_ios": [
+"خريطة الختمة",
+"Khatma map",
+"Peta khatam",
+"ختم کا نقشہ",
+"খতমের মানচিত্র",
+"ख़त्म का नक़्शा",
+"Hatim haritası"
+],
+"q19_page_juz_hizb_ios": [
+"صفحة %1$@ · الجزء %2$@ · الحزب %3$@",
+"Page %1$@ · juz %2$@ · hizb %3$@",
+"Halaman %1$@ · juz %2$@ · hizb %3$@",
+"صفحہ %1$@ · پارہ %2$@ · حزب %3$@",
+"পৃষ্ঠা %1$@ · পারা %2$@ · হিজব %3$@",
+"पृष्ठ %1$@ · पारा %2$@ · हिज़्ब %3$@",
+"Sayfa %1$@ · cüz %2$@ · hizb %3$@"
+],
+"q19_reward_khatma_ios": [
+"ما قرأته من هذه الختمة",
+"Read of this khatma",
+"Yang dibaca dari khatam ini",
+"اس ختم میں سے پڑھا",
+"এই খতম থেকে পড়া",
+"इस ख़त्म में से पढ़ा",
+"Bu hatimden okunan"
+],
+"q19_reward_left_ios": [
+"ما يضيفه إتمامها: %1$@",
+"What finishing it adds: %1$@",
+"Tambahan jika diselesaikan: %1$@",
+"مکمل کرنے سے مزید: %1$@",
+"শেষ করলে আরও: %1$@",
+"पूरा करने पर और: %1$@",
+"Bitirince eklenen: %1$@"
+],
+"q19_reward_note_ios": [
+"أرقام نرجوها بعدد الحروف المكتوبة في المصحف، لا نجزم بها. والله يضاعف لمن يشاء، وفضله أوسع.",
+"Hoped-for figures, from the letters written in the mushaf, never certain. Allah multiplies for whom He wills, and His bounty is greater.",
+"Angka yang diharapkan, dari huruf yang tertulis dalam mushaf, bukan kepastian. Allah melipatgandakan bagi siapa yang Dia kehendaki.",
+"مصحف میں لکھے حروف سے امید کے اعداد، یقینی نہیں۔ اللہ جس کے لیے چاہے بڑھا دیتا ہے، اور اس کا فضل وسیع تر ہے۔",
+"মুসহাফে লেখা হরফ থেকে আশার সংখ্যা, নিশ্চিত নয়। আল্লাহ যাকে চান বহুগুণ দেন, তাঁর অনুগ্রহ আরও বিস্তৃত।",
+"मुसहफ़ में लिखे हर्फ़ों से उम्मीद के आँकड़े, यक़ीनी नहीं। अल्लाह जिसके लिए चाहे बढ़ा देता है, और उसका फ़ज़्ल बड़ा है।",
+"Mushafta yazılı harflerden umulan rakamlar, kesin değil. Allah dilediğine kat kat verir, lütfu daha geniştir."
+],
+"q19_reward_rule_ios": [
+"«من قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها» · الترمذي ٢٩١٠",
+"“Whoever reads a letter of the Book of Allah has a good deed for it, and a good deed is tenfold.” · At-Tirmidhi 2910",
+"“Siapa membaca satu huruf dari Kitab Allah, baginya satu kebaikan, dan kebaikan dilipatkan sepuluh.” · At-Tirmidzi 2910",
+"”جس نے کتاب اللہ کا ایک حرف پڑھا اس کے لیے ایک نیکی ہے، اور نیکی دس گنا ہے“ · ترمذی 2910",
+"“যে আল্লাহর কিতাবের একটি হরফ পড়ে, তার জন্য একটি নেকি, আর নেকি দশগুণ।” · তিরমিজি ২৯১০",
+"“जिसने अल्लाह की किताब का एक हर्फ़ पढ़ा उसके लिए एक नेकी है, और नेकी दस गुना है।” · तिर्मिज़ी 2910",
+"“Kim Allah'ın Kitabından bir harf okursa ona bir iyilik vardır, iyilik de on katıdır.” · Tirmizî 2910"
+],
+"q19_reward_title_ios": [
+"أجر القراءة",
+"Reward of reading",
+"Pahala membaca",
+"تلاوت کا اجر",
+"তিলাওয়াতের সওয়াব",
+"तिलावत का सवाब",
+"Okumanın sevabı"
+],
+"q19_reward_today_ios": [
+"أجر قراءتك اليوم",
+"Today's reading",
+"Bacaan hari ini",
+"آج کی تلاوت",
+"আজকের তিলাওয়াত",
+"आज की तिलावत",
+"Bugünkü okuma"
+],
+"q19_reward_whole_ios": [
+"ختمة كاملة",
+"A whole khatma",
+"Satu khatam penuh",
+"ایک مکمل ختم",
+"একটি পূর্ণ খতম",
+"एक पूरा ख़त्म",
+"Tam bir hatim"
+],
+"q19_stat_finish_ios": [
+"موعد الختم",
+"finish",
+"selesai",
+"ختم کا دن",
+"শেষ হবে",
+"समापन",
+"bitiş"
+],
+"q19_stat_juz_left_ios": [
+"جزءًا متبقيًا",
+"juz left",
+"juz tersisa",
+"باقی پارے",
+"পারা বাকি",
+"पारे शेष",
+"cüz kaldı"
+],
+"q19_stat_pages_left_ios": [
+"صفحة متبقية",
+"pages left",
+"halaman tersisa",
+"باقی صفحات",
+"পৃষ্ঠা বাকি",
+"पृष्ठ शेष",
+"sayfa kaldı"
+],
+"q19_map_done_one_ios": [
+"مقروء",
+"Read",
+"Dibaca",
+"پڑھا گیا",
+"পড়া হয়েছে",
+"पढ़ा गया",
+"Okundu"
 ]
 }
