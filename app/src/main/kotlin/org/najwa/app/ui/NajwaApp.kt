@@ -208,12 +208,13 @@ import java.time.Instant
                         Screen.ADHKAR -> AdhkarScreen(adhkarTab,adhkarAsk) {pick->NextStepCard(pick,::open)}
                         Screen.TIMETABLE -> TimetableScreen(prefs,::back)
                         Screen.PRAYER_LOG -> {PrayerLogScreen(runtime,prefs,{save(it)},{adhkar(2)}) {log=runtime.log();back()};RawatibHomeCard(prefs,log.hashCode().toLong()) {navigate(Screen.RAWATIB)}}
-                        Screen.QURAN -> QuranScreen(::read,onFamily={id->if(id==null) navigate(Screen.FAMILY) else {family=id;navigate(Screen.FAMILY_KHATMA)}},onStats={navigate(Screen.READING_STATS)},onSettings={navigate(Screen.QURAN_SETTINGS)},onTahfiz={navigate(Screen.TAHFIZ)})
+                        Screen.QURAN -> QuranScreen(::read,onFamily={id->if(id==null) navigate(Screen.FAMILY) else {family=id;navigate(Screen.FAMILY_KHATMA)}},onStats={navigate(Screen.READING_STATS)},onSettings={navigate(Screen.QURAN_SETTINGS)},onTahfiz={navigate(Screen.TAHFIZ)},onTahfizStudent={tahfizStudent=it;navigate(Screen.TAHFIZ_STUDENT)})
                         Screen.READING_STATS -> ReadingStatsScreen(::back)
                         Screen.RAWATIB -> RawatibScreen(runtime,prefs,{save(it)},::back)
                         Screen.QURAN_SETTINGS -> QuranSettingsScreen(prefs,{save(it)},{navigate(Screen.TAHFIZ)},::back)
                         Screen.TAHFIZ -> TahfizHome({tahfizStudent=it;navigate(Screen.TAHFIZ_STUDENT)},::back)
-                        Screen.TAHFIZ_STUDENT -> TahfizStudentScreen(tahfizStudent,{page->tahfizPage=page;navigate(Screen.TAHFIZ_SESSION)},{read(ReaderTarget(it))},::back)
+                        Screen.TAHFIZ_STUDENT -> TahfizStudentScreen(tahfizStudent,{page->tahfizPage=page;navigate(Screen.TAHFIZ_SESSION)},{read(ReaderTarget(it))},{navigate(Screen.TAHFIZ_LINKS)},::back)
+                        Screen.TAHFIZ_LINKS -> TahfizLinksScreen(tahfizStudent,::back)
                         Screen.TAHFIZ_SESSION -> TahfizSessionScreen(tahfizStudent,tahfizPage,::back)
                         Screen.FAMILY -> FamilyListScreen({family=it;navigate(Screen.FAMILY_KHATMA)},{incoming=it},::back)
                         Screen.FAMILY_KHATMA -> FamilyScreen(family,::read,::back)

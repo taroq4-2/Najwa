@@ -99,4 +99,69 @@ class Release20Test {
         assertEquals(Screen.TAHFIZ_STUDENT, Screen.TAHFIZ_SESSION.parent)
         assertEquals(Screen.QURAN, Screen.QURAN_SETTINGS.parent)
     }
+
+    // ── 1.11: the circle's links, forecast, milestones and calendar ──
+
+    /** Pages 1..3 hold verses 0..9, 10..19, 20..29; verses 0..14 are surah 1, the rest surah 2. */
+    private val versesOf = {page: Int -> (page - 1) * 10 until page * 10}
+    private val surahOf = {verse: Int -> if(verse < 15) 1 else 2}
+    private fun held(vararg pages: Int) = Student("k", "Yusuf", direction = TahfizDirection.FROM_FATIHAH,
+        pages = pages.associateWith {PageProgress(3, day.plusDays(5), 2, 90)}, started = day.minusDays(30))
+
+    @Test fun linksStayInsideMemorizedPagesAndSurahs() {
+        val s = held(1, 2).copy(slips = mapOf(12 to 3))
+        val qs = TahfizLinks.pick(s, versesOf, surahOf, 5, kotlin.random.Random(7))
+        assertEquals(5, qs.size)
+        assertTrue(qs.all {it.answer == it.cue + 1 && it.answer in 0..19 && surahOf(it.cue) == surahOf(it.answer)})
+        assertTrue(qs.none {it.cue == 14})
+        // The join the child slips on is always asked.
+        assertTrue(qs.any {it.answer == 12})
+        assertTrue(TahfizLinks.pick(held(), versesOf, surahOf).isEmpty())
+    }
+
+    @Test fun linksHealOrCountSlipsAndLeaveTheLadder() {
+        val s = held(1, 2).copy(slips = mapOf(12 to 2, 5 to 1))
+        val after = s.reciteLinks(mapOf(12 to AyahMark.CLEAN, 5 to AyahMark.CLEAN, 7 to AyahMark.MISSED), 1, day, 60)
+        assertEquals(mapOf(12 to 1, 7 to 1), after.slips)
+        assertEquals(s.pages, after.pages)
+        assertEquals(SessionKind.LINKS, after.sessions.last().kind)
+        assertEquals(67, after.sessions.last().score)
+        assertTrue(after.linkedToday(day))
+        assertEquals(0, after.newThisWeek(day))
+    }
+
+    @Test fun paceAndFinishDate() {
+        val fresh = Student("k", "Yusuf", newPerWeek = 2, started = day)
+        assertEquals(2.0, fresh.pace(day), 0.0)
+        assertEquals(day.plusDays(35), fresh.finishBy(day, 10))
+        assertNull(fresh.finishBy(day, 0))
+        val sessions = (0 until 8).map {TahfizSession(day.minusDays(it * 3L), 600 - it, SessionKind.NEW, 90, 10, 0, 0, 60)}
+        val busy = fresh.copy(started = day.minusDays(40), sessions = sessions)
+        assertEquals(2.0, busy.pace(day), 0.001)
+        val faster = busy.copy(sessions = sessions + (0 until 8).map {TahfizSession(day.minusDays(it * 3L + 1), 500 - it, SessionKind.NEW, 96, 10, 0, 0, 60)})
+        assertEquals(4.0, faster.pace(day), 0.001)
+    }
+
+    @Test fun milestonesFollowTheChildsOrder() {
+        val juz = listOf(1..2, 3..3)
+        val surahs = listOf(1..1, 1..2, 3..3)
+        val none = held()
+        assertTrue(TahfizMilestones.of(none, juz, surahs).isEmpty())
+        val one = held(1)
+        assertEquals(listOf(Milestone(MilestoneKind.FIRST_PAGE), Milestone(MilestoneKind.SURAH, 1)), TahfizMilestones.of(one, juz, surahs))
+        val two = held(1, 2)
+        assertEquals(listOf(Milestone(MilestoneKind.SURAH, 2), Milestone(MilestoneKind.JUZ, 1)), TahfizMilestones.earned(one, two, juz, surahs))
+        val days = (0 until 7).map {TahfizSession(day.minusDays(it.toLong()), 1, SessionKind.REVIEW, 96, 10, 0, 0, 60)}
+        val steady = two.copy(sessions = days + days.take(3).map {it.copy(page = 2)})
+        assertEquals(7, steady.bestStreak())
+        val got = TahfizMilestones.of(steady, juz, surahs)
+        assertTrue(Milestone(MilestoneKind.STREAK_7, 7) in got && Milestone(MilestoneKind.EXCELLENT_10, 10) in got)
+    }
+
+    @Test fun calendarKeepsTheBestScoreOfEachDay() {
+        val s = held(1).copy(sessions = listOf(TahfizSession(day, 1, SessionKind.REVIEW, 70, 10, 2, 0, 60),
+            TahfizSession(day, 1, SessionKind.REVIEW, 92, 10, 0, 0, 60), TahfizSession(day.minusDays(2), 1, SessionKind.REVIEW, 81, 10, 1, 0, 60)))
+        val cal = s.calendar(day, 4)
+        assertEquals(listOf(null, 81, null, 92), cal)
+    }
 }

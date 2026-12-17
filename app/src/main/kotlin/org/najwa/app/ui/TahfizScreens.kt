@@ -138,7 +138,7 @@ private fun today()=LocalDate.now()
 
 // ─────────────────────────────── One child ───────────────────────────────
 
-@Composable fun TahfizStudentScreen(id: String,onRecite: (Int)->Unit,onRead: (Int)->Unit,onBack: ()->Unit) {
+@Composable fun TahfizStudentScreen(id: String,onRecite: (Int)->Unit,onRead: (Int)->Unit,onLinks: ()->Unit,onBack: ()->Unit) {
     val context=LocalContext.current
     val c=LocalPalette.current
     val d=rememberMushaf()
@@ -171,6 +171,14 @@ private fun today()=LocalDate.now()
                 val p=s.pages.getValue(page)
                 TaskRow(stringResource(R.string.t20_review),pageTitle(d,page)+" · "+rungLabel(p.rung),a,false) {onRecite(page)}
             }
+            // The teacher's test across everything memorized: once a day, from two pages on.
+            if(s.canLink) {
+                if(s.linkedToday(day)) Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,
+                    horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    IconBadge("check",accent("teal"),40)
+                    Text(stringResource(R.string.h21_links_today),color=c.mint,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                } else TaskRow(stringResource(R.string.h21_f_links),numberText(R.string.h21_links_task,TahfizLinks.COUNT),accent("violet"),false,"note",onLinks)
+            }
             if(due.isEmpty() && (next==null || !s.wantsNew(day))) Text(stringResource(R.string.t20_all_done),color=c.mint,fontSize=14.sp,
                 modifier=Modifier.padding(16.dp))
         }
@@ -188,6 +196,10 @@ private fun today()=LocalDate.now()
         Text(numberText(R.string.t20_hasanat,Counts.hasanat(context,it*10)),color=accent("amber").ink,fontSize=12.sp,lineHeight=18.sp,
             modifier=Modifier.padding(bottom=14.dp))
     }
+
+    ForecastCard(s,d,next,a)
+    CalendarCard(s,a)
+    BadgesCard(s,d,a)
 
     // The path through the current juz, page by page, coloured by rung; any page can be recited or read.
     SectionTitle(stringResource(R.string.t20_path))
@@ -287,8 +299,8 @@ private fun today()=LocalDate.now()
                 s.sessions.takeLast(8).reversed().forEach {t->
                     Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(pageTitle(d,t.page),color=c.text,fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
-                            Text(localizedUiDate(t.date)+" · "+stringResource(if(t.kind==SessionKind.NEW) R.string.t20_new_page else R.string.t20_review),color=c.secondary,fontSize=11.sp)
+                            Text(if(t.kind==SessionKind.LINKS) stringResource(R.string.h21_f_links) else pageTitle(d,t.page),color=c.text,fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
+                            Text(localizedUiDate(t.date)+" · "+stringResource(when(t.kind) {SessionKind.NEW->R.string.t20_new_page;SessionKind.REVIEW->R.string.t20_review;SessionKind.LINKS->R.string.h21_f_links}),color=c.secondary,fontSize=11.sp)
                         }
                         GradeChip(t.score)
                     }
@@ -306,11 +318,11 @@ private fun today()=LocalDate.now()
     if(editing) StudentEditor(s,{editing=false},onDelete={TahfizStore.delete(context,s.id);editing=false;onBack()}) {TahfizStore.save(context,it);editing=false;version++}
 }
 
-@Composable private fun TaskRow(kind: String,title: String,a: Accent,new: Boolean,onClick: ()->Unit) {
+@Composable private fun TaskRow(kind: String,title: String,a: Accent,new: Boolean,glyph: String?=null,onClick: ()->Unit) {
     val c=LocalPalette.current
     Row(Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=onClick).padding(horizontal=16.dp,vertical=12.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        IconBadge(if(new) "plus" else "restore",a,40)
+        IconBadge(glyph ?: if(new) "plus" else "restore",a,40)
         Column(Modifier.weight(1f)) {
             Text(kind,color=a.ink,fontSize=12.sp,fontWeight=FontWeight.Bold)
             Text(title,color=c.text,fontSize=15.sp,fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis)
@@ -534,9 +546,12 @@ private fun weeklyReport(context: android.content.Context,s: Student,d: Mushaf.D
     val score=TahfizScore.of(all.values)
     Text(numberText(R.string.t20_live_score,score),color=c.secondary,fontSize=13.sp,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth().padding(vertical=8.dp))
     var askUnmarked by remember(page) {mutableStateOf(false)}
+    val ranges=rememberRanges(d)
+    var earned by remember {mutableStateOf(emptyList<Milestone>())}
     val save={
         val updated=s.recite(page,all,today(),seconds)
         TahfizStore.save(context,updated)
+        earned=TahfizMilestones.earned(s,updated,ranges.juz,ranges.surahs)
         finished=updated
     }
     // A page left all clean is often a parent who forgot to mark: ask once before it counts.
@@ -559,8 +574,20 @@ private fun weeklyReport(context: android.content.Context,s: Student,d: Mushaf.D
                 letters?.let {Text(numberText(R.string.t20_result_hasanat,Counts.hasanat(context,it*10)),fontSize=13.sp,color=accent("amber").ink)}
                 if(grade==TahfizScore.Grade.AGAIN) Text(stringResource(R.string.t20_result_again),fontSize=13.sp,color=c.secondary)
                 else Text(stringResource(R.string.t20_result_praise,u.name),fontSize=13.sp,color=c.secondary)
+                earned.forEach {m->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(accent("amber").tint).padding(10.dp),
+                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        Glyph(milestoneGlyph(m),accent("amber").ink,Modifier.size(22.dp))
+                        Text(stringResource(R.string.h21_new_badge,milestoneLabel(m,d)),color=accent("amber").ink,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                    }
+                }
             }
-        },confirmButton={TextButton(onClick=onBack) {Text(stringResource(R.string.mushaf_done))}})
+        },confirmButton={TextButton(onClick=onBack) {Text(stringResource(R.string.mushaf_done))}},
+            dismissButton=earned.filter {it.certified}.takeIf {it.isNotEmpty()}?.let {list->{
+                // Several surahs can close on one page (An-Nas, Al-Falaq, Al-Ikhlas): one certificate names them all.
+                val label=list.map {milestoneLabel(it,d)}.joinToString("، ")
+                TextButton(onClick={shareCertificate(context,u.name,label)}) {Text(stringResource(R.string.h21_share_cert))}
+            }})
     }
 }
 
@@ -585,5 +612,252 @@ private fun weeklyReport(context: android.content.Context,s: Student,d: Mushaf.D
             Action(stringResource(R.string.setup_continue),Modifier.fillMaxWidth(),true) {onCode(code)}
             TextButton(onClick=onBack) {Text(stringResource(R.string.en_duration_cancel))}
         }
+    }
+}
+
+
+// ─────────────────────────────── 1.11: forecast, calendar, badges ───────────────────────────────
+
+/** The page ranges of each juz and each surah, for the milestones. */
+private class PageRanges(val juz: List<IntRange>,val surahs: List<IntRange>)
+@Composable private fun rememberRanges(d: Mushaf.Data)=remember(d) {
+    val first=IntArray(d.surahs.size) {-1}; val last=IntArray(d.surahs.size)
+    d.verses.forEachIndexed {i,v->if(first[v.sura-1]<0) first[v.sura-1]=i;last[v.sura-1]=i}
+    PageRanges((1..30).map {juzPagesOf(d,it).let {p->p.first()..p.last()}},d.surahs.indices.map {d.pageOf(first[it])..d.pageOf(last[it])})
+}
+
+/** A surah, a juz, half or the whole: worth a certificate. */
+private val Milestone.certified get()=kind in setOf(MilestoneKind.SURAH,MilestoneKind.JUZ,MilestoneKind.HALF,MilestoneKind.KHATM)
+
+private fun milestoneGlyph(m: Milestone)=when(m.kind) {
+    MilestoneKind.FIRST_PAGE->"sparkle"; MilestoneKind.SURAH->"book"; MilestoneKind.JUZ->"mushaf"; MilestoneKind.PAGES_50->"chart"
+    MilestoneKind.HALF,MilestoneKind.KHATM->"star"; MilestoneKind.STREAK_7,MilestoneKind.STREAK_30->"flame"; MilestoneKind.EXCELLENT_10->"check"
+}
+
+@Composable private fun milestoneLabel(m: Milestone,d: Mushaf.Data)=when(m.kind) {
+    MilestoneKind.FIRST_PAGE->stringResource(R.string.h21_m_first)
+    MilestoneKind.SURAH->stringResource(R.string.h21_m_surah,d.surahs[m.value-1].name)
+    MilestoneKind.JUZ->stringResource(R.string.h21_m_juz,digits(m.value))
+    MilestoneKind.PAGES_50->numberText(R.string.h21_m_pages,m.value)
+    MilestoneKind.HALF->stringResource(R.string.h21_m_half)
+    MilestoneKind.KHATM->stringResource(R.string.h21_m_khatm)
+    MilestoneKind.STREAK_7,MilestoneKind.STREAK_30->numberText(R.string.h21_m_streak,m.value)
+    MilestoneKind.EXCELLENT_10->numberText(R.string.h21_m_excellent,m.value)
+}
+
+private fun shareCertificate(context: android.content.Context,name: String,what: String) {
+    val text=Counts.digits(context,context.getString(R.string.h21_cert,name,what,localizedUiDateIn(context,today())))
+    runCatching {context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),null))}
+}
+
+/** When the current juz and the whole mushaf will be done, at the child's own pace. */
+@Composable private fun ForecastCard(s: Student,d: Mushaf.Data,next: Int?,a: Accent) {
+    val c=LocalPalette.current
+    val context=LocalContext.current
+    val day=today()
+    SectionTitle(stringResource(R.string.h21_forecast))
+    Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=24) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            if(next==null) {Text(stringResource(R.string.h21_finish_done),color=a.ink,fontSize=15.sp,fontWeight=FontWeight.Bold);return@Column}
+            val pace=s.pace(day)
+            Text(numberText(R.string.h21_pace,String.format(java.util.Locale.ROOT,"%.1f",pace).removeSuffix(".0")),color=c.secondary,fontSize=12.sp)
+            val juz=d.juzOf(next)
+            val juzLeft=juzPagesOf(d,juz).count {s.pages[it]?.memorized!=true}
+            val allLeft=Tahfiz.PAGES-s.memorized
+            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                listOf(stringResource(R.string.h21_finish_juz,digits(juz)) to s.finishBy(day,juzLeft),
+                    stringResource(R.string.h21_finish_all) to s.finishBy(day,allLeft)).forEachIndexed {i,(label,date)->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(if(i==0) a.tint else c.track).padding(12.dp),
+                        verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                        Text(label,color=c.secondary,fontSize=12.sp)
+                        Text(date?.let {Counts.digits(context,localizedUiDateIn(context,it))} ?: "—",color=if(i==0) a.ink else c.text,fontSize=16.sp,fontWeight=FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Four weeks, one square a day, filled by the best recitation of the day. */
+@Composable private fun CalendarCard(s: Student,a: Accent) {
+    val c=LocalPalette.current
+    val days=remember(s) {s.calendar(today())}
+    if(days.all {it==null}) return
+    SectionTitle(stringResource(R.string.h21_calendar))
+    Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=24) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            days.chunked(7).forEach {week->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    week.forEach {score->
+                        val fill=when {score==null->c.track;score>=Tahfiz.EXCELLENT->a.ink;score>=Tahfiz.PASS->a.ink.copy(alpha=.55f);else->accent("coral").ink.copy(alpha=.6f)}
+                        Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(fill))
+                    }
+                }
+            }
+            Text(numberText(R.string.h21_calendar_days,days.count {it!=null}),color=c.secondary,fontSize=12.sp)
+        }
+    }
+}
+
+/** Every badge reached, the latest first; a surah or juz badge shares its certificate. */
+@Composable private fun BadgesCard(s: Student,d: Mushaf.Data,a: Accent) {
+    val c=LocalPalette.current
+    val context=LocalContext.current
+    val ranges=rememberRanges(d)
+    val all=remember(s) {TahfizMilestones.of(s,ranges.juz,ranges.surahs).reversed()}
+    SectionTitle(stringResource(R.string.h21_badges))
+    Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=24) {
+        Column(Modifier.padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            if(all.isEmpty()) {Text(stringResource(R.string.h21_badges_empty),color=c.secondary,fontSize=13.sp,modifier=Modifier.padding(horizontal=16.dp));return@Column}
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=12.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                all.forEach {m->
+                    val gold=accent(if(m.certified) "amber" else "teal")
+                    val label=milestoneLabel(m,d)
+                    Column(Modifier.width(92.dp).clip(RoundedCornerShape(18.dp)).background(gold.tint)
+                        .then(if(m.certified) Modifier.clickable(role=Role.Button) {shareCertificate(context,s.name,label)} else Modifier)
+                        .padding(vertical=12.dp,horizontal=6.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(44.dp).background(gold.ink,CircleShape),contentAlignment=Alignment.Center) {Glyph(milestoneGlyph(m),c.bg,Modifier.size(22.dp))}
+                        Text(label,color=gold.ink,fontSize=12.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center,maxLines=2,overflow=TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            if(all.any {it.certified}) Text(stringResource(R.string.h21_badges_help),color=c.secondary,fontSize=11.sp,modifier=Modifier.padding(horizontal=16.dp))
+        }
+    }
+}
+
+// ─────────────────────────────── 1.11: the Hifz part of the Quran tab ───────────────────────────────
+
+/**
+ * The circle in its own tab of the Quran section. Before it is turned on: what it is and one button to start. After:
+ * each child with what is due today, one touch from their page.
+ */
+@Composable fun HifzPart(onCircle: ()->Unit,onStudent: (String)->Unit) {
+    val context=LocalContext.current
+    val c=LocalPalette.current
+    var version by remember {mutableIntStateOf(0)}
+    OnResume {version++}
+    val on=remember(version) {TahfizPrefs.enabled(context)}
+    val a=accent("violet")
+    if(!on) {
+        Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=28) {
+            Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                    IconBadge("people",a,56)
+                    Text(stringResource(R.string.h21_landing_title),Modifier.weight(1f),color=c.text,fontSize=20.sp,fontWeight=FontWeight.Bold)
+                }
+                Text(stringResource(R.string.h21_landing_text),color=c.secondary,fontSize=14.sp,lineHeight=22.sp)
+                listOf(Triple("note",R.string.h21_f_veil,R.string.h21_f_veil_help),Triple("restore",R.string.h21_f_links,R.string.h21_f_links_help),
+                    Triple("star",R.string.h21_f_badges,R.string.h21_f_badges_help),Triple("calendar",R.string.h21_f_forecast,R.string.h21_f_forecast_help)).forEachIndexed {i,(g,t,h)->
+                    Row(verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                        IconBadge(g,accent(listOf("teal","violet","amber","blue")[i]),40)
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(t),color=c.text,fontSize=15.sp,fontWeight=FontWeight.Bold)
+                            Text(stringResource(h),color=c.secondary,fontSize=12.sp,lineHeight=18.sp)
+                        }
+                    }
+                }
+                Action(stringResource(R.string.h21_start),Modifier.fillMaxWidth(),true) {TahfizPrefs.setEnabled(context,true);version++;onCircle()}
+            }
+        }
+        return
+    }
+    val students=remember(version) {TahfizStore.students(context)}
+    if(students.isEmpty()) {
+        Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=24) {
+            Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                IconBadge("people",a,52)
+                Text(stringResource(R.string.t20_entry_empty),color=c.text,fontSize=15.sp,textAlign=TextAlign.Center)
+                Action(stringResource(R.string.h21_add_first),Modifier.fillMaxWidth(),true,onCircle)
+            }
+        }
+        return
+    }
+    students.forEach {s->StudentCard(s) {onStudent(s.id)}}
+    Action(stringResource(R.string.h21_open),Modifier.fillMaxWidth().padding(bottom=14.dp),false,onCircle)
+}
+
+// ─────────────────────────────── 1.11: ayah links ───────────────────────────────
+
+/**
+ * The teacher's test: the end of one memorized ayah is read out, the child carries on with the next. Five joins, the
+ * ones the child slips on first; the answer stays veiled until the parent reveals it, then one touch marks it.
+ */
+@Composable fun TahfizLinksScreen(id: String,onBack: ()->Unit) {
+    val context=LocalContext.current
+    val c=LocalPalette.current
+    val d=rememberMushaf()
+    val s=remember(id) {TahfizStore.find(context,id)}
+    var unlocked by rememberSaveable {mutableStateOf(!TahfizStore.hasCode(context))}
+    var wrongCode by remember {mutableStateOf(false)}
+    BackLink(s?.name ?: stringResource(R.string.t20_title),onBack)
+    if(s==null || d==null) {Text(stringResource(R.string.mushaf_loading),color=c.secondary,modifier=Modifier.padding(30.dp));return}
+    if(!unlocked) {CodeGate(wrongCode,onBack) {code->if(TahfizStore.checkCode(context,code)) unlocked=true else wrongCode=true};return}
+    val questions=remember(d) {TahfizLinks.pick(s,{p->d.firstIndex(p) until d.firstIndex(p)+d.page(p).size},{d.verses[it].sura})}
+    val marks=remember {mutableStateMapOf<Int,AyahMark>()}
+    var at by rememberSaveable {mutableIntStateOf(0)}
+    var revealed by rememberSaveable {mutableStateOf(false)}
+    var finished by remember {mutableStateOf<Student?>(null)}
+    val started=remember {SystemClock.elapsedRealtime()}
+    BackHandler(marks.isNotEmpty() && finished==null) {onBack()}
+    val a=accent("violet")
+    PageHeading(stringResource(R.string.h21_f_links),stringResource(R.string.h21_links_help,s.name))
+    if(questions.isEmpty()) {Text(stringResource(R.string.h21_links_none),color=c.secondary,modifier=Modifier.padding(20.dp));return}
+    val q=questions[at.coerceIn(0,questions.lastIndex)]
+    val cue=d.verses[q.cue]; val answer=d.verses[q.answer]
+
+    // Where we are: one dot per question.
+    Row(Modifier.fillMaxWidth().padding(bottom=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        Text(numberText(R.string.h21_question,at+1,questions.size),Modifier.weight(1f),color=c.text,fontSize=14.sp,fontWeight=FontWeight.Bold)
+        questions.forEachIndexed {i,x->
+            val m=marks[x.answer]
+            Box(Modifier.size(12.dp).clip(CircleShape).background(when {m==null->if(i==at) a.ink else c.track;m==AyahMark.CLEAN->accent("teal").ink;else->accent("coral").ink}))
+        }
+    }
+    Panel(Modifier.fillMaxWidth().padding(bottom=12.dp),radius=24) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.h21_cue)+" · "+d.surahs[cue.sura-1].name+" "+digits(cue.aya),color=a.ink,fontSize=12.sp,fontWeight=FontWeight.Bold)
+            val words=cue.text.trim().split(' ')
+            Text((if(words.size>6) "… " else "")+words.takeLast(6).joinToString(" "),color=c.text,fontFamily=QuranFont,fontSize=24.sp,lineHeight=42.sp)
+        }
+    }
+    Panel(Modifier.fillMaxWidth().padding(bottom=12.dp),radius=24,selected=!revealed) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.h21_answer)+" · "+digits(answer.aya),color=c.secondary,fontSize=12.sp,fontWeight=FontWeight.Bold)
+            if(revealed) Text(answer.text,color=c.text,fontFamily=QuranFont,fontSize=22.sp,lineHeight=40.sp)
+            else Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(16.dp)).background(c.track).clickable(role=Role.Button) {revealed=true},
+                contentAlignment=Alignment.Center) {Text(stringResource(R.string.h21_show_answer),color=c.text,fontSize=14.sp,fontWeight=FontWeight.Bold)}
+        }
+    }
+    if(revealed) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        AyahMark.entries.forEach {m->
+            val tone=accent(when(m) {AyahMark.CLEAN->"teal";AyahMark.HESITATION->"amber";AyahMark.PROMPTED->"blue";AyahMark.MISSED->"coral"})
+            Box(Modifier.weight(1f).heightIn(min=48.dp).clip(RoundedCornerShape(14.dp)).background(tone.tint).clickable(role=Role.Button) {
+                marks[q.answer]=m
+                if(at<questions.lastIndex) {at++;revealed=false}
+                else {
+                    val seconds=((SystemClock.elapsedRealtime()-started)/1000).toInt()
+                    val updated=s.reciteLinks(marks.toMap(),d.pageOf(questions.first().answer),today(),seconds)
+                    TahfizStore.save(context,updated)
+                    finished=updated
+                }
+            }.padding(horizontal=4.dp),contentAlignment=Alignment.Center) {
+                Text(markLabel(m),color=tone.ink,fontSize=13.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
+            }
+        }
+    }
+    Spacer(Modifier.height(24.dp))
+    finished?.let {u->
+        val clean=marks.values.count {it==AyahMark.CLEAN}
+        val healed=marks.count {(v,m)->m==AyahMark.CLEAN && (s.slips[v] ?: 0)>0}
+        val score=TahfizScore.of(marks.values)
+        AlertDialog(onDismissRequest=onBack,title={Text(stringResource(R.string.h21_links_done),fontWeight=FontWeight.Bold)},text={
+            Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                GradeChip(score)
+                Text(numberText(R.string.h21_links_result,clean,marks.size),fontSize=16.sp)
+                if(healed>0) Text(numberText(R.string.h21_links_healed,healed),fontSize=14.sp,color=accent("teal").ink)
+                Text(stringResource(R.string.t20_result_praise,u.name),fontSize=13.sp,color=c.secondary)
+            }
+        },confirmButton={TextButton(onClick=onBack) {Text(stringResource(R.string.mushaf_done))}})
     }
 }

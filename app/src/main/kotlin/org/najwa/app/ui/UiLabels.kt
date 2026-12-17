@@ -54,6 +54,10 @@ internal fun localizedUiDate(date: LocalDate): String {
     return date.format(DateTimeFormatter.ofPattern(if(locale.language=="ar")"EEEE، d MMMM" else "EEEE, d MMMM",locale))
 }
 
+/** A day with its year, for what lasts: a certificate, a finishing date. */
+internal fun localizedUiDateIn(context: android.content.Context,date: LocalDate): String =
+    date.format(DateTimeFormatter.ofPattern("d MMMM yyyy",context.resources.configuration.locales[0]))
+
 @Composable
 internal fun localizedUiHijriDate(date: LocalDate,offset: Int=0): String = LocalContext.current.hijriLabel(date,offset)
 

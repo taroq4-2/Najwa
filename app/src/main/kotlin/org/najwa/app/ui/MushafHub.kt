@@ -180,13 +180,13 @@ internal fun ReadingColors.palette()=Palette(page,band,ink,muted,frame,marker,ac
 }
 
 /** The four parts of the mushaf tab, in the order of their tabs. */
-private enum class QuranPart(val label: Int) {KHATMA(R.string.q19_tab_khatma),SURAHS(R.string.index_surahs),JUZ(R.string.q19_tab_juz),MARKS(R.string.mushaf_marks)}
+private enum class QuranPart(val label: Int) {KHATMA(R.string.q19_tab_khatma),SURAHS(R.string.index_surahs),JUZ(R.string.q19_tab_juz),MARKS(R.string.mushaf_marks),HIFZ(R.string.h21_tab)}
 
 /**
  * The mushaf tab: the search, then where you stopped with what is left of the khatma, then four parts under one
  * row of tabs: the khatma (its map, the day's portion, the reward and the shared khatmas), surahs, juz and marks.
  */
-@Composable fun QuranScreen(onOpen: (ReaderTarget)->Unit,onFamily: (String?)->Unit={},onStats: ()->Unit={},onSettings: ()->Unit={},onTahfiz: ()->Unit={}) {
+@Composable fun QuranScreen(onOpen: (ReaderTarget)->Unit,onFamily: (String?)->Unit={},onStats: ()->Unit={},onSettings: ()->Unit={},onTahfiz: ()->Unit={},onTahfizStudent: (String)->Unit={}) {
     val context=LocalContext.current
     val c=LocalPalette.current
     val d=rememberMushaf()
@@ -217,19 +217,19 @@ private enum class QuranPart(val label: Int) {KHATMA(R.string.q19_tab_khatma),SU
             if(wide) Row(horizontalArrangement=Arrangement.spacedBy(22.dp)) {
                 Column(Modifier.weight(1f)) {
                     KhatmaHero(d,q,onOpen,version)
-                    TahfizEntry(onTahfiz)
                     KhatmaPart(d,q,onOpen,onFamily,onStats) {version++}
                 }
                 Column(Modifier.weight(1f)) {
                     val index=QuranPart.entries.drop(1)
                     PartTabs(index,if(part==QuranPart.KHATMA) QuranPart.SURAHS else part,::choose)
-                    IndexPart(d,q,if(part==QuranPart.KHATMA) QuranPart.SURAHS else part,marks,onOpen) {marks++}
+                    if(part==QuranPart.HIFZ) HifzPart(onTahfiz,onTahfizStudent)
+                    else IndexPart(d,q,if(part==QuranPart.KHATMA) QuranPart.SURAHS else part,marks,onOpen) {marks++}
                 }
             } else {
                 KhatmaHero(d,q,onOpen,version)
-                TahfizEntry(onTahfiz)
                 PartTabs(QuranPart.entries,part,::choose)
                 if(part==QuranPart.KHATMA)KhatmaPart(d,q,onOpen,onFamily,onStats) {version++}
+                else if(part==QuranPart.HIFZ) HifzPart(onTahfiz,onTahfizStudent)
                 else IndexPart(d,q,part,marks,onOpen) {marks++}
             }
             Text(stringResource(R.string.mushaf_source),color=c.secondary,fontSize=11.sp,lineHeight=17.sp,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth().padding(vertical=12.dp))
@@ -929,28 +929,3 @@ internal fun juzShare(d: Mushaf.Data,j: Int,page: Int): Float {
 }
 
 
-/** The family memorization circle, when turned on in the Quran settings: the children and what is due today. */
-@Composable private fun TahfizEntry(onOpen: ()->Unit) {
-    val context=LocalContext.current
-    val c=LocalPalette.current
-    var version by remember {mutableIntStateOf(0)}
-    OnResume {version++}
-    if(!remember(version) {TahfizPrefs.enabled(context)}) return
-    val students=remember(version) {org.najwa.app.platform.TahfizStore.students(context)}
-    val today=java.time.LocalDate.now()
-    val due=students.sumOf {it.due(today).size+(if(it.wantsNew(today)) 1 else 0)}
-    val a=accent("violet")
-    Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=22) {
-        Row(Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=onOpen).padding(14.dp),verticalAlignment=Alignment.CenterVertically,
-            horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-            IconBadge("people",a,42)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.t20_title),color=c.text,fontSize=15.sp,fontWeight=FontWeight.Bold)
-                Text(if(students.isEmpty()) stringResource(R.string.t20_entry_empty)
-                    else students.joinToString(" · ") {it.name}+" — "+numberText(R.string.t20_today_tasks,due),
-                    color=c.secondary,fontSize=12.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
-            }
-            Glyph("chevron",c.secondary,Modifier.size(16.dp))
-        }
-    }
-}
