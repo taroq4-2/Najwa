@@ -436,7 +436,9 @@ final class FeatureTests2: FeatureBase {
         until("planned", 20) { number("pendMorning") >= 1 }
         XCTAssertGreaterThan(number("pendWird"), 0)
         XCTAssertGreaterThan(number("pendCheck"), 0)
-        XCTAssertGreaterThan(number("pendWeekly"), 0)
+        // The weekly summary comes on Friday after dhuhr: on a Friday afternoon this week's is past and next week's
+        // may lie beyond the planned days, so it is only required on the other days.
+        if Calendar(identifier: .gregorian).component(.weekday, from: Date()) != 6 { XCTAssertGreaterThan(number("pendWeekly"), 0) }
     }
 
     func test15NothingIsLostWhenReopened() {
