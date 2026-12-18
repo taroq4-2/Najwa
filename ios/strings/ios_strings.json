@@ -6,7 +6,9 @@
 "ur",
 "bn",
 "hi",
-"tr"
+"tr",
+"watch_open_phone",
+"watch_next"
 ],
 "timer_title": [
 "مؤقت الصلاة",
@@ -5263,5 +5265,32 @@
 "পড়া হয়েছে",
 "पढ़ा गया",
 "Okundu"
+],
+"info_microphone": [
+"لتسجيل تسميع الطفل في حلقة البيت، أثناء التسجيل فقط. التسجيلات تبقى على هذا الآيفون.",
+"To record a child's recitation in the family hifz circle, only while you record. Recordings stay on this iPhone.",
+"Untuk merekam setoran anak di halaqah keluarga, hanya saat Anda merekam. Rekaman tetap di iPhone ini.",
+"گھر کے حلقے میں بچے کی تلاوت ریکارڈ کرنے کے لیے، صرف ریکارڈنگ کے دوران۔ ریکارڈنگ اسی آئی فون پر رہتی ہے۔",
+"পারিবারিক হালাকায় শিশুর শোনানো রেকর্ড করতে, শুধু রেকর্ডের সময়। রেকর্ডিং এই আইফোনেই থাকে।",
+"घर के हल्क़े में बच्चे की तिलावत रिकॉर्ड करने के लिए, सिर्फ़ रिकॉर्डिंग के दौरान। रिकॉर्डिंग इसी आईफ़ोन पर रहती है।",
+"Aile halkasında çocuğun okumasını kaydetmek için, yalnız kayıt sırasında. Kayıtlar bu iPhone'da kalır."
+],
+"watch_open_phone": [
+"افتح نجوى على الآيفون مرة لتصل إعداداتك إلى الساعة.",
+"Open Najwa on your iPhone once to send your settings to the watch.",
+"Buka Najwa di iPhone sekali agar pengaturan terkirim ke jam.",
+"اپنی ترتیبات گھڑی تک بھیجنے کے لیے آئی فون پر نجویٰ ایک بار کھولیں۔",
+"ঘড়িতে সেটিংস পাঠাতে আইফোনে নাজওয়া একবার খুলুন।",
+"घड़ी पर सेटिंग्स भेजने के लिए iPhone पर नजवा एक बार खोलें।",
+"Ayarlarınızı saate göndermek için iPhone'da Najwa'yı bir kez açın."
+],
+"watch_next": [
+"الصلاة القادمة",
+"Next prayer",
+"Salat berikutnya",
+"اگلی نماز",
+"পরবর্তী নামাজ",
+"अगली नमाज़",
+"Sıradaki namaz"
 ]
 }

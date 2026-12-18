@@ -117,6 +117,7 @@ struct MushafHub: View {
         hero(m)
         JuzMap(mushaf: m) { model.reader = ReaderTarget(page: m.page(ofJuz: $0)) }
         wird
+        PonderCard(mushaf: m)
         RewardCard(mushaf: m)
         family
         if !model.worship.quran.memo.isEmpty { reviews(m) }
@@ -817,6 +818,7 @@ struct VerseSheet: View {
     let index: Int
     @State private var rendered: UIImage?
     @State private var note = ""
+    @State private var tafsir = false
     var body: some View {
         if let m = model.mushaf, m.verses.indices.contains(index) {
             let v = m.verses[index], name = m.surahs[v.sura - 1].name
@@ -827,6 +829,8 @@ struct VerseSheet: View {
                         .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity)
                     Text(T("verse_place_ios", m.surahs[v.sura - 1].title, model.number(v.aya), model.number(m.page(ofVerse: index)))).font(.caption).foregroundStyle(Ui.secondary).padding(.top, 4)
                 }
+                Button { tafsir = true } label: { Label(T("f22_open"), systemImage: "text.book.closed").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }
+                    .prominent().accessibilityIdentifier("verse.tafsir")
                 // Saved as the sheet closes.
                 TextField(T("note_hint_ios"), text: $note, axis: .vertical).lineLimit(1...4).font(.subheadline)
                     .padding(12).background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous)).accessibilityIdentifier("verse.note")
@@ -851,6 +855,7 @@ struct VerseSheet: View {
             }
             .padding(22)
             .task { rendered = card(v, name) }
+            .sheet(isPresented: $tafsir) { TafsirView(index: index) }
             .onAppear { note = model.worship.quran.notes[index] ?? "" }
             .onDisappear {
                 let text = note

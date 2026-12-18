@@ -3,11 +3,12 @@ options:
   bundleIdPrefix: org.najwa
   deploymentTarget:
     iOS: "26.1"
+    watchOS: "26.0"
   developmentLanguage: ar
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.11.0"
+    MARKETING_VERSION: "1.12.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
@@ -46,6 +47,7 @@ targets:
         embed: true
       - target: NajwaNotify
         embed: true
+      - target: NajwaWatch
     entitlements:
       path: Najwa/Najwa.entitlements
       properties:
@@ -69,6 +71,7 @@ targets:
         NSSupportsLiveActivities: true
         NSAlarmKitUsageDescription: To ring the adhan or iqama alarm on time even in silent mode, if you turn it on.
         NSLocationWhenInUseUsageDescription: To find your city when you ask, and true north while the Qibla page is open.
+        NSMicrophoneUsageDescription: To record a child's recitation in the family hifz circle, only while you record. Recordings stay on this iPhone.
         BGTaskSchedulerPermittedIdentifiers: [org.najwa.app.refresh]
         UIBackgroundModes: [fetch]
         LSApplicationQueriesSchemes: [shortcuts]
@@ -180,3 +183,29 @@ schemes:
       targets: [NajwaUITests, NajwaAppTests]
     archive:
       config: Release
+  NajwaWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: NajwaWatch
+      - path: Najwa/AppIcon.icon
+        buildPhase: resources
+      - path: Najwa/Shared
+        includes: ["*.lproj/**"]
+    dependencies:
+      - package: NajwaCore
+    info:
+      path: NajwaWatch/Info.plist
+      properties:
+        CFBundleDisplayName: نجوى
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar, en, id, ur, bn, hi, tr]
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: org.najwa.app
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "4"

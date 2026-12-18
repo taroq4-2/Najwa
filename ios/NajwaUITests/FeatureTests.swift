@@ -551,6 +551,32 @@ final class FeatureTests3: FeatureBase {
         shot("links-result")
     }
 
+    /// Najwa 1.12: the zakat calculator, the woven tafsir from the Quran tab and the reader, and the circle's new tools.
+    func test32ZakatTafsirAndCircleTools() {
+        start()
+        app.open(URL(string: "najwa://zakat")!); sleep(2)
+        shot("zakat")
+        let field = app.textFields["Price of a gram of 24-karat gold"].firstMatch
+        if field.waitForExistence(timeout: 6) {
+            field.tap(); field.typeText("300")
+            let cash = app.textFields["Cash in hand and in accounts"].firstMatch
+            if cash.exists { cash.tap(); cash.typeText("40000") }
+            sleep(1); shot("zakat-due")
+        } else { XCTFail("the zakat calculator") }
+
+        tab("Mushaf"); sleep(3)
+        let ponder = app.buttons["quran.ponder"].firstMatch
+        for _ in 0..<6 where !(ponder.exists && ponder.isHittable) { app.swipeUp(); sleep(1) }
+        guard ponder.exists else { return XCTFail("the ponder card") }
+        shot("ponder")
+        ponder.tap(); sleep(2); shot("tafsir-knots")
+        let knot = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '2'")).firstMatch
+        if knot.exists { knot.tap(); sleep(1); shot("tafsir-lit") }
+        let whole = app.segmentedControls.buttons.element(boundBy: 1)
+        if whole.exists { whole.tap(); sleep(1); shot("tafsir-whole") }
+        app.buttons["Done"].firstMatch.tap(); sleep(1)
+    }
+
     func test18ReaderZoomsBothWays() {
         start()
         app.open(URL(string: "najwa://page/50")!); sleep(4)

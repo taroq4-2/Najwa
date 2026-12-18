@@ -1,3 +1,4 @@
 "CFBundleDisplayName" = "نجوى";
 "NSLocationWhenInUseUsageDescription" = "لتحديد مدينتك عند طلبك، والشمال الحقيقي أثناء فتح صفحة القبلة.";
 "NSAlarmKitUsageDescription" = "ليرنّ منبّه الأذان أو الإقامة في وقته حتى في الوضع الصامت، إن فعّلته.";
+"NSMicrophoneUsageDescription" = "لتسجيل تسميع الطفل في حلقة البيت، أثناء التسجيل فقط. التسجيلات تبقى على هذا الآيفون.";

@@ -1,3 +1,4 @@
 "CFBundleDisplayName" = "Najwa";
 "NSLocationWhenInUseUsageDescription" = "درخواست پر شہر، اور قبلہ صفحہ کھلا ہونے پر درست شمال کے لیے۔";
 "NSAlarmKitUsageDescription" = "اگر آپ آن کریں تو خاموش موڈ میں بھی اذان یا اقامت کا الارم بجانے کے لیے۔";
+"NSMicrophoneUsageDescription" = "گھر کے حلقے میں بچے کی تلاوت ریکارڈ کرنے کے لیے، صرف ریکارڈنگ کے دوران۔ ریکارڈنگ اسی آئی فون پر رہتی ہے۔";

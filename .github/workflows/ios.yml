@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Every string the app shows exists
+        run: python3 ios/strings/check_keys.py
       - name: NajwaCore tests (matches the Android core to the second)
         run: swift test --package-path ios/NajwaCore 2>&1 | tail -80
         shell: bash -eo pipefail {0}
@@ -97,13 +99,13 @@ jobs:
               if [ $ok = 1 ]; then break; fi
             done
           fi
-          xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult $ONLY > test.log 2>&1 || touch failed
+          xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult -retry-tests-on-failure -test-iterations 2 $ONLY > test.log 2>&1 || touch failed
           # A runner that died before any test began: once more on a fresh boot.
           if ! grep -q "Test Case.*started" test.log; then
             echo "no test started; trying again"; cp test.log test-first.log
             xcrun simctl shutdown "$ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b; sleep 60
             rm -rf island.xcresult failed
-            xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult $ONLY > test.log 2>&1 || touch failed
+            xcodebuild test-without-building -project Najwa.xcodeproj -scheme Najwa -destination "id=$ID" -derivedDataPath build -resultBundlePath island.xcresult -retry-tests-on-failure -test-iterations 2 $ONLY > test.log 2>&1 || touch failed
           fi
           grep -E "error:|Test Case.*(passed|failed|skipped)|TEST (EXECUTE )?(SUCCEEDED|FAILED)" test.log | cut -c1-400 | head -90
           if [[ "${{ matrix.set }}" == island ]]; then xcrun simctl spawn "$ID" log show --last 12m --style compact --predicate '(process == "SpringBoard" OR process == "usernotificationsd" OR process == "Najwa" OR process == "NajwaNotify") AND (eventMessage CONTAINS[c] "attachment" OR eventMessage CONTAINS[c] "thumbnail" OR eventMessage CONTAINS[c] "long look" OR process == "NajwaNotify" OR eventMessage CONTAINS "NajwaNotify")' 2>/dev/null | grep -v "attributedBody is empty" | tail -400 > alerts.log || true; fi

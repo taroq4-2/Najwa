@@ -297,7 +297,7 @@ struct TahfizLinksView: View {
                                 .font(.caption.weight(.bold)).foregroundStyle(violet).frame(maxWidth: .infinity, alignment: .leading)
                             let words = cue.text.split(separator: " ")
                             Text((words.count > 6 ? "… " : "") + words.suffix(6).joined(separator: " "))
-                                .font(.custom("GeezaPro", size: 23)).lineSpacing(8).multilineTextAlignment(.trailing).frame(maxWidth: .infinity, alignment: .trailing)
+                                .font(.custom("GeezaPro", size: 23)).lineSpacing(8).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                                 .environment(\.layoutDirection, .rightToLeft)
                         }
                     }
@@ -306,8 +306,9 @@ struct TahfizLinksView: View {
                             Text(T("h21_answer") + " · " + Mushaf.arabicDigits(answer.aya)).font(.caption.weight(.bold)).foregroundStyle(Ui.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             if revealed {
-                                Text(answer.text).font(.custom("GeezaPro", size: 21)).lineSpacing(8).multilineTextAlignment(.trailing)
-                                    .frame(maxWidth: .infinity, alignment: .trailing).environment(\.layoutDirection, .rightToLeft)
+                                // Inside a right-to-left frame "leading" is the right edge, whatever the app's own language.
+                                Text(answer.text).font(.custom("GeezaPro", size: 21)).lineSpacing(8).multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, .rightToLeft)
                             } else {
                                 Button { withAnimation { revealed = true } } label: {
                                     Text(t: "h21_show_answer").font(.headline).frame(maxWidth: .infinity, minHeight: 50)

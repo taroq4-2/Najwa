@@ -194,6 +194,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var adhkarReminders = false
     public var kahfReminder = false
     public var fastingReminders = false
+    /// The Hijri day the zakat year comes round, as month*100+day; 0 when not set.
+    public var zakatHawl = 0
     public var sleepReminder = false
     public var sleepReminderMinutes = 90
     public var wirdReminder = false
@@ -316,7 +318,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         if let s = p.homeCity, !s.isValid { p.homeCity = nil }
         p.customFajr = d(p.customFajr, 1...30, 18); p.customIsha = d(p.customIsha, 1...30, 17)
         p.offsets = p.offsets.mapValues { c($0, -60...60) }
-        p.hijriOffset = c(p.hijriOffset, -2...2); p.elevation = c(p.elevation, 0...6000)
+        p.zakatHawl = Zakat.cleanHawl(p.zakatHawl); p.hijriOffset = c(p.hijriOffset, -2...2); p.elevation = c(p.elevation, 0...6000)
         p.fridayLeadMinutes = c(p.fridayLeadMinutes, 1...120); p.fridaySilenceMinutes = c(p.fridaySilenceMinutes, 5...120)
         p.iqamaMinutes = p.iqamaMinutes.mapValues { c($0, 1...120) }; p.prayerMinutes = p.prayerMinutes.mapValues { c($0, 5...120) }
         p.iqamaClock = p.iqamaClock.filter { $0.key.isPrayer && (0..<1440).contains($0.value) }

@@ -1,3 +1,4 @@
 "CFBundleDisplayName" = "Najwa";
 "NSLocationWhenInUseUsageDescription" = "To find your city when you ask, and true north while the Qibla page is open.";
 "NSAlarmKitUsageDescription" = "To ring the adhan or iqama alarm on time even in silent mode, if you turn it on.";
+"NSMicrophoneUsageDescription" = "To record a child's recitation in the family hifz circle, only while you record. Recordings stay on this iPhone.";

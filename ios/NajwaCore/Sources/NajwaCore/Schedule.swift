@@ -1,7 +1,7 @@
 import Foundation
 
 public enum AlertKind: String, Codable, Sendable {
-    case adhan, iqama, friday, preAdhan, suhoor, taraweeh, sunrise, duha, qiyam, morningAdhkar, eveningAdhkar, kahf, fasting, sleepAdhkar, wird, afterPrayer, logCheck, weekly, ramadan, renew, rawatibBefore, rawatibAfter
+    case adhan, iqama, friday, preAdhan, suhoor, taraweeh, sunrise, duha, qiyam, morningAdhkar, eveningAdhkar, kahf, fasting, sleepAdhkar, wird, afterPrayer, logCheck, weekly, ramadan, renew, rawatibBefore, rawatibAfter, zakat
     /// Prayer alerts come first when iOS's limit of 64 pending notifications is reached.
     public var essential: Bool { [.adhan, .iqama, .friday, .preAdhan, .renew].contains(self) }
     var tier: Int { switch self { case .adhan, .friday, .renew: 0; case .iqama, .preAdhan: 1; default: 3 } }
@@ -62,6 +62,7 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
         }
         if p.kahfReminder && friday { add(.kahf, .sunrise, sunrise.addingTimeInterval(7200)) }
         if p.fastingReminders && fastingReason(day.date.adding(days: 1), p) != nil { add(.fasting, .isha, isha.addingTimeInterval(1800)) }
+        if zakatDue(day.date, p) { add(.zakat, .sunrise, sunrise.addingTimeInterval(7200)) }
         if p.wirdReminder { add(.wird, p.wirdReminderAfter, event(p.wirdReminderAfter).time.addingTimeInterval(2700)) }
         if p.rawatibReminder {
             for r in Ratiba.allCases { if let at = p.ratibaReminder(r, event(r.prayer)) { add(r.before ? .rawatibBefore : .rawatibAfter, r.prayer, at) } }
@@ -79,7 +80,7 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
     // Every adhan of the week first. Then the iqama and the alert before the adhan share what is left with the
     // reminders by time, so tonight's iqama never gives way to a reminder days ahead. A few rare reminders keep a place.
     var kept = Array(future.filter { $0.kind.tier == 0 }.prefix(room))
-    let isRare: (ScheduledAlert) -> Bool = { [.weekly, .kahf, .fasting, .ramadan].contains($0.kind) }
+    let isRare: (ScheduledAlert) -> Bool = { [.weekly, .kahf, .fasting, .ramadan, .zakat].contains($0.kind) }
     let rare = future.filter { $0.kind.tier == 3 && isRare($0) }
     let rareKept = Array(rare.prefix(min(5, max(room - kept.count, 0) / 4)))
     let rest = future.filter { ($0.kind.tier == 1 || $0.kind.tier == 2 || $0.kind.tier == 3) && !rareKept.contains($0) }

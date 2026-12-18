@@ -6,7 +6,7 @@ import WidgetKit
 import NajwaCore
 
 enum AppTab: String, Hashable { case home, mushaf, adhkar, settings }
-enum HomeRoute: Hashable { case log, tasbeeh, qibla, timetable, hasanat, silence, timer, manasik, rite(String), ihramRules, rawatib }
+enum HomeRoute: Hashable { case log, tasbeeh, qibla, timetable, hasanat, silence, timer, manasik, rite(String), ihramRules, rawatib, zakat }
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -87,6 +87,7 @@ final class AppModel: ObservableObject {
 
     private func persist() {
         SettingsStore.save(prefs)
+        WatchLink.shared.send(prefs)
         if hidden != prefs.hideDetails { hidden = prefs.hideDetails; NotificationScheduler.drop { $0.hasPrefix("snooze:") } ; UNUserNotificationCenter.current().removeAllDeliveredNotifications() }
         saveTask?.cancel()
         saveTask = Task {
@@ -306,6 +307,7 @@ final class AppModel: ObservableObject {
         if host == "adhkar", let c = detail.flatMap(AdhkarCategory.init(rawValue:)) { reader = nil; tab = .adhkar; adhkarCategory = c; return }
         if host == "page", let p = detail.flatMap(Int.init), (1...604).contains(p) { reader = nil; tab = .mushaf; openPage = p; return }
         if host == "rawatib" { reader = nil; tab = .home; homePath = [.rawatib]; return }
+        if host == "zakat" { reader = nil; tab = .home; homePath = [.zakat]; return }
         if host == "manasik", Manasik.visible(prefs) { reader = nil; tab = .home; homePath = [.manasik]; return }
         if let page = NajwaPage(rawValue: host) { open(page) }
     }
@@ -327,6 +329,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         NotificationScheduler.registerCategories()
+        WatchLink.shared.start()
         PrayerTimers.prepareAll = { p in await Planner.shared.plan(p) }
         PrayerTimers.recorded = { p, day, status in
             if status != nil { NotificationScheduler.prayed(p, day, SettingsStore.load()) }
@@ -338,6 +341,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             Self.scheduleRefresh()
             let work = Task { @MainActor in
                 await Planner.shared.plan(SettingsStore.load(), foreground: false)
+                TravelNotice.check(SettingsStore.load())
                 WidgetCenter.shared.reloadAllTimelines()
                 task.setTaskCompleted(success: !Task.isCancelled)
             }

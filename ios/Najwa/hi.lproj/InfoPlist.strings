@@ -1,3 +1,4 @@
 "CFBundleDisplayName" = "Najwa";
 "NSLocationWhenInUseUsageDescription" = "माँगने पर शहर, और क़िबला पृष्ठ खुला होने पर सही उत्तर हेतु।";
 "NSAlarmKitUsageDescription" = "चालू करने पर साइलेंट मोड में भी अज़ान या इक़ामत का अलार्म बजाने के लिए।";
+"NSMicrophoneUsageDescription" = "घर के हल्क़े में बच्चे की तिलावत रिकॉर्ड करने के लिए, सिर्फ़ रिकॉर्डिंग के दौरान। रिकॉर्डिंग इसी आईफ़ोन पर रहती है।";

@@ -61,4 +61,5 @@ for lang, folder in LANGS.items():
     with open('ios/Najwa/%s.lproj/InfoPlist.strings' % lang, 'w', encoding='utf-8', newline='\n') as f:
         f.write('"CFBundleDisplayName" = "%s";\n' % ('نجوى' if lang == 'ar' else 'Najwa'))
         f.write('"NSLocationWhenInUseUsageDescription" = "%s";\n"NSAlarmKitUsageDescription" = "%s";\n' % (esc(new['info_location']), esc(new['info_alarm'])))
+        f.write('"NSMicrophoneUsageDescription" = "%s";\n' % esc(new['info_microphone']))
     print(lang, len(merged))

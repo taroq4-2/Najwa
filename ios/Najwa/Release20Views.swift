@@ -433,16 +433,25 @@ struct TahfizHomeView: View {
     @StateObject private var circle = TahfizModel.shared
     @State private var editing: Student?
     @State private var codeSheet = false
+    @AppStorage(TahfizViewMode.teacher) private var teacher = false
     var body: some View {
         ToolPage(title: "t20_title") {
             Text(t: "t20_intro").font(.subheadline).foregroundStyle(Ui.secondary).frame(maxWidth: .infinity, alignment: .leading)
             if circle.students.isEmpty { how }
-            ForEach(circle.students) { s in
-                NavigationLink { TahfizStudentView(id: s.id) } label: { card(s) }.buttonStyle(.plain)
+            if circle.students.count >= 2 {
+                Picker("", selection: $teacher) { Text(t: "c22_view_family").tag(false); Text(t: "c22_view_teacher").tag(true) }
+                    .pickerStyle(.segmented).accessibilityIdentifier("tahfiz.mode")
+            }
+            if teacher && circle.students.count >= 2 { TeacherCircle(students: circle.students) }
+            else {
+                ForEach(circle.students) { s in
+                    NavigationLink { TahfizStudentView(id: s.id) } label: { card(s) }.buttonStyle(.plain)
+                }
             }
             Button { editing = Student(id: UUID().uuidString, name: "", color: circle.students.count % TahfizLook.colors.count) } label: {
                 Label(T("t20_add"), systemImage: "person.badge.plus").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
             }.prominent().accessibilityIdentifier("tahfiz.add")
+            TahfizCircleTools()
             GlassCard {
                 HStack(spacing: 12) {
                     SoftBadge(symbol: "lock.fill")
@@ -545,7 +554,7 @@ struct StudentEditor: View {
                 }
             }
             .confirmationDialog(T("t20_delete"), isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button(T("t20_delete"), role: .destructive) { circle.remove(student.id); dismiss() }
+                Button(T("t20_delete"), role: .destructive) { circle.remove(student.id); Recitations.remove(student.id); dismiss() }
             } message: { Text(T("t20_delete_help", student.name)) }
         }
     }
@@ -602,6 +611,11 @@ struct TahfizStudentView: View {
                 if s.promiseAt > 0 && !s.promise.isEmpty { promise(s) }
                 sessions(s)
                 ShareLink(item: report(s)) { Label(T("t20_share"), systemImage: "square.and.arrow.up").frame(maxWidth: .infinity).padding(.vertical, 6) }.buttonStyle(.glass)
+                ShareLink(item: HifzRecordFile(student: s), preview: SharePreview(T("c22_send_text", s.name))) {
+                    Label(T("c22_send"), systemImage: "arrow.left.arrow.right").frame(maxWidth: .infinity).padding(.vertical, 6)
+                }.buttonStyle(.glass).accessibilityIdentifier("tahfiz.send")
+                Text(t: "c22_send_help").font(.caption2).foregroundStyle(Ui.secondary)
+                if let m = model.mushaf { RecordingsCard(student: s, mushaf: m) }
             }
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(T("t20_edit")) { editing = s } } }
             .sheet(item: $editing) { s in StudentEditor(student: s, isNew: false) }
@@ -805,6 +819,7 @@ struct TahfizSessionView: View {
     @State private var result: Student?
     @State private var askUnmarked = false
     @State private var earned: [Milestone] = []
+    @State private var tafsirAt: Int?
     var body: some View {
         Group {
             if circle.hasCode && !unlocked { gate } else if let m = model.mushaf, let s = circle.student(id) { recitation(m, s) } else { ProgressView() }
@@ -813,6 +828,7 @@ struct TahfizSessionView: View {
         .navigationTitle(T("t20_page", page))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { started = Date() }
+        .sheet(item: Binding(get: { tafsirAt.map(TafsirAt.init) }, set: { tafsirAt = $0?.id })) { TafsirView(index: $0.id) }
         .alert(result.map { T("t20_result_score", $0.pages[page]?.lastScore ?? 0) } ?? "", isPresented: Binding(get: { result != nil }, set: { if !$0 { result = nil; dismiss() } })) {
             Button(T("mushaf_done")) { result = nil; dismiss() }
         } message: { Text(resultText) }
@@ -835,6 +851,12 @@ struct TahfizSessionView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(s.name + " · " + m.surah(on: page).name).font(.headline)
                     Text(t: "t20_session_help").font(.caption).foregroundStyle(Ui.secondary)
+                    HStack {
+                        Button { tafsirAt = verses.first } label: { Label(T("f22_understand"), systemImage: "text.book.closed").font(.subheadline.weight(.bold)) }
+                            .buttonStyle(.glass).accessibilityIdentifier("tahfiz.understand")
+                        Spacer()
+                        RecordButton(student: s.id, page: page)
+                    }
                     if !weak.isEmpty { Label(T("t20_weak_first", weak.count), systemImage: "exclamationmark.triangle.fill").font(.caption.weight(.semibold)).foregroundStyle(Madar.coral) }
                     Toggle(T("t20_reveal_all"), isOn: $revealAll).font(.subheadline)
                 }.frame(maxWidth: .infinity, alignment: .leading)
@@ -910,3 +932,6 @@ struct TahfizSessionView: View {
     }
 }
 
+
+/// An ayah index to open the tafsir at.
+struct TafsirAt: Identifiable { let id: Int }

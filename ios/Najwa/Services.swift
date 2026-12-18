@@ -256,6 +256,10 @@ enum NotificationScheduler {
             if soonToday && Set(293...304).isSubset(of: state.readPages(day)) { return nil }
             let next = (293...304).first { !(soonToday && state.readPages(day).contains($0)) } ?? 293
             c.title = T("reminder_kahf_title"); c.body = T("reminder_kahf_text"); page("page/\(next)")
+        case .zakat:
+            c.title = T("z22_reminder_title")
+            c.body = T("z22_reminder_text")
+            page("zakat")
         case .fasting:
             c.title = T("reminder_fasting_title")
             c.body = fastingReason(day.adding(days: 1), p).map { T("fast_" + $0.rawValue) } ?? T("notify_fasting_body")

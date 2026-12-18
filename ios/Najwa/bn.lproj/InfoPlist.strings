@@ -1,3 +1,4 @@
 "CFBundleDisplayName" = "Najwa";
 "NSLocationWhenInUseUsageDescription" = "অনুরোধে শহর, এবং কিবলা পৃষ্ঠা খোলা থাকলে প্রকৃত উত্তরের জন্য।";
 "NSAlarmKitUsageDescription" = "চালু করলে নীরব মোডেও আজান বা ইকামতের অ্যালার্ম বাজাতে।";
+"NSMicrophoneUsageDescription" = "পারিবারিক হালাকায় শিশুর শোনানো রেকর্ড করতে, শুধু রেকর্ডের সময়। রেকর্ডিং এই আইফোনেই থাকে।";

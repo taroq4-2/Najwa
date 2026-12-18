@@ -114,6 +114,7 @@ struct HomeView: View {
                 case .rite(let id): if let step = Manasik.Step(id: id) { RiteView(step: step) }
                 case .ihramRules: IhramRulesView()
                 case .rawatib: RawatibView()
+                case .zakat: ZakatView()
                 }
             }
             .sheet(isPresented: $showCity) { CityPickerView() }
@@ -326,7 +327,7 @@ struct HeroCard: View {
     }
 }
 
-/// Four quick tools under the countdown.
+/// Five quick tools under the countdown.
 struct QuickTools: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
@@ -336,6 +337,7 @@ struct QuickTools: View {
                 tool("log_title", "checkmark", .log)
                 tool("tasbeeh_title", "circle.dotted.circle", .tasbeeh)
                 tool("timetable_title", "calendar", .timetable)
+                tool("z22_title", "banknote", .zakat)
             }
         }
     }
