@@ -62,7 +62,7 @@ class MainActivity: ComponentActivity() {
         }
         // A card's own button opened the app: close the card.
         intent.getIntExtra("cancel_notification",-1).takeIf {it>=0}?.let {getSystemService(android.app.NotificationManager::class.java).cancel(it)}
-        val requested=intent.action?.takeIf {it in setOf(ACTION_SILENCE_NOW,ACTION_QIBLA,ACTION_CHOOSE_CITY,ACTION_ADHKAR,ACTION_HEALTH,ACTION_PRAYER_LOG,ACTION_TASBEEH,ACTION_QURAN,org.najwa.app.platform.ACTION_RAWATIB)} ?: return
+        val requested=intent.action?.takeIf {it in setOf(ACTION_SILENCE_NOW,ACTION_QIBLA,ACTION_CHOOSE_CITY,ACTION_ADHKAR,ACTION_HEALTH,ACTION_PRAYER_LOG,ACTION_TASBEEH,ACTION_QURAN,org.najwa.app.platform.ACTION_RAWATIB,org.najwa.app.platform.ACTION_ZAKAT)} ?: return
         action.value=requested
         actionData.value=when(requested) {
             // Silencing on request of another app needs your confirmation; Najwa's own shortcut and tile go straight through.

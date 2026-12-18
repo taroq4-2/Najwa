@@ -296,14 +296,15 @@ import androidx.compose.ui.semantics.Role
         contentAlignment=Alignment.Center) {if(glyph.isNotEmpty())Glyph(glyph,if(glyph=="minus")accent("coral").ink else c.bg,Modifier.size(16.dp))}
 }
 
-/** Four quick tools in one row under the countdown: a round badge and a short name each. */
+/** Five quick tools in one row under the countdown: a round badge and a short name each. */
 @Composable private fun ToolsGrid(p: Preferences,onTool: (Screen)->Unit) {
     val c=LocalPalette.current
     val tools=listOf(
         Triple(Screen.QIBLA,stringResource(R.string.qibla_title),""),
         Triple(Screen.PRAYER_LOG,stringResource(R.string.log_title),"check"),
         Triple(Screen.TASBEEH,stringResource(R.string.tasbeeh_title),"beads"),
-        Triple(Screen.TIMETABLE,stringResource(R.string.timetable_title),"calendar"))
+        Triple(Screen.TIMETABLE,stringResource(R.string.timetable_title),"calendar"),
+        Triple(Screen.ZAKAT,stringResource(R.string.z22_title),"coins"))
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         tools.forEach {(screen,title,glyph)->
             Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable(role=Role.Button) {onTool(screen)}.padding(vertical=6.dp),

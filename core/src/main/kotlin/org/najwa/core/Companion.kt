@@ -51,7 +51,18 @@ fun extraTimes(today: PrayerDay, tomorrow: PrayerDay?): ExtraTimes? {
 
 // ───────────────────────────── Reminders ─────────────────────────────
 
-enum class Reminder { SUHOOR, TARAWEEH, SUNRISE, DUHA, QIYAM, MORNING_ADHKAR, EVENING_ADHKAR, KAHF, FASTING, LOG_CHECK, WIRD, AFTER_PRAYER, SLEEP_ADHKAR, WEEKLY, RAMADAN, RAWATIB_BEFORE, RAWATIB_AFTER }
+enum class Reminder { SUHOOR, TARAWEEH, SUNRISE, DUHA, QIYAM, MORNING_ADHKAR, EVENING_ADHKAR, KAHF, FASTING, LOG_CHECK, WIRD, AFTER_PRAYER, SLEEP_ADHKAR, WEEKLY, RAMADAN, RAWATIB_BEFORE, RAWATIB_AFTER, ZAKAT }
+
+/** The zakat year comes round on this day (its Hijri month and day; the 30th falls on the 29th in a short month). */
+fun zakatDue(date: LocalDate, p: Preferences): Boolean {
+    val hawl=Zakat.cleanHawl(p.zakatHawl).takeIf {it>0} ?: return false
+    val month=hijriMonth(date,p) ?: return false
+    val day=hijriDay(date,p) ?: return false
+    if(month!=hawl/100) return false
+    if(day==hawl%100) return true
+    // A 30th that this month does not have: the month's last day stands in for it.
+    return hawl%100==30 && day==29 && hijriMonth(date.plusDays(1),p)!=month
+}
 
 /** Prayers after which the Quran portion can be reminded. */
 val WIRD_PRAYERS=setOf(Prayer.FAJR,Prayer.ASR,Prayer.ISHA)
@@ -81,6 +92,8 @@ fun reminderSchedule(days: List<PrayerDay>, p: Preferences): List<ScheduledPraye
         }
         if(p.kahfReminder && p.isFriday(event(Prayer.DHUHR))) add(Prayer.SUNRISE,Reminder.KAHF,sunrise.plusSeconds(2*3600))
         if(p.fastingReminders && fastingReason(day.date.plusDays(1),p)!=null) add(Prayer.ISHA,Reminder.FASTING,isha.plusSeconds(30*60))
+        // The zakat year comes round: two hours after sunrise on its Hijri day.
+        if(zakatDue(day.date,p)) add(Prayer.SUNRISE,Reminder.ZAKAT,sunrise.plusSeconds(2*3600))
         // The day's Quran portion, 45 minutes after the chosen prayer (clear of the half-hour reminders); posted only while pages remain.
         if(p.wirdReminder) add(p.wirdReminderAfter,Reminder.WIRD,event(p.wirdReminderAfter).time.plusSeconds(WIRD_DELAY_MINUTES*60L))
         // "May Allah accept it" as each prayer's silence window ends, or ten minutes after the iqama when silence is off.

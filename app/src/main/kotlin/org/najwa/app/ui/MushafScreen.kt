@@ -144,6 +144,7 @@ val QuranFont=FontFamily(Font(R.font.kfgqpc_hafs))
     // How many words each page holds, to know when all have been shown.
     val words=remember {mutableStateMapOf<Int,Int>()}
     var verseAction by remember {mutableStateOf<Int?>(null)}
+    var tafsirVerse by remember {mutableStateOf<Int?>(null)}
     var flash by remember {mutableStateOf(verse)}
     var marksVersion by remember {mutableIntStateOf(0)}
     var khatmaMoment by remember {mutableStateOf(false)}
@@ -388,7 +389,9 @@ val QuranFont=FontFamily(Font(R.font.kfgqpc_hafs))
             onAuto={auto=it;QuranStore.setAutoRecord(context,it)},
             onView={view=it;MushafViewPrefs.setView(context,it)},
             onMemorize={memorize=it;revealed.clear();if(it)view=MushafView.PAGE}) {plan=false}
-        verseAction?.let {v->VerseActions(d,v,r,onDismiss={verseAction=null},onMemorise={verseAction=null;go(ReaderTarget(d.pageOf(v),v,memorise=true))}) {marksVersion++}}
+        verseAction?.let {v->VerseActions(d,v,r,onDismiss={verseAction=null},onMemorise={verseAction=null;go(ReaderTarget(d.pageOf(v),v,memorise=true))},
+            onTafsir={verseAction=null;tafsirVerse=v}) {marksVersion++}}
+        tafsirVerse?.let {v->TafsirSheet(d,v,r,onDismiss={tafsirVerse=null},onOpenInMushaf={at->tafsirVerse=null;go(ReaderTarget(d.pageOf(at),at))})}
         if(appearance)ReadingAppearanceDialog(mode,tajweed,onMode={mode=it;styleTick++},onTajweed={tajweed=it}) {appearance=false}
         if(khatmaMoment)KhatmaMoment(r,onNext={khatmaMoment=false;go(ReaderTarget(1));plan=true}) {khatmaMoment=false}
     }

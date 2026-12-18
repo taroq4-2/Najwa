@@ -178,7 +178,7 @@ internal fun verseCard(context: android.content.Context,text: String,reference: 
 }
 
 /** What a long press on a verse offers: keep it, colour it, write about it, share or copy it, and learn it by heart. */
-@Composable fun VerseActions(d: Mushaf.Data,verse: Int,r: ReadingColors,onDismiss: ()->Unit,onMemorise: ()->Unit={},onChanged: ()->Unit) {
+@Composable fun VerseActions(d: Mushaf.Data,verse: Int,r: ReadingColors,onDismiss: ()->Unit,onMemorise: ()->Unit={},onTafsir: (()->Unit)?=null,onChanged: ()->Unit) {
     val context=LocalContext.current
     val v=d.verses[verse]
     val surah=d.surahs[v.sura-1]
@@ -190,6 +190,7 @@ internal fun verseCard(context: android.content.Context,text: String,reference: 
             Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Text("${surah.name} · ${Mushaf.arabicDigits(v.aya)}",color=r.accentInk,fontSize=14.sp,fontWeight=FontWeight.Bold)
                 Text(d.displayText(v),color=r.ink,fontSize=20.sp,fontFamily=QuranFont,maxLines=6,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                if(onTafsir!=null) VerseChip(stringResource(R.string.f22_open),true,r,Modifier.fillMaxWidth(),onTafsir)
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(R.string.mushaf_highlight),color=r.muted,fontSize=13.sp,modifier=Modifier.weight(1f))
                     val names=listOf(R.string.mark_gold,R.string.mark_green,R.string.mark_blue,R.string.mark_rose).map {stringResource(it)}

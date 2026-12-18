@@ -475,6 +475,7 @@ private fun weeklyReport(context: android.content.Context,s: Student,d: Mushaf.D
     val shown=remember {mutableStateMapOf<Int,Boolean>()}
     var revealAll by rememberSaveable {mutableStateOf(false)}
     var finished by remember {mutableStateOf<Student?>(null)}
+    var tafsirAt by remember {mutableStateOf<Int?>(null)}
     val started=remember {SystemClock.elapsedRealtime()}
     var seconds by remember {mutableIntStateOf(0)}
     LaunchedEffect(Unit) {while(true) {delay(1000);seconds=((SystemClock.elapsedRealtime()-started)/1000).toInt()}}
@@ -490,12 +491,22 @@ private fun weeklyReport(context: android.content.Context,s: Student,d: Mushaf.D
     val verses=d.page(page)
     val weak=s.weakest(verses.indices.map {first+it},3).toSet()
     val progress=s.pages[page]
+    tafsirAt?.let {v->
+        val appDark=c.dark
+        val r=remember(appDark) {readingColors(ReadingPrefs.resolve(context,appDark))}
+        TafsirSheet(d,v,r,onDismiss={tafsirAt=null})
+    }
 
     Panel(Modifier.fillMaxWidth().padding(top=8.dp,bottom=12.dp),radius=24) {
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text(pageTitle(d,page),color=c.text,fontSize=18.sp,fontWeight=FontWeight.Bold)
             Text(numberText(R.string.t20_session_meta,d.juzOf(page),seconds/60,seconds%60)+" · "+rungLabel(progress?.rung ?: 0),color=c.secondary,fontSize=12.sp)
             Text(stringResource(R.string.t20_session_help),color=c.secondary,fontSize=12.sp,lineHeight=18.sp)
+            // Understanding what is memorised: the page's tafsir, from its first ayah, for after the recitation.
+            TextButton(onClick={tafsirAt=first},contentPadding=PaddingValues(0.dp)) {
+                Glyph("tafsir",c.mint,Modifier.size(18.dp));Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.f22_understand),color=c.mint,fontSize=14.sp,fontWeight=FontWeight.Bold)
+            }
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Text(stringResource(R.string.t20_reveal_all),Modifier.weight(1f),color=c.text,fontSize=14.sp)
                 Switch(revealAll,{revealAll=it},colors=silenceSwitchColors())

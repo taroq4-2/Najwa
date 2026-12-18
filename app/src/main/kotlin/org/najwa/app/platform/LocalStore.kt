@@ -66,6 +66,7 @@ class PreferencesStore(context: Context) {
             rawatibReminder=j.optBoolean("rawatibReminder",false),
             adhkarReminders=j.optBoolean("adhkarReminders",false),kahfReminder=j.optBoolean("kahfReminder",false),
             fastingReminders=j.optBoolean("fastingReminders",false),
+            zakatHawl=org.najwa.core.Zakat.cleanHawl(j.optInt("zakatHawl",0)),
             liveIqama=j.optBoolean("liveIqama",true),
             enhancedAdhan=j.optBoolean("enhancedAdhan",false),adhanFadeIn=j.optBoolean("adhanFadeIn",true),
             flipToStop=j.optBoolean("flipToStop",true),headphonesOnly=j.optBoolean("headphonesOnly",false),
@@ -115,7 +116,7 @@ class PreferencesStore(context: Context) {
         .put("taraweehReminder",p.taraweehReminder).put("taraweehMinutes",p.taraweehMinutes)
         .put("sunriseReminder",p.sunriseReminder).put("sunriseLeadMinutes",p.sunriseLeadMinutes)
         .put("duhaReminder",p.duhaReminder).put("qiyamReminder",p.qiyamReminder).put("rawatibReminder",p.rawatibReminder).put("adhkarReminders",p.adhkarReminders)
-        .put("kahfReminder",p.kahfReminder).put("fastingReminders",p.fastingReminders).put("liveIqama",p.liveIqama)
+        .put("kahfReminder",p.kahfReminder).put("fastingReminders",p.fastingReminders).put("zakatHawl",p.zakatHawl).put("liveIqama",p.liveIqama)
         .put("enhancedAdhan",p.enhancedAdhan).put("adhanFadeIn",p.adhanFadeIn).put("flipToStop",p.flipToStop)
         .put("headphonesOnly",p.headphonesOnly).put("quietDuringCalls",p.quietDuringCalls).put("announceAdhan",p.announceAdhan)
         .put("flashAlert",p.flashAlert).put("prayerLog",p.prayerLog).put("largeDisplay",p.largeDisplay).put("dailyDua",p.dailyDua).put("logCheckIn",p.logCheckIn)

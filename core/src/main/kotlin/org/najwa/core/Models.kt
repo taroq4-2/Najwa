@@ -73,6 +73,8 @@ data class Preferences(
     /** Reminders for the twelve rak'at of the confirmed sunnah prayers (see [Ratiba]). */
     val rawatibReminder: Boolean = false,
     val adhkarReminders: Boolean = false, val kahfReminder: Boolean = false, val fastingReminders: Boolean = false,
+    /** The day the zakat year comes round, as Hijri month*100+day (0: no reminder). */
+    val zakatHawl: Int = 0,
     /** Ongoing iqama countdown (Live Updates / Now Bar on Android 16+). */
     val liveIqama: Boolean = true,
     /** Najwa plays the adhan itself: fade-in, flip or volume key to stop, quiet during calls. */

@@ -47,6 +47,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -334,6 +335,7 @@ internal fun juzShare(d: Mushaf.Data,j: Int,page: Int): Float {
     val c=LocalPalette.current
     JuzMap(d,q.page,onOpen)
     WirdCard(q,onStats,onChanged)
+    PonderCard(d,q.page)
     RewardCard(q,onStats)
     // Shared khatmas: this phone's share, or the way to begin one.
     val families=remember {FamilyStore.all(context)}
@@ -929,3 +931,45 @@ internal fun juzShare(d: Mushaf.Data,j: Int,page: Int): Float {
 }
 
 
+
+/**
+ * Ponder an ayah: one ayah a day from the page the khatma stands at, with the first knot of its
+ * tafsir. A tap opens the woven tafsir. The ayah stays the same all day and moves on with the reading.
+ */
+@Composable private fun PonderCard(d: Mushaf.Data,khatmaPage: Int) {
+    val context=LocalContext.current
+    val c=LocalPalette.current
+    val page=(khatmaPage+1).coerceIn(1,Mushaf.PAGES)
+    val today=java.time.LocalDate.now().toEpochDay()
+    val verse=remember(page,today) {
+        val first=d.firstIndex(page); val n=d.page(page).size
+        first+Math.floorMod(today,n.toLong()).toInt()
+    }
+    val v=d.verses[verse]
+    val gloss=remember(verse) {org.najwa.core.Tafsir.glosses(org.najwa.app.platform.TafsirStore.of(context,v.sura,v.aya).orEmpty()).firstOrNull {it.phrase.isNotEmpty()}}
+    var open by remember {mutableStateOf(false)}
+    val appDark=c.dark
+    Panel(Modifier.fillMaxWidth().padding(bottom=14.dp),radius=22) {
+        Column(Modifier.fillMaxWidth().clickable(role=Role.Button) {open=true}.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                IconBadge("tafsir",accent("violet"),36)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.f22_ponder),color=c.text,fontSize=15.sp,fontWeight=FontWeight.Bold)
+                    Text("${d.surahs[v.sura-1].name} · ${Mushaf.arabicDigits(v.aya)}",color=c.secondary,fontSize=12.sp)
+                }
+                Glyph("chevron",c.secondary,Modifier.size(18.dp))
+            }
+            Text(d.displayText(v),color=c.text,fontSize=19.sp,lineHeight=34.sp,fontFamily=QuranFont,maxLines=3,overflow=TextOverflow.Ellipsis)
+            gloss?.let {g->
+                Text(buildAnnotatedString {
+                    withStyle(SpanStyle(color=c.mint,fontWeight=FontWeight.Bold)) {append(g.phrase)}
+                    append(": "+g.meaning)
+                },color=c.secondary,fontSize=13.sp,lineHeight=20.sp,maxLines=3,overflow=TextOverflow.Ellipsis)
+            }
+        }
+    }
+    if(open) {
+        val r=remember(appDark) {readingColors(ReadingPrefs.resolve(context,appDark))}
+        TafsirSheet(d,verse,r,onDismiss={open=false})
+    }
+}

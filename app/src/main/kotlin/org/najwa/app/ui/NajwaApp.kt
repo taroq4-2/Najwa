@@ -98,6 +98,7 @@ import java.time.Instant
             org.najwa.app.platform.ACTION_HEALTH -> trail=navigateScreens(trail,Screen.SETTINGS,true)
             org.najwa.app.platform.ACTION_PRAYER_LOG -> {log=runtime.log();trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.PRAYER_LOG)}
             org.najwa.app.platform.ACTION_TASBEEH -> trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.TASBEEH)
+            org.najwa.app.platform.ACTION_ZAKAT -> trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.ZAKAT)
             org.najwa.app.platform.ACTION_RAWATIB -> trail=navigateScreens(navigateScreens(trail,Screen.HOME,true),Screen.RAWATIB)
             org.najwa.app.platform.ACTION_QURAN -> {
                 val page=actionData?.toIntOrNull()
@@ -207,6 +208,7 @@ import java.time.Instant
                         Screen.TASBEEH -> TasbeehScreen(::back) {NextStepCard(::adhkar,::open)}
                         Screen.ADHKAR -> AdhkarScreen(adhkarTab,adhkarAsk) {pick->NextStepCard(pick,::open)}
                         Screen.TIMETABLE -> TimetableScreen(prefs,::back)
+                        Screen.ZAKAT -> ZakatScreen(prefs,{save(it)},::back)
                         Screen.PRAYER_LOG -> {PrayerLogScreen(runtime,prefs,{save(it)},{adhkar(2)}) {log=runtime.log();back()};RawatibHomeCard(prefs,log.hashCode().toLong()) {navigate(Screen.RAWATIB)}}
                         Screen.QURAN -> QuranScreen(::read,onFamily={id->if(id==null) navigate(Screen.FAMILY) else {family=id;navigate(Screen.FAMILY_KHATMA)}},onStats={navigate(Screen.READING_STATS)},onSettings={navigate(Screen.QURAN_SETTINGS)},onTahfiz={navigate(Screen.TAHFIZ)},onTahfizStudent={tahfizStudent=it;navigate(Screen.TAHFIZ_STUDENT)})
                         Screen.READING_STATS -> ReadingStatsScreen(::back)

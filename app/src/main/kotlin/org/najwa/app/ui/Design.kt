@@ -152,6 +152,10 @@ data class Accent(val tint: Color,val ink: Color)
             "beads"->{for(i in 0 until 9){val a=i*Math.PI*2/9;drawCircle(color,1.6f*unit,Offset((12+7*kotlin.math.cos(a)).toFloat()*unit,(11+7*kotlin.math.sin(a)).toFloat()*unit))};line(12f,18f,12f,22f)}
             "book"->{path(12f to 6f,6f to 4f,3f to 5f,3f to 19f,6f to 18f,12f to 20f,18f to 18f,21f to 19f,21f to 5f,18f to 4f,12f to 6f);line(12f,6f,12f,20f)}
             "calendar"->{path(4f to 6f,20f to 6f,20f to 20f,4f to 20f,4f to 6f);line(4f,10f,20f,10f);line(8f,3f,8f,7f);line(16f,3f,16f,7f);drawCircle(color,1.2f*unit,Offset(8*unit,14*unit));drawCircle(color,1.2f*unit,Offset(12*unit,14*unit));drawCircle(color,1.2f*unit,Offset(16*unit,14*unit))}
+            // A stack of coins: three flat rings, one over the other.
+            "coins"->{for(y in listOf(4f,9.5f,15f))drawOval(color,Offset(4*unit,y*unit),Size(16*unit,5.5f*unit),style=Stroke(stroke))}
+            // An open book with a line of writing: the tafsir.
+            "tafsir"->{path(12f to 6f,4f to 4f,4f to 18f,12f to 20f,20f to 18f,20f to 4f,12f to 6f);line(12f,6f,12f,20f);line(14.5f,9f,18f,8.2f);line(14.5f,12.5f,18f,11.7f)}
             "restore"->{drawArc(color,-40f,300f,false,Offset(3*unit,3*unit),Size(18*unit,18*unit),style=Stroke(stroke,cap=StrokeCap.Round));path(3f to 21f,3f to 14f,10f to 14f)}
             else->{drawCircle(color,9*unit,style=Stroke(stroke));line(12f,6f,12f,12f);line(12f,12f,16f,15f)}
         }

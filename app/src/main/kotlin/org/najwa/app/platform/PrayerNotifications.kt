@@ -336,7 +336,7 @@ object ReminderChannels {
     fun of(r: Reminder)=when(r) {
         Reminder.MORNING_ADHKAR,Reminder.EVENING_ADHKAR,Reminder.SLEEP_ADHKAR -> ADHKAR
         Reminder.WIRD,Reminder.KAHF -> QURAN
-        Reminder.SUHOOR,Reminder.TARAWEEH,Reminder.FASTING,Reminder.RAMADAN -> SEASON
+        Reminder.SUHOOR,Reminder.TARAWEEH,Reminder.FASTING,Reminder.RAMADAN,Reminder.ZAKAT -> SEASON
         Reminder.SUNRISE,Reminder.DUHA,Reminder.QIYAM,Reminder.RAWATIB_BEFORE,Reminder.RAWATIB_AFTER -> SUNNAH
         Reminder.LOG_CHECK,Reminder.AFTER_PRAYER,Reminder.WEEKLY -> PRAYER
     }
@@ -408,6 +408,7 @@ fun PrayerNotifications.showReminder(task: ScheduledPrayer,p: Preferences): Noti
         Reminder.EVENING_ADHKAR -> strings.getString(R.string.reminder_evening_title) to adhkarText()
         Reminder.SLEEP_ADHKAR -> strings.getString(R.string.sleep_adhkar_title) to adhkarText()
         Reminder.KAHF -> strings.getString(R.string.reminder_kahf_title) to strings.getString(R.string.reminder_kahf_text)
+        Reminder.ZAKAT -> strings.getString(R.string.z22_reminder_title) to strings.getString(R.string.z22_reminder_text)
         Reminder.FASTING -> {
             val tomorrow=task.event.time.atZone(zone).toLocalDate().plusDays(1)
             val reason=fastingReason(tomorrow,p) ?: return NotificationDelivery.BLOCKED
@@ -427,6 +428,7 @@ fun PrayerNotifications.showReminder(task: ScheduledPrayer,p: Preferences): Noti
         Reminder.MORNING_ADHKAR,Reminder.EVENING_ADHKAR,Reminder.SLEEP_ADHKAR -> openApp(206+reminder.ordinal,ACTION_ADHKAR) {
             putExtra("adhkar",when(reminder) {Reminder.EVENING_ADHKAR->1;Reminder.SLEEP_ADHKAR->3;else->0})}
         Reminder.KAHF -> openApp(206+reminder.ordinal,ACTION_QURAN) {putExtra("page",KAHF_PAGE)}
+        Reminder.ZAKAT -> openApp(206+reminder.ordinal,ACTION_ZAKAT)
         else -> openApp(206+reminder.ordinal,null)
     }
     return postReminder(540+reminder.ordinal,reminderBuilder(ReminderChannels.of(reminder),title,text,open,p))
@@ -612,6 +614,7 @@ fun PrayerNotifications.showHomeAgain(context: Context,home: String) {
 const val ACTION_CHOOSE_CITY="org.najwa.action.CHOOSE_CITY"
 const val ACTION_SILENCE_NOW="org.najwa.action.SILENCE_NOW"
 const val ACTION_QIBLA="org.najwa.action.QIBLA"
+const val ACTION_ZAKAT="org.najwa.action.ZAKAT"
 const val ACTION_ADHKAR="org.najwa.action.ADHKAR"
 const val ACTION_HEALTH="org.najwa.action.HEALTH"
 const val ACTION_PRAYER_LOG="org.najwa.action.PRAYER_LOG"
