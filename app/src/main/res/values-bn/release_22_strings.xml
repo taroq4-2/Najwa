@@ -89,7 +89,7 @@
     <string name="c22_report_line">%1$s নতুন পৃষ্ঠা, %2$s পুনরাবৃত্তি, %3$s সংযোগ, গড় %4$s, %5$s পৃষ্ঠা মুখস্থ, %6$s দিন</string>
     <string name="c22_report_footer">পারিবারিক হালাকা · নাজওয়া</string>
     <string name="c22_record">● রেকর্ড</string>
-    <string name="c22_recording">■ থামান %1$d:%2$02d</string>
+    <string name="c22_recording">■ থামান %1$s</string>
     <string name="c22_saved">✓ সংরক্ষিত</string>
     <string name="c22_recordings">শোনানোর রেকর্ডিং</string>
     <string name="c22_seconds">%1$d সেকেন্ড</string>

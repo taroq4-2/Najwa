@@ -102,7 +102,7 @@ S = {
 "c22_report_line": ["%1$s صفحات جديدة، %2$s مراجعة، %3$s وصل، المعدل %4$s، المحفوظ %5$s صفحة، حضر %6$s أيام", "%1$s new pages, %2$s reviews, %3$s links, average %4$s, %5$s pages memorized, %6$s days", "%1$s halaman baru, %2$s murajaah, %3$s sambung, rata-rata %4$s, %5$s halaman hafal, %6$s hari", "%1$s نئے صفحے، %2$s دہرائی، %3$s ربط، اوسط %4$s، %5$s صفحے حفظ، %6$s دن", "%1$s নতুন পৃষ্ঠা, %2$s পুনরাবৃত্তি, %3$s সংযোগ, গড় %4$s, %5$s পৃষ্ঠা মুখস্থ, %6$s দিন", "%1$s नए सफ़्हे, %2$s दोहराई, %3$s जोड़, औसत %4$s, %5$s सफ़्हे याद, %6$s दिन", "%1$s yeni sayfa, %2$s tekrar, %3$s bağlama, ortalama %4$s, %5$s sayfa ezber, %6$s gün"],
 "c22_report_footer": ["حلقة البيت · نجوى", "Family circle · Najwa", "Halaqah keluarga · Najwa", "گھر کا حلقہ · نجوى", "পারিবারিক হালাকা · নাজওয়া", "घर का हल्क़ा · नजवा", "Aile halkası · Najwa"],
 "c22_record": ["● سجّل التسميع", "● Record", "● Rekam", "● ریکارڈ", "● রেকর্ড", "● रिकॉर्ड", "● Kaydet"],
-"c22_recording": ["■ إيقاف %1$d:%2$02d", "■ Stop %1$d:%2$02d", "■ Berhenti %1$d:%2$02d", "■ روکیں %1$d:%2$02d", "■ থামান %1$d:%2$02d", "■ रोकें %1$d:%2$02d", "■ Durdur %1$d:%2$02d"],
+"c22_recording": ["■ إيقاف %1$s", "■ Stop %1$s", "■ Berhenti %1$s", "■ روکیں %1$s", "■ থামান %1$s", "■ रोकें %1$s", "■ Durdur %1$s"],
 "c22_saved": ["✓ حُفظ التسجيل", "✓ Saved", "✓ Tersimpan", "✓ محفوظ", "✓ সংরক্ষিত", "✓ सहेजा गया", "✓ Kaydedildi"],
 "c22_recordings": ["تسجيلات التسميع", "Recorded recitations", "Rekaman setoran", "تلاوت کی ریکارڈنگ", "শোনানোর রেকর্ডিং", "तिलावत की रिकॉर्डिंग", "Kayıtlı okumalar"],
 "c22_seconds": ["%1$d ثانية", "%1$d s", "%1$d dtk", "%1$d سیکنڈ", "%1$d সেকেন্ড", "%1$d सेकंड", "%1$d sn"],

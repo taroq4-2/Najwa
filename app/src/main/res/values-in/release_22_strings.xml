@@ -89,7 +89,7 @@
     <string name="c22_report_line">%1$s halaman baru, %2$s murajaah, %3$s sambung, rata-rata %4$s, %5$s halaman hafal, %6$s hari</string>
     <string name="c22_report_footer">Halaqah keluarga · Najwa</string>
     <string name="c22_record">● Rekam</string>
-    <string name="c22_recording">■ Berhenti %1$d:%2$02d</string>
+    <string name="c22_recording">■ Berhenti %1$s</string>
     <string name="c22_saved">✓ Tersimpan</string>
     <string name="c22_recordings">Rekaman setoran</string>
     <string name="c22_seconds">%1$d dtk</string>

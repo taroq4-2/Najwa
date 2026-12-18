@@ -1006,7 +1006,7 @@ internal fun circleReport(context: android.content.Context,students: List<Studen
     }
     val ask=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {ok->if(ok) begin()}
     val on=rec!=null
-    val label=when {on->numberText(R.string.c22_recording,seconds/60,seconds%60);saved->stringResource(R.string.c22_saved);else->stringResource(R.string.c22_record)}
+    val label=when {on->numberText(R.string.c22_recording,"%d:%02d".format(java.util.Locale.US,seconds/60,seconds%60));saved->stringResource(R.string.c22_saved);else->stringResource(R.string.c22_record)}
     Text(label,Modifier.clip(RoundedCornerShape(99.dp)).background(if(on) c.amber.copy(alpha=.18f) else c.selected).clickable(role=Role.Button) {
         if(on) {saved=rec?.stop()==true;rec=null}
         else if(androidx.core.content.ContextCompat.checkSelfPermission(context,android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED) begin()

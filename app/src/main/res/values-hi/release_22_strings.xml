@@ -89,7 +89,7 @@
     <string name="c22_report_line">%1$s नए सफ़्हे, %2$s दोहराई, %3$s जोड़, औसत %4$s, %5$s सफ़्हे याद, %6$s दिन</string>
     <string name="c22_report_footer">घर का हल्क़ा · नजवा</string>
     <string name="c22_record">● रिकॉर्ड</string>
-    <string name="c22_recording">■ रोकें %1$d:%2$02d</string>
+    <string name="c22_recording">■ रोकें %1$s</string>
     <string name="c22_saved">✓ सहेजा गया</string>
     <string name="c22_recordings">तिलावत की रिकॉर्डिंग</string>
     <string name="c22_seconds">%1$d सेकंड</string>
