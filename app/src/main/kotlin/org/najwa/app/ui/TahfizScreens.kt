@@ -78,8 +78,30 @@ private fun today()=LocalDate.now()
         }
     }
 
-    students.forEach {s->StudentCard(s) {onStudent(s.id)}}
+    var teacher by remember {mutableStateOf(TahfizStore.teacherMode(context))}
+    if(students.size>=2) Row(Modifier.fillMaxWidth().padding(bottom=8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        listOf(false to R.string.c22_view_family,true to R.string.c22_view_teacher).forEach {(t,label)->
+            val on=teacher==t
+            Text(stringResource(label),Modifier.weight(1f).clip(RoundedCornerShape(99.dp)).background(if(on) c.mint else c.selected)
+                .clickable(role=Role.Tab) {teacher=t;TahfizStore.setTeacherMode(context,t)}.semantics {selected=on}.padding(vertical=10.dp),
+                color=if(on) c.bg else c.text,fontSize=14.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
+        }
+    }
+    if(teacher && students.size>=2) TeacherCircle(students,onStudent)
+    else students.forEach {s->StudentCard(s) {onStudent(s.id)}}
     Action(stringResource(R.string.t20_add),Modifier.fillMaxWidth().padding(top=4.dp),true) {adding=true}
+    // A record sent from another phone: added, or joined with the one already here.
+    var received by remember {mutableStateOf<Pair<String,Boolean>?>(null)}
+    var badFile by remember {mutableStateOf(false)}
+    val picker=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) {uri->
+        if(uri==null) return@rememberLauncherForActivityResult
+        val text=runCatching {context.contentResolver.openInputStream(uri)?.use {it.readBytes().takeIf {b->b.size<4_000_000}?.toString(Charsets.UTF_8)}}.getOrNull()
+        val s=text?.let(TahfizStore::importText)
+        if(s==null) badFile=true else {received=s.name to TahfizStore.receive(context,s);version++}
+    }
+    Action(stringResource(R.string.c22_receive),Modifier.fillMaxWidth().padding(top=8.dp)) {picker.launch(arrayOf("application/json","application/octet-stream","text/plain"))}
+    received?.let {(name,joined)->Text(stringResource(if(joined) R.string.c22_received_joined else R.string.c22_received_new,name),color=c.mint,fontSize=13.sp,modifier=Modifier.padding(top=6.dp))}
+    if(badFile) Text(stringResource(R.string.c22_bad_file),color=c.amber,fontSize=13.sp,modifier=Modifier.padding(top=6.dp))
     Spacer(Modifier.height(12.dp))
     SettingsCard(stringResource(R.string.t20_code),stringResource(R.string.t20_code_help)) {
         val has=remember(version) {TahfizStore.hasCode(context)}
@@ -314,8 +336,11 @@ private fun today()=LocalDate.now()
         val text=weeklyReport(context,s,d)
         runCatching {context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),null))}
     }
+    Action(stringResource(R.string.c22_send),Modifier.fillMaxWidth().padding(top=8.dp)) {sendRecord(context,s)}
+    Text(stringResource(R.string.c22_send_help),color=c.secondary,fontSize=11.sp,lineHeight=16.sp,modifier=Modifier.padding(top=4.dp,bottom=8.dp))
+    RecordingsCard(s,d)
     Spacer(Modifier.height(20.dp))
-    if(editing) StudentEditor(s,{editing=false},onDelete={TahfizStore.delete(context,s.id);editing=false;onBack()}) {TahfizStore.save(context,it);editing=false;version++}
+    if(editing) StudentEditor(s,{editing=false},onDelete={TahfizStore.delete(context,s.id);org.najwa.app.platform.Recitations.delete(context,s.id);editing=false;onBack()}) {TahfizStore.save(context,it);editing=false;version++}
 }
 
 @Composable private fun TaskRow(kind: String,title: String,a: Accent,new: Boolean,glyph: String?=null,onClick: ()->Unit) {
@@ -502,10 +527,13 @@ private fun weeklyReport(context: android.content.Context,s: Student,d: Mushaf.D
             Text(pageTitle(d,page),color=c.text,fontSize=18.sp,fontWeight=FontWeight.Bold)
             Text(numberText(R.string.t20_session_meta,d.juzOf(page),seconds/60,seconds%60)+" · "+rungLabel(progress?.rung ?: 0),color=c.secondary,fontSize=12.sp)
             Text(stringResource(R.string.t20_session_help),color=c.secondary,fontSize=12.sp,lineHeight=18.sp)
-            // Understanding what is memorised: the page's tafsir, from its first ayah, for after the recitation.
-            TextButton(onClick={tafsirAt=first},contentPadding=PaddingValues(0.dp)) {
-                Glyph("tafsir",c.mint,Modifier.size(18.dp));Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.f22_understand),color=c.mint,fontSize=14.sp,fontWeight=FontWeight.Bold)
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                // Understanding what is memorised: the page's tafsir, from its first ayah, for after the recitation.
+                TextButton(onClick={tafsirAt=first},contentPadding=PaddingValues(0.dp),modifier=Modifier.weight(1f)) {
+                    Glyph("tafsir",c.mint,Modifier.size(18.dp));Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.f22_understand),color=c.mint,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                }
+                RecordButton(s.id,page)
             }
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Text(stringResource(R.string.t20_reveal_all),Modifier.weight(1f),color=c.text,fontSize=14.sp)
@@ -871,4 +899,117 @@ private fun shareCertificate(context: android.content.Context,name: String,what:
             }
         },confirmButton={TextButton(onClick=onBack) {Text(stringResource(R.string.mushaf_done))}})
     }
+}
+
+/** The child's record as a file, sent with any app (a message, an email, Bluetooth); opened in Najwa on the other phone. */
+internal fun sendRecord(context: android.content.Context,s: Student) {
+    val dir=java.io.File(context.cacheDir,"shared").apply {mkdirs()}
+    val safe=s.name.filter {it.isLetterOrDigit()}.ifBlank {"hifz"}
+    val file=java.io.File(dir,"najwa-hifz-$safe.json")
+    file.writeText(TahfizStore.exportText(s))
+    val uri=androidx.core.content.FileProvider.getUriForFile(context,"${context.packageName}.adhan.files",file)
+    val send=Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM,uri)
+        .putExtra(Intent.EXTRA_TEXT,context.getString(R.string.c22_send_text,s.name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    runCatching {context.startActivity(Intent.createChooser(send,null))}
+}
+
+/** The recitations recorded in sessions: listen back to how the child sounded a week or a month ago. */
+@Composable private fun RecordingsCard(s: Student,d: Mushaf.Data) {
+    val context=LocalContext.current
+    val c=LocalPalette.current
+    var version by remember {mutableIntStateOf(0)}
+    val takes=remember(version) {org.najwa.app.platform.Recitations.list(context,s.id)}
+    var playing by remember {mutableStateOf<java.io.File?>(null)}
+    DisposableEffect(Unit) {onDispose {org.najwa.app.platform.Recitations.stopPlaying()}}
+    if(takes.isEmpty()) return
+    SectionTitle(stringResource(R.string.c22_recordings))
+    Panel(Modifier.fillMaxWidth().padding(bottom=8.dp),radius=22) {
+        Column(Modifier.padding(vertical=4.dp)) {
+            takes.take(12).forEach {t->
+                val on=playing==t.file
+                Row(Modifier.fillMaxWidth().clickable(role=Role.Button) {
+                    if(on) {org.najwa.app.platform.Recitations.stopPlaying();playing=null}
+                    else {org.najwa.app.platform.Recitations.play(t.file) {playing=null};playing=org.najwa.app.platform.Recitations.playing}
+                }.padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(34.dp).background(if(on) c.mint else c.selected,CircleShape),contentAlignment=Alignment.Center) {
+                        Text(if(on) "■" else "▶",color=if(on) c.bg else c.mint,fontSize=13.sp)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(pageTitle(d,t.page),color=c.text,fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        Text(localizedUiDate(t.at.toLocalDate())+" · "+numberText(R.string.c22_seconds,(t.file.length()/8000).toInt()),color=c.secondary,fontSize=11.sp)
+                    }
+                    TextButton(onClick={if(on) org.najwa.app.platform.Recitations.stopPlaying();t.file.delete();playing=null;version++}) {
+                        Text(stringResource(R.string.t20_delete),color=c.amber,fontSize=12.sp)
+                    }
+                }
+            }
+        }
+    }
+    Text(stringResource(R.string.c22_recordings_private),color=c.secondary,fontSize=11.sp,lineHeight=16.sp)
+}
+
+/** The teacher's circle: every child in one list, the oldest waiting review first, and the week's report for all. */
+@Composable private fun TeacherCircle(students: List<Student>,onStudent: (String)->Unit) {
+    val context=LocalContext.current
+    val c=LocalPalette.current
+    val day=today()
+    val rows=remember(students,day) {TahfizCircle.today(students,day)}
+    Panel(Modifier.fillMaxWidth().padding(bottom=12.dp),radius=24) {
+        Column(Modifier.padding(vertical=6.dp)) {
+            rows.forEachIndexed {i,row->
+                val s=row.student; val a=studentAccent(s.color)
+                Row(Modifier.fillMaxWidth().clickable(role=Role.Button) {onStudent(s.id)}.padding(horizontal=14.dp,vertical=10.dp),
+                    verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Avatar(s,a,36)
+                    Column(Modifier.weight(1f)) {
+                        Text(s.name,color=c.text,fontSize=15.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        Text(listOfNotNull(
+                            if(row.due>0) numberText(R.string.c22_due_reviews,row.due) else stringResource(R.string.c22_nothing_due),
+                            if(row.wantsNew) stringResource(R.string.c22_wants_new) else null,
+                            numberText(R.string.c22_memorized,s.memorized)).joinToString(" · "),color=c.secondary,fontSize=12.sp,maxLines=2)
+                    }
+                    if(row.overdueDays>0) Text(numberText(R.string.c22_late_days,row.overdueDays),Modifier.background(c.amber.copy(alpha=.16f),RoundedCornerShape(99.dp)).padding(horizontal=10.dp,vertical=4.dp),
+                        color=c.amber,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                }
+                if(i<rows.lastIndex) HorizontalDivider(color=c.border,modifier=Modifier.padding(horizontal=14.dp))
+            }
+        }
+    }
+    Action(stringResource(R.string.c22_circle_report),Modifier.fillMaxWidth().padding(bottom=12.dp)) {
+        val text=circleReport(context,students,day)
+        runCatching {context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),null))}
+    }
+}
+
+/** The circle's week in plain text, one line per child, for the parents' group or the mosque. */
+internal fun circleReport(context: android.content.Context,students: List<Student>,day: LocalDate): String {
+    fun n(v: Int)=org.najwa.app.platform.Counts.digits(context,v.toString())
+    val lines=TahfizCircle.week(students,day).mapIndexed {i,w->
+        "${n(i+1)}. ${w.name}: "+context.getString(R.string.c22_report_line,n(w.newPages),n(w.reviews),n(w.links),w.average?.let {n(it)} ?: "—",n(w.memorized),n(w.days))
+    }
+    return (listOf(context.getString(R.string.c22_report_title),"")+lines+listOf("",context.getString(R.string.c22_report_footer))).joinToString("\n")
+}
+
+/** Records the recitation while the parent listens; the take is kept with the child's sessions. */
+@Composable private fun RecordButton(student: String,page: Int) {
+    val context=LocalContext.current
+    val c=LocalPalette.current
+    var rec by remember {mutableStateOf<org.najwa.app.platform.Recitations.Recording?>(null)}
+    var saved by remember {mutableStateOf(false)}
+    var started by remember {mutableLongStateOf(0L)}
+    var seconds by remember {mutableIntStateOf(0)}
+    LaunchedEffect(rec) {while(rec!=null) {seconds=((SystemClock.elapsedRealtime()-started)/1000).toInt();delay(500)}}
+    DisposableEffect(Unit) {onDispose {rec?.stop()}}
+    fun begin() {
+        rec=org.najwa.app.platform.Recitations.start(context,student,page)
+        started=SystemClock.elapsedRealtime();saved=false
+    }
+    val ask=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {ok->if(ok) begin()}
+    val on=rec!=null
+    val label=when {on->numberText(R.string.c22_recording,seconds/60,seconds%60);saved->stringResource(R.string.c22_saved);else->stringResource(R.string.c22_record)}
+    Text(label,Modifier.clip(RoundedCornerShape(99.dp)).background(if(on) c.amber.copy(alpha=.18f) else c.selected).clickable(role=Role.Button) {
+        if(on) {saved=rec?.stop()==true;rec=null}
+        else if(androidx.core.content.ContextCompat.checkSelfPermission(context,android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED) begin()
+        else ask.launch(android.Manifest.permission.RECORD_AUDIO)
+    }.padding(horizontal=12.dp,vertical=8.dp),color=if(on) c.amber else c.text,fontSize=13.sp,fontWeight=FontWeight.Bold)
 }

@@ -194,9 +194,9 @@ private enum class QuranPart(val label: Int) {KHATMA(R.string.q19_tab_khatma),SU
     var query by rememberSaveable {mutableStateOf("")}
     BackHandler(query.isNotEmpty()) {query=""}
     Row(verticalAlignment=Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) {PageHeading(stringResource(R.string.mushaf_title),stringResource(R.string.mushaf_intro))}
+        Column(Modifier.weight(1f)) {PageHeading(stringResource(R.string.mushaf_title),stringResource(R.string.mushaf_intro))}
         val settingsLabel=stringResource(R.string.qs20_title)
-        Box(Modifier.padding(top=12.dp).size(48.dp).clip(CircleShape).clickable(role=Role.Button,onClick=onSettings).semantics {contentDescription=settingsLabel},
+        Box(Modifier.padding(top=20.dp).size(48.dp).clip(CircleShape).clickable(role=Role.Button,onClick=onSettings).semantics {contentDescription=settingsLabel},
             contentAlignment=Alignment.Center) {Glyph("settings",c.text,Modifier.size(22.dp))}
     }
     SearchField(query) {query=it}

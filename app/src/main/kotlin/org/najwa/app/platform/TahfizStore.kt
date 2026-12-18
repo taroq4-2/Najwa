@@ -46,6 +46,24 @@ object TahfizStore {
         file(context).write(JSONObject().put("version",1).put("students",JSONArray(list.map(::json))).apply {if(code!=null)put("code",code)})
     }
 
+    // ── A child's record carried to another phone: a small JSON file, merged on arrival ──
+    const val SHARE_KIND="najwa-hifz"
+    fun exportText(s: Student): String=JSONObject().put("kind",SHARE_KIND).put("version",1).put("student",json(s)).toString()
+    /** The child in a shared file, or null when the file is not one. */
+    fun importText(text: String): Student?=runCatching {
+        val j=JSONObject(text)
+        if(j.optString("kind")!=SHARE_KIND) null else student(j.getJSONObject("student"))
+    }.getOrNull()
+    /** Adds the child, or joins the record with the one already here. True when it was joined. */
+    @Synchronized fun receive(context: Context,incoming: Student): Boolean {
+        val here=find(context,incoming.id)
+        save(context,if(here==null) incoming else TahfizCircle.merge(here,incoming))
+        return here!=null
+    }
+    /** The teacher's view: compact rows ordered by what is waiting. */
+    fun teacherMode(context: Context)=context.getSharedPreferences("tahfiz_view",Context.MODE_PRIVATE).getBoolean("teacher",false)
+    fun setTeacherMode(context: Context,on: Boolean)=context.getSharedPreferences("tahfiz_view",Context.MODE_PRIVATE).edit().putBoolean("teacher",on).apply()
+
     private fun json(s: Student)=JSONObject().put("id",s.id).put("name",s.name).put("color",s.color).put("direction",s.direction.name)
         .put("newPerWeek",s.newPerWeek).put("promise",s.promise).put("promiseAt",s.promiseAt).put("started",s.started?.toString() ?: "")
         .put("pages",JSONObject().apply {s.pages.forEach {(page,p)->put(page.toString(),JSONArray(listOf(p.rung,p.due.toString(),p.sessions,p.lastScore)))}})
