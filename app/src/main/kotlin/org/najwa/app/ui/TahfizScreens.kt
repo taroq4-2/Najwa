@@ -533,7 +533,7 @@ private fun weeklyReport(context: android.content.Context,s: Student,d: Mushaf.D
                     Glyph("tafsir",c.mint,Modifier.size(18.dp));Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.f22_understand),color=c.mint,fontSize=14.sp,fontWeight=FontWeight.Bold)
                 }
-                RecordButton(s.id,page)
+                if (LocalContext.current.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_MICROPHONE)) RecordButton(s.id,page)
             }
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Text(stringResource(R.string.t20_reveal_all),Modifier.weight(1f),color=c.text,fontSize=14.sp)

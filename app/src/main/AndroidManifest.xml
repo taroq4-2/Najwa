@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Recording a child's recitation in the family hifz circle, only while the parent records. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Not required: on a device with no microphone Najwa installs as before, without the record button. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
