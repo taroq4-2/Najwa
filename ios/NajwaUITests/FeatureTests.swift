@@ -563,10 +563,16 @@ final class FeatureTests3: FeatureBase {
             field.tap(); field.typeText("300")
             let cash = app.textFields["Cash in hand and in accounts"].firstMatch
             if cash.exists { cash.tap(); cash.typeText("40000") }
+            // The keyboard covers the tab bar: put it away first.
+            app.navigationBars.firstMatch.staticTexts.firstMatch.tap()
+            for _ in 0..<2 { app.swipeDown(); sleep(1) }
             sleep(1); shot("zakat-due")
         } else { XCTFail("the zakat calculator") }
 
         tab("Mushaf"); sleep(3)
+        // An earlier test may have left the Hifz part open.
+        let khatma = app.segmentedControls.buttons["Khatma"].firstMatch
+        if khatma.waitForExistence(timeout: 4) { khatma.tap(); sleep(1) }
         let ponder = app.buttons["quran.ponder"].firstMatch
         for _ in 0..<6 where !(ponder.exists && ponder.isHittable) { app.swipeUp(); sleep(1) }
         guard ponder.exists else { return XCTFail("the ponder card") }
