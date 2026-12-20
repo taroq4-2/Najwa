@@ -51,7 +51,7 @@ import org.najwa.core.Tafsir
     val v=d.verses[index]
     val surah=d.surahs[v.sura-1]
     val text=remember(index) {TafsirStore.of(context,v.sura,v.aya).orEmpty()}
-    val glosses=remember(text) {Tafsir.glosses(text)}
+    val glosses=remember(text) {Tafsir.glosses(text) {findPhrase(d.displayText(v),it)!=null}}
     var lit by remember(index) {mutableStateOf<Int?>(null)}
     var whole by remember {mutableStateOf(false)}
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)) {
