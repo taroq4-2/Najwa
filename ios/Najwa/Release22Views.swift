@@ -235,7 +235,7 @@ struct TafsirView: View {
             if let m = model.mushaf, m.verses.indices.contains(index) {
                 let v = m.verses[index]
                 let text = TafsirStore.text(v.sura, v.aya) ?? ""
-                let glosses = Tafsir.glosses(text)
+                let glosses = Tafsir.glosses(text) { findPhrase(v.text, $0) != nil }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         ayah(v, glosses)

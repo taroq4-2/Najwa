@@ -25,24 +25,41 @@ public enum Tafsir {
         while let l = t.last, " ،,:".contains(l) { t.removeLast() }
         return t.trimmingCharacters(in: .whitespaces)
     }
-    /// The tafsir as phrase → meaning steps, in order.
-    public static func glosses(_ text: String) -> [Gloss] {
+    /// Words before a quote that show it is another verse brought as evidence, not a phrase of this ayah.
+    private static let citing = ["بدليل", "قال تعالى", "قوله تعالى", "كقوله", "لقوله"]
+
+    /// The tafsir as phrase → meaning steps, in order. A verse quoted from elsewhere as evidence stays inside
+    /// the step it supports; `inAyah`, when given, also keeps there a comparison («كـ…») that is not in this ayah.
+    public static func glosses(_ text: String, inAyah: ((String) -> Bool)? = nil) -> [Gloss] {
         let chars = Array(text)
-        guard let firstOpen = chars.firstIndex(of: "«") else { let t = tidy(text); return t.isEmpty ? [] : [Gloss("", t)] }
         var out: [Gloss] = []
+        for (g, open) in steps(chars) {
+            let before = String(chars[..<open]).trimmingCharacters(in: .whitespaces)
+            let cited = !g.phrase.isEmpty && !out.isEmpty
+                && (citing.contains { before.hasSuffix($0) } || (inAyah.map { g.phrase.hasPrefix("ك") && !$0(g.phrase) } ?? false))
+            if cited, let p = out.popLast() {
+                out.append(Gloss(p.phrase, [p.meaning, "«" + g.phrase + "»", g.meaning].filter { !$0.isEmpty }.joined(separator: " ")))
+            } else { out.append(g) }
+        }
+        return out
+    }
+
+    private static func steps(_ chars: [Character]) -> [(Gloss, Int)] {
+        guard let firstOpen = chars.firstIndex(of: "«") else { let t = tidy(String(chars)); return t.isEmpty ? [] : [(Gloss("", t), 0)] }
+        var out: [Gloss] = [], at: [Int] = []
         let intro = tidy(String(chars[..<firstOpen]))
-        if !intro.isEmpty { out.append(Gloss("", intro)) }
+        if !intro.isEmpty { out.append(Gloss("", intro)); at.append(0) }
         var i = firstOpen
         while i < chars.count, let open = chars[i...].firstIndex(of: "«") {
             guard let close = chars[(open + 1)...].firstIndex(of: "»") else { break }
             let next = chars[(close + 1)...].firstIndex(of: "«") ?? chars.count
             let phrase = String(chars[(open + 1)..<close]).trimmingCharacters(in: .whitespaces)
             let meaning = tidy(String(chars[(close + 1)..<next]))
-            if !phrase.isEmpty { out.append(Gloss(phrase, meaning)) }
+            if !phrase.isEmpty { out.append(Gloss(phrase, meaning)); at.append(open) }
             i = next
         }
         // A phrase left without a meaning takes the one after it.
         for k in out.indices.reversed() where out[k].meaning.isEmpty && k + 1 < out.count { out[k] = Gloss(out[k].phrase, out[k + 1].meaning) }
-        return out.filter { !$0.meaning.isEmpty || !$0.phrase.isEmpty }
+        return out.indices.filter { !out[$0].meaning.isEmpty || !out[$0].phrase.isEmpty }.map { (out[$0], at[$0]) }
     }
 }
