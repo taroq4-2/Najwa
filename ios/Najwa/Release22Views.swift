@@ -88,6 +88,15 @@ struct ZakatView: View {
             Text(t: "z22_note").font(.caption2).foregroundStyle(Ui.secondary).multilineTextAlignment(.center).padding(.vertical, 6)
         }
         .onChange(of: input) { _, i in ZakatStore.save(i) }
+        // The number pad has no key to close it: a button above it, and scrolling puts it away too.
+        .scrollDismissesKeyboard(.immediately)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button(T("mushaf_done")) { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                    .accessibilityIdentifier("zakat.keyboardDone")
+            }
+        }
     }
     private func head(_ title: String, _ help: String) -> some View {
         VStack(alignment: .leading, spacing: 2) { Text(t: title).font(.headline); Text(t: help).font(.caption).foregroundStyle(Ui.secondary) }

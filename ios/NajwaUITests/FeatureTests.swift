@@ -563,9 +563,11 @@ final class FeatureTests3: FeatureBase {
             field.tap(); field.typeText("300")
             let cash = app.textFields["Cash in hand and in accounts"].firstMatch
             if cash.exists { cash.tap(); cash.typeText("40000") }
-            // The keyboard covers the tab bar: put it away first.
-            app.navigationBars.firstMatch.staticTexts.firstMatch.tap()
-            for _ in 0..<2 { app.swipeDown(); sleep(1) }
+            // The keyboard covers the tab bar: put it away with the button above it.
+            let done = app.buttons["zakat.keyboardDone"].firstMatch
+            XCTAssertTrue(done.waitForExistence(timeout: 4), "the button that closes the number pad")
+            done.tap(); sleep(1)
+            XCTAssertFalse(app.keyboards.firstMatch.exists, "the number pad is closed")
             sleep(1); shot("zakat-due")
         } else { XCTFail("the zakat calculator") }
 
