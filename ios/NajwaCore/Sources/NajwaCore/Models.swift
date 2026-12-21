@@ -104,7 +104,7 @@ public struct City: Codable, Equatable, Hashable, Sendable {
     public static let jeddah = City(name: readsArabic ? "جدة" : "Jeddah", latitude: 21.5433, longitude: 39.1728, zone: "Asia/Riyadh", countryCode: "SA")
 }
 
-public let defaultIqamaMinutes: [Prayer: Int] = [.fajr: 20, .dhuhr: 15, .asr: 15, .maghrib: 5, .isha: 15]
+public let defaultIqamaMinutes: [Prayer: Int] = [.fajr: 25, .dhuhr: 20, .asr: 20, .maghrib: 10, .isha: 20]
 public let defaultSilenceMinutes: [Prayer: Int] = [.fajr: 35, .dhuhr: 30, .asr: 30, .maghrib: 20, .isha: 30]
 public let defaultFridayLeadMinutes = 30
 /// Gap kept between iqama and the end of the prayer window.

@@ -39,6 +39,14 @@ public enum NajwaFormat {
             case "ذكرًا", "أذكار": new = few ? "أذكار" : n % 100 < 3 ? "ذكر" : "ذكرًا"
             case let w: new = n == 1 ? String(w.dropLast()) : w
             }
+            // One minute is «دقيقة واحدة» and two «دقيقتين», never «1 دقيقة».
+            let alone: [String: (String, String)] = ["دقيقة": ("دقيقة واحدة", "دقيقتين"), "دقائق": ("دقيقة واحدة", "دقيقتين"),
+                                                     "ثانية": ("ثانية واحدة", "ثانيتين"), "ثوانٍ": ("ثانية واحدة", "ثانيتين"),
+                                                     "مرة": ("مرة واحدة", "مرتين"), "مرات": ("مرة واحدة", "مرتين")]
+            if (1...2).contains(n), let words = alone[String(out[word])], let whole = Range(m.range, in: out) {
+                out.replaceSubrange(whole, with: n == 1 ? words.0 : words.1)
+                continue
+            }
             out.replaceSubrange(word, with: new)
         }
         return out

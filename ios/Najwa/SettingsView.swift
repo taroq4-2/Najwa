@@ -256,7 +256,11 @@ struct PageLink<Label: View>: View {
 /// The page behind a settings tile, from wherever it is opened.
 struct SettingsPageView: View {
     let page: SettingsPage
-    var body: some View { if page == .share { content } else { content.readableForm() } }
+    var body: some View {
+        // A title too long for the large bar would be cut off: it moves into the bar, whole.
+        let mode: NavigationBarItem.TitleDisplayMode = T(page.key).count > 20 ? .inline : .automatic
+        if page == .share { content.navigationBarTitleDisplayMode(mode) } else { content.readableForm().navigationBarTitleDisplayMode(mode) }
+    }
     @ViewBuilder private var content: some View {
         switch page {
         case .times: CalculationView()
@@ -833,36 +837,66 @@ extension String { var nonEmpty: String? { isEmpty ? nil : self } }
 
 // MARK: Silence
 
-/// The phone's silence at prayer, in the order it is needed: its state, when it starts, which prayers, and now.
+/// The phone's silence at prayer, in three steps a first-time user can follow: add the shortcut, make it start
+/// with every adhan, try it. Each step shows a check once Najwa has seen it work, so nobody wonders whether it is set.
 struct SilenceView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var trial: String?
     var body: some View {
-        let ready = PrayerSilence.ready
+        let ready = PrayerSilence.ready, auto = PrayerSilence.automationSeen
         Form {
             Section {
                 HStack(spacing: 14) {
-                    Image(systemName: ready ? "moon.zzz.fill" : "moon.fill").font(.title).foregroundStyle(.white).frame(width: 58, height: 58)
-                        .background(LinearGradient(colors: [Color(hex: 0x8F7BE8), Color(hex: 0x4B3DA6)], startPoint: .top, endPoint: .bottom), in: Circle())
+                    Image(systemName: auto ? "checkmark.seal.fill" : ready ? "moon.zzz.fill" : "moon.fill").font(.title).foregroundStyle(.white).frame(width: 58, height: 58)
+                        .background(LinearGradient(colors: auto ? [Color(hex: 0x3EB28C), Color(hex: 0x126D53)] : [Color(hex: 0x8F7BE8), Color(hex: 0x4B3DA6)], startPoint: .top, endPoint: .bottom), in: Circle())
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(SilenceNote.until(model.now).map { T("silent_until_ios", model.time($0)) } ?? T(ready ? "silence_ready_ios" : "silence_setup_ios")).font(.headline)
-                        Text(t: ready ? "silence_ready_short_ios" : "silence_setup_help_ios").font(.footnote).foregroundStyle(Ui.secondary)
+                        Text(SilenceNote.until(model.now).map { T("silent_until_ios", model.time($0)) } ?? T(auto ? "silence_auto_on_ios" : ready ? "silence_ready_ios" : "silence_setup_ios")).font(.headline)
+                        Text(t: auto ? "silence_auto_on_help_ios" : ready ? "silence_ready_short_ios" : "silence_setup_help_ios").font(.footnote).foregroundStyle(Ui.secondary)
                     }
                 }
                 .padding(.vertical, 6)
-                if !ready, let link = PrayerSilence.link {
-                    SilenceStep(1, T("silence_first1_ios"))
-                    Link(destination: link) { Label { Text(t: "silence_add_ios") } icon: { Image(systemName: "plus.circle.fill").foregroundStyle(.white) }.font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }.prominent()
-                    SilenceStep(2, T("silence_first2_ios"))
-                }
-                Button { PrayerSilence.run(model.prefs, minutes: 1) } label: { Label("silence.test", systemImage: "play.circle").frame(maxWidth: .infinity).padding(.vertical, 4) }.buttonStyle(.glass)
             }
-            .listRowSeparator(.hidden)
-            if !ready && PrayerSilence.link == nil { SilenceByHand() }
+            // The Silence button and the automation both answer the adhan alert: a prayer without one is never silenced.
+            let unheard = Prayer.daily.filter { model.prefs.silencePrayers.contains($0) && !(model.prefs.adhanNotifications && model.prefs.adhanPrayers.contains($0)) }
+            if !unheard.isEmpty {
+                Section {
+                    Label(T("silence_needs_adhan_ios", unheard.map(\.name).joined(separator: T("list_separator_ios"))), systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline).foregroundStyle(Ui.amber)
+                    Button {
+                        model.prefs.adhanNotifications = true
+                        model.prefs.adhanPrayers.formUnion(unheard)
+                    } label: { Label(T("silence_turn_on_adhan_ios"), systemImage: "bell.badge.fill") }
+                }
+            }
             Section {
-                Toggle(isOn: $model.prefs.silenceButton) { two("silence_by_button_ios", "silence_by_button_help_ios") }
-                NavigationLink { SilenceAutoView() } label: { two("silence_notify_title_ios", "silence_by_itself_help_ios") }
-            } header: { Text(t: "silence_when_ios") } footer: { Text(t: "silence_when_help_ios") }
+                // 1 · The shortcut, in one tap.
+                SilenceStage(1, T("silence_stage1_ios"), done: ready) {
+                    if !ready, PrayerSilence.canAdd {
+                        AddSilenceButton()
+                        Text(t: PrayerSilence.usesLink ? "silence_first2_ios" : "silence_file_help_ios").font(.footnote).foregroundStyle(Ui.secondary)
+                    }
+                    Button { PrayerSilence.run(model.prefs, minutes: 1) } label: { Label("silence.test", systemImage: "play.circle").frame(maxWidth: .infinity).padding(.vertical, 4) }.buttonStyle(.glass)
+                }
+                // 2 · With every adhan, by itself.
+                SilenceStage(2, T("silence_stage2_ios"), done: auto) {
+                    if !auto, #available(iOS 27, *) { SilenceLinkAdhan() }
+                    NavigationLink { SilenceAutoView() } label: { two(auto ? "silence_notify_title_ios" : "silence_more_ways_ios", "silence_by_itself_help_ios") }
+                }
+                // 3 · Seen working, in a minute and a half.
+                SilenceStage(3, T("silence_stage3_ios"), done: false) {
+                    Button {
+                        Task {
+                            let prayer = await NotificationScheduler.trial(model.prefs)
+                            if let prayer, model.prefs.timerAdhan || model.prefs.timerIqama { _ = await PrayerTimers.demo(model.prefs, minutes: 0.5, prayer: prayer) }
+                            trial = prayer != nil ? T("silence_trial_sent_ios") : T("status_needs_ios")
+                        }
+                    } label: { Label(T("trial_start"), systemImage: "bell.and.waves.left.and.right").frame(maxWidth: .infinity).padding(.vertical, 4) }.buttonStyle(.glass)
+                    if let trial { Text(trial).font(.footnote).foregroundStyle(Ui.secondary) }
+                }
+            } header: { Text(t: "silence_steps_ios") }
+            .listRowSeparator(.hidden)
+            if !ready && !PrayerSilence.canAdd { SilenceByHand() }
             Section {
                 PrayerChips(selection: $model.prefs.silencePrayers)
                 let today = model.days.first { $0.date == CivilDate(model.now, in: model.prefs.city.timeZone) }
@@ -870,16 +904,46 @@ struct SilenceView: View {
                     LabeledContent(model.prefs.prayerName(e), value: model.time(e.time) + " – " + model.time(e.time.addingTimeInterval(Double(model.prefs.window(e)) * 60)))
                 }
                 PageLink(.iqama) { Text("alerts.prayer_window") }
-            } header: { Text(t: "silence_prayers_ios") }
+            } header: { Text(t: "silence_prayers_ios") } footer: { Text(t: "silence_follows_adhan_ios") }
+            Section {
+                Toggle(isOn: $model.prefs.silenceButton) { two("silence_by_button_ios", "silence_by_button_help_ios") }
+            } header: { Text(t: "silence_when_ios") } footer: { Text(t: "silence_when_help_ios") }
             Section {
                 HStack(spacing: 8) { ForEach([15, 30, 60], id: \.self) { m in Button(T("minutes_ios", model.number(m))) { PrayerSilence.run(model.prefs, minutes: m) }.buttonStyle(.bordered).frame(maxWidth: .infinity) } }
             } header: { Text(t: "silence_now_ios") } footer: { Text(t: "silence_now_help_ios") }
             Section { NavigationLink { SilenceMoreView() } label: { two("silence_more_ios", "silence_more_help_ios") } }
         }
         .navigationTitle(T("silence_phone_ios"))
+        // Opened from the home page too: a title too long for the large bar moves into the bar, whole.
+        .navigationBarTitleDisplayMode(T("silence_phone_ios").count > 20 ? .inline : .automatic)
     }
     private func two(_ title: String, _ help: String) -> some View {
         VStack(alignment: .leading, spacing: 2) { Text(t: title); Text(t: help).font(.caption).foregroundStyle(Ui.secondary) }
+    }
+}
+
+/// One step of the silence setup: its number, or a check once it works, and what it needs.
+private struct SilenceStage<Content: View>: View {
+    @EnvironmentObject private var model: AppModel
+    let number: Int, title: String, done: Bool
+    let content: Content
+    init(_ number: Int, _ title: String, done: Bool, @ViewBuilder content: () -> Content) { self.number = number; self.title = title; self.done = done; self.content = content() }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(done ? Madar.green : Ui.solid)
+                    if done { Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white) } else { Text(model.number(number)).font(.caption.bold()).foregroundStyle(.white) }
+                }
+                .frame(width: 26, height: 26).accessibilityHidden(true)
+                Text(title).font(.headline).foregroundStyle(done ? Ui.secondary : Ui.text)
+                Spacer(minLength: 0)
+                if done { Text(t: "silence_step_done_ios").font(.caption.weight(.semibold)).foregroundStyle(Madar.green) }
+            }
+            .accessibilityElement(children: .combine)
+            content
+        }
+        .padding(.vertical, 4)
     }
 }
 
@@ -918,7 +982,7 @@ struct SilenceMoreView: View {
     var body: some View {
         Form {
             Section { LabeledContent("silence.shortcut_name") { TextField("silence.shortcut_name", text: $model.prefs.silenceShortcutName).multilineTextAlignment(.trailing) } }
-            if PrayerSilence.ready, let link = PrayerSilence.link { Section { Link(destination: link) { Label(T("silence_add_ios"), systemImage: "plus.circle") } } }
+            if PrayerSilence.ready, PrayerSilence.canAdd { Section { AddSilenceButton(plain: true) } }
             SilenceByHand()
             Section {
                 ForEach(1...3, id: \.self) { i in SilenceStep(i, T("silence_portable\(i)_ios")) }
@@ -1041,7 +1105,7 @@ struct CompanionView: View {
                 if model.prefs.goalKind != .off {
                     Picker(T("goal_title"), selection: $model.prefs.goalValue) { ForEach(Array(Set(presets + [model.prefs.goalValue])).sorted(), id: \.self) { Text(model.number($0)).tag($0) } }
                     LabeledContent(T("goal_custom")) {
-                        TextField(T("goal_custom"), value: $model.prefs.goalValue, format: .number.grouping(.never)).keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                        TextField(T("goal_custom"), value: $model.prefs.goalValue, format: .number.grouping(.never)).keyboardType(.numberPad).multilineTextAlignment(.trailing).keypadDone()
                             .onChange(of: model.prefs.goalValue) { _, v in model.prefs.goalValue = min(max(v, 1), 1_000_000_000) }
                     }
                 }
@@ -1199,6 +1263,20 @@ struct InfoView: View {
                 }
                 Section { NavigationLink(T("contact_title_ios")) { ContactView() } }
             } else {
+                Section { AboutHero() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                Section(T("about_principles_title_ios")) {
+                    ForEach(AboutHero.principles, id: \.0) { item in
+                        HStack(alignment: .top, spacing: 14) {
+                            IconBadge(symbol: item.1, color: item.2, size: 40)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(t: "about_\(item.0)_title_ios").font(.headline)
+                                Text(t: "about_\(item.0)_ios").font(.subheadline).foregroundStyle(Ui.secondary)
+                            }
+                        }
+                        .padding(.vertical, 4).accessibilityElement(children: .combine)
+                    }
+                    Link(destination: URL(string: "https://github.com/taroq4-2/Najwa")!) { Label(T("about_source_code_ios"), systemImage: "chevron.left.forwardslash.chevron.right") }
+                }
                 Section {
                     PageLink(.privacy) { Label(T("privacy_title_page"), systemImage: SettingsPage.privacy.symbol) }
                     PageLink(.contact) { Label(T("contact_title_ios"), systemImage: SettingsPage.contact.symbol) }
@@ -1217,6 +1295,32 @@ struct InfoView: View {
             }
         }
         .navigationTitle(T(kind == .privacy ? "privacy_title_page" : "about_title_page"))
+    }
+}
+
+/// The top of About: the mark, the name, what Najwa is for, and its version.
+struct AboutHero: View {
+    /// What Najwa stands for, each with its mark and colour.
+    static let principles: [(String, String, Color)] = [
+        ("p1", "building.columns.fill", Color(hex: 0x2F9C7A)),
+        ("p2", "slider.horizontal.3", Color(hex: 0x4F7FB8)),
+        ("p3", "hand.thumbsup.fill", Color(hex: 0xC8893A)),
+        ("p4", "chevron.left.forwardslash.chevron.right", Color(hex: 0x7C6BD6)),
+        ("p5", "lock.shield.fill", Color(hex: 0xB0506A)),
+    ]
+    var body: some View {
+        VStack(spacing: 10) {
+            NajwaMark().fill(LinearGradient(colors: [Madar.mint, Madar.green], startPoint: .top, endPoint: .bottom))
+                .frame(width: 54, height: 64).padding(26)
+                .glassEffect(.regular.tint(Madar.green.opacity(0.18)), in: .circle)
+                .accessibilityHidden(true)
+            Text(t: "system_brand").font(.largeTitle.weight(.bold))
+            Text(t: "about_hero_tagline_ios").font(.subheadline).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
+            Text(verbatim: T("about_version_ios", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") + " · " + T("about_open_source_ios"))
+                .font(.caption.weight(.semibold)).foregroundStyle(Madar.green)
+                .padding(.horizontal, 12).padding(.vertical, 6).background(Madar.green.opacity(0.12), in: Capsule())
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 18)
     }
 }
 
@@ -1338,6 +1442,85 @@ struct ManualCityView: View {
             }
             .navigationTitle(T("city_manual_ios")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(T("common_close")) } }
+        }
+    }
+}
+
+
+/// Adds the silence shortcut: the shared link opens Shortcuts at once; the copy inside Najwa goes through the share sheet,
+/// where «Shortcuts» takes it. Either way the shortcut's first step is Najwa's own.
+struct AddSilenceButton: View {
+    var plain = false
+    var body: some View {
+        if PrayerSilence.usesLink, let link = PrayerSilence.link {
+            if plain { Link(destination: link) { Label(T("silence_add_ios"), systemImage: "plus.circle") } }
+            else { Link(destination: link) { label }.prominent().accessibilityIdentifier("silence.add") }
+        } else if let file = PrayerSilence.file {
+            if plain { ShareLink(item: file) { Label(T("silence_add_ios"), systemImage: "plus.circle") } }
+            else { ShareLink(item: file) { label }.prominent().accessibilityIdentifier("silence.add") }
+        }
+    }
+    private var label: some View {
+        Label { Text(t: "silence_add_ios") } icon: { Image(systemName: "plus.circle.fill").foregroundStyle(.white) }
+            .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+    }
+}
+
+
+/// Step 2 in place: one tap copies the adhan's words and opens Shortcuts, where four short steps link the silence
+/// to every adhan alert. iOS lets no app make that automation itself; this is as near to one tap as it allows.
+/// One tap: Shortcuts opens the adhan automation, trigger and all; "Add Shortcut" sets it, and iPhone asks only that
+/// it be switched on once in Automation.
+@available(iOS 27, *)
+struct LinkAdhanButton: View {
+    var body: some View {
+        if let file = PrayerSilence.adhanFile {
+            ShareLink(item: file) {
+                Label { Text(t: "silence_link_adhan_ios") } icon: { Image(systemName: "bell.badge.waveform.fill").foregroundStyle(.white) }
+                    .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+            }.prominent().accessibilityIdentifier("silence.link")
+        }
+    }
+}
+
+@available(iOS 27, *)
+struct SilenceLinkAdhan: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var opened = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if PrayerSilence.adhanFile != nil {
+                LinkAdhanButton().simultaneousGesture(TapGesture().onEnded { opened = true })
+                Text(t: "silence_adhan_file_help_ios").font(.footnote).foregroundStyle(Ui.secondary)
+                DisclosureGroup(T("silence_adhan_by_hand_ios")) { steps }.font(.footnote)
+            } else {
+                Button {
+                    UIPasteboard.general.string = NotificationScheduler.adhanWords
+                    opened = true
+                    if let url = URL(string: "shortcuts://") { UIApplication.shared.open(url) }
+                } label: {
+                    Label { Text(t: "silence_link_adhan_ios") } icon: { Image(systemName: "bell.badge.waveform.fill").foregroundStyle(.white) }
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                }.prominent().accessibilityIdentifier("silence.link")
+                steps
+            }
+            if opened { Label(T("silence_link_back_ios"), systemImage: "checkmark.circle.fill").font(.footnote).foregroundStyle(Ui.mint) }
+        }
+    }
+    /// Setting it by hand, for a system that does not bring the trigger along.
+    private var steps: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            row(1, T("silence_notify1_ios"))
+            row(2, T("silence_notify2_ios", NotificationScheduler.adhanWords))
+            row(3, T("silence_notify3_ios"))
+            row(4, T("silence_notify4_ios", model.prefs.silenceShortcutName))
+        }
+    }
+    private func row(_ n: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(NajwaFormat.number(n, model.prefs)).font(.caption.weight(.bold)).foregroundStyle(.white)
+                .frame(width: 20, height: 20).background(Circle().fill(Ui.mint))
+            Text(text).font(.footnote).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

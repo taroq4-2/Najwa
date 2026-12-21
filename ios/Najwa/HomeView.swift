@@ -165,8 +165,8 @@ struct HomeView: View {
                 NajwaMark().fill(Ui.mint).frame(width: 21, height: 25).frame(width: 46, height: 46)
                     .glassEffect(.regular.tint(Madar.green.opacity(0.18)), in: .rect(cornerRadius: 16, style: .continuous)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("app.name").font(.system(.title, weight: .bold)).foregroundStyle(Ui.text).accessibilityAddTraits(.isHeader)
-                    Text(t: model.prefs.companion ? "brand_line" : "en_home_tagline").font(.caption2).foregroundStyle(Ui.secondary).lineLimit(2).minimumScaleFactor(0.85)
+                    Text("app.name").font(.system(.title, weight: .bold)).foregroundStyle(Ui.text).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
+                    Text(t: model.prefs.companion ? "brand_line" : "en_home_tagline").font(.caption2).foregroundStyle(Ui.secondary).lineLimit(3).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 4)
                 // Arrange home, right from home.
@@ -178,13 +178,15 @@ struct HomeView: View {
                 Button { showCity = true } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "mappin.and.ellipse").foregroundStyle(Ui.mint)
-                        Text(model.prefs.city.name).lineLimit(1).foregroundStyle(Ui.text)
+                        Text(model.prefs.city.name).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Ui.text).frame(maxWidth: 130)
                         Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Ui.secondary)
                     }
                     .font(.subheadline).padding(.horizontal, 14).padding(.vertical, 11)
+                    // The city is read at a glance: its whole name, up to a limit, and the tagline gives way.
+                    .fixedSize()
                     .glassEffect(.regular.interactive(), in: .capsule)
                 }
-                .buttonStyle(.plain).frame(maxWidth: 170, alignment: .trailing)
+                .buttonStyle(.plain)
             }
             HStack {
                 Text(NajwaFormat.hijri(model.now, zone: model.prefs.city.timeZone, offset: model.prefs.hijriOffset, digits: model.prefs.digits)).font(.footnote.weight(.bold)).foregroundStyle(Ui.mint)

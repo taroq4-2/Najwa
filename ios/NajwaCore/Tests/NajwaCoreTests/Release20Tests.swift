@@ -62,6 +62,23 @@ final class Release20Tests: XCTestCase {
         XCTAssertTrue(upcomingAlerts(from: now, prefs: Preferences(), days: 3, limit: 500).allSatisfy { $0.kind != .rawatibAfter })
     }
 
+    /// The day's harvest comes once a day with the rawatib reminders, after the isha prayer and its sunnah.
+    func testHarvestComesAfterIshaWithTheRawatib() throws {
+        var p = Preferences()
+        p.rawatibReminder = true
+        let now = CivilDate(year: 2026, month: 12, day: 15).utcStart
+        let all = upcomingAlerts(from: now, prefs: p, days: 3, limit: 500)
+        let harvest = all.filter { $0.kind == .dayHarvest }
+        XCTAssertEqual(harvest.count, 3)
+        for h in harvest {
+            XCTAssertEqual(h.event.prayer, .isha)
+            XCTAssertEqual(h.at, h.event.time.addingTimeInterval(TimeInterval((p.window(h.event) + 60) * 60)))
+            let after = try XCTUnwrap(all.first { $0.kind == .rawatibAfter && $0.event.prayer == .isha && $0.event.time == h.event.time })
+            XCTAssertGreaterThan(h.at, after.at)
+        }
+        XCTAssertTrue(upcomingAlerts(from: now, prefs: Preferences(), days: 3, limit: 500).allSatisfy { $0.kind != .dayHarvest })
+    }
+
     func testScoreWeighsEachMark() {
         XCTAssertEqual(TahfizScore.of(Array(repeating: .clean, count: 10)), 100)
         XCTAssertEqual(TahfizScore.of([.missed]), 0)

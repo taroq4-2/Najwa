@@ -161,7 +161,7 @@ struct SetupView: View {
             if timer {
                 GlassCard { HStack(spacing: 14) { IconBadge(symbol: "timer", color: Color(hex: 0xE08A2B)); Text(t: "setup_timer_note").font(.subheadline) } }
             }
-            GlassCard { HStack(spacing: 14) { IconBadge(symbol: "moon.fill", color: Color(hex: 0x6A5BD0)); Text(t: "setup_silence_note_ios").font(.subheadline) } }
+            SetupSilenceCard()
         }
     }
 
@@ -216,5 +216,47 @@ struct SetupView: View {
                 VStack(alignment: .leading, spacing: 2) { Text(title).font(.body.weight(.semibold)); Text(help).font(.caption).foregroundStyle(Ui.secondary) }
             }
         }
+    }
+}
+
+
+/// The phone's silence at prayer, set up from the very start: one tap to add it, one to try it.
+/// Once it works, linking it to every adhan is one more tap here; the steps by hand stay on its settings page.
+private struct SetupSilenceCard: View {
+    private var iOS27: Bool { if #available(iOS 27, *) { true } else { false } }
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.scenePhase) private var phase
+    @State private var ready = PrayerSilence.ready
+    var body: some View {
+        GlassCard(tint: Color(hex: 0x6A5BD0)) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 14) {
+                    IconBadge(symbol: ready ? "moon.zzz.fill" : "moon.fill", color: Color(hex: 0x6A5BD0))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t: "silence_phone_ios").font(.headline)
+                        Text(t: ready ? "setup_silence_ready_ios" : "setup_silence_help_ios").font(.caption).foregroundStyle(Ui.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    if ready { Image(systemName: "checkmark.seal.fill").font(.title2).foregroundStyle(Ui.mint).accessibilityLabel(T("silence_step_done_ios")) }
+                }
+                if !ready {
+                    if PrayerSilence.canAdd {
+                        AddSilenceButton()
+                        if !PrayerSilence.usesLink { Text(t: "silence_file_help_ios").font(.caption2).foregroundStyle(Ui.secondary) }
+                    }
+                    Button { PrayerSilence.run(model.prefs, minutes: 1) } label: {
+                        Label("silence.test", systemImage: "play.circle").frame(maxWidth: .infinity).padding(.vertical, 4)
+                    }.buttonStyle(.glass).accessibilityIdentifier("setup.silence.test")
+                    if PrayerSilence.adhanFile == nil || !iOS27 { Text(t: "setup_silence_later_ios").font(.caption2).foregroundStyle(Ui.secondary) }
+                } else if !PrayerSilence.automationSeen, PrayerSilence.adhanFile != nil, #available(iOS 27, *) {
+                    // Then, still from the start, linked to every adhan in one tap.
+                    LinkAdhanButton()
+                    Text(t: "silence_adhan_file_help_ios").font(.caption2).foregroundStyle(Ui.secondary)
+                }
+            }
+        }
+        // Back from Shortcuts: the trial may have just worked.
+        .onChange(of: phase) { _, p in if p == .active { ready = PrayerSilence.ready } }
+        .onChange(of: model.notice) { _, _ in ready = PrayerSilence.ready }
     }
 }

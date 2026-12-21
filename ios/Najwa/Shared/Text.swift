@@ -4,8 +4,24 @@ import NajwaCore
 /// A localized string by key, with printf arguments (`%1$@`, `%1$ld`). Keys shared with Android keep its names.
 func T(_ key: String, _ args: CVarArg...) -> String {
     let format = NSLocalizedString(key, comment: "")
-    if args.isEmpty { return NajwaFormat.render(format, DigitStyle.current) }
-    return NajwaFormat.render(NajwaFormat.agree(String(format: format, locale: nil, arguments: args)), DigitStyle.current)
+    if args.isEmpty { return rightToLeftStart(NajwaFormat.render(format, DigitStyle.current)) }
+    return rightToLeftStart(NajwaFormat.render(NajwaFormat.agree(String(format: format, locale: nil, arguments: args)), DigitStyle.current))
+}
+
+/// The app's language is written from right to left (Arabic, Urdu).
+private let appIsRightToLeft: Bool = {
+    let code = Bundle.main.preferredLocalizations.first ?? "ar"
+    return Locale.Language(identifier: code).characterDirection == .rightToLeft
+}()
+
+/// An Arabic or Urdu sentence that opens with a Latin word ("iPhone لا يسمح…") would otherwise be laid out
+/// from left to right, its words out of order and its lines hugging the left edge. A right-to-left mark keeps it in order.
+func rightToLeftStart(_ s: String) -> String {
+    guard appIsRightToLeft, let first = s.unicodeScalars.first(where: { $0.properties.isAlphabetic }),
+          first.value < 0x0590 || (0x1E00...0x2FFF).contains(first.value) else { return s }
+    // Only a sentence that also holds right-to-left letters: a name like "Siri" alone stays as it is.
+    guard s.unicodeScalars.contains(where: { (0x0590...0x08FF).contains($0.value) || (0xFB1D...0xFEFF).contains($0.value) }) else { return s }
+    return "\u{200F}" + s
 }
 
 /// The chosen digits, kept at hand for every text (the app refreshes it when the setting changes).

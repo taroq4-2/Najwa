@@ -133,6 +133,8 @@ class FeatureBase: XCTestCase {
     }
     /// A settings page by its own name in the code, not by a label other things share.
     func settings(_ page: String, file: StaticString = #filePath, line: UInt = #line) {
+        // Out of any page first: a page that does not scroll cannot bring back a shrunken tab bar.
+        for _ in 0..<4 where app.navigationBars.buttons["BackButton"].firstMatch.exists { app.navigationBars.buttons["BackButton"].firstMatch.tap(); sleep(1) }
         tab("Settings"); sleep(1)
         // Pages of a page: opened from the one they belong to.
         for _ in 0..<3 where !app.navigationBars["Settings"].exists { back() }
@@ -504,7 +506,8 @@ final class FeatureTests3: FeatureBase {
         XCTAssertTrue(hifz.waitForExistence(timeout: 6), "the Hifz tab")
         hifz.tap(); sleep(1)
         let begin = app.buttons["hifz.start"].firstMatch
-        for _ in 0..<6 where !(begin.exists && begin.isHittable) { app.swipeUp(); sleep(1) }
+        // Clear of the next-prayer bar that floats above the tabs, not only "hittable".
+        for _ in 0..<8 where !(begin.exists && begin.isHittable && begin.frame.maxY < app.frame.maxY - 175) { app.swipeUp(); sleep(1) }
         shot("hifz-landing")
         guard begin.exists else { return XCTFail("the start button") }
         begin.tap(); sleep(1); shot("tahfiz-empty")
@@ -563,8 +566,11 @@ final class FeatureTests3: FeatureBase {
             field.tap(); field.typeText("300")
             let cash = app.textFields["Cash in hand and in accounts"].firstMatch
             if cash.exists { cash.tap(); cash.typeText("40000") }
-            // The keyboard covers the tab bar: put it away first.
-            app.navigationBars.firstMatch.staticTexts.firstMatch.tap()
+            // The keyboard covers the tab bar: put it away first, with the check above the number pad.
+            let done = app.buttons["Done"].firstMatch
+            if done.waitForExistence(timeout: 3) { done.tap() } else { app.navigationBars.firstMatch.staticTexts.firstMatch.tap() }
+            sleep(1)
+            XCTAssertFalse(app.keyboards.firstMatch.exists, "the number pad goes away")
             for _ in 0..<2 { app.swipeDown(); sleep(1) }
             sleep(1); shot("zakat-due")
         } else { XCTFail("the zakat calculator") }
@@ -751,7 +757,8 @@ final class FeatureTests3: FeatureBase {
     func test27SettingsPagesInsidePages() {
         start()
         settings("silence"); shot("settings-silence")
-        XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 5), "the silence switch")
+        // The page opens on its three steps; its switches sit lower down.
+        XCTAssertTrue(app.staticTexts["Set up once, in three steps"].firstMatch.waitForExistence(timeout: 5) || app.switches.firstMatch.exists, "the silence page")
         for p in ["sounds", "mosques", "homeLayout", "share", "contact", "privacy"] {
             settings(p)
             XCTAssertFalse(app.navigationBars["Settings"].exists, p)

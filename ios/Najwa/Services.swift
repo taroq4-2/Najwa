@@ -154,6 +154,8 @@ enum NotificationScheduler {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "snooze:" + UUID().uuidString, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)))
     }
 
+    /// Letters per page, for the Quran's share of the day's harvest.
+    static let harvestMushaf = Mushaf(lettersIn: Bundle.main.bundleURL.appendingPathComponent("quran"))
     static func content(_ a: ScheduledAlert, _ p: Preferences, _ state: WorshipState, _ today: CivilDate, alarms: Set<Int> = [], iqamaAlarms: Set<Int> = [], test: Bool = false) -> UNMutableNotificationContent? {
         let c = UNMutableNotificationContent()
         let q = a.event.prayer, day = WorshipDay.of(q, at: a.event.time, p)
@@ -235,6 +237,19 @@ enum NotificationScheduler {
         case .sunrise: c.title = T("reminder_sunrise_title", p.sunriseLeadMinutes); c.body = T("notify_sunrise_at", time)
         case .duha: c.title = T("reminder_duha_title"); c.body = T("reminder_duha_text")
         case .qiyam: c.title = T("reminder_qiyam_title"); c.body = T("reminder_qiyam_text")
+        case .dayHarvest:
+            // The day, counted when it is today; a later day is counted when Najwa plans again.
+            c.title = T("harvest_title")
+            c.threadIdentifier = "najwa.harvest"
+            c.sound = nil
+            page("rawatib")
+            guard soonToday else { c.body = T("harvest_open"); break }
+            let s = DaySummary.build(state, p, now: a.at.addingTimeInterval(-60), mushaf: harvestMushaf)
+            let rakahs = state.log.rawatibRakahs(day), houses = state.log.rawatibDays(day)
+            c.subtitle = T("harvest_hasanat", NajwaFormat.number(s.hasanat, p)) + " · " + T("harvest_prayers", NajwaFormat.number(s.prayed, p))
+            c.body = (rakahs >= Ratiba.dayRakahs ? T("harvest_house") : rakahs > 0 ? T("harvest_house_left", NajwaFormat.number(Ratiba.dayRakahs - rakahs, p)) : T("harvest_house_start"))
+                + (houses > 0 ? "\n" + T("harvest_houses", NajwaFormat.number(houses, p)) : "")
+            c.categoryIdentifier = infoCategory
         case .rawatibBefore, .rawatibAfter:
             // The sunnah before or after this prayer: nothing once it is marked, or on a day of excuse.
             guard let r = Ratiba.of(q, before: a.kind == .rawatibBefore) else { return nil }
@@ -478,11 +493,16 @@ enum PrayerSilence {
     /// The shortcut's answer carries the token Najwa sent a moment ago.
     static func answered(_ url: URL) -> Bool {
         let t = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "t" }?.value
-        guard let saved = SettingsStore.defaults.array(forKey: answerKey) as? [Any], saved.count == 2, let token = saved[0] as? String, let at = saved[1] as? Double,
+        guard let saved = SettingsStore.defaults.array(forKey: answerKey), saved.count == 2, let token = saved[0] as? String, let at = saved[1] as? Double,
               t == token, Date().timeIntervalSince1970 - at < 600 else { return false }
         SettingsStore.defaults.removeObject(forKey: answerKey)
         return true
     }
+    /// The automation answered an adhan (or the trial) at least once: the automatic silence is set up.
+    static var automationSeen: Bool { SettingsStore.defaults.double(forKey: automationSeenKey) > 0 }
+    static let automationSeenKey = "najwa.silence.automation"
+    /// The shortcut did not run: its request must not answer a later automation.
+    static func forget() { SettingsStore.defaults.removeObject(forKey: untilKey) }
     @MainActor static func run(_ prefs: Preferences, minutes: Int) {
         let token = UUID().uuidString
         SettingsStore.defaults.set([token, Date().timeIntervalSince1970], forKey: answerKey)
@@ -492,6 +512,31 @@ enum PrayerSilence {
         c?.queryItems = [URLQueryItem(name: "name", value: prefs.silenceShortcutName), URLQueryItem(name: "input", value: "text"), URLQueryItem(name: "text", value: String(minutes)),
                          URLQueryItem(name: "x-success", value: "najwa://silenced?t=\(token)&m=\(minutes)"), URLQueryItem(name: "x-error", value: "najwa://silence-missing?t=\(token)")]
         if let url = c?.url { UIApplication.shared.open(url) }
+    }
+}
+
+extension PrayerSilence {
+    /// The iCloud link was shared from a build with this identifier: only there does Shortcuts find Najwa's own step in it.
+    static let linkBundle = "org.najwa.app.33P4AVUWJX"
+    /// The shortcut itself, carried inside Najwa and signed for anyone. Its first step is Najwa's own, so it needs no link
+    /// that could go stale, only Najwa installed. Named as Najwa calls it, since Shortcuts keeps the file's name.
+    static let file: URL? = {
+        guard let source = Bundle.main.url(forResource: "NajwaSilence", withExtension: "shortcut") else { return nil }
+        let named = FileManager.default.temporaryDirectory.appendingPathComponent("صمت نجوى.shortcut")
+        try? FileManager.default.removeItem(at: named)
+        return (try? FileManager.default.copyItem(at: source, to: named)).map { named } ?? source
+    }()
+    /// How this build adds the shortcut: the shared link where it belongs, else the copy inside the app.
+    static var usesLink: Bool { link != nil && Bundle.main.bundleIdentifier == linkBundle }
+    static var canAdd: Bool { usesLink || file != nil }
+    /// The adhan automation itself, carried inside Najwa and signed for anyone: Shortcuts on iOS 27 brings its trigger
+    /// (an alert from Najwa whose title holds the adhan's words) with it, so linking silence to the adhan takes one tap.
+    /// One per language, since the words it waits for are those of Najwa's own alert.
+    static var adhanFile: URL? {
+        guard let source = Bundle.main.url(forResource: "NajwaAdhan", withExtension: "shortcut") else { return nil }
+        let named = FileManager.default.temporaryDirectory.appendingPathComponent(T("silence_adhan_shortcut_ios") + ".shortcut")
+        try? FileManager.default.removeItem(at: named)
+        return (try? FileManager.default.copyItem(at: source, to: named)).map { named } ?? source
     }
 }
 
@@ -508,6 +553,8 @@ final class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate
     @Published var failed = false
     /// True north is known; otherwise the needle follows magnetic north.
     @Published var magnetic = false
+    /// Location Services are off for the whole iPhone, not only for Najwa.
+    @Published var servicesOff = false
     private let manager = CLLocationManager()
 
     override init() {
@@ -516,6 +563,13 @@ final class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
     }
     var hasCompass: Bool { CLLocationManager.headingAvailable() }
+    /// Says, without asking anything, whether the location can be had: denied for Najwa, or off for the whole phone.
+    func checkAccess() {
+        let status = manager.authorizationStatus
+        denied = status == .denied || status == .restricted
+        Task.detached { let on = CLLocationManager.locationServicesEnabled(); await MainActor.run { self.servicesOff = !on } }
+    }
+    var undetermined: Bool { manager.authorizationStatus == .notDetermined }
     func locate() {
         busy = true
         denied = false
@@ -532,13 +586,15 @@ final class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate
     func startCompass() {
         guard hasCompass else { return }
         compassOn = true
-        manager.headingFilter = 1
+        // The best fix while the qibla is open: near Makkah a hundred metres turns the needle by degrees.
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+        manager.headingFilter = 0.5
         orient()
         manager.startUpdatingHeading()
         // With permission already given, a location lets the compass point to true north.
         if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways { manager.startUpdatingLocation() }
     }
-    func stopCompass() { compassOn = false; manager.stopUpdatingHeading(); manager.stopUpdatingLocation() }
+    func stopCompass() { compassOn = false; manager.stopUpdatingHeading(); manager.stopUpdatingLocation(); manager.desiredAccuracy = kCLLocationAccuracyHundredMeters }
     /// The compass follows the way the screen is turned (iPad).
     func orient() {
         let o = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.effectiveGeometry.interfaceOrientation }.first ?? .portrait
@@ -548,21 +604,36 @@ final class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let status = manager.authorizationStatus
         Task { @MainActor in
+            // Allowed while the qibla is open: the location follows at once, with true north.
+            if (status == .authorizedWhenInUse || status == .authorizedAlways) && self.compassOn { self.denied = false; self.manager.startUpdatingLocation() }
             guard self.busy else { return }
             if status == .authorizedWhenInUse || status == .authorizedAlways { self.fix() }
             else if status == .denied || status == .restricted { self.denied = true; self.busy = false }
         }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        let last = locations.last
-        Task { @MainActor in self.location = last; self.busy = false }
+        // Only a real fix counts: a rough one (a cell tower, kilometres wide) would turn the qibla by degrees near Makkah.
+        guard let last = locations.last(where: { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= 1000 }) else { return }
+        Task { @MainActor in
+            if let now = self.location, now.horizontalAccuracy < last.horizontalAccuracy, now.distance(from: last) < last.horizontalAccuracy, last.timestamp.timeIntervalSince(now.timestamp) < 60 { self.busy = false; return }
+            self.location = last; self.busy = false
+        }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor in if self.busy { self.failed = true }; self.busy = false }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateHeading h: CLHeading) {
         let value = h.trueHeading >= 0 ? h.trueHeading : h.magneticHeading, acc = h.headingAccuracy, magnetic = h.trueHeading < 0
-        Task { @MainActor in self.heading = value; self.accuracy = acc; self.magnetic = magnetic }
+        Task { @MainActor in
+            self.accuracy = acc; self.magnetic = magnetic
+            // A negative accuracy is iOS saying the reading is not valid: the needle waits for calibration instead of pointing wrong.
+            if acc >= 0 { self.heading = value }
+        }
+    }
+    /// Lets iOS show its figure-eight calibration whenever the compass is unsure, the surest way to an exact qibla.
+    nonisolated func locationManagerShouldDisplayHeadingCalibration(_ manager: CLLocationManager) -> Bool {
+        guard let h = manager.heading else { return true }
+        return h.headingAccuracy < 0 || h.headingAccuracy > 15
     }
 }
 

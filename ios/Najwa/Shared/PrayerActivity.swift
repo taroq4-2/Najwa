@@ -307,9 +307,10 @@ struct TimerExpandedView: View {
     var body: some View {
         VStack(spacing: 9) {
             HStack(alignment: .top) {
-                TimerTitle(model: model, seal: 38, name: 22)
-                Spacer(minLength: 96)
-                TimerCounter(model: model, size: 32)
+                TimerTitle(model: model, seal: 38, name: 22).lineLimit(1).minimumScaleFactor(0.6)
+                // Room for the island's own camera pill, so no word slips under it.
+                Spacer(minLength: 136)
+                TimerCounter(model: model, size: 32).lineLimit(1).minimumScaleFactor(0.6)
             }
             .frame(height: 70, alignment: .center)
             TimerPanel(model: model)

@@ -46,7 +46,7 @@ struct MushafHub: View {
             }
             .sheet(isPresented: $showPlan) { PlanSheet().presentationDetents([.medium, .large]) }
             .alert(T("quran_set_page_title"), isPresented: $askPage) {
-                TextField(T("quran_page_label"), text: $pageText).keyboardType(.numberPad)
+                TextField(T("quran_page_label"), text: $pageText).keyboardType(.numberPad).keypadDone()
                 Button(T("action_save")) { if let n = Int(NajwaFormat.normalizedNumber(pageText)), (0...604).contains(n) { let d = model.day; model.record { $0.movePage(n, d) } } }
                 Button(T("action_cancel"), role: .cancel) {}
             }

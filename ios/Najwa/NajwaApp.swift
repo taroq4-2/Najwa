@@ -262,10 +262,9 @@ final class AppModel: ObservableObject {
     }
     /// Inside a prayer's quiet time: asks, as its timer does.
     func offerSilence() -> Bool {
-        guard prefs.silenceButton, let e = days.flatMap(\.events).last(where: { $0.prayer.isPrayer && prefs.silencePrayers.contains($0.prayer) && $0.time <= now }) else { return false }
-        let left = Int(e.time.addingTimeInterval(Double(prefs.window(e)) * 60).timeIntervalSince(now) / 60)
-        guard left > 0 else { return false }
-        pendingSilence = left
+        // The same prayer as Siri and Control Center: the one running, or one starting within a quarter of an hour.
+        guard prefs.silenceButton, let end = silenceEnd(prefs, now: Date()), end.timeIntervalSinceNow > 60 else { return false }
+        pendingSilence = silenceMinutes(until: end)
         return true
     }
     func open(_ url: URL) {
@@ -282,8 +281,10 @@ final class AppModel: ObservableObject {
             guard prefs.silenceButton else { return }
             reader = nil
             let event = calculator.around(Date(), prefs).flatMap(\.events).last { $0.prayer.rawValue == (parts.last ?? "") && $0.time <= Date() }
-            let end = event.map { $0.time.addingTimeInterval(TimeInterval(prefs.window($0) * 60)) }
-            pendingSilence = max(Int((end?.timeIntervalSinceNow ?? 1800) / 60), 1)
+            // That prayer's own end while it lasts; else the prayer at hand. Never half an hour nobody asked for.
+            let own = event.map { $0.time.addingTimeInterval(TimeInterval(prefs.window($0) * 60)) }.flatMap { $0.timeIntervalSinceNow > 60 ? $0 : nil }
+            guard let end = own ?? silenceEnd(prefs), end.timeIntervalSinceNow > 60 else { notice = T("silence_nothing_now_ios"); return }
+            pendingSilence = silenceMinutes(until: end)
         case "silenced":
             // Only the answer to Najwa's own request counts, never a link from elsewhere.
             guard PrayerSilence.answered(url) else { return }
@@ -294,7 +295,7 @@ final class AppModel: ObservableObject {
             notice = T(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "m" }?.value == "1" ? "silence_test_ios" : "silence_done_ios")
         case "silence-missing":
             guard PrayerSilence.answered(url) else { return }
-            PrayerSilence.ready = false; reader = nil; tab = .settings; settingsPath = [.silence]; notice = T("silence_missing_ios", prefs.silenceShortcutName)
+            PrayerSilence.forget(); PrayerSilence.ready = false; reader = nil; tab = .settings; settingsPath = [.silence]; notice = T("silence_missing_ios", prefs.silenceShortcutName)
         default: openPath(url.host ?? "", parts.first)
         }
     }
@@ -407,7 +408,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         case NotificationScheduler.silenceAction:
             // Answered after the prayer's time: there is nothing left to silence.
             guard let until, until.timeIntervalSinceNow > 60 else { break }
-            SettingsStore.defaults.set(Int(until.timeIntervalSinceNow / 60), forKey: "najwa.silence.minutes")
+            SettingsStore.defaults.set(silenceMinutes(until: until), forKey: "najwa.silence.minutes")
         case NotificationScheduler.ramadanAction:
             SettingsStore.defaults.set(true, forKey: "najwa.ramadan.on")
         case NotificationScheduler.afterAction:
@@ -440,6 +441,8 @@ struct NajwaApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(model)
+                // Scrolling puts the keyboard away, on every page.
+                .scrollDismissesKeyboard(.interactively)
                 .preferredColorScheme(model.prefs.theme == .dark ? .dark : model.prefs.theme == .light ? .light : nil)
                 .tint(Ui.action(model.prefs.accent))
                 // The seconds are drawn by the countdown alone; the pages follow four times a minute, and at each turn.

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum AlertKind: String, Codable, Sendable {
-    case adhan, iqama, friday, preAdhan, suhoor, taraweeh, sunrise, duha, qiyam, morningAdhkar, eveningAdhkar, kahf, fasting, sleepAdhkar, wird, afterPrayer, logCheck, weekly, ramadan, renew, rawatibBefore, rawatibAfter, zakat
+    case adhan, iqama, friday, preAdhan, suhoor, taraweeh, sunrise, duha, qiyam, morningAdhkar, eveningAdhkar, kahf, fasting, sleepAdhkar, wird, afterPrayer, logCheck, weekly, ramadan, renew, rawatibBefore, rawatibAfter, zakat, dayHarvest
     /// Prayer alerts come first when iOS's limit of 64 pending notifications is reached.
     public var essential: Bool { [.adhan, .iqama, .friday, .preAdhan, .renew].contains(self) }
     var tier: Int { switch self { case .adhan, .friday, .renew: 0; case .iqama, .preAdhan: 1; default: 3 } }
@@ -66,6 +66,8 @@ public func upcomingAlerts(from now: Date, prefs p: Preferences, days: Int = 7, 
         if p.wirdReminder { add(.wird, p.wirdReminderAfter, event(p.wirdReminderAfter).time.addingTimeInterval(2700)) }
         if p.rawatibReminder {
             for r in Ratiba.allCases { if let at = p.ratibaReminder(r, event(r.prayer)) { add(r.before ? .rawatibBefore : .rawatibAfter, r.prayer, at) } }
+            // The day's harvest, an hour after the isha prayer and its sunnah: the hasanat and the house of the twelve rak'at.
+            add(.dayHarvest, .isha, isha.addingTimeInterval(TimeInterval((p.window(event(.isha)) + 60) * 60)))
         }
         if p.sleepReminder { add(.sleepAdhkar, .isha, isha.addingTimeInterval(TimeInterval(p.sleepReminderMinutes * 60))) }
     }

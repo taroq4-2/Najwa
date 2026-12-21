@@ -351,6 +351,15 @@ struct QiblaView: View {
         let turn = (((bearing - heading + 540).truncatingRemainder(dividingBy: 360)) + 360).truncatingRemainder(dividingBy: 360) - 180
         let aligned = location.heading != nil && abs(turn) < 4
         ToolPage(title: "qibla_title") {
+            // Said first, where it is seen: without the location the qibla is reckoned from the city's centre.
+            if location.servicesOff || location.denied {
+                GlassCard(tint: Ui.amber) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(location.servicesOff ? T("qibla_services_off_ios") : T("qibla_denied_ios", model.prefs.city.name), systemImage: "location.slash.fill").font(.subheadline).foregroundStyle(Ui.amber)
+                        Button(T("settings_fix")) { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }.buttonStyle(.glass).accessibilityIdentifier("qibla.fix")
+                    }
+                }
+            }
             QiblaDial(heading: heading, bearing: bearing, aligned: aligned)
             .frame(maxWidth: 310, maxHeight: 310).aspectRatio(1, contentMode: .fit).padding(.vertical, 10)
             .animation(still ? nil : .interactiveSpring(response: 0.35), value: heading)
@@ -368,20 +377,24 @@ struct QiblaView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Label(T("qibla_degrees", Int(bearing.rounded())), systemImage: "safari")
                     Label(T("qibla_distance_ios", model.number(Int(Qibla.distanceKm(latitude: lat, longitude: lon).rounded()))), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                    Label(location.location == nil ? model.prefs.city.name : T("qibla_here"), systemImage: "mappin")
+                    Label(location.location.map { T("qibla_here_accuracy_ios", model.number(max(Int($0.horizontalAccuracy.rounded()), 1))) } ?? model.prefs.city.name, systemImage: location.location == nil ? "mappin" : "location.fill")
                     if location.heading != nil && location.accuracy > 25 { Label(T("qibla_interference"), systemImage: "exclamationmark.triangle").foregroundStyle(Ui.amber) }
                 }.font(.subheadline)
             }
             Button { location.locate() } label: {
                 if location.busy { ProgressView() } else { Label(T("qibla_use_location"), systemImage: "location") }
             }.prominent()
-            if location.denied { FixNote(key: "locate_denied") }
             if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(Ui.amber) }
             if location.heading != nil && location.magnetic { Text(t: "qibla_magnetic_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center) }
             if Qibla.distanceKm(latitude: lat, longitude: lon) < 250 && location.location == nil { Text(t: "qibla_near_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center) }
             Text(t: "qibla_location_note").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
         }
-        .onAppear { location.startCompass() }
+        .onAppear {
+            location.startCompass()
+            location.checkAccess()
+            // Asked once, on opening: near Makkah the qibla needs where you really are, not the city's centre.
+            if location.undetermined { location.locate() }
+        }
         .onDisappear { location.stopCompass() }
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
             // Said before the screen itself has turned.

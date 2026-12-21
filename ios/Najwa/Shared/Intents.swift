@@ -168,6 +168,9 @@ func silenceEnd(_ prefs: Preferences, now: Date = Date()) -> Date? {
     return (running ?? soon).map(end)
 }
 
+/// Whole minutes from now until [until], rounded up: the silence never ends before the prayer's time does.
+func silenceMinutes(until: Date, now: Date = Date()) -> Int { max(Int((until.timeIntervalSince(now) / 60).rounded(.up)), 1) }
+
 /// What the shortcut is told when Najwa did not ask for it itself. A prayer kept out of silence, or no prayer near,
 /// gives one minute: never half an hour nobody asked for, and never a past time, which a Focus might take as "no end".
 func silenceUntil(_ prefs: Preferences, now: Date = Date()) -> Date {
@@ -197,11 +200,17 @@ struct SilenceMinutesIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<Date> {
         let prefs = SettingsStore.load(), now = Date()
         // Asked for from Najwa a moment ago, for so many minutes.
+        // Kept, not removed, for its ten minutes: on the first run Shortcuts may reach this step twice (around iPhone's
+        // question), and the second pass must not be taken for an automation.
         if let asked = SettingsStore.defaults.array(forKey: "najwa.silence.until") as? [Double], asked.count == 2 {
-            SettingsStore.defaults.removeObject(forKey: "najwa.silence.until")
             let until = Date(timeIntervalSince1970: asked[1])
-            if abs(now.timeIntervalSince1970 - asked[0]) < 120, until > now, until < now.addingTimeInterval(6 * 3600) { SilenceNote.keep(until); return .result(value: until) }
+            // Ten minutes, as for the shortcut's answer: the first run waits for iPhone's questions (run a shortcut, change the Focus).
+            if abs(now.timeIntervalSince1970 - asked[0]) < 600, until > now, until < now.addingTimeInterval(6 * 3600) { SilenceNote.keep(until); return .result(value: until) }
+            SettingsStore.defaults.removeObject(forKey: "najwa.silence.until")
         }
+        // Not asked for by Najwa: an automation ran it. The silence page shows the step as done.
+        SettingsStore.defaults.set(now.timeIntervalSince1970, forKey: "najwa.silence.automation")
+        SettingsStore.defaults.set(true, forKey: "najwa.silence.ready")
         // The trial of the adhan alert, answered by an automation: two minutes.
         if let trial = SettingsStore.defaults.array(forKey: "najwa.silence.trial") as? [Double], trial.count == 2,
            now.timeIntervalSince1970 >= trial[0], now.timeIntervalSince1970 < trial[1] { return .result(value: now.addingTimeInterval(120)) }
@@ -218,7 +227,7 @@ struct SilenceNowIntent: AppIntent {
     static let openAppWhenRun = true
     @MainActor func perform() async throws -> some IntentResult {
         let prefs = SettingsStore.load(), d = SettingsStore.defaults
-        if let until = silenceEnd(prefs), until.timeIntervalSinceNow > 60 { d.set(Int(until.timeIntervalSinceNow / 60), forKey: "najwa.silence.minutes") }
+        if let until = silenceEnd(prefs), until.timeIntervalSinceNow > 60 { d.set(silenceMinutes(until: until), forKey: "najwa.silence.minutes") }
         else { d.set("silence", forKey: "najwa.open.page") }
         NotificationCenter.default.post(name: .najwaOpenPage, object: nil)
         return .result()

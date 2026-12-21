@@ -7,12 +7,15 @@ import NajwaCore
 /// One entry per stage boundary (10 min before adhan, adhan, iqama, end of prayer, midnight) and every half hour.
 /// Countdown text and the progress bar are rendered live by the system between entries.
 struct PrayerProvider: AppIntentTimelineProvider {
+    /// The timeline is renewed after this at most; drawing further ahead only spends the widget's CPU allowance,
+    /// which iOS enforces by freezing a widget that goes over it.
+    static let horizon: TimeInterval = 12 * 3600
     func placeholder(in context: Context) -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: SettingsStore.load()) }
     func snapshot(for configuration: NajwaWidgetIntent, in context: Context) async -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: SettingsStore.load(), spot: Spot(configuration), log: WorshipFile.load().log) }
     func timeline(for configuration: NajwaWidgetIntent, in context: Context) async -> Timeline<PrayerEntry> {
         let prefs = SettingsStore.load(), now = Date(), spot = Spot(configuration), log = WorshipFile.load().log
-        let points = [now] + stageBoundaries(from: now, prefs: prefs).prefix(50)
-        return Timeline(entries: points.map { PrayerEntry.make(at: $0, prefs: prefs, spot: spot, log: log) }, policy: .after(min(points.last ?? now, now.addingTimeInterval(12 * 3600))))
+        let points = [now] + stageBoundaries(from: now, prefs: prefs, horizon: Self.horizon).prefix(30)
+        return Timeline(entries: points.map { PrayerEntry.make(at: $0, prefs: prefs, spot: spot, log: log) }, policy: .after(min(points.last ?? now, now.addingTimeInterval(PrayerProvider.horizon))))
     }
 }
 
@@ -27,8 +30,8 @@ struct DayProvider: AppIntentTimelineProvider {
     }
     func timeline(for configuration: NajwaWidgetIntent, in context: Context) async -> Timeline<DayEntry> {
         let prefs = SettingsStore.load(), state = WorshipFile.load(), now = Date(), m = mushaf, spot = Spot(configuration)
-        let points = [now] + stageBoundaries(from: now, prefs: prefs).prefix(44)
-        return Timeline(entries: points.map { DayEntry.make(at: $0, prefs: prefs, state: state, mushaf: m, spot: spot) }, policy: .after(min(points.last ?? now, now.addingTimeInterval(12 * 3600))))
+        let points = [now] + stageBoundaries(from: now, prefs: prefs, horizon: PrayerProvider.horizon).prefix(30)
+        return Timeline(entries: points.map { DayEntry.make(at: $0, prefs: prefs, state: state, mushaf: m, spot: spot) }, policy: .after(min(points.last ?? now, now.addingTimeInterval(PrayerProvider.horizon))))
     }
 }
 

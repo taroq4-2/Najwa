@@ -17,8 +17,23 @@ enum TestHooks {
         p.method = .mwl; p.jumuah = false
     }
     static func prepare(_ args: [String]) {
+        // The one-minute trial of the silence, started from a Mac (devicectl), with no test driving the screen.
+        // The day's harvest as it would arrive tonight, in five seconds, to see it.
+        if args.contains("-NajwaHarvestNow") {
+            Task {
+                let p = SettingsStore.load(), now = Date()
+                guard let isha = PrayerCalculator().around(now, p).flatMap(\.events).last(where: { $0.prayer == .isha && WorshipDay.of(.isha, at: $0.time, p) == WorshipDay.today(now, p) }),
+                      let c = NotificationScheduler.content(ScheduledAlert(kind: .dayHarvest, event: isha, at: now), p, WorshipFile.load(), WorshipDay.today(now, p)) else { return }
+                try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "harvest-now", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)))
+            }
+        }
+        if args.contains("-NajwaSilenceTrial") {
+            Task { @MainActor in try? await Task.sleep(for: .seconds(3)); PrayerSilence.run(SettingsStore.load(), minutes: 1) }
+        }
         if args.contains("-NajwaReset") {
             SettingsStore.defaults.removePersistentDomain(forName: SettingsStore.appGroup)
+            // Switches kept by the app alone (the Hifz circle, for one), so a test never starts where the last one ended.
+            if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
             WorshipFile.erase()
             UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
             UNUserNotificationCenter.current().removeAllDeliveredNotifications()
@@ -93,7 +108,7 @@ struct TestProbe: View {
         ]
         Text(verbatim: ".").font(.system(size: 2)).opacity(0.02)
             .accessibilityElement().accessibilityIdentifier("najwa.probe").accessibilityLabel("probe")
-            .accessibilityValue(facts.map { $0.0 + "=" + $0.1 }.joined(separator: ";") + ";step=" + step + ";alarmState=\(AlarmManager.shared.authorizationState);problem=" + NotificationScheduler.problem.replacingOccurrences(of: ";", with: ",") + ";refusal=" + PrayerAlarms.refusal.replacingOccurrences(of: ";", with: ",") + ";timers=\(PrayerTimers.scheduled);demo=\(Activity<PrayerTimerAttributes>.activities.filter { $0.attributes.isDemo && $0.activityState != .ended && $0.activityState != .dismissed }.count);timerList=" + Activity<PrayerTimerAttributes>.activities.map { "\($0.attributes.prayer)/\($0.activityState)/\(Int($0.content.state.from.timeIntervalSinceNow))" }.joined(separator: ",") + ";timerError=" + PrayerTimers.lastError.replacingOccurrences(of: ";", with: ",") + ";" + planned)
+            .accessibilityValue(facts.map { $0.0 + "=" + $0.1 }.joined(separator: ";") + ";step=" + step + ";alarmState=\(AlarmManager.shared.authorizationState);problem=" + NotificationScheduler.problem.replacingOccurrences(of: ";", with: ",") + ";refusal=" + PrayerAlarms.refusal.replacingOccurrences(of: ";", with: ",") + ";timers=\(PrayerTimers.scheduled);demo=\(Activity<PrayerTimerAttributes>.activities.filter { $0.attributes.isDemo && $0.activityState != .ended && $0.activityState != .dismissed }.count);timerList=" + Activity<PrayerTimerAttributes>.activities.map { "\($0.attributes.prayer)/\($0.activityState)/\(Int($0.content.state.from.timeIntervalSinceNow))" }.joined(separator: ",") + ";timerError=" + PrayerTimers.lastError.replacingOccurrences(of: ";", with: ",") + ";silenceReady=\(PrayerSilence.ready);silenceLeft=\(Int(SilenceNote.until(Date())?.timeIntervalSinceNow ?? -1));" + planned)
             .allowsHitTesting(false)
             .task {
                 while !Task.isCancelled {

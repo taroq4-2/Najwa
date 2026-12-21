@@ -87,6 +87,7 @@ struct ZakatView: View {
             }
             Text(t: "z22_note").font(.caption2).foregroundStyle(Ui.secondary).multilineTextAlignment(.center).padding(.vertical, 6)
         }
+        .keypadDone()
         .onChange(of: input) { _, i in ZakatStore.save(i) }
     }
     private func head(_ title: String, _ help: String) -> some View {
@@ -119,6 +120,18 @@ struct ZakatView: View {
             Text(t: key).font(.caption2).foregroundStyle(Ui.secondary)
             Text(value).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ui.selected, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// A number pad has no return key: a check above it puts it away.
+extension View {
+    func keypadDone() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button(role: .confirm) { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+            }
+        }
     }
 }
 

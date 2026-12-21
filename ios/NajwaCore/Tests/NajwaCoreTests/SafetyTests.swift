@@ -298,6 +298,9 @@ final class SafetyTests: XCTestCase {
         XCTAssertEqual(NajwaFormat.agree("٤ أيام · 30 أيام"), "٤ أيام · 30 يومًا")
         XCTAssertEqual(NajwaFormat.agree("1 pages, 2 pages"), "1 page, 2 pages")
         XCTAssertEqual(NajwaFormat.agree("5 دقيقتين"), "5 دقيقتين")
+        XCTAssertEqual(NajwaFormat.agree("الإقامة بعد ١ دقيقة"), "الإقامة بعد دقيقة واحدة")
+        XCTAssertEqual(NajwaFormat.agree("بعد 2 دقيقة"), "بعد دقيقتين")
+        XCTAssertEqual(NajwaFormat.agree("11 دقيقة"), "11 دقيقة")
     }
     func testReadingFarAheadDoesNotMoveTheKhatma() {
         var s = WorshipState()

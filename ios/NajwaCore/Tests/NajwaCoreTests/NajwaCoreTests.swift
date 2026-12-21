@@ -54,7 +54,7 @@ final class CountdownTests: XCTestCase {
         }
         XCTAssertEqual(stage(-30 * 60).1, .adhan)
         XCTAssertEqual(stage(-5 * 60).1, .soon)
-        XCTAssertEqual(stage(5 * 60).1, .iqama)          // iqama after 15 min
+        XCTAssertEqual(stage(5 * 60).1, .iqama)          // iqama after 20 min
         XCTAssertEqual(stage(20 * 60).1, .prayer)        // prayer window 30 min
         XCTAssertEqual(stage(20 * 60).0, .dhuhr)
         XCTAssertEqual(stage(31 * 60).0, .asr)            // then the next adhan
@@ -71,7 +71,7 @@ final class CountdownTests: XCTestCase {
     func testBoundariesIncludeEveryStageChange() {
         let adhan = dhuhr().time
         let points = stageBoundaries(from: adhan.addingTimeInterval(-3600), prefs: prefs)
-        let offsets: [TimeInterval] = [-600, 0, 15 * 60, 30 * 60]
+        let offsets: [TimeInterval] = [-600, 0, 20 * 60, 30 * 60]
         for offset in offsets { XCTAssertTrue(points.contains(adhan.addingTimeInterval(offset)), "\(offset)") }
     }
 
@@ -92,15 +92,15 @@ final class TimerTests: XCTestCase {
     }
 
     func testTimersAppearFiveMinutesBeforeAdhanAndIqama() {
-        let p = Preferences()                                    // five minutes each by default; Dhuhr iqama after 15 min
+        let p = Preferences()                                    // five minutes each by default; Dhuhr iqama after 20 min
         let adhan = dhuhr(p)
         let w = timerWindows(from: adhan.addingTimeInterval(-3600), prefs: p)
         let a = w.first { $0.kind == .adhan && $0.prayer == .dhuhr }!
         let i = w.first { $0.kind == .iqama && $0.prayer == .dhuhr }!
         XCTAssertEqual(a.showFrom, adhan.addingTimeInterval(-300))
         XCTAssertEqual(a.target, adhan)
-        XCTAssertEqual(i.showFrom, adhan.addingTimeInterval(600))
-        XCTAssertEqual(i.target, adhan.addingTimeInterval(900))
+        XCTAssertEqual(i.showFrom, adhan.addingTimeInterval(900))
+        XCTAssertEqual(i.target, adhan.addingTimeInterval(1200))
         XCTAssertEqual(Set(w.map(\.id)).count, w.count)
     }
 

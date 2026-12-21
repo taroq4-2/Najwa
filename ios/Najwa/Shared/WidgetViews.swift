@@ -193,7 +193,14 @@ struct NajwaWidgetView: View {
         case .systemLarge:
             VStack(alignment: .leading, spacing: 0) {
                 WidgetHeader(entry: entry, tall: true)
-                Spacer(minLength: 10)
+                Spacer(minLength: 6)
+                // The room above the countdown holds the verse of prayer's fixed times (An-Nisa 103), quietly.
+                Text(verbatim: "﴿إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا﴾")
+                    .font(.system(size: 15, weight: .medium, design: .serif)).foregroundStyle(palette.secondary)
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity).environment(\.layoutDirection, .rightToLeft)
+                    .accessibilityLabel(T("widget_verse_label_ios"))
+                Spacer(minLength: 6)
                 WidgetHero(entry: entry, name: 34, timer: 44)
                 WidgetBar(entry: entry).padding(.top, 14)
                 WidgetRow(entry: entry, size: 13).frame(height: 62).padding(.top, 14)

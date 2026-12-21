@@ -132,6 +132,21 @@ final class BackupTests: XCTestCase {
         p.silencePrayers.remove(.fajr)
         XCTAssertEqual(silenceUntil(p, now: fajr.time), fajr.time.addingTimeInterval(60))
     }
+    /// The minutes given to the shortcut are rounded up, so the silence never ends before the prayer's time.
+    func testSilenceMinutesNeverEndEarly() {
+        let now = Date()
+        XCTAssertEqual(silenceMinutes(until: now.addingTimeInterval(29 * 60 + 59), now: now), 30)
+        XCTAssertEqual(silenceMinutes(until: now.addingTimeInterval(30 * 60), now: now), 30)
+        XCTAssertEqual(silenceMinutes(until: now.addingTimeInterval(61), now: now), 2)
+        XCTAssertEqual(silenceMinutes(until: now.addingTimeInterval(-60), now: now), 1)
+    }
+    /// An Arabic sentence that opens with a Latin word keeps its right-to-left order.
+    func testRightToLeftSentenceOpeningInLatin() {
+        let s = rightToLeftStart("iPhone لا يسمح")
+        if Bundle.main.preferredLocalizations.first == "ar" { XCTAssertEqual(s.unicodeScalars.first, "\u{200F}") }
+        XCTAssertEqual(rightToLeftStart("Siri"), "Siri")
+        XCTAssertEqual(rightToLeftStart("لا يسمح iPhone"), "لا يسمح iPhone")
+    }
     /// Enlarged pages keep equal lines: no word is lost and none runs past the edge.
     func testEnlargedPagesKeepEqualLines() throws {
         let m = try XCTUnwrap(Mushaf.shared())
