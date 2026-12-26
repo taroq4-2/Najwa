@@ -44,6 +44,12 @@ final class Release22Tests: XCTestCase {
         XCTAssertEqual(pair.count, 2); XCTAssertEqual(pair[0].meaning, pair[1].meaning)
         XCTAssertEqual(Tafsir.glosses("الله أعلم بمراده بذلك."), [Gloss("", "الله أعلم بمراده بذلك.")])
         XCTAssertTrue(Tafsir.glosses("").isEmpty)
+        // A verse brought as evidence, and a comparison not in this ayah, stay inside the step they support.
+        let evidence = "«مالك يوم الدين» أي الجزاء وهو يوم القيامة، لا ملك ظاهرًا فيه لأحد إلا الله تعالى بدليل «لمن الملك اليوم؟ لله» ومن قرأ مالك فمعناه أو هو موصوف بذلك دائمًا «كغافر الذنب» فصح وقوعه صفة لمعرفة."
+        let woven = Tafsir.glosses(evidence) { $0.contains("مالك") ? $0 : nil }
+        XCTAssertEqual(woven.count, 1); XCTAssertEqual(woven[0].phrase, "مالك يوم الدين")
+        XCTAssertTrue(woven[0].meaning.contains("بدليل «لمن الملك اليوم؟ لله» ومن قرأ"))
+        XCTAssertTrue(woven[0].meaning.hasSuffix("«كغافر الذنب» فصح وقوعه صفة لمعرفة."))
     }
 
     private func session(_ day: Int, _ page: Int, _ kind: SessionKind = .new, _ score: Int = 90) -> TahfizSession {
