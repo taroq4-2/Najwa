@@ -5,7 +5,7 @@
 # نجوى · Najwa
 
 **صلاتك وذكرك وقرآنك، في يوم واحد.**  
-**Your prayer, adhkar and Quran in one day.**
+<span dir="ltr"><b>Your prayer, adhkar and Quran in one day.</b></span>
 
 <a href="https://apps.apple.com/app/najwa-prayer-times-adhan/id6850387261"><img alt="نزّل نجوى من App Store · Download Najwa on the App Store" src="https://img.shields.io/badge/App%20Store-iPhone%20%C2%B7%20iPad%20%C2%B7%20Watch-0F5A43?style=for-the-badge&logo=apple&logoColor=white"></a>
 <a href="https://github.com/taroq4-2/Najwa/releases/latest/download/Najwa.apk"><img alt="نزّل نجوى لأندرويد · Download Najwa for Android" src="https://img.shields.io/badge/Android-APK-3EB28C?style=for-the-badge&logo=android&logoColor=white"></a>
@@ -29,36 +29,36 @@ Najwa is an app for a Muslim's day. It works out prayer times on your device, ca
 ## الصور · Screenshots
 
 <p align="center">
-<img src="docs/assets/ios/ar-01.jpg" width="190" alt="نجوى: صلاتك وذكرك وقرآنك في يوم واحد">
-<img src="docs/assets/ios/ar-02.jpg" width="190" alt="الهاتف يصمت وقت الصلاة">
-<img src="docs/assets/ios/ar-03.jpg" width="190" alt="المصحف بخط مجمع الملك فهد">
-<img src="docs/assets/ios/ar-04.jpg" width="190" alt="بصيرة: دروس قصيرة بمصادرها">
-<img src="docs/assets/ios/ar-05.jpg" width="190" alt="تحدّي نجوى وشهادته">
+<img src="docs/assets/ios/ar-01.jpg" width="19%" alt="نجوى: صلاتك وذكرك وقرآنك في يوم واحد">
+<img src="docs/assets/ios/ar-02.jpg" width="19%" alt="الهاتف يصمت وقت الصلاة">
+<img src="docs/assets/ios/ar-03.jpg" width="19%" alt="المصحف بخط مجمع الملك فهد">
+<img src="docs/assets/ios/ar-04.jpg" width="19%" alt="بصيرة: دروس قصيرة بمصادرها">
+<img src="docs/assets/ios/ar-05.jpg" width="19%" alt="تحدّي نجوى وشهادته">
 </p>
 <p align="center">
-<img src="docs/assets/ios/ar-06.jpg" width="190" alt="الأذكار ببطاقات وعدّاد">
-<img src="docs/assets/ios/ar-07.jpg" width="190" alt="تصميم شاشة القفل">
-<img src="docs/assets/ios/ar-08.jpg" width="190" alt="ودجات يومك">
-<img src="docs/assets/ios/ar-09.jpg" width="190" alt="سجل العبادة">
-<img src="docs/assets/ios/ar-10.jpg" width="190" alt="الخصوصية">
+<img src="docs/assets/ios/ar-06.jpg" width="19%" alt="الأذكار ببطاقات وعدّاد">
+<img src="docs/assets/ios/ar-07.jpg" width="19%" alt="تصميم شاشة القفل">
+<img src="docs/assets/ios/ar-08.jpg" width="19%" alt="ودجات يومك">
+<img src="docs/assets/ios/ar-09.jpg" width="19%" alt="سجل العبادة">
+<img src="docs/assets/ios/ar-10.jpg" width="19%" alt="الخصوصية">
 </p>
 
 <details>
 <summary><b>English screenshots</b></summary>
 
 <p align="center">
-<img src="docs/assets/ios/en-01.jpg" width="190" alt="Najwa: prayer, adhkar and Quran in one day">
-<img src="docs/assets/ios/en-02.jpg" width="190" alt="The phone rests while you pray">
-<img src="docs/assets/ios/en-03.jpg" width="190" alt="The King Fahd Complex mushaf">
-<img src="docs/assets/ios/en-04.jpg" width="190" alt="Insight: short sourced lessons">
-<img src="docs/assets/ios/en-05.jpg" width="190" alt="Najwa challenge and its certificate">
+<img src="docs/assets/ios/en-01.jpg" width="19%" alt="Najwa: prayer, adhkar and Quran in one day">
+<img src="docs/assets/ios/en-02.jpg" width="19%" alt="The phone rests while you pray">
+<img src="docs/assets/ios/en-03.jpg" width="19%" alt="The King Fahd Complex mushaf">
+<img src="docs/assets/ios/en-04.jpg" width="19%" alt="Insight: short sourced lessons">
+<img src="docs/assets/ios/en-05.jpg" width="19%" alt="Najwa challenge and its certificate">
 </p>
 <p align="center">
-<img src="docs/assets/ios/en-06.jpg" width="190" alt="Adhkar on cards">
-<img src="docs/assets/ios/en-07.jpg" width="190" alt="Lock Screen studio">
-<img src="docs/assets/ios/en-08.jpg" width="190" alt="Widgets">
-<img src="docs/assets/ios/en-09.jpg" width="190" alt="Worship log">
-<img src="docs/assets/ios/en-10.jpg" width="190" alt="Privacy">
+<img src="docs/assets/ios/en-06.jpg" width="19%" alt="Adhkar on cards">
+<img src="docs/assets/ios/en-07.jpg" width="19%" alt="Lock Screen studio">
+<img src="docs/assets/ios/en-08.jpg" width="19%" alt="Widgets">
+<img src="docs/assets/ios/en-09.jpg" width="19%" alt="Worship log">
+<img src="docs/assets/ios/en-10.jpg" width="19%" alt="Privacy">
 </p>
 
 </details>
@@ -67,7 +67,7 @@ Najwa is an app for a Muslim's day. It works out prayer times on your device, ca
 <summary><b>iPad</b></summary>
 
 <p align="center">
-<img src="docs/assets/ios/ar-ipad-01.jpg" width="270" alt="نجوى على iPad: الرئيسية"> <img src="docs/assets/ios/ar-ipad-02.jpg" width="270" alt="المصحف على iPad"> <img src="docs/assets/ios/en-ipad-04.jpg" width="270" alt="Najwa challenge on iPad">
+<img src="docs/assets/ios/ar-ipad-01.jpg" width="32%" alt="نجوى على iPad: الرئيسية"> <img src="docs/assets/ios/ar-ipad-02.jpg" width="32%" alt="المصحف على iPad"> <img src="docs/assets/ios/en-ipad-04.jpg" width="32%" alt="Najwa challenge on iPad">
 </p>
 
 </details>
