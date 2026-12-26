@@ -48,7 +48,7 @@ public enum WorshipCatalog {
         VirtueRule("dhikr.tasbih_bihamdihi.100", Act.tasbihBihamdihi, 100, .day, [Outcome(.expiation)], [Evidence("البخاري", "6405"), Evidence("مسلم", "2691")]),
         VirtueRule("dhikr.tahlil.100", Act.tahlil, 100, .day, [Outcome(.hasanat, 100), Outcome(.expiation, 100), Outcome(.protection), Outcome(.virtue)],
                    [Evidence("البخاري", "3293"), Evidence("مسلم", "2691")]),
-        VirtueRule("dhikr.tahlil.10", Act.tahlil, 10, .day, [Outcome(.virtue)], [Evidence("البخاري", "6404"), Evidence("مسلم", "2693")]),
+        VirtueRule("dhikr.tahlil.10", Act.tahlil, 10, .day, [Outcome(.virtue)], [Evidence("مسلم", "2693")]),
         VirtueRule("dhikr.tasbih.100", Act.tasbih, 100, .day, [Outcome(.hasanat, 1000), Outcome(.expiation, 1000)], [Evidence("مسلم", "2698")], allTogether: false),
         VirtueRule("routine.after_prayer.100", Act.afterHundred, 1, .afterPrayer, [Outcome(.expiation)], [Evidence("مسلم", "597")]),
         VirtueRule("dhikr.salawat", Act.salawat, 1, .anyTime, [Outcome(.virtue, 10)], [Evidence("مسلم", "408")]),
@@ -75,10 +75,10 @@ public enum QuranLetters {
     }
     public static func count(_ text: String) -> Int { text.unicodeScalars.reduce(0) { $0 + (isLetter($1) ? 1 : 0) } }
     /// Rak'ahs of an obligatory prayer; Friday's noon prayer counts as the two of Jumu'ah.
-    public static func rakahs(_ prayer: Prayer, _ date: CivilDate) -> Int {
+    public static func rakahs(_ prayer: Prayer, _ date: CivilDate, jumuah: Bool = true) -> Int {
         switch prayer {
         case .fajr: 2
-        case .dhuhr: date.isoWeekday == 5 ? 2 : 4
+        case .dhuhr: jumuah && date.isoWeekday == 5 ? 2 : 4
         case .maghrib: 3
         case .asr, .isha: 4
         case .sunrise: 0
@@ -170,14 +170,14 @@ public enum WorshipRecorder {
         }
         return out
     }
-    static func fatihah(_ prayer: Prayer, _ date: CivilDate) -> WorshipRecord {
-        WorshipRecord("f:\(prayer.rawValue)", Act.fatihah, QuranLetters.fatihah * QuranLetters.rakahs(prayer, date), .anyTime)
+    static func fatihah(_ prayer: Prayer, _ date: CivilDate, jumuah: Bool = true) -> WorshipRecord {
+        WorshipRecord("f:\(prayer.rawValue)", Act.fatihah, QuranLetters.fatihah * QuranLetters.rakahs(prayer, date, jumuah: jumuah), .anyTime)
     }
     /// Prayers come straight from the prayer log, never copied.
-    public static func prayers(_ log: PrayerLog, _ date: CivilDate) -> [WorshipRecord] {
+    public static func prayers(_ log: PrayerLog, _ date: CivilDate, jumuah: Bool = true) -> [WorshipRecord] {
         Prayer.daily.flatMap { p -> [WorshipRecord] in
             guard let status = log.status(date, p), status.prayed else { return [] }
-            var r = [WorshipRecord("p:\(p.rawValue)", Act.prayer, 1, .anyTime), fatihah(p, date)]
+            var r = [WorshipRecord("p:\(p.rawValue)", Act.prayer, 1, .anyTime), fatihah(p, date, jumuah: jumuah)]
             if status == .jamaah { r.append(WorshipRecord("j:\(p.rawValue)", Act.jamaah, 1, .anyTime)) }
             return r
         } + rawatib(log, date)

@@ -54,10 +54,21 @@ public struct Student: Codable, Equatable, Sendable, Identifiable {
     /// Values from a file brought back inside what the app offers.
     public func sanitized() -> Student {
         var s = self
-        s.name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        s.name = String(Mosque.clean(name).prefix(40))
         s.color = min(max(color, 0), 7); s.newPerWeek = min(max(newPerWeek, 1), 7); s.promiseAt = min(max(promiseAt, 0), Tahfiz.pages)
-        s.pages = pages.filter { (1...Tahfiz.pages).contains($0.key) }.mapValues { var p = $0; p.rung = min(max(p.rung, 0), Tahfiz.top); return p }
-        s.promise = String(promise.prefix(80)); s.sessions = Array(sessions.suffix(400))
+        func c(_ v: Int, _ top: Int) -> Int { min(max(v, 0), top) }
+        // The id names the recordings' folder: letters, digits and hyphens only.
+        s.id = String(id.unicodeScalars.filter { $0.isASCII && ($0.properties.isAlphabetic || $0.properties.numericType != nil || $0 == "-") }.prefix(64).map(Character.init))
+        if s.id.isEmpty { s.id = "child" }
+        s.pages = pages.filter { (1...Tahfiz.pages).contains($0.key) && $0.value.due.isReal }.mapValues { var p = $0; p.rung = c(p.rung, Tahfiz.top); p.sessions = c(p.sessions, 10_000); p.lastScore = c(p.lastScore, 100); return p }
+        s.slips = slips.filter { (0..<6236).contains($0.key) && $0.value > 0 }.mapValues { min($0, 10_000) }
+        s.started = started.flatMap { $0.isReal ? $0 : nil }
+        s.promise = String(Mosque.clean(promise).prefix(80))
+        s.sessions = Array(sessions.filter { $0.date.isReal && (1...Tahfiz.pages).contains($0.page) }.suffix(400)).map {
+            var t = $0
+            t.score = c(t.score, 100); t.ayat = c(t.ayat, 6236); t.slips = c(t.slips, 6236); t.prompts = c(t.prompts, 6236); t.seconds = c(t.seconds, 86_400)
+            return t
+        }
         return s
     }
     public func path() -> [Int] { direction == .fromNas ? Array((1...Tahfiz.pages).reversed()) : Array(1...Tahfiz.pages) }

@@ -31,23 +31,31 @@ struct ToolPage<Content: View>: View {
 // MARK: Prayer log
 
 struct LogView: View {
+    @ScaledMetric(relativeTo: .footnote) private var nameWidth = 66.0
+    @ScaledMetric(relativeTo: .footnote) private var countWidth = 26.0
     @EnvironmentObject private var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var offset = 0
+    @State private var askQada = false
+    @State private var qadaText = ""
+    @State private var askPrayed = false
+    /// Prayers to make up come right under the five when there are any; decided on opening, so nothing jumps under the finger.
+    @State private var qadaFirst = false
     @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         let day = model.day.adding(days: -offset)
         let log = model.worship.log
         ScrollViewReader { proxy in ToolPage(title: "log_title", settings: .companion) {
+            Color.clear.frame(height: 0).onChange(of: model.arrivals) { _, _ in offset = 0 }
             HStack {
                 Button { offset = min(offset + 1, 399) } label: { Image(systemName: "chevron.backward").foregroundStyle(Ui.mint) }.buttonStyle(.glass).accessibilityLabel(T("action_back_ios"))
                 Spacer()
                 // Away from today, its title leads back to it.
                 Button { withAnimation(still ? nil : .snappy) { offset = 0 } } label: { VStack(spacing: 1) {
                     Text(offset == 0 ? T("log_today") : NajwaFormat.weekdayDate(day.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!, digits: model.prefs.digits)).font(.headline)
-                    Text(log.isExcused(day) ? T("excuse_day_ios") : T("day_of_five", model.number(log.prayedCount(day)), model.number(5))).font(.caption).foregroundStyle(Ui.secondary)
+                    Text((offset == 0 ? log.excusedNow(day) : log.isExcused(day)) ? T("excuse_day_ios") : T("day_of_five", model.number(log.prayedCount(day)), model.number(5))).font(.caption).foregroundStyle(Ui.secondary)
                     if offset > 0 { Label(T("log_today"), systemImage: "arrow.uturn.forward").font(.caption2.weight(.semibold)).foregroundStyle(Ui.mint) }
-                } }.buttonStyle(.plain).disabled(offset == 0)
+                } }.buttonStyle(.plain).allowsHitTesting(offset != 0).accessibilityRemoveTraits(offset == 0 ? .isButton : [])
                 Spacer()
                 Button { offset = max(offset - 1, 0) } label: { Image(systemName: "chevron.forward").foregroundStyle(Ui.mint) }.buttonStyle(.glass).disabled(offset == 0).accessibilityLabel(T("setup.next"))
             }.id("day")
@@ -57,46 +65,97 @@ struct LogView: View {
                         row(p, day)
                         if p != .isha { Divider() }
                     }
+                    let open = unmarked(day)
+                    if open.count > 1 {
+                        Button { askPrayed = true } label: { Label(T("log_rest_ios"), systemImage: "checkmark.circle").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 34) }
+                            .buttonStyle(.glass).accessibilityIdentifier("log.rest")
+                            .confirmationDialog(T("log_rest_ios"), isPresented: $askPrayed, titleVisibility: .visible) {
+                                Button(T("log_status_on_time")) { for p in open { model.setPrayer(p, .onTime, on: day) }; Haptic.done(model.prefs.haptics) }
+                            } message: { let t = model.calculator.calculate(day, model.prefs); Text(open.map { p in t.time(p).map { model.prefs.prayerName(PrayerEvent(prayer: p, time: $0)) } ?? p.name }.joined(separator: " · ")) }
+                    }
                 }
             }
+            if qadaFirst { qadaCard(log) }
             GlassCard {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(t: "log_sunnah_title_ios").font(.headline)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         ForEach(SunnahPrayer.allCases, id: \.self) { s in
-                            let on = log.sunnah[day.description]?.contains(s) == true
-                            Button { model.record { s == .rawatib ? $0.log.setAllRawatib(day, !on) : $0.log.setSunnah(day, s, !on) }; Haptic.tap(model.prefs.haptics) } label: {
+                            // Only the sunnahs whose adhan has been called can have been prayed.
+                            let events = model.days.first { $0.date == day }?.events, due = Ratiba.allCases.filter { r in events?.first { $0.prayer == r.prayer }.map { $0.time <= model.now } ?? true }
+                            // The rawatib show done once those whose time has come are done, not after a single one.
+                            let on = s == .rawatib ? !due.isEmpty && Set(due).isSubset(of: log.rawatibDone(day)) : log.sunnah[day.description]?.contains(s) == true
+                            // Witr after Isha is called, Duha once the sun is up, the night prayer from sunset.
+                            let opens: Date? = switch s { case .rawatib: nil; case .witr: events?.first { $0.prayer == .isha }?.time; case .duha: events?.first { $0.prayer == .sunrise }?.time.addingTimeInterval(900); case .qiyam: events?.first { $0.prayer == .maghrib }?.time }
+                            let early = !on && (opens.map { $0 > model.now } ?? false)
+                            Button { model.record { if s == .rawatib, !on { for r in due { $0.log.setRatiba(day, r, true) } } else if s == .rawatib { $0.log.setAllRawatib(day, false) } else { $0.log.setSunnah(day, s, !on) } }; Haptic.tap(model.prefs.haptics) } label: {
                                 Label { Text(T("log_sunnah_" + s.rawValue.lowercased())) } icon: { Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Ui.mint : Ui.secondary) }
                                     .font(.subheadline.weight(on ? .semibold : .regular)).frame(maxWidth: .infinity, alignment: .leading).padding(11)
                                     .background(on ? Madar.green.opacity(0.18) : Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                            }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []).disabled(early).opacity(early ? 0.45 : 1)
                         }
                     }
                     // The twelve rak'at one by one, their reminders and their virtue.
-                    Button { model.homePath.append(.rawatib) } label: {
+                    if !(day == model.day ? log.excusedNow(day) : log.isExcused(day)) { Button { model.homePath.append(.rawatib) } label: {
                         Label { Text(T("r20_left_today", max(Ratiba.dayRakahs - log.rawatibRakahs(day), 0), Ratiba.dayRakahs)).font(.subheadline.weight(.semibold)) } icon: { Image(systemName: "house") }
                             .frame(maxWidth: .infinity, alignment: .leading).frame(minHeight: 44)
-                    }.buttonStyle(.plain).foregroundStyle(Ui.mint).accessibilityIdentifier("log.rawatib")
+                    }.buttonStyle(.plain).foregroundStyle(Ui.mint).accessibilityIdentifier("log.rawatib") }
                 }
             }
-            GlassCard {
+            GlassCard { VStack(alignment: .leading, spacing: 12) {
                 Toggle(isOn: Binding(get: { model.worship.fasted(day) }, set: { on in model.record { $0.setFasted(day, on) }; Haptic.tap(model.prefs.haptics) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t: "fast_log_ios").font(.headline)
                         Text(T("fast_log_count_ios", model.number(model.worship.fastedInMonth(day, offset: model.prefs.hijriOffset)))).font(.caption).foregroundStyle(Ui.secondary)
                     }
                 }
-            }
+                // A fast intended for the coming day: suhoor is called for it alone. After midnight that day is today.
+                if offset == 0 {
+                    let next = model.day.adding(days: 1).description, tonight = model.day < CivilDate(model.now, in: model.prefs.city.timeZone)
+                    Divider()
+                    Toggle(isOn: Binding(get: { model.prefs.fastPlanned == next }, set: { on in
+                        model.prefs.fastPlanned = on ? next : nil
+                        if on && !model.notificationsAllowed { Task { _ = await model.requestNotifications() } }
+                        Haptic.tap(model.prefs.haptics)
+                    })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(t: tonight ? "fast_plan_today_ios" : "fast_plan_tomorrow_ios").font(.subheadline.weight(.semibold))
+                            Text(T("fast_plan_help_ios", model.number(model.prefs.suhoorMinutes))).font(.caption).foregroundStyle(Ui.secondary)
+                        }
+                    }.accessibilityIdentifier("log.fastplan")
+                }
+                Divider()
+                Stepper(value: Binding(get: { model.worship.fastQada }, set: { v in model.record { $0.fastQada = v } }), in: 0...2_000) {
+                    LabeledContent(T("fast_owed_ios"), value: model.number(model.worship.fastQada))
+                }.font(.subheadline).accessibilityIdentifier("log.fastqada")
+            } }
             excuse(day)
             insight(log)
             HStack(spacing: 10) {
-                stat("log_streak", model.number(log.streak(model.day)), "flame.fill", Madar.coral)
+                stat("log_streak", model.number(log.streak(model.day)), "flame.fill", Ui.coral)
                 stat("log_best_ios", model.number(log.bestStreak(model.day)), "trophy.fill", Ui.amber)
                 stat("log_last_days", model.number(log.total(model.day, 7)) + "/" + model.number(log.expected(model.day, 7)), "calendar", Ui.mint)
                 stat("log_status_jamaah", model.number(log.jamaah(model.day, 30)), "person.2.fill", Color(hex: 0xC89A4E))
             }
             heatMap(proxy)
-            GlassCard {
+            if !qadaFirst { qadaCard(log) }
+            if offset == 0 {
+                let w = WeekSummary.build(model.worship, model.day)
+                let text = T("weekly_text", model.number(w.prayed), model.number(log.expected(model.day, 7)), T("quran_pages", model.number(w.pages)), model.number(w.adhkarDays), model.number(w.khatmaPercent))
+                GlassCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack { Text(t: "weekly_title").font(.headline); Spacer(); ShareLink(item: [text, quizWeekText(model.prefs, QuizModel.shared.state, model.questionDay)].compactMap { $0 }.joined(separator: "\n")) { Image(systemName: "square.and.arrow.up").foregroundStyle(Ui.mint).frame(width: 44, height: 44).contentShape(Rectangle()) }.padding(.trailing, -12).padding(.vertical, -10).accessibilityLabel(T("share_link_ios")) }
+                        Text(text).font(.subheadline).foregroundStyle(Ui.secondary)
+                        QuizWeekLine()
+                    }
+                }
+            }
+            Text(t: "log_privacy_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
+        } }
+        .onAppear { qadaFirst = log.qada > 0 || (model.worship.qadaDays[model.day.description] ?? 0) > 0 }
+    }
+    private func qadaCard(_ log: PrayerLog) -> some View {
+            GlassCard { VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t: "log_qada_title").font(.headline)
@@ -104,26 +163,36 @@ struct LogView: View {
                     }
                     Spacer()
                     Button { model.record { $0.changeQada(-1, model.day) } } label: { Image(systemName: "minus").foregroundStyle(Ui.mint).frame(width: 22, height: 26) }.buttonStyle(.glass).accessibilityLabel(T("log_qada_made_up_ios"))
-                    Text(model.number(log.qada)).font(.title3.weight(.semibold).monospacedDigit()).frame(minWidth: 40)
+                    // Months of them are typed, not tapped one by one.
+                    Button { qadaText = log.qada > 0 ? String(log.qada) : ""; askQada = true } label: { Text(model.number(log.qada)).font(.title3.weight(.semibold).monospacedDigit()).underline(pattern: .dot).frame(minWidth: 40, minHeight: 44) }
+                        .buttonStyle(.plain).accessibilityLabel(T("qada_set_title_ios") + " " + model.number(log.qada)).accessibilityIdentifier("log.qada")
+                        .alert(T("qada_set_title_ios"), isPresented: $askQada) {
+                            TextField(T("log_qada_title"), text: $qadaText).keyboardType(.numberPad)
+                            Button(T("qada_set_prayers_ios")) { setQada(1) }
+                            Button(T("qada_set_days_ios")) { setQada(5) }
+                            Button(T("action_cancel"), role: .cancel) {}
+                        } message: { Text(t: "qada_set_help_ios") }
                     Button { model.record { $0.changeQada(1, model.day) } } label: { Image(systemName: "plus").foregroundStyle(Ui.mint).frame(width: 22, height: 26) }.buttonStyle(.glass).accessibilityLabel(T("log_qada_add_ios"))
+                }
+                if log.qada > 0 || (model.worship.qadaDays[model.day.description] ?? 0) > 0 {
+                    let made = model.worship.qadaDays[model.day.description] ?? 0
+                    HStack(spacing: 10) {
+                        Button { model.record { $0.changeQada(-1, model.day) }; Haptic.done(model.prefs.haptics) } label: { Label(T("qada_made_ios"), systemImage: "checkmark.circle").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 4) }
+                            .buttonStyle(.glass).disabled(log.qada == 0).accessibilityIdentifier("log.qada.made")
+                        if made > 0 { Button { model.record { $0.undoQada(model.day) } } label: { Label(T("undo"), systemImage: "arrow.uturn.backward").font(.subheadline).padding(.vertical, 4) }.buttonStyle(.glass) }
+                    }
+                    if made > 0 { Text(T("qada_made_today_ios", model.number(made))).font(.caption).foregroundStyle(Ui.secondary) }
                 }
                 // The daily plan, where the prayers are made up.
                 Stepper(value: Binding(get: { model.worship.qadaPerDay }, set: { v in model.record { $0.qadaPerDay = v } }), in: 0...20) {
                     LabeledContent(T("qada_plan_title"), value: model.worship.qadaPerDay == 0 ? T("settings_off") : T("next_left", model.number(model.worship.qadaLeft(model.day))))
                 }.font(.subheadline)
-            }
-            if offset == 0 {
-                let w = WeekSummary.build(model.worship, model.day)
-                let text = T("weekly_text", model.number(w.prayed), model.number(log.expected(model.day, 7)), T("quran_pages", model.number(w.pages)), model.number(w.adhkarDays), model.number(w.khatmaPercent))
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack { Text(t: "weekly_title").font(.headline); Spacer(); ShareLink(item: text) { Image(systemName: "square.and.arrow.up").foregroundStyle(Ui.mint).frame(width: 44, height: 44).contentShape(Rectangle()) }.padding(.trailing, -12).padding(.vertical, -10).accessibilityLabel(T("share_link_ios")) }
-                        Text(text).font(.subheadline).foregroundStyle(Ui.secondary)
-                    }
-                }
-            }
-            Text(t: "log_privacy_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
-        } }
+            } }
+    }
+    private func setQada(_ each: Int) {
+        guard let n = Int(NajwaFormat.normalizedNumber(qadaText)), (0...100_000).contains(n) else { return }
+        model.record { $0.setQada(n * each) }
+        Haptic.tap(model.prefs.haptics)
     }
     /// A lawful excuse: today from its start to its end, an earlier day by itself. Only counted, never judged.
     private func excuse(_ day: CivilDate) -> some View {
@@ -158,9 +227,9 @@ struct LogView: View {
                 ForEach(Prayer.daily, id: \.self) { p in
                     let n = log.prayerDays(p, today, 30)
                     HStack(spacing: 10) {
-                        Text(p.title).font(.footnote).frame(width: 66, alignment: .leading).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(p.title).font(.footnote).frame(width: min(nameWidth, 130), alignment: .leading).lineLimit(1).minimumScaleFactor(0.7)
                         StageBar(value: Double(n) / 30, color: Madar.green, height: 7, dot: false)
-                        Text(model.number(n)).font(.footnote.monospacedDigit()).frame(width: 26, alignment: .trailing)
+                        Text(model.number(n)).font(.footnote.monospacedDigit()).lineLimit(1).frame(width: min(countWidth, 48), alignment: .trailing)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -172,6 +241,14 @@ struct LogView: View {
                 .accessibilityElement(children: .ignore).accessibilityLabel(T("log_best", best))
             }
         }
+    }
+    /// Prayers whose time has ended with nothing marked: the one whose time is still running is left alone.
+    private func unmarked(_ day: CivilDate) -> [Prayer] {
+        let log = model.worship.log
+        // The day an excuse ended is asked about again.
+        guard !(day == model.day ? log.excusedNow(day) : log.isExcused(day)) else { return [] }
+        let t = model.calculator.calculate(day, model.prefs)
+        return Prayer.daily.filter { p in log.status(day, p) == nil && (t.time(p) ?? .distantFuture) <= model.now && !(day == model.day && model.currentPrayer == p) }
     }
     private func row(_ p: Prayer, _ day: CivilDate) -> some View {
         let status = model.worship.log.status(day, p)
@@ -190,7 +267,7 @@ struct LogView: View {
                         model.setPrayer(p, on ? nil : s, on: day)
                         Haptic.tap(model.prefs.haptics)
                     } label: {
-                        Text(T("log_status_" + s.rawValue.lowercased())).font(.caption.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(T("log_status_" + s.rawValue.lowercased())).font(.caption.weight(on ? .semibold : .regular)).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
                             .foregroundStyle(on ? Madar.night : .primary).padding(.horizontal, 6)
                             .frame(maxWidth: .infinity, minHeight: 34)
                             .background(on ? AnyShapeStyle(s.color.gradient) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule())
@@ -224,11 +301,11 @@ struct LogView: View {
                     ForEach((0..<49).reversed(), id: \.self) { i in
                         let d = model.day.adding(days: -i), n = model.worship.log.prayedCount(d), off = n < 5 && model.worship.log.isExcused(d)
                         Button { withAnimation(still ? nil : .snappy) { offset = i; proxy.scrollTo("day", anchor: .top) } } label: { RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(off ? SettingsPage.silence.color.opacity(0.22) : n == 0 ? Color.primary.opacity(0.07) : Madar.green.opacity(0.18 + Double(n) * 0.16))
+                            .fill(off ? SettingsPage.silence.color.opacity(0.22) : n == 0 ? Color.primary.opacity(0.07) : n == 5 ? Ui.solid : Madar.green.opacity(0.14 + Double(n) * 0.10))
                             .frame(height: 26)
-                            .overlay { if n == 5 { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white) } else { Text(model.number(d.day)).font(.system(size: 10)).foregroundStyle(Ui.secondary) } }
+                            .overlay { if n == 5 { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white) } else { Text(model.number(d.day)).font(.system(size: 10)).foregroundStyle(Ui.text) } }
                             .overlay { if i == offset { RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Madar.green, lineWidth: 2) } } }
-                        .buttonStyle(.plain).accessibilityLabel("\(model.number(d.day)) · " + (off ? T("excuse_day_ios") : T("day_of_five", model.number(n), model.number(5))))
+                        .buttonStyle(.plain).accessibilityAddTraits(i == offset ? .isSelected : []).accessibilityLabel(NajwaFormat.weekdayDate(d.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!, digits: model.prefs.digits) + " · " + (off ? T("excuse_day_ios") : T("day_of_five", model.number(n), model.number(5))))
                     }
                 }
                 if model.worship.log.excusedSince != nil || !model.worship.log.excused.isEmpty {
@@ -244,19 +321,24 @@ struct LogView: View {
 
 struct TasbeehView: View {
     @EnvironmentObject private var model: AppModel
+    private func zero() { model.record { $0.tasbeeh.count = 0; $0.tasbeeh.step = 0; $0.tasbeeh.last = nil } }
     @State private var note: String?
     @State private var confirm = false
+    @State private var confirmZero = false
+    /// A change that starts the count again, waiting for a yes when a long count would be lost.
+    @State private var pending: (() -> Void)?
+    private func change(_ edit: @escaping () -> Void) { if model.worship.tasbeeh.count > 33 { pending = edit } else { edit() } }
     var body: some View {
         let t = model.worship.tasbeeh
         ToolPage(title: "tasbeeh_title", settings: .adhkar) {
-            Picker(T("tasbeeh_title"), selection: Binding(get: { t.sequence }, set: { v in model.record { $0.tasbeeh.sequence = v; $0.tasbeeh.count = 0; $0.tasbeeh.step = 0 } })) {
+            Picker(T("tasbeeh_title"), selection: Binding(get: { t.sequence }, set: { v in change { model.record { $0.tasbeeh.sequence = v; $0.tasbeeh.count = 0; $0.tasbeeh.step = 0; $0.tasbeeh.last = nil } } })) {
                 Text(t: "tasbeeh_short").tag(false)
                 Text(t: "tasbeeh_after_prayer").tag(true)
             }.pickerStyle(.segmented)
             Button {
                 let d = model.day
                 let next = model.summary.next, prayer = next.kind == .afterPrayer ? next.prayer : nil
-                let result = model.record { $0.tapTasbeeh(d, after: prayer) }
+                let result = model.record(replans: false) { $0.tapTasbeeh(d, after: prayer) }
                 let now = model.worship.tasbeeh
                 if result == .counted {
                     // With no target, the ring turns every 33: a firmer pulse there.
@@ -267,13 +349,16 @@ struct TasbeehView: View {
                 } else {
                     Haptic.done(model.prefs.tasbeehHaptics)
                     note = result == .sequence ? T("tasbeeh_sequence_done") : t.sequence ? nil : T("tasbeeh_round_done", model.number(model.worship.tasbeeh.rounds))
+                    if let note { UIAccessibility.post(notification: .announcement, argument: note) }
                 }
             } label: {
                 ZStack {
                     Ring(value: t.currentTarget > 0 ? Double(t.count) / Double(t.currentTarget) : Double(t.count % 33) / 33, color: Madar.green, width: 16)
                     VStack(spacing: 10) {
-                        Text(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : "")
-                            .font(DhikrFont.font(model.prefs.arabicFont, 25)).multilineTextAlignment(.center).padding(.horizontal, 30).minimumScaleFactor(0.5)
+                        // Long words are smaller and narrower: the ring closes in where they stand.
+                        let long = t.currentWords.count > 40
+                        DhikrFont.text(t.currentWords, model.prefs.arabicFont, long ? 17 : 25)
+                            .multilineTextAlignment(.center).padding(.horizontal, long ? 52 : 30).minimumScaleFactor(0.5)
                         Text(model.number(t.count)).font(.system(size: 76, weight: .semibold, design: .rounded)).contentTransition(.numericText(value: Double(t.count)))
                         Text(T("tasbeeh_of", t.currentTarget > 0 ? model.number(t.currentTarget) : "∞")).foregroundStyle(Ui.secondary)
                     }
@@ -284,7 +369,7 @@ struct TasbeehView: View {
                 .animation(.snappy, value: t.count)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : T("tasbeeh_title"))
+            .accessibilityLabel(t.currentWords.isEmpty ? T("tasbeeh_title") : t.currentWords)
             .accessibilityValue(model.number(t.count) + " " + T("tasbeeh_of", t.currentTarget > 0 ? model.number(t.currentTarget) : "∞"))
             .accessibilityIdentifier("tasbeeh.counter")
             if let note { Text(note).font(.subheadline.weight(.medium)).foregroundStyle(Ui.mint).transition(.opacity) }
@@ -298,28 +383,39 @@ struct TasbeehView: View {
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
+                        // Come from its own page: a dhikr beyond the seven, until another is chosen.
+                        if let words = t.words {
+                            Text(words).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1).frame(maxWidth: 250).fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, 14).padding(.vertical, 9).background(Ui.solid, in: Capsule()).accessibilityAddTraits(.isSelected)
+                        }
                         ForEach(Adhkar.tasbeeh.indices, id: \.self) { i in
-                            let on = t.phrase == i
-                            Button { guard !on else { return }; model.record { $0.tasbeeh.phrase = i; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } } label: {
+                            let on = t.phrase == i && t.words == nil
+                            Button { guard !on else { return }; change { model.record { $0.tasbeeh.phrase = i; $0.tasbeeh.words = nil; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } } } label: {
                                 Text(Adhkar.tasbeeh[i]).font(.subheadline.weight(on ? .semibold : .regular)).foregroundStyle(on ? .white : .primary).lineLimit(1).padding(.horizontal, 14).padding(.vertical, 9)
                                     .background(on ? AnyShapeStyle(Ui.solid) : AnyShapeStyle(Color.primary.opacity(0.07)), in: Capsule())
                             }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }.padding(.horizontal, 2)
                 }
-                Picker(T("tasbeeh_title"), selection: Binding(get: { t.target }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } })) {
+                Picker(T("tasbeeh_title"), selection: Binding(get: { t.target }, set: { v in change { model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } } })) {
                     ForEach(Array(Set([33, 99, 100, 0, t.target])).sorted { ($0 == 0 ? Int.max : $0) < ($1 == 0 ? Int.max : $1) }, id: \.self) { Text($0 == 0 ? "∞" : model.number($0)).tag($0) }
                 }.pickerStyle(.segmented)
             }
             HStack {
                 Button { model.record { $0.undoTasbeeh(model.day) } } label: { Label(T("undo"), systemImage: "arrow.uturn.backward").foregroundStyle(Ui.mint) }.buttonStyle(.glass).disabled(t.count == 0 && t.last == nil)
-                Button { model.record { $0.tasbeeh.count = 0; $0.tasbeeh.step = 0; $0.tasbeeh.last = nil } } label: { Label(T("tasbeeh_reset"), systemImage: "arrow.counterclockwise").foregroundStyle(Ui.mint) }.buttonStyle(.glass)
+                Button { if t.count > 33 { confirmZero = true } else { zero() } } label: { Label(T("tasbeeh_reset"), systemImage: "arrow.counterclockwise").foregroundStyle(Ui.mint) }.buttonStyle(.glass)
             }
+            .confirmationDialog(T("tasbeeh_reset"), isPresented: $confirmZero, titleVisibility: .visible) {
+                Button(T("tasbeeh_reset"), role: .destructive) { zero() }
+            } message: { Text(T("tasbeeh_lose_ios", model.number(t.count))) }
+            .background { Color.clear.confirmationDialog(T("tasbeeh_reset"), isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), titleVisibility: .visible) {
+                Button(T("tasbeeh_reset"), role: .destructive) { pending?(); pending = nil }
+            } message: { Text(T("tasbeeh_lose_ios", model.number(t.count))) } }
             let week = (0..<7).reduce(0) { $0 + (t.days[model.day.adding(days: -$1).description] ?? 0) }
             Text(T("tasbeeh_stats", model.number(t.days[model.day.description] ?? 0), model.number(week), model.number(t.total))).font(.footnote).foregroundStyle(Ui.secondary)
             GlassCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    if !t.sequence { Stepper(value: Binding(get: { max(t.target, 1) }, set: { v in model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } }), in: 1...10_000) { LabeledContent { Text(t.target == 0 ? "∞" : model.number(t.target)).foregroundStyle(Ui.secondary) } label: { Text(t: "tasbeeh_target_ios") } } }
+                    if !t.sequence, t.target > 0 { Stepper(value: Binding(get: { max(t.target, 1) }, set: { v in change { model.record { $0.tasbeeh.target = v; $0.tasbeeh.count = 0; $0.tasbeeh.last = nil } } }), in: 1...10_000) { LabeledContent { Text(model.number(t.target)).foregroundStyle(Ui.secondary) } label: { Text(t: "tasbeeh_target_ios") } } }
                     Toggle(isOn: $model.prefs.adhkarAwake) { VStack(alignment: .leading, spacing: 2) { Text(t: "tasbeeh_keep_awake"); Text(t: "tasbeeh_keep_awake_help").font(.caption).foregroundStyle(Ui.secondary) } }
                     Button(T("tasbeeh_reset_all"), role: .destructive) { confirm = true }
                 }
@@ -342,6 +438,7 @@ struct QiblaView: View {
     @State private var wasAligned = false
     /// The heading counted on past north, so the dial never spins the long way round.
     @State private var smooth = 0.0
+    @State private var showCity = false
     @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
         let lat = location.location?.coordinate.latitude ?? model.prefs.city.latitude
@@ -349,7 +446,13 @@ struct QiblaView: View {
         let bearing = Qibla.bearing(latitude: lat, longitude: lon)
         let heading = smooth
         let turn = (((bearing - heading + 540).truncatingRemainder(dividingBy: 360)) + 360).truncatingRemainder(dividingBy: 360) - 180
-        let aligned = location.heading != nil && abs(turn) < 4
+        // How far off the bearing itself may be: a hundred metres of doubt is nothing in Riyadh and many degrees beside the Haram.
+        let metres = Qibla.distanceKm(latitude: lat, longitude: lon) * 1000
+        let beside = location.location.map { metres < 500 || $0.horizontalAccuracy > metres * 0.1 } ?? (metres < 30_000)
+        // In Makkah itself the city's centre says nothing about where you stand: no direction is claimed from it.
+        let blind = location.location == nil && metres < 30_000
+        let away = location.location.map { Int($0.distance(from: CLLocation(latitude: model.prefs.city.latitude, longitude: model.prefs.city.longitude)) / 1000) } ?? 0
+        let aligned = location.heading != nil && location.accuracy <= 25 && !beside && abs(turn) < 4
         ToolPage(title: "qibla_title") {
             // Said first, where it is seen: without the location the qibla is reckoned from the city's centre.
             if location.servicesOff || location.denied {
@@ -360,17 +463,35 @@ struct QiblaView: View {
                     }
                 }
             }
-            QiblaDial(heading: heading, bearing: bearing, aligned: aligned)
+            if location.rough {
+                GlassCard(tint: Ui.amber) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(T("qibla_precise_off_ios"), systemImage: "location.slash").font(.subheadline).foregroundStyle(Ui.amber)
+                        Button(T("settings_fix")) { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }.buttonStyle(.glass)
+                    }
+                }
+            }
+            if beside { GlassCard(tint: Ui.amber) { Label(T(!blind && metres < 500 ? "qibla_at_haram" : "qibla_near_makkah"), systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(Ui.amber) } }
+            // Somewhere else than the chosen city: the qibla is right, the prayer times are not.
+            if away >= 100 {
+                GlassCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(T("qibla_far_ios", model.prefs.city.name, model.number(away)), systemImage: "airplane").font(.subheadline)
+                        Button(T("second_city_choose")) { showCity = true }.buttonStyle(.glass).accessibilityIdentifier("qibla.city")
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            QiblaDial(heading: heading, bearing: bearing, aligned: aligned).opacity(blind || location.hasCompass && location.heading == nil ? 0.4 : 1)
             .frame(maxWidth: 310, maxHeight: 310).aspectRatio(1, contentMode: .fit).padding(.vertical, 10)
             .animation(still ? nil : .interactiveSpring(response: 0.35), value: heading)
             .accessibilityElement(children: .ignore).accessibilityLabel(T("qibla_degrees", Int(bearing.rounded())))
             // Which way to turn, said as it changes.
-            .accessibilityValue(location.heading == nil ? "" : aligned ? T("qibla_aligned") : T(turn > 0 ? "qibla_turn_right" : "qibla_turn_left", Int(abs(turn).rounded())))
+            .accessibilityValue(blind ? T("qibla_near_makkah") : location.heading == nil ? "" : aligned ? T("qibla_aligned") : T(turn > 0 ? "qibla_turn_right" : "qibla_turn_left", Int(abs(turn).rounded())))
             .accessibilityAddTraits(.updatesFrequently)
             .timerDigits()
             if location.heading == nil {
-                Text(location.hasCompass ? T("qibla_calibrate") : T("qibla_no_compass", Int(bearing.rounded()))).font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
-            } else {
+                Text(location.hasCompass ? T("qibla_calibrate_now") : T("qibla_no_compass", Int(bearing.rounded()))).font(.footnote).foregroundStyle(location.hasCompass ? Ui.amber : Ui.secondary).multilineTextAlignment(.center)
+            } else if !blind {
                 Text(aligned ? T("qibla_aligned") : T(turn > 0 ? "qibla_turn_right" : "qibla_turn_left", Int(abs(turn).rounded()))).font(.title3.weight(.semibold)).foregroundStyle(aligned ? Ui.mint : .primary)
             }
             GlassCard {
@@ -386,7 +507,7 @@ struct QiblaView: View {
             }.prominent()
             if location.failed { Text(t: "locate_unavailable").font(.footnote).foregroundStyle(Ui.amber) }
             if location.heading != nil && location.magnetic { Text(t: "qibla_magnetic_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center) }
-            if Qibla.distanceKm(latitude: lat, longitude: lon) < 250 && location.location == nil { Text(t: "qibla_near_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center) }
+            if Qibla.distanceKm(latitude: lat, longitude: lon) < 250 && location.location == nil && !blind { Text(t: "qibla_near_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center) }
             Text(t: "qibla_location_note").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
         }
         .onAppear {
@@ -405,11 +526,16 @@ struct QiblaView: View {
             smooth += ((h - smooth).truncatingRemainder(dividingBy: 360) + 540).truncatingRemainder(dividingBy: 360) - 180
         }
         .onChange(of: aligned) { _, now in
-            if now && !wasAligned { Haptic.done(model.prefs.haptics) }
+            if now && !wasAligned { Haptic.done(model.prefs.haptics); say(T("qibla_aligned")) }
             wasAligned = now
         }
+        // Heard once when the side to turn to changes, not at every degree.
+        .onChange(of: turn > 0) { _, right in if location.heading != nil, !aligned, !blind, abs(turn) > 8, abs(turn) < 172 { say(T(right ? "qibla_turn_right" : "qibla_turn_left", Int(abs(turn).rounded()))) } }
+        .sheet(isPresented: $showCity) { CityPickerView() }
     }
 }
+
+@MainActor private func say(_ text: String) { if UIAccessibility.isVoiceOverRunning { UIAccessibility.post(notification: .announcement, argument: text) } }
 
 /// The dial and its needle, both worked out from the same moving heading so neither runs ahead of the other.
 struct QiblaDial: View, Animatable {
@@ -474,8 +600,7 @@ struct TimetableView: View {
     @EnvironmentObject private var model: AppModel
     @State private var month = 0
     @State private var data: Timetable?
-    @State private var image: UIImage?
-    @State private var pdf: URL?
+    @ScaledMetric(relativeTo: .caption) private var gridSize = 12.0
     var body: some View {
         let today = CivilDate(model.now, in: model.prefs.city.timeZone)
         ToolPage(title: "timetable_title") {
@@ -489,10 +614,10 @@ struct TimetableView: View {
                 Spacer()
                 Button { month += 1 } label: { Image(systemName: "chevron.forward").foregroundStyle(Ui.mint) }.buttonStyle(.glass).accessibilityLabel(T("setup.next"))
             }
-            if let data { GlassCard(padding: 10) { TimetableGrid(data: data, today: today, size: 12) } }
+            if let data { GlassCard(padding: 10) { TimetableGrid(data: data, today: today, size: min(gridSize, 16)) } }
             HStack(spacing: 10) {
-                if let image { ShareImage(image: image) { Label(T("timetable_share"), systemImage: "square.and.arrow.up") }.prominent() }
-                if let pdf { ShareLink(item: pdf) { Label(T("timetable_print"), systemImage: "printer") }.buttonStyle(.glass) }
+                if let data { ShareImage(image: renderer(data).uiImage) { Label(T("timetable_share"), systemImage: "square.and.arrow.up") }.prominent() }
+                if let data { ShareImage(file: pdf(data)) { Label(T("timetable_print"), systemImage: "printer") }.buttonStyle(.glass) }
             }
             Label { Text(t: "timetable_fast_note_ios") } icon: { Image(systemName: "moon.fill").foregroundStyle(Ui.amber) }.font(.footnote).foregroundStyle(Ui.secondary)
             Text(t: "timetable_note").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
@@ -519,17 +644,22 @@ struct TimetableView: View {
         }
         let t = Timetable(title: NajwaFormat.render(title.string(from: first.utcStart.addingTimeInterval(43_200)), p.digits), city: p.city.name, rows: rows)
         data = t
-        let poster = TimetablePoster(data: t, method: T("method." + p.method.rawValue)).environment(\.layoutDirection, Locale.current.language.characterDirection == .rightToLeft ? .rightToLeft : .leftToRight)
+    }
+    private func renderer(_ t: Timetable) -> ImageRenderer<some View> {
+        let poster = TimetablePoster(data: t, method: T("method." + model.prefs.method.rawValue)).environment(\.layoutDirection, Locale.current.language.characterDirection == .rightToLeft ? .rightToLeft : .leftToRight)
         let r = ImageRenderer(content: poster)
         r.scale = 2
-        image = r.uiImage
+        return r
+    }
+    private func pdf(_ t: Timetable) -> URL? {
+        guard let first = t.rows.first?.date else { return nil }
         let url = URL.temporaryDirectory.appending(path: "Najwa-\(first.year)-\(first.month).pdf")
-        r.render { size, draw in
+        renderer(t).render { size, draw in
             var box = CGRect(origin: .zero, size: size)
             guard let ctx = CGContext(url as CFURL, mediaBox: &box, nil) else { return }
             ctx.beginPDFPage(nil); draw(ctx); ctx.endPDFPage(); ctx.closePDF()
         }
-        pdf = url
+        return url
     }
 }
 
@@ -576,6 +706,10 @@ struct TimetablePoster: View {
                 Spacer()
             }
             TimetableGrid(data: data, today: nil, size: 13)
+            VStack(spacing: 4) {
+                Label { Text(t: "timetable_fast_note_ios") } icon: { Image(systemName: "moon.fill").foregroundStyle(Ui.amber) }
+                Text(t: "man_dates_ios")
+            }.font(.system(size: 11)).foregroundStyle(Color(hex: 0x58756A))
             Text(t: "timetable_footer").font(.system(size: 11)).foregroundStyle(Color(hex: 0x58756A))
         }
         .foregroundStyle(Color(hex: 0x19352E)).padding(34).frame(width: 720).background(Color(hex: 0xFBFAF4)).environment(\.colorScheme, .light)

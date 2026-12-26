@@ -23,7 +23,13 @@ extension Manasik.Rite {
 extension Manasik.Step {
     /// The first tawaf of one who stays in ihram is that of arrival.
     var title: String { T(part == .arrival && rite == .tawaf ? "man_qudum_ios" : rite.titleKey) }
-    var help: String { T(part == .arrival && rite == .sai ? "man_sai_early_ios" : rite.helpKey) }
+    var help: String { part == .arrival && rite == .sai ? T("man_sai_help_ios") + "\n\n" + T("man_sai_early_ios") : T(rite.helpKey) }
+}
+
+/// The screen stays on while any counting view is open, whichever of two closes first.
+@MainActor enum ScreenAwake {
+    private static var holds = 0
+    static func hold(_ on: Bool) { holds = max(holds + (on ? 1 : -1), 0); UIApplication.shared.isIdleTimerDisabled = holds > 0 }
 }
 
 /// Umrah or Hajj, rite by rite.
@@ -32,7 +38,7 @@ struct ManasikView: View {
     @State private var confirm = false
     var body: some View {
         let s = model.worship.manasik, steps = Manasik.steps(s), parts = Manasik.Part.allCases.filter { p in steps.contains { $0.part == p } }
-        let eighth = s.hajj ? Manasik.eighth(model.day, offset: model.prefs.hijriOffset) : nil
+        let eighth = s.hajj ? Manasik.eighth(model.day, offset: model.prefs.hijriOffset, underWay: s.started) : nil
         ToolPage(title: "man_title_ios") {
             Picker(T("man_title_ios"), selection: Binding(get: { s.hajj }, set: { v in model.record { $0.manasik.hajj = v } })) {
                 Text(t: "man_umrah_ios").tag(false); Text(t: "man_hajj_ios").tag(true)
@@ -49,6 +55,10 @@ struct ManasikView: View {
                             }.labelsHidden()
                         }
                         Text(T("man_\(s.kind.rawValue)_help_ios")).font(.footnote).foregroundStyle(Ui.secondary)
+                        // One sa'i is enough here: on arrival, or after the tawaf of ifadah.
+                        if s.kind != .tamattu, !s.done.contains("arrival.sai") {
+                            Toggle(isOn: Binding(get: { s.saiLater == true }, set: { v in model.record { $0.manasik.saiLater = v ? true : nil } })) { Text(t: "man_sai_later_ios") }.accessibilityIdentifier("manasik.sai.later")
+                        }
                         Toggle(isOn: Binding(get: { s.late }, set: { v in model.record { $0.manasik.late = v } })) { Text(t: "man_late_ios") }
                         Text(t: "man_dates_ios").font(.caption).foregroundStyle(Ui.secondary)
                     }
@@ -96,9 +106,9 @@ struct ManasikView: View {
             Button { model.record { $0.manasik.set(step, !done) }; Haptic.tap(model.prefs.haptics) } label: {
                 VStack(spacing: 0) {
                     ZStack {
-                        Circle().fill(done ? Madar.green : now ? Ui.amber : Color.clear).frame(width: 30, height: 30)
-                        Circle().stroke(done ? Madar.green : now ? Ui.amber : Ui.secondary.opacity(0.4), lineWidth: 1.5).frame(width: 30, height: 30)
-                        Image(systemName: done ? "checkmark" : step.rite.symbol).font(.caption.weight(.bold)).foregroundStyle(done || now ? .white : Ui.secondary)
+                        Circle().fill(done ? Ui.solid : now ? Ui.amber : Color.clear).frame(width: 30, height: 30)
+                        Circle().stroke(done ? Ui.solid : now ? Ui.amber : Ui.secondary.opacity(0.4), lineWidth: 1.5).frame(width: 30, height: 30)
+                        Image(systemName: done ? "checkmark" : step.rite.symbol).font(.caption.weight(.bold)).foregroundStyle(done ? .white : now ? Ui.bg : Ui.secondary)
                     }
                     if !last { Rectangle().fill(done ? Madar.green.opacity(0.6) : Ui.secondary.opacity(0.25)).frame(width: 2).frame(maxHeight: .infinity) }
                 }
@@ -143,10 +153,14 @@ private struct NowCard: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(t: "man_next_ios").font(.caption).foregroundStyle(Ui.secondary)
                             Text(next.title).font(.title2.weight(.bold)).fixedSize(horizontal: false, vertical: true)
-                            if next.rite.count > 0 { Text(t: "q19_man_tap_ring_ios").font(.caption).foregroundStyle(Ui.secondary) }
+                            if next.rite.count > 0 {
+                                let n = s.count(next)
+                                if n > 0 { Text(next.place(n, model.number)).font(.subheadline.weight(.semibold)).foregroundStyle(Ui.mint).fixedSize(horizontal: false, vertical: true) }
+                                else { Text(t: "q19_man_tap_ring_ios").font(.caption).foregroundStyle(Ui.secondary) }
+                            }
                         }
                         Spacer(minLength: 0)
-                        if next.rite.count > 0 { ring(next, s) } else { IconBadge(symbol: next.rite.symbol, color: Ui.amber, size: 54) }
+                        if next.rite.count > 0 { ring(next, s) } else { IconBadge(symbol: next.rite.symbol, color: Color(hex: 0x81551E), size: 54) }
                     }
                     HStack {
                         Button { model.homePath.append(.rite(next.id)) } label: {
@@ -168,8 +182,9 @@ private struct NowCard: View {
     private func ring(_ step: Manasik.Step, _ s: ManasikState) -> some View {
         let n = s.count(step), total = step.rite.count
         return Button {
-            let finished = model.record { $0.manasik.tap(step) }
-            if finished { Haptic.done(model.prefs.haptics) } else { Haptic.tap(model.prefs.haptics) }
+            let finished = model.record(replans: false) { $0.manasik.tap(step) }
+            // Each jamrah's seventh stone is felt: the next one follows.
+            if finished || (step.rite == .jamarat && (n + 1) % 7 == 0) { Haptic.done(model.prefs.haptics) } else { Haptic.tap(model.prefs.haptics) }
         } label: {
             ZStack {
                 Ring(value: Double(n) / Double(max(total, 1)), color: Ui.amber, width: 8)
@@ -181,6 +196,9 @@ private struct NowCard: View {
             .frame(width: 104, height: 104).contentShape(Circle())
         }
         .buttonStyle(.plain)
+        // Counting from here keeps the screen on, as it does inside the rite.
+        .onAppear { ScreenAwake.hold(true) }
+        .onDisappear { ScreenAwake.hold(false) }
         .accessibilityLabel(step.title).accessibilityValue(model.number(n) + " / " + model.number(total)).accessibilityHint(T("q19_man_tap_ring_ios"))
         .accessibilityIdentifier("manasik.quick")
     }
@@ -204,7 +222,7 @@ struct RiteView: View {
                 ForEach(Manasik.words(step, s)) { d in
                     GlassCard {
                         VStack(spacing: 10) {
-                            Text(d.text).font(DhikrFont.font(model.prefs.arabicFont, 24 * model.prefs.adhkarScale)).lineSpacing(8).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                            DhikrFont.text(d.text, model.prefs.arabicFont, 24 * model.prefs.adhkarScale).lineSpacing(8).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                                 .environment(\.layoutDirection, .rightToLeft)
                             if let note = note(d) { Text(note).font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center) }
                             Text((d.count > 1 ? "× " + model.number(d.count) + " · " : "") + d.source).font(.caption).foregroundStyle(Ui.secondary)
@@ -223,8 +241,8 @@ struct RiteView: View {
         .background { BrandBackground() }
         .navigationTitle(step.title).navigationBarTitleDisplayMode(.inline)
         // Walking with the phone in hand: the screen stays on while there is something to count.
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = step.rite.count > 0 }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onAppear { if step.rite.count > 0 { ScreenAwake.hold(true) } }
+        .onDisappear { if step.rite.count > 0 { ScreenAwake.hold(false) } }
     }
     /// Where a supplication is said.
     private func note(_ d: Dhikr) -> String? {
@@ -238,7 +256,7 @@ struct RiteView: View {
         let n = s.count(step), jamarat = step.rite == .jamarat, shown = jamarat ? (n == 0 ? 0 : (n - 1) % 7 + 1) : n
         return VStack(spacing: 12) {
             Button {
-                let last = model.record { $0.manasik.tap(step) }
+                let last = model.record(replans: false) { $0.manasik.tap(step) }
                 if last || (jamarat && (n + 1) % 7 == 0) { Haptic.done(model.prefs.tasbeehHaptics) } else { Haptic.step(model.prefs.tasbeehHaptics) }
                 UIAccessibility.post(notification: .announcement, argument: model.number(n + 1) + ". " + place(n + 1, last))
             } label: {
@@ -260,16 +278,20 @@ struct RiteView: View {
             Button { model.record { $0.manasik.untap(step) }; Haptic.tap(model.prefs.haptics) } label: { Label(T("undo"), systemImage: "arrow.uturn.backward").foregroundStyle(Ui.mint) }.buttonStyle(.glass).disabled(n == 0)
         }
     }
+    private func place(_ n: Int, _ done: Bool) -> String { step.place(n, model.number) }
+}
+
+private extension Manasik.Step {
     /// What comes now, after `n` rounds or pebbles.
-    private func place(_ n: Int, _ done: Bool) -> String {
-        if n >= step.rite.count { return T("man_count_done_ios") }
-        switch step.rite {
+    func place(_ n: Int, _ number: (Int) -> String) -> String {
+        if n >= rite.count { return T("man_count_done_ios") }
+        switch rite {
         // Odd rounds go from Safa to Marwah, even ones come back.
         case .sai: return T(n % 2 == 0 ? "man_to_marwah_ios" : "man_to_safa_ios")
         case .jamarat:
             if n == 7 || n == 14 { return T("man_stand_ios", T("man_jamrah\(n / 7 + 1)_ios")) }
             return T("man_jamrah\(n / 7 + 1)_ios")
-        default: return T(n == 0 ? "man_tap_ios" : "man_go_on_ios", model.number(n + 1))
+        default: return T(n == 0 ? "man_tap_ios" : "man_go_on_ios", number(n + 1))
         }
     }
 }
@@ -300,7 +322,7 @@ struct ManasikCard: View {
         Button { model.homePath.append(.manasik) } label: {
             GlassCard(interactive: true) {
                 HStack(spacing: 14) {
-                    IconBadge(symbol: "arrow.trianglehead.counterclockwise", color: Color(hex: 0x8A6A3A))
+                    IconBadge(symbol: "figure.walk", color: Color(hex: 0x8A6A3A))
                     VStack(alignment: .leading, spacing: 3) {
                         Text(t: "man_title_ios").font(.headline)
                         Text(s.started ? s.next.map { T("man_next_is_ios", $0.title) } ?? T("man_complete_ios") : T("man_card_ios")).font(.caption).foregroundStyle(Ui.secondary)

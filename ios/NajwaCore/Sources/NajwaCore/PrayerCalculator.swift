@@ -82,6 +82,20 @@ public struct PrayerCalculator: Sendable {
     }
 
     public func calculate(_ date: CivilDate, _ prefs: Preferences) -> PrayerDay {
+        let day = exact(date, prefs)
+        guard prefs.polarEstimate, day.events.isEmpty, abs(prefs.city.latitude) > 48, day.warning != "unavailable_in_zone", day.warning != "hijri_out_of_range" else { return day }
+        // The nearest latitude, half a degree at a time, where the day has all its times.
+        var p = prefs, l = abs(prefs.city.latitude)
+        while l > 48 {
+            l = max(l - 0.5, 48)
+            p.city.latitude = prefs.city.latitude < 0 ? -l : l
+            let near = exact(date, p)
+            if near.complete { return PrayerDay(date: date, events: near.events, warning: "polar_estimate") }
+        }
+        return day
+    }
+    /// The Kotlin core's calculation, line for line.
+    private func exact(_ date: CivilDate, _ prefs: Preferences) -> PrayerDay {
         let city = prefs.city
         let zone = city.timeZone
         // Longitude-based calculations use a UTC date. Across the date line the transit can

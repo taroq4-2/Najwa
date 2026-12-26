@@ -16,6 +16,19 @@ enum TestHooks {
         p.city = City(name: "Test City", latitude: 10, longitude: Double(o) * 15, zone: o == 0 ? "GMT" : "Etc/GMT" + (o > 0 ? "-\(o)" : "+\(-o)"))
         p.method = .mwl; p.jumuah = false
     }
+    /// Three weeks of the challenge: all four levels passed by one person, and a child's first certificate.
+    static func quizSample() -> QuizState {
+        var s = QuizState()
+        guard let bank = QuizBank.inNajwa() else { return s }
+        var rng = SeededRandom(5)
+        for (i, t) in [(1, 6, 0), (1, 8, 0), (2, 5, 0), (2, 7, 0), (1, 9, 1), (2, 8, 0), (3, 6, 0), (2, 6, 0), (2, 9, 0), (3, 8, 0), (2, 9, 0), (4, 7, 0)].enumerated() {
+            s.level = QuizLevel(rawValue: t.0)!
+            let q = bank.pick(s, level: s.level, mushaf: nil, using: &rng)
+            s.name = t.2 == 1 ? "عمر" : "سارة أحمد"
+            s.record(QuizResult(date: Date().addingTimeInterval(Double(i - 12) * 43_200 * 3.5), level: s.level, name: s.name, answers: q.enumerated().map { QuizAnswer(question: $1, chosen: $0 < t.1 ? $1.answer : ($1.answer + 1) % 4) }, seconds: 240))
+        }
+        return s
+    }
     static func prepare(_ args: [String]) {
         // The one-minute trial of the silence, started from a Mac (devicectl), with no test driving the screen.
         // The day's harvest as it would arrive tonight, in five seconds, to see it.
@@ -35,6 +48,8 @@ enum TestHooks {
             // Switches kept by the app alone (the Hifz circle, for one), so a test never starts where the last one ended.
             if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
             WorshipFile.erase()
+            // The card of what is new is for the tests that ask for it.
+            if !args.contains("-NajwaNew") { SettingsStore.defaults.set(true, forKey: Discover.closedKey) }
             UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
             UNUserNotificationCenter.current().removeAllDeliveredNotifications()
             // Timers left by the test before this one.
@@ -59,6 +74,16 @@ enum TestHooks {
                 p.timerAdhanLead = 2; p.iqamaMinutes[.dhuhr] = 2; p.prayerMinutes[.dhuhr] = 8; p.jumuah = false
                 if args.contains("-NajwaAlarm") { p.alarmAdhan = true; p.alarmPrayers = [.dhuhr]; p.timerAdhan = false; p.timerIqama = false }
             }
+            if args.contains("-NajwaDark") { p.theme = .dark }
+            // The noon prayer was called two minutes ago: its iqama comes in eight, and its time ends in eighteen.
+            if args.contains("-NajwaPraying") {
+                place(&p, localHour: 12)
+                let now = Date()
+                if let zone = TimeZone(identifier: p.city.zone), let noon = PrayerCalculator().calculate(CivilDate(now, in: zone), p).time(.dhuhr) { p.city.longitude += noon.timeIntervalSince(now.addingTimeInterval(-120)) / 240 }
+                p.iqamaMinutes[.dhuhr] = 10; p.prayerMinutes[.dhuhr] = 20
+            }
+            // The dhikr widget counts to three.
+            if args.contains("-NajwaCount") { p.dhikr = DhikrReady.tasbih.applied(to: p.dhikr); p.dhikr.tap = .count; p.dhikr.target = 3 }
             SettingsStore.save(p)
             if args.contains("-NajwaSample") {
                 let day = WorshipDay.today(Date(), p)
@@ -69,6 +94,7 @@ enum TestHooks {
                 }
             }
         }
+        if args.contains("-NajwaQuizSample") { QuizStore.save(quizSample()) }
         SettingsStore.setupDone = true
         if args.contains("-NajwaAsk") {
             Task {
@@ -102,8 +128,9 @@ struct TestProbe: View {
         let route = model.homePath.last.map { "\($0)" } ?? ""
         let facts: [(String, String)] = [
             ("setup", model.setupDone ? "1" : "0"), ("prayed", "\(s.prayed)"), ("jamaah", "\(Prayer.daily.filter { w.log.status(s.day, $0) == .jamaah }.count)"), ("hasanat", "\(s.hasanat)"),
-            ("adhkar", "\(s.adhkarItems)"), ("tasbeeh", "\(w.tasbeeh.count)"), ("rites", "\(w.manasik.counts["umrah.tawaf"] ?? 0)/\(w.manasik.done.count)"), ("families", "\(w.families.count)/\(w.families.first?.done.count ?? 0)"), ("excused", w.log.excusedNow(s.day) ? "1" : "0"), ("viewed", "\(w.quran.viewed)"), ("notes", "\(w.quran.notes.count)"), ("pinned", "\(w.quran.pinned.count)"), ("page", "\(w.quran.page)"), ("pages", "\(s.pages)"), ("bookmarks", "\(w.quran.bookmarks.count)"),
+            ("adhkar", "\(s.adhkarItems)"), ("tasbeeh", "\(w.tasbeeh.count)"), ("tasbeehWords", w.tasbeeh.currentWords), ("dhikrPicked", "\(p.dhikr.picked.count)"), ("dhikrHidden", "\(p.dhikr.hidden.count)"), ("dhikrOpen", model.openDhikr?.key ?? ""), ("rites", "\(w.manasik.counts["umrah.tawaf"] ?? 0)/\(w.manasik.done.count)"), ("families", "\(w.families.count)/\(w.families.first?.done.count ?? 0)"), ("excused", w.log.excusedNow(s.day) ? "1" : "0"), ("viewed", "\(w.quran.viewed)"), ("notes", "\(w.quran.notes.count)"), ("pinned", "\(w.quran.pinned.count)"), ("page", "\(w.quran.page)"), ("pages", "\(s.pages)"), ("bookmarks", "\(w.quran.bookmarks.count)"),
             ("large", p.largeDisplay ? "1" : "0"), ("opacity", "\(p.widgetOpacity)"), ("mosque", p.mosque?.name ?? ""), ("iqamaFajr", "\(p.iqama(.fajr))"), ("friday", "\(p.fridaySilenceMinutes)"),
+            ("quizResults", "\(QuizModel.shared.state.results.count)"), ("quizName", QuizModel.shared.state.name), ("quizDaily", "\(QuizModel.shared.state.daily.count)"), ("lockDesigns", "\(p.lockDesigns.count)"), ("dhikrLoved", "\(p.dhikr.loved.count)"), ("dhikrReady", DhikrReady.current(p.dhikr)?.rawValue ?? ""), ("dhikrTap", p.dhikr.tap.rawValue), ("tasbeehTotal", "\(w.tasbeeh.total)"),
             ("second", p.secondCity?.name ?? ""), ("accent", p.accent.rawValue), ("spread", p.mushafSpread ? "1" : "0"), ("flow", p.mushafFlow ? "1" : "0"), ("scale", String(format: "%.2f", p.mushafScale)), ("font", p.arabicFont.rawValue), ("fontScale", String(format: "%.2f", p.adhkarScale)), ("iqamaSound", p.iqamaSound.rawValue), ("hidden", "\(p.homeHidden.count)"), ("reading", p.readingMode.rawValue), ("tajweed", p.tajweed ? "1" : "0"), ("next", "\(Int((model.days.flatMap(\.events).first { $0.time > model.now && $0.prayer.isPrayer }?.time ?? model.now).timeIntervalSince(model.now)))"), ("digits", p.digits.rawValue), ("goal", p.goalKind.rawValue), ("tab", model.tab.rawValue), ("route", route),
         ]
         Text(verbatim: ".").font(.system(size: 2)).opacity(0.02)
@@ -121,7 +148,7 @@ struct TestProbe: View {
                     let shownArt = shown.filter { !$0.request.content.attachments.isEmpty }.count
                     step = "alarms"
                     let alarms = (try? AlarmManager.shared.alarms.count) ?? 0
-                    planned = "pendAll=\(ids.count);pendAdhan=\(n("adhan"));pendIqama=\(n("iqama"));pendRenew=\(n("renew"));pendMorning=\(n("morningAdhkar"));pendWird=\(n("wird"));pendCheck=\(n("logCheck"));pendWeekly=\(n("weekly"));delivered=\(delivered);pendArt=\(art);shownArt=\(shownArt);artProblem=\(NotificationScheduler.artProblem.replacingOccurrences(of: ";", with: ","));alarms=\(alarms)"
+                    planned = "pendAll=\(ids.count);pendAdhan=\(n("adhan"));pendIqama=\(n("iqama"));pendRenew=\(n("renew"));pendMorning=\(n("morningAdhkar"));pendWird=\(n("wird"));pendCheck=\(n("logCheck"));pendWeekly=\(n("weekly"));pendQuiz=\(n("quiz"));delivered=\(delivered);pendArt=\(art);shownArt=\(shownArt);artProblem=\(NotificationScheduler.artProblem.replacingOccurrences(of: ";", with: ","));alarms=\(alarms)"
                     step = "done"
                     try? await Task.sleep(for: .seconds(1))
                 }

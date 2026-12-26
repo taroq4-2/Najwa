@@ -41,12 +41,12 @@ public enum Manasik {
         var all: [Step]
         // Tamattu is a whole Umrah, then Hajj from the eighth. The others stay in ihram from their arrival.
         if s.kind == .tamattu { all = umrah + [Step(.day8, .hajjIhram)] }
-        else { all = [Rite.ihram, .enter, .tawaf, .maqam, .sai].map { Step(.arrival, $0) } }
+        else { all = [Rite.ihram, .enter, .tawaf, .maqam, .sai].filter { $0 != .sai || s.saiLater != true }.map { Step(.arrival, $0) } }
         all += [Step(.day8, .mina), Step(.day9, .arafah), Step(.day9, .muzdalifah), Step(.day10, .aqabah)]
         if s.kind != .ifrad { all.append(Step(.day10, .hady)) }
         all += [Step(.day10, .hair), Step(.day10, .ifadah)]
         // In ifrad and qiran one sa'i is enough: made on arrival, or left until after the tawaf of Hajj.
-        if s.kind == .tamattu || !s.done.contains("arrival.sai") { all.append(Step(.day10, .sai)) }
+        if s.kind == .tamattu || s.saiLater == true || !s.done.contains("arrival.sai") { all.append(Step(.day10, .sai)) }
         all += [Step(.day11, .jamarat), Step(.day12, .jamarat)]
         if s.late { all.append(Step(.day13, .jamarat)) }
         return all + [Step(.farewell, .farewell)]
@@ -55,7 +55,7 @@ public enum Manasik {
     private static let tahlil = "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ، وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ"
     public static let talbiyah = Dhikr("لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ", 1, "البخاري ١٥٤٩ · مسلم ١١٨٤")
     /// Between the Yemeni corner and the Black Stone.
-    public static let corners = Dhikr("رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", 1, "البقرة ٢٠١ · أبو داود ١٨٩٤")
+    public static let corners = Dhikr("رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", 1, "البقرة ٢٠١ · أبو داود ١٨٩٢")
     public static let takbir = Dhikr("اللَّهُ أَكْبَرُ", 1, "البخاري ١٦١٣")
     /// What is said in a rite. Nothing is set for each round of tawaf or sa'i, and the app says so.
     public static func words(_ step: Step, _ s: ManasikState) -> [Dhikr] {
@@ -79,8 +79,9 @@ public enum Manasik {
     }
 
     /// The eighth of Dhu al-Hijjah of this Hajj, or of the next one. By calculation: the announced sighting comes first.
-    public static func eighth(_ today: CivilDate, offset: Int) -> CivilDate? {
-        if Hijri.month(today, offset: offset) == 12, let d = Hijri.day(today, offset: offset), d <= 13 { return today.adding(days: 8 - d) }
+    /// `under way`: a journey already begun keeps its dates for a week after its last day.
+    public static func eighth(_ today: CivilDate, offset: Int, underWay: Bool = false) -> CivilDate? {
+        if Hijri.month(today, offset: offset) == 12, let d = Hijri.day(today, offset: offset), d <= (underWay ? 20 : 13) { return today.adding(days: 8 - d) }
         return (1...385).lazy.map { today.adding(days: $0) }.first { Hijri.day($0, offset: offset) == 8 && Hijri.month($0, offset: offset) == 12 }
     }
 }
@@ -91,6 +92,8 @@ public struct ManasikState: Codable, Equatable, Sendable {
     public var kind = Manasik.Kind.tamattu
     /// Staying for the thirteenth.
     public var late = false
+    /// In ifrad and qiran: the sa'i of Hajj left until after the tawaf of ifadah.
+    public var saiLater: Bool?
     public var done: Set<String> = []
     /// Rounds or pebbles counted so far, by the rite's id.
     public var counts: [String: Int] = [:]
@@ -123,7 +126,7 @@ public struct ManasikState: Codable, Equatable, Sendable {
         }
     }
     /// A new journey of the same kind.
-    public mutating func restart() { done = []; counts = [:] }
+    public mutating func restart() { done = []; counts = [:]; saiLater = nil }
     /// Only what the app itself could have written.
     public mutating func sanitize() {
         done = done.filter { Manasik.Step(id: $0) != nil }

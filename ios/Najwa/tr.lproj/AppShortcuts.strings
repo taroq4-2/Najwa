@@ -1,6 +1,8 @@
 /* Siri phrases. Each key is a phrase of AppShortcuts.swift, letter for letter. */
 "Next prayer in ${applicationName}" = "${applicationName} uygulamasında sıradaki namaz";
 "How long until iqama in ${applicationName}" = "${applicationName} uygulamasında kamete ne kadar var";
+"When is ${prayer} in ${applicationName}" = "${applicationName} uygulamasında ${prayer} ne zaman";
+"Open surah ${surah} in ${applicationName}" = "${applicationName} uygulamasında ${surah} suresini aç";
 "Tasbeeh in ${applicationName}" = "${applicationName} uygulamasında tesbih";
 "Mark prayer in ${applicationName}" = "${applicationName} uygulamasında namazımı kaydet";
 "Mark ${prayer} in ${applicationName}" = "${applicationName} uygulamasında ${prayer} namazını kaydet";
@@ -9,3 +11,5 @@
 "${category} adhkar in ${applicationName}" = "${applicationName} uygulamasında ${category}";
 "Prepare timers in ${applicationName}" = "${applicationName} zamanlayıcılarını hazırla";
 "Prayer silence in ${applicationName}" = "${applicationName} namaz sessizliği";
+"${what} in ${applicationName}" = "${applicationName} uygulamasında ${what}";
+"${what} from ${applicationName}" = "${applicationName} uygulamasından ${what}";

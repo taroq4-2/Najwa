@@ -9,7 +9,7 @@ struct FamilyRow: View {
         GlassCard(radius: 22, padding: 14, interactive: true) {
             HStack(spacing: 14) {
                 ZStack {
-                    Ring(value: Double(khatma.done.count) / 30, color: Madar.gold, width: 5)
+                    Ring(value: Double(khatma.done.count) / 30, color: Ui.amber, width: 5)
                     Text(model.number(khatma.done.count)).font(.subheadline.weight(.bold))
                 }.frame(width: 46, height: 46).dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
@@ -54,6 +54,7 @@ struct FamilyListView: View {
             Text(t: "family_privacy_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
         }
         .sheet(isPresented: $create) { FamilyCreateView() }
+        .onChange(of: model.arrivals) { _, _ in create = false }
     }
     private func step(_ n: Int, _ key: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -101,7 +102,7 @@ struct FamilyCreateView: View {
             }
             .navigationTitle(T("family_new_ios")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(T("common_close")) }
+                ToolbarItem(placement: .cancellationAction) { Button(T("action_cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button(T("action_save"), action: save).disabled(!ready) }
             }
         }
@@ -116,11 +117,19 @@ struct FamilyCreateView: View {
 }
 
 /// «الأجزاء ١–١٠», or the juz one by one when they are not in a row.
+/// The message sent to the family: how far the khatma is, what each one has left, then the link.
+@MainActor func familyMessage(_ k: FamilyKhatma, _ model: AppModel) -> String {
+    let left = k.shares.compactMap { s -> String? in
+        let rest = s.juz.filter { !k.done.contains($0) }
+        return rest.isEmpty ? nil : s.name + ": " + juzText(Array(rest), model)
+    }
+    return T("family_share_text_ios", k.name, model.number(k.done.count)) + (left.isEmpty ? "" : "\n\n" + T("family_left_header_ios") + "\n" + left.joined(separator: "\n") + "\n") + "\n" + k.link
+}
 @MainActor func juzText(_ list: [Int], _ model: AppModel) -> String {
     let l = list.sorted()
     guard let a = l.first, let b = l.last else { return "" }
     if a == b { return T("juz_ios", model.number(a)) }
-    return T("family_juz_range_ios", b - a + 1 == l.count ? model.number(a) + "–" + model.number(b) : l.map { model.number($0) }.joined(separator: "، "))
+    return T("family_juz_range_ios", b - a + 1 == l.count ? model.number(a) + "–" + model.number(b) : l.map { model.number($0) }.joined(separator: T("list_separator_ios")))
 }
 
 /// One shared khatma: this phone's share and the way to read it, then everyone's.
@@ -148,8 +157,9 @@ struct FamilyView: View {
                 Text(t: "family_privacy_ios").font(.footnote).foregroundStyle(Ui.secondary).multilineTextAlignment(.center)
             }
         }
+        .onChange(of: model.arrivals) { _, _ in share = false }
         .sheet(isPresented: $share) {
-            if let k = khatma { QRSheet(title: k.name, text: T("family_share_text_ios", k.name, model.number(k.done.count)) + "\n" + k.link, url: k.link, note: T("family_share_note_ios")) }
+            if let k = khatma { QRSheet(title: k.name, text: familyMessage(k, model), url: k.link, note: T("family_share_note_ios")) }
         }
     }
 
@@ -163,7 +173,7 @@ struct FamilyView: View {
         GlassCard(radius: 30, tint: Madar.gold) {
             HStack(spacing: 18) {
                 ZStack {
-                    Ring(value: Double(k.done.count) / 30, color: Madar.gold, width: 9)
+                    Ring(value: Double(k.done.count) / 30, color: Ui.amber, width: 9)
                     VStack(spacing: 0) { Text(model.number(k.done.count)).font(.title2.weight(.bold)); Text("/" + model.number(30)).font(.caption2).foregroundStyle(Ui.secondary) }
                 }.frame(width: 84, height: 84).dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
@@ -200,9 +210,9 @@ struct FamilyView: View {
                 }
                 Menu {
                     ForEach(k.shares.indices, id: \.self) { i in
-                        Button { change { $0.mine = i; $0.read = [] } } label: { if k.mine == i { Label(k.shares[i].name, systemImage: "checkmark") } else { Text(k.shares[i].name) } }
+                        Button { change { $0.mine = i } } label: { if k.mine == i { Label(k.shares[i].name, systemImage: "checkmark") } else { Text(k.shares[i].name) } }
                     }
-                    Button { change { $0.mine = nil; $0.read = [] } } label: { Text(t: "family_follow_ios") }
+                    Button { change { $0.mine = nil } } label: { Text(t: "family_follow_ios") }
                 } label: { Label(k.mine.flatMap { k.shares.indices.contains($0) ? k.shares[$0].name : nil } ?? T("family_who_ios"), systemImage: "person.crop.circle").font(.subheadline).foregroundStyle(Ui.mint).frame(minHeight: 44) }
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -216,7 +226,7 @@ struct FamilyView: View {
     private func finished(_ k: FamilyKhatma) -> some View {
         GlassCard {
             VStack(spacing: 12) {
-                Image(systemName: "checkmark.seal.fill").font(.largeTitle).foregroundStyle(Madar.gold)
+                Image(systemName: "checkmark.seal.fill").font(.largeTitle).foregroundStyle(Ui.amber)
                 Text(t: "family_complete_ios").font(.title3.weight(.bold)).multilineTextAlignment(.center)
                 Button { model.record { s in s.families.insert(k.nextRound(), at: 0) }; Haptic.done(model.prefs.haptics); dismiss() } label: {
                     Label(T("family_again_ios"), systemImage: "arrow.clockwise").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 4)
@@ -237,7 +247,7 @@ struct FamilyView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 6) {
                             Text(k.shares[i].name).font(.subheadline.weight(k.mine == i ? .bold : .medium))
-                            if k.isDone(i) { Image(systemName: "checkmark.seal.fill").foregroundStyle(Madar.gold).accessibilityHidden(true) }
+                            if k.isDone(i) { Image(systemName: "checkmark.seal.fill").foregroundStyle(Ui.amber).accessibilityHidden(true) }
                             Spacer()
                             Text(model.number(k.shares[i].juz.filter { k.done.contains($0) }.count) + "/" + model.number(k.shares[i].juz.count)).font(.caption).foregroundStyle(Ui.secondary)
                         }
@@ -272,7 +282,8 @@ struct FamilyIncomingView: View {
                 if let known {
                     let news = incoming.done.subtracting(known.done).sorted()
                     Section {
-                        Text(news.isEmpty ? T("family_nothing_new_ios") : T("family_news_ios", news.map { model.number($0) }.joined(separator: "، ")))
+                        Text(news.isEmpty ? T("family_nothing_new_ios") : T("family_news_ios", news.map { model.number($0) }.joined(separator: T("list_separator_ios"))))
+                        if incoming.name != known.name || incoming.end != known.end || incoming.shares != known.shares { Label(T("family_changes_ios"), systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Ui.coral) }
                         Button(T("family_update_do_ios")) {
                             model.record { s in if let i = s.families.firstIndex(where: { $0.id == incoming.id }) { s.families[i].merge(incoming) } }
                             leave()

@@ -72,7 +72,10 @@
     <string name="method_dubai">الإمارات (دبي)</string>
     <string name="method_kuwait">الكويت</string>
     <string name="method_qatar">قطر</string>
-    <string name="method_singapore">سنغافورة وماليزيا وإندونيسيا</string>
+    <string name="method_singapore">سنغافورة وإندونيسيا</string>
+    <string name="method_morocco">المغرب (وزارة الأوقاف)</string>
+    <string name="method_tunisia">تونس</string>
+    <string name="method_malaysia">ماليزيا (JAKIM)</string>
     <string name="method_turkey">تركيا (رئاسة الشؤون الدينية)</string>
     <string name="method_france">فرنسا (12 درجة)</string>
     <string name="method_note_interval">العشاء بعد المغرب بـ90 دقيقة.</string>

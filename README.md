@@ -1,247 +1,180 @@
 <div align="center">
 
-<img src="docs/assets/najwa-icon.svg" width="72" alt="">
+<img src="docs/assets/ios/icon.png" width="112" alt="أيقونة نجوى · Najwa icon">
 
 # نجوى · Najwa
 
 **صلاتك وذكرك وقرآنك، في يوم واحد.**  
-**Your prayer, remembrance and Quran — in one calm day.**
+**Your prayer, adhkar and Quran in one day.**
 
-مواقيت دقيقة وأذان وإقامة، ومصحف بخط مجمع الملك فهد يكبر نصه ويُعاد ترتيبه، وأذكار ببطاقات وعدّاد، وصمت تلقائي يعيد رنينك، وويدجت «يومي» على شاشتك.  
-Accurate prayer times with adhan and iqama, a King Fahd Complex mushaf whose text grows and reflows, adhkar on cards with a counter, auto‑silence that gives your ringer back, and a “My day” widget on your home screen.
+<a href="https://apps.apple.com/app/najwa-prayer-times-adhan/id6850387261"><img alt="نزّل نجوى من App Store · Download Najwa on the App Store" src="https://img.shields.io/badge/App%20Store-iPhone%20%C2%B7%20iPad%20%C2%B7%20Watch-0F5A43?style=for-the-badge&logo=apple&logoColor=white"></a>
+<a href="https://github.com/taroq4-2/Najwa/releases/latest/download/Najwa.apk"><img alt="نزّل نجوى لأندرويد · Download Najwa for Android" src="https://img.shields.io/badge/Android-APK-3EB28C?style=for-the-badge&logo=android&logoColor=white"></a>
 
-<a href="https://github.com/taroq4-2/Najwa/releases/latest/download/Najwa.apk"><img alt="تنزيل نجوى · Download Najwa" src="https://img.shields.io/badge/%D8%AA%D9%86%D8%B2%D9%8A%D9%84%20%D9%86%D8%AC%D9%88%D9%89%20%C2%B7%20Download-Android%20APK-0F5A43?style=for-the-badge&logo=android&logoColor=white"></a>
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/taroq4-2/Najwa"><img alt="تحديثات تلقائية عبر Obtainium · Auto-updates with Obtainium" src="https://img.shields.io/badge/Obtainium-%D8%AA%D8%AD%D8%AF%D9%8A%D8%AB%D8%A7%D8%AA%20%D8%AA%D9%84%D9%82%D8%A7%D8%A6%D9%8A%D8%A9%20%C2%B7%20Auto--updates-1F9E74?style=for-the-badge"></a>
+[الموقع](https://taroq4-2.github.io/Najwa/) · [Website](https://taroq4-2.github.io/Najwa/en.html) · [المصادر والأدوات · Sources and tools](docs/SOURCES.md) · [الخصوصية · Privacy](https://taroq4-2.github.io/Najwa/ios-privacy.html) · [الدعم · Support](https://taroq4-2.github.io/Najwa/ios-support.html)
 
-[الموقع العربي](https://taroq4-2.github.io/Najwa/) · [English website](https://taroq4-2.github.io/Najwa/en.html) · [الإصدارات · Releases](https://github.com/taroq4-2/Najwa/releases)
+[![License](https://img.shields.io/badge/license-Apache%202.0-14674C)](LICENSE) ![iOS](https://img.shields.io/badge/iOS-26.1%2B-14674C) ![Android](https://img.shields.io/badge/Android-8.0%2B-3EB28C) ![Languages](https://img.shields.io/badge/languages-7-997239) ![Ads](https://img.shields.io/badge/ads%20%26%20tracking-none-997239)
 
-![Version](https://img.shields.io/badge/version-1.7.2-0F5A43) ![Android](https://img.shields.io/badge/Android-8.0%2B-3EB28C) ![Offline](https://img.shields.io/badge/internet%20permission-none-997239) ![Languages](https://img.shields.io/badge/languages-7-193C30) [![Android verification](https://github.com/taroq4-2/Najwa/actions/workflows/android.yml/badge.svg)](https://github.com/taroq4-2/Najwa/actions/workflows/android.yml) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-087A53)](LICENSE)
-
-![نجوى — صلاتك وذكرك وقرآنك في يوم واحد · Najwa](docs/assets/najwa-share.jpg)
+<a href="https://apps.apple.com/app/najwa-prayer-times-adhan/id6850387261"><img src="docs/assets/ios/banner-ar.jpg" alt="نجوى على iPhone: صلاتك وذكرك وقرآنك في يوم واحد"></a>
 
 </div>
-
-## ما الجديد في 1.7.2 · What's new
 
 <div dir="rtl">
 
-- **عدّاد الحسنات من قرآنك وأذكارك وصلواتك:** رقم واحد مع نصيب كلٍّ منها والمتبقي للهدف، في «يومي» والويدجت. تُحسب آيات الأذكار بحروفها، والفاتحة في ركعات الصلوات المسجّلة، ومائة ما قبل النوم، وتهليل الصباح.
-- **إعداد أسهل:** كل إذن يفتح صفحة نجوى مباشرة في إعدادات الهاتف، ثم يعود التطبيق وحده ويظهر «✓ ممنوح» فورًا.
-- **ويدجت «يومي» أجمل:** خط هادئ، وأقسام متوازنة تملأ البطاقة بلا فراغات، وتفصيل لحسنات اليوم.
-- **إصلاح:** أُزيلت رسالة قديمة كانت تقول إن أرقام الحسنات لا تُعرض عند اختيار هدف الحسنات. [ملاحظات 1.7.2](docs/releases/1.7.2.md) · [1.7.1](docs/releases/1.7.1.md).
+نجوى تطبيق للمسلم في يومه: يحسب المواقيت على جهازك، وينبّهك للأذان والإقامة، ويُسكت هاتفك وقت الصلاة ثم يعيد صوته، ومعه المصحف والأذكار ودروس قصيرة تعلّمك دينك بمصادرها. بلا إعلانات ولا حسابات ولا تتبّع، ويعمل دون إنترنت، **ومفتوح المصدر: خذه وعدّل عليه وابنِ عليه.**
 
 </div>
 
-- **A hasanat counter from your Quran, adhkar and prayers:** one number with the share of each and what is left to your goal, on "My day" and the widget. Quran passages in the adhkar count by their letters, with al‑Fatihah in the rak'ahs of recorded prayers, the bedtime hundred and the morning tahlil.
-- **Easier setup:** each permission opens Najwa's own page in the phone's settings, then the app comes back by itself and shows "✓ Granted" at once.
-- **A calmer "My day" widget:** light text, balanced sections that fill the card with no empty bands, and a breakdown of today's hasanat.
-- **Fixed:** an old message still said hasanat figures were not shown when choosing a hasanat goal. [1.7.2 notes](docs/releases/1.7.2.md) · [1.7.1](docs/releases/1.7.1.md).
+Najwa is an app for a Muslim's day. It works out prayer times on your device, calls you to the adhan and iqama, silences your phone while you pray and gives its sound back, and brings the mushaf, adhkar and short sourced lessons. No ads, no accounts, no tracking, no internet needed, and **open source: take it, change it, build on it.**
 
-### وفي 1.7.0 · Also in 1.7.0
+## الصور · Screenshots
 
-<div dir="rtl">
+<p align="center">
+<img src="docs/assets/ios/ar-01.jpg" width="190" alt="نجوى: صلاتك وذكرك وقرآنك في يوم واحد">
+<img src="docs/assets/ios/ar-02.jpg" width="190" alt="الهاتف يصمت وقت الصلاة">
+<img src="docs/assets/ios/ar-03.jpg" width="190" alt="المصحف بخط مجمع الملك فهد">
+<img src="docs/assets/ios/ar-04.jpg" width="190" alt="بصيرة: دروس قصيرة بمصادرها">
+<img src="docs/assets/ios/ar-05.jpg" width="190" alt="تحدّي نجوى وشهادته">
+</p>
+<p align="center">
+<img src="docs/assets/ios/ar-06.jpg" width="190" alt="الأذكار ببطاقات وعدّاد">
+<img src="docs/assets/ios/ar-07.jpg" width="190" alt="تصميم شاشة القفل">
+<img src="docs/assets/ios/ar-08.jpg" width="190" alt="ودجات يومك">
+<img src="docs/assets/ios/ar-09.jpg" width="190" alt="سجل العبادة">
+<img src="docs/assets/ios/ar-10.jpg" width="190" alt="الخصوصية">
+</p>
 
-يجمع هذا الإصدار كل ما بعد 1.3.0 (الإصدارات 1.4 إلى 1.7).
+<details>
+<summary><b>English screenshots</b></summary>
 
-- **مصحف مجمع الملك فهد:** نص المصحف وخطه من مجمع الملك فهد لطباعة المصحف الشريف (رواية حفص)، في صفحات تبدأ وتنتهي كما في مصحف المدينة النبوية، بخمسة عشر سطرًا متساوية يوزّعها التطبيق. التكبير بإصبعين أو بلمستين يكبّر **النص نفسه** ويعيد ترتيبه، وليس صورة. يحفظ موضعك تلقائيًا، ويتابع ختمتك ووِردك اليومي، مع علامات وتظليل وبحث.
-- **أذكار بطريقة جديدة:** بطاقة لكل ذكر تقلّبها كالصفحات، بخط نسخ واضح (والآيات بخط المجمع)، وعدّاد دائري كبير؛ تلمس البطاقة أو العدّاد فيُحسب، وينتقل وحده إلى الذكر التالي. وتبقى طريقة القائمة لمن يفضّلها.
-- **ويدجت «يومي»:** بطاقة واحدة فيها الصلاة القادمة وعدّادها، ومواقيت اليوم مع علامة تحت كل صلاة سجّلتها، ثم صلواتك وأذكار الوقت ووِردك، مع **شفافية للخلفية من 0 إلى 100%**.
-- **تنقّل جديد:** شريط سفلي عائم بأربعة تبويبات: الرئيسية، والمصحف، والأذكار، والإعدادات. وانتقل «الصمت» إلى الإعدادات.
-- **رئيسية مرتّبة:** حالة الصمت داخل بطاقة العدّاد، والأدوات صفًّا واحدًا، وشريط يمتلئ من اليمين إلى اليسار كلما اقتربت الصلاة.
-- **تلوين التجويد ومظهر بألوانك:** تلوين تقريبي للأحكام من علامات خط المجمع (اختياري، مع دليل)، واختيار لون الخلفية والخط في القراءة.
-- **قبلة أدق:** احسب الاتجاه من موقعك الحالي بلمسة بدل مركز المدينة (لا يُحفظ)، مع حروف الجهات وتنبيه التداخل المغناطيسي.
-- **إعدادات أوضح:** قسما «الصمت أثناء الصلاة» و«الويدجت»، وحالة صادقة حين تكون التنبيهات متوقفة، وأرقام تتبع اختيارك في كل مكان.
-- **ومنذ 1.3.0 أيضًا:** سجل صلوات بالجماعة والسنن وخريطة الأسابيع، وويدجت «صلواتي اليوم»، ومسبحة حيّة بتسبيح ما بعد الصلاة، وأذكار النوم والاستيقاظ والمسجد، وخطة ختمة، ودعاء اليوم. [كل التفاصيل](docs/releases/1.7.0.md).
+<p align="center">
+<img src="docs/assets/ios/en-01.jpg" width="190" alt="Najwa: prayer, adhkar and Quran in one day">
+<img src="docs/assets/ios/en-02.jpg" width="190" alt="The phone rests while you pray">
+<img src="docs/assets/ios/en-03.jpg" width="190" alt="The King Fahd Complex mushaf">
+<img src="docs/assets/ios/en-04.jpg" width="190" alt="Insight: short sourced lessons">
+<img src="docs/assets/ios/en-05.jpg" width="190" alt="Najwa challenge and its certificate">
+</p>
+<p align="center">
+<img src="docs/assets/ios/en-06.jpg" width="190" alt="Adhkar on cards">
+<img src="docs/assets/ios/en-07.jpg" width="190" alt="Lock Screen studio">
+<img src="docs/assets/ios/en-08.jpg" width="190" alt="Widgets">
+<img src="docs/assets/ios/en-09.jpg" width="190" alt="Worship log">
+<img src="docs/assets/ios/en-10.jpg" width="190" alt="Privacy">
+</p>
 
-</div>
+</details>
 
-This release brings together everything since 1.3.0 (versions 1.4 to 1.7).
+<details>
+<summary><b>iPad</b></summary>
 
-- **King Fahd Complex mushaf:** the Quran text and script of the King Fahd Glorious Quran Printing Complex (Hafs), on pages that start and end as in the Madinah mushaf, in fifteen even lines laid out by the app. Pinch or double‑tap enlarges **the text itself**, which reflows — not a picture. Your place is saved automatically, with your khatma, daily portion, bookmarks, highlights and search.
-- **Adhkar, reimagined:** one card per dhikr, turned like pages, in a clear naskh (Quranic passages in the Complex's font), with a large ring counter. Tap the card or the counter to count; it moves on to the next dhikr by itself. The list view stays for those who prefer it.
-- **“My day” widget:** one card with the next prayer and its countdown, today's times with a mark under each prayer you recorded, then your prayers, the adhkar of the moment and your portion — with **background transparency from 0 to 100%**.
-- **New navigation:** a floating bottom bar with four tabs — Home, Mushaf, Adhkar, Settings. Silence now lives in Settings.
-- **A tidier home:** silence status inside the countdown card, tools in one row, and a bar that fills from right to left as the prayer approaches.
-- **Tajweed colours and your own reading colours:** optional approximate rule colouring from the Complex's own marks, with a legend, and your choice of background and text colours.
-- **A more precise Qibla:** one tap works the direction out from where you stand instead of the city centre (never saved), with cardinal points and a magnetic interference warning.
-- **Clearer settings:** *Silence during prayer* and *Widgets* sections, an honest status when alerts are off, and digits that follow your choice everywhere.
-- **Also since 1.3.0:** a prayer log with congregation and sunnah prayers and a weekly map, the *Today's prayers* widget, a living tasbeeh with the after‑prayer sequence, sleep, waking and mosque adhkar, a khatma plan and the dua of the day. [Full notes](docs/releases/1.7.0.md).
+<p align="center">
+<img src="docs/assets/ios/ar-ipad-01.jpg" width="270" alt="نجوى على iPad: الرئيسية"> <img src="docs/assets/ios/ar-ipad-02.jpg" width="270" alt="المصحف على iPad"> <img src="docs/assets/ios/en-ipad-04.jpg" width="270" alt="Najwa challenge on iPad">
+</p>
 
-> **عن «الحسنات المرجوّة» · About “hoped‑for hasanat”** — <span dir="rtl">تُحسب على هاتفك من الأعمال التي تسجّلها فقط، دون مضاعِف عام: كل حرف من القرآن بعشر، وما ورد فيه عدد من الأذكار. أفاد مالك التطبيق باعتماد مختص شرعي لقواعدها العشرين (أُبلغ بذلك في 27 و29 نوفمبر 2026، والاسم محفوظ لدى المطوّر؛ [سجل القواعد](docs/worship/EVIDENCE.md)). وما يُعرض رجاءٌ مستند إلى النصوص، لا حسابٌ لأجرك عند الله.</span>
-> Worked out on your phone only from what you record, with no general multiplier: ten for each letter of the Quran, and adhkar whose number is narrated. The app's owner reports that a qualified scholar approved the 20 rules (reported on 27 and 29 November 2026; the name is kept by the developer; [rule log](docs/worship/EVIDENCE.md)). Figures are a hope based on the texts, not a measure of anyone's reward with Allah.
-
-## معاينة التطبيق · App preview
-
-| الرئيسية · Home | المصحف · Mushaf | الأذكار · Adhkar | English |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/assets/home-light.png" width="200" alt="رئيسية نجوى"> | <img src="docs/assets/mushaf.png" width="200" alt="صفحة من مصحف مجمع الملك فهد في نجوى"> | <img src="docs/assets/adhkar.png" width="200" alt="بطاقة ذكر مع العدّاد"> | <img src="docs/assets/home-en.png" width="200" alt="Najwa home screen in English"> |
-
-### المصحف · The mushaf
-
-<div dir="rtl">
-
-صفحات بتقسيم مصحف المدينة النبوية، وعلامات الآيات من خط المجمع نفسه. كبّر بإصبعين أو بلمستين فيكبر النص ويتدفّق، وارجع إلى عرض الصفحة بلمستين.
-
-</div>
-
-Pages divided as in the Madinah mushaf, with verse ornaments from the Complex's own font. Pinch or double‑tap and the text grows and flows; double‑tap again for the page view.
-
-![مصحف نجوى · Najwa mushaf](docs/assets/najwa-mushaf-studio.png)
-
-### تلوين التجويد ومظهر القراءة · Tajweed colours and reading appearance
-
-<div dir="rtl">
-
-تلوين تقريبي للأحكام من علامات خط المجمع، مع دليل للألوان، واختيار الورقي أو الليلي أو ألوانك أنت للخلفية والخط.
-
-</div>
-
-Approximate rule colouring from the Complex's own marks, with a legend, and paper, night or your own background and text colours.
-
-![تلوين التجويد ومظهر القراءة · Tajweed colours and reading appearance](docs/assets/najwa-reading-studio.png)
-
-### الأذكار · Adhkar
-
-![أذكار نجوى · Najwa adhkar](docs/assets/najwa-adhkar-studio.png)
-
-### يومك وويدجت «يومي» · Your day and the “My day” widget
-
-![يومي والرئيسية والإعدادات · My day, home and settings](docs/assets/najwa-day-studio.png)
-
-### القبلة والكهف وويدجت «يومي» · Qibla, Al-Kahf and the “My day” widget
-
-![القبلة من موقعك وبطاقة الكهف وويدجت يومي · Qibla, Al-Kahf card and My day widget](docs/assets/najwa-tools-studio.png)
-
-### البداية والأذونات · Setup and permissions
-
-| <div dir="rtl">إعداد واضح</div> | Clear setup |
-| :---: | :---: |
-| ![إعداد نجوى](docs/assets/najwa-setup-studio.png) | ![Najwa setup](docs/assets/najwa-setup-studio-en.png) |
-
-### مراحل الصلاة في الويدجت · Widget stages
-
-| <div dir="rtl">مراحل الصلاة في الويدجت</div> | The four widget stages |
-| :---: | :---: |
-| ![مراحل الويدجت](docs/assets/najwa-stages-studio.png) | ![Widget stages](docs/assets/najwa-stages-studio-en.png) |
-
-### الأذان والإقامة · Adhan & iqama
-
-![إشعارات نجوى · Najwa notifications](docs/assets/najwa-notifications-studio.png)
+</details>
 
 ## المزايا · Features
 
 | <div dir="rtl">الميزة</div> | Feature |
 | :--- | :--- |
-| <div dir="rtl">حساب المواقيت على جهازك دون إنترنت، مع 12 طريقة حساب وزوايا مخصصة، وتعديل بالدقائق لكل صلاة، والعصر الحنفي وخطوط العرض العالية</div> | Offline calculation with 12 methods plus custom angles, per‑prayer minute adjustments, Hanafi Asr and high‑latitude rules |
-| <div dir="rtl">أكثر من 459 ألف مكان في 246 دولة وإقليم، أو موقع مخصص بالإحداثيات</div> | 459,000+ places in 246 countries and territories, or custom coordinates |
-| <div dir="rtl">أذانان مدمجان أو ملفك الخاص، وأذان مستقل للفجر، وتذكير الإقامة وقبل الأذان والجمعة، وعدّاد الإقامة الحي على شاشة القفل</div> | Two built‑in adhans or your own file, a separate Fajr adhan, iqama, pre‑adhan and Friday reminders, and a live iqama countdown on the lock screen |
-| <div dir="rtl">مصحف مجمع الملك فهد (حفص) بتقسيم صفحات مصحف المدينة، وتكبير يعيد ترتيب النص، وحفظ تلقائي للموضع، وختمة ووِرد يومي، وعلامات وتظليل وبحث</div> | King Fahd Complex mushaf (Hafs) with the Madinah mushaf's page division, reflowing zoom, automatic bookmark, khatma and daily portion, bookmarks, highlights and search |
-| <div dir="rtl">أذكار الصباح والمساء وبعد الصلاة والنوم والاستيقاظ والمسجد من «حصن المسلم»، ببطاقات وعدّاد أو بقائمة</div> | Morning, evening, after‑prayer, sleep, waking and mosque adhkar from *Hisn al‑Muslim*, as cards with a counter or as a list |
-| <div dir="rtl">عدّاد الحسنات المرجوّة من القرآن والأذكار والصلوات مع المتبقي للهدف، في «يومي» والويدجت والمصحف</div> | A hoped‑for hasanat counter from Quran, adhkar and prayers, with what is left to your goal, on “My day”, the widget and the mushaf |
-| <div dir="rtl">سجل صلوات خاص بك مع الجماعة والسنن والقضاء وخريطة الأسابيع، ومسبحة بتسبيح ما بعد الصلاة</div> | A private prayer log with congregation, sunnah, qada and a weekly map, and a tasbeeh with the after‑prayer sequence |
-| <div dir="rtl">ويدجت «يومي» وسبعة مقاسات لويدجت الصلاة، وويدجت للمصحف وللسجل وللمسبحة، بشفافية تختارها</div> | The “My day” widget, a prayer widget in seven sizes, and mushaf, log and tasbeeh widgets, with the transparency you choose |
-| <div dir="rtl">صمت تلقائي أثناء الصلاة يعيد الرنين بعدها، و«صمت نجوى» من الإعدادات السريعة</div> | Auto‑silence during prayer that restores your ringer, plus “Silence now” in Quick Settings |
-| <div dir="rtl">مساجد بأوقات إقامة تُشارك برمز QR، وبوصلة القبلة، والتاريخ الهجري مع التصحيح، ووضع رمضان، وجدول شهري للطباعة</div> | Mosques with iqama times shared by QR code, Qibla compass, Hijri date with correction, Ramadan mode and a printable month |
-| <div dir="rtl">مظهر فاتح وداكن وألوان قراءة هادئة، و7 لغات: العربية والإنجليزية والإندونيسية والأردية والبنغالية والهندية والتركية</div> | Light and dark themes with calm reading colours; 7 languages: Arabic, English, Indonesian, Urdu, Bengali, Hindi, Turkish |
-
-## الخصوصية والشفافية · Privacy and transparency
+| <div dir="rtl"><b>صمت الصلاة:</b> يدخل iPhone «عدم الإزعاج» مع الأذان ويعود صوته بعد نهاية الصلاة، بإعداد واحد عبر «الاختصارات»، ولكل صلاة مدتها</div> | <b>Prayer silence:</b> iPhone turns on Do Not Disturb at the adhan and its sound returns when the prayer ends; one setup through Shortcuts, with a length for each prayer |
+| <div dir="rtl"><b>المواقيت:</b> تُحسب على جهازك دون إنترنت، بطرق أم القرى والهيئات المعروفة وتعديل بالدقائق، مع جدول شهري للطباعة</div> | <b>Prayer times:</b> Worked out on the device, offline, with Umm al-Qura and the well-known methods, minute adjustments and a printable month |
+| <div dir="rtl"><b>الأذان والإقامة:</b> تنبيه بصوت الأذان، وإقامة على أوقات مسجدك، ومؤقت في الجزيرة التفاعلية وشاشة القفل والساعة</div> | <b>Adhan and iqama:</b> Alerts with an adhan sound, iqama on your mosque's times, and a timer in the Dynamic Island, on the Lock Screen and the watch |
+| <div dir="rtl"><b>المصحف:</b> نص مجمع الملك فهد وخطه، وتفسير الجلالين، وبحث وعلامات وتكبير، وختمة وورد وحفظ، وختمة للعائلة</div> | <b>The mushaf:</b> The King Fahd Complex text and font, Tafsir al-Jalalayn, search, bookmarks and enlarging, khatma, daily portion, memorising and a family khatma |
+| <div dir="rtl"><b>الأذكار:</b> أذكار اليوم ببطاقات وعدّاد ومصادر، ومسبحة، وودجت بأذكار تتجدد</div> | <b>Adhkar:</b> The day's adhkar on cards with a counter and sources, a tasbeeh, and a widget whose adhkar renew |
+| <div dir="rtl"><b>بصيرة:</b> ٣٦٧ درسًا قصيرًا في ٢٩ بابًا، وتحت كل معلومة مصدرها، مع وضع للقراءة مع الأطفال</div> | <b>Insight:</b> 367 short lessons in 29 subjects (in Arabic), each fact with its source, with a mode for reading with children |
+| <div dir="rtl"><b>تحدّي نجوى:</b> أكثر من ١٢٠٠ سؤال بأربعة مستويات، وسؤال اليوم، وتحدي العائلة والصغار، وشهادة تشجيعية</div> | <b>Najwa challenge:</b> More than 1,200 questions (in Arabic) at four levels, a question of the day, family and children's challenges, and an encouragement certificate |
+| <div dir="rtl"><b>شاشة القفل والودجات:</b> استوديو تصمّم فيه ودجت شاشة القفل، وودجات للشاشة الرئيسية ومركز التحكم بألوان وشفافية تختارها</div> | <b>Lock Screen and widgets:</b> A studio for designing your Lock Screen widget, plus Home Screen and Control Center widgets in your colours and transparency |
+| <div dir="rtl"><b>سجل العبادة:</b> الصلوات والسنن والقضاء وخريطة الأسابيع، وحسنات مرجوّة مما ورد في النصوص</div> | <b>Worship log:</b> Prayers, sunnah and make-ups with a map of your weeks, and hoped-for hasanat drawn from the texts |
+| <div dir="rtl"><b>القبلة والمناسك والزكاة:</b> بوصلة تبيّن دقتها، والعمرة والحج خطوة بخطوة بعدّاد للطواف والسعي، وحاسبة زكاة بتنبيه للحول</div> | <b>Qibla, rites and Zakat:</b> A compass that shows its accuracy, Umrah and Hajj step by step with counters, and a zakat calculator with a lunar-year reminder |
+| <div dir="rtl"><b>الأجهزة واللغات:</b> iPhone وiPad وApple Watch وSiri، بالعربية والإنجليزية والأردية والتركية والإندونيسية والبنغالية والهندية</div> | <b>Devices and languages:</b> iPhone, iPad, Apple Watch and Siri; Arabic, English, Urdu, Turkish, Indonesian, Bengali and Hindi |
 
 <div dir="rtl">
 
-**لا يطلب نجوى إذن الإنترنت أصلًا**، فلا يستطيع إرسال أي شيء إلى أي خادم. لا حسابات ولا إعلانات ولا أدوات تحليل أو تتبع، والنسخ الاحتياطي التلقائي لنظام Android معطّل. كل ما يلي يبقى على هاتفك فقط: الإعدادات، وسجل تقني محدود لاستعادة الرنين، وعبادتك إن استخدمتها (الصلوات والقضاء، والقراءة والختمة والعلامات، وتقدّم الأذكار والمسبحة)، ونسخة خاصة من صوت الأذان إن اخترته من ملفاتك.
-
-ما يخرج من هاتفك يخرج **بقرارك فقط**: ملف النسخة الاحتياطية الذي تحفظه حيث تشاء (ويمكن حمايته بكلمة مرور وتشفير AES‑256‑GCM)، وما تشاركه بنفسك، ورسالة البريد التي تراجعها وترسلها، و«ربط التطبيقات» إن فعّلته (متوقف افتراضيًا) ليبث مراحل الصلاة لتطبيقات الأتمتة على هاتفك. سياسة الخصوصية الكاملة داخل التطبيق: الإعدادات ← معلومات التطبيق ← سياسة الخصوصية.
+لتطبيق أندرويد مزاياه وصوره وأذوناته في [صفحته](docs/ANDROID.md).
 
 </div>
 
-**Najwa does not request the internet permission at all**, so it cannot send anything to any server. No accounts, ads, analytics or tracking; Android's automatic backup is turned off. Settings, a small technical log for restoring the ringer, your worship records if you use them, and a private copy of an adhan you pick all stay on your phone. Anything that leaves it does so **only by your choice**: a backup file you save (optionally password‑protected with AES‑256‑GCM), what you share, an email you review and send, and *App linking* if you turn it on (off by default), which broadcasts prayer stages to automation apps on your phone. The full policy is in the app: *Settings → App information → Privacy policy*.
+The Android app has [its own page](docs/ANDROID.md) with its features, pictures and permissions.
 
-### الأذونات ولماذا · Permissions and why
+## التنزيل · Download
 
-| <div dir="rtl">الإذن</div> · Permission | <div dir="rtl">لماذا</div> | Why |
-| :--- | :--- | :--- |
-| `POST_NOTIFICATIONS` | <div dir="rtl">إظهار الأذان والإقامة والتذكيرات</div> | Show adhan, iqama and reminders |
-| `POST_PROMOTED_NOTIFICATIONS` | <div dir="rtl">عدّ الإقامة الحي في شريط الحالة على Android 16</div> | Live iqama countdown in the status bar on Android 16 |
-| `SCHEDULE_EXACT_ALARM` | <div dir="rtl">أن يأتي الأذان والصمت في وقتهما تمامًا</div> | Adhan and silence exactly on time |
-| `ACCESS_NOTIFICATION_POLICY`, `MODIFY_AUDIO_SETTINGS` | <div dir="rtl">تصميت الهاتف وقت الصلاة ثم إعادته كما كان</div> | Silence the phone during prayer and restore it as it was |
-| `RECEIVE_BOOT_COMPLETED` | <div dir="rtl">إعادة جدولة التنبيهات بعد إعادة تشغيل الهاتف</div> | Reschedule alerts after a restart |
-| `FOREGROUND_SERVICE`, `…_SPECIAL_USE`, `…_MEDIA_PLAYBACK` | <div dir="rtl">تشغيل صوت الأذان وإبقاء الصمت حتى نهايته</div> | Play the adhan and keep silence until it ends |
-| `VIBRATE` | <div dir="rtl">الاهتزاز مع التنبيهات وعند عدّ الأذكار</div> | Vibrate with alerts and when counting adhkar |
-| `ACCESS_COARSE_LOCATION` | <div dir="rtl">مرة واحدة فقط حين تضغط «تحديد مدينتي» أو «اتجاه أدق من موقعي» في صفحة القبلة؛ لا يُحفظ إلا المدينة</div> | Only once, when you tap *Find my city* or *use my current location* on the Qibla page; only the city is kept |
+| الجهاز · Device | الرابط · Link |
+| :--- | :--- |
+| iPhone, iPad, Apple Watch (iOS 26.1+) | [**App Store**](https://apps.apple.com/app/najwa-prayer-times-adhan/id6850387261) |
+| Android 8.0+ | [**Najwa.apk**](https://github.com/taroq4-2/Najwa/releases/latest/download/Najwa.apk) · [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/taroq4-2/Najwa) |
 
-<div dir="rtl">أُضيفت منذ 1.3.0 أربعة أذونات فقط: الموقع التقريبي، وخدمة تشغيل الوسائط، والإشعارات المميزة، والاهتزاز؛ ولم يُضف أي إذن في 1.7. ولا يطلب نجوى: الإنترنت، ولا جهات الاتصال، ولا الصور أو الملفات العامة، ولا الميكروفون أو الكاميرا، ولا الموقع في الخلفية.</div>
+للمشاركة · To share: <https://taroq4-2.github.io/Najwa/app.html>
 
-Since 1.3.0 only four permissions were added — approximate location, media‑playback service, promoted notifications and vibration — and none in 1.7. Najwa does not ask for: internet, contacts, photos or general file access, microphone or camera, or background location.
-
-## المصادر والحقوق · Sources and credits
+## مفتوح المصدر · Open source
 
 <div dir="rtl">
 
-- **نص المصحف وخطه:** مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة (خط حفص KFGQPC ونصه). جميع الحقوق محفوظة للمجمع، ويُستخدمان في نجوى بإذنه.
-- **الأذكار:** «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني رحمه الله، مع مصادرها من كتب الحديث.
-- **بيانات السور والأجزاء:** مشروع تنزيل. **دليل المدن:** GeoNames بترخيص CC BY 4.0. **خط الواجهة:** Noto Sans Arabic بترخيص SIL OFL. **المكوّنات:** AndroidX وKotlin بترخيص Apache‑2.0.
-- المواقيت حسابية؛ راجعها مع تقويم بلدك ومسجدك. أوقات الإقامة تذكير تضبطه أنت، وليست مواعيد معتمدة للمساجد.
+شيفرة نجوى كلها هنا برخصة [Apache 2.0](LICENSE). لأي شخص أن ينسخها ويدرسها ويعدّلها وينشر ما بناه عليها، حتى تجاريًّا، بشرط أن يُبقي نص الرخصة وإشعار الحقوق ويبيّن ما غيّره.
+
+وما ليس من شيفرة نجوى يبقى لأصحابه بشروطهم: نص المصحف وخطه لمجمع الملك فهد، وتفسير الجلالين من Tanzil للاستعمال غير التجاري، وبيانات GeoNames وTanzil، وتسجيلات الأذان. فإن نشرت نسختك فاستأذن فيها أو استبدلها. واختر لنسختك اسمًا وأيقونة ومعرّفًا (Bundle ID) غير التي لنجوى.
 
 </div>
 
-- **Quran text and script:** King Fahd Glorious Quran Printing Complex, Madinah (KFGQPC Hafs font and text). All rights reserved by the Complex; used in Najwa with its permission.
-- **Adhkar:** *Hisn al‑Muslim* by Shaykh Sa'id ibn Ali ibn Wahf al‑Qahtani, with their hadith sources.
-- **Surah and juz data:** the Tanzil project. **Cities:** GeoNames, CC BY 4.0. **Interface font:** Noto Sans Arabic, SIL OFL. **Components:** AndroidX and Kotlin, Apache‑2.0. Full texts: [third‑party notices](app/src/main/assets/licenses/THIRD_PARTY_NOTICES.md).
-- Times are calculated; check them against your local calendar and mosque. Iqama times are reminders you set, not official mosque times.
+All of Najwa's code is here under the [Apache 2.0](LICENSE) licence. Anyone may copy, study and change it and publish what they build, even commercially, as long as they keep the licence and copyright notice and state what they changed.
 
-## التثبيت · Install
+What is not Najwa's code stays with its owners, on their terms: the mushaf's text and font (King Fahd Complex), Tafsir al-Jalalayn (from Tanzil, non-commercial), the GeoNames and Tanzil data, and the adhan recordings. Get permission for them or replace them before you publish your own version, and give it its own name, icon and bundle ID.
 
-<div dir="rtl">
+### ابنِ نسختك · Build it yourself
 
-1. نزّل [Najwa.apk](https://github.com/taroq4-2/Najwa/releases/latest/download/Najwa.apk) وافتحه، واسمح بالتثبيت من مصدر التنزيل إذا طلب Android ذلك.
-2. اتبع خطوات الإعداد: المدينة، والميزات، والأذونات، ثم ابدأ.
-3. أضف ويدجت «يومي» من «الإعدادات ← الويدجت».
-
-الملف موقّع بالمفتاح الرسمي نفسه، فيُحدَّث فوق الإصدار السابق مع الحفاظ على إعداداتك. وللتحديث التلقائي دون متجر: ثبّت [Obtainium](https://github.com/ImranR98/Obtainium) وأضف `https://github.com/taroq4-2/Najwa`.
-
-</div>
-
-1. Download [Najwa.apk](https://github.com/taroq4-2/Najwa/releases/latest/download/Najwa.apk), open it and allow installs from your browser if Android asks.
-2. Follow the setup: city, features, permissions, start.
-3. Add the “My day” widget from *Settings → Widgets*.
-
-The APK is signed with the same official key, so it updates the previous version and keeps your settings. For automatic updates without a store, install [Obtainium](https://github.com/ImranR98/Obtainium) and add `https://github.com/taroq4-2/Najwa`.
-
-## الإصدار والتحقق · Release verification
-
-**1.7.2 · Build 120** — SHA-256 · `Najwa.apk`:
-
-```text
-e18edd3bccbb0e9ad183fc90f329af3b241b38159592ffd1413fbb2c4bd76fce
-```
-
-<div dir="rtl">
-
-نجح 337 اختبارًا (150 لحساب المواقيت والجدولة والمنطق والحسنات، و187 على منصة Android للمصحف والأذكار والويدجت والسجل)، وفحص الخصوصية، وlint الإصدار. وجُرّبت الشاشات والويدجت على محاكي Android. [تفاصيل الإصدار](https://github.com/taroq4-2/Najwa/releases/tag/v1.7.2).
-
-</div>
-
-All 337 tests passed (150 core tests for calculation, scheduling, logic and hasanat; 187 Android platform tests for the mushaf, adhkar, widgets and log), along with the privacy audit and release lint. Screens and widgets were exercised on an Android emulator. [Release notes](https://github.com/taroq4-2/Najwa/releases/tag/v1.7.2).
-
-## البناء والمساهمة · Build and contribute
-
-<div dir="rtl">
-
-استخدم JDK 21 وAndroid SDK 36. الشفرة متاحة للتعديل وفق [Apache 2.0](LICENSE) (أما نص المصحف وخطه فحقوقهما لمجمع الملك فهد). لاقتراح تحسين أو الإبلاغ عن مشكلة [افتح Issue](https://github.com/taroq4-2/Najwa/issues).
-
-</div>
-
-Use JDK 21 and Android SDK 36. The code is Apache 2.0 (the Quran text and font remain the Complex's). On Windows use `gradlew.bat` with the same arguments.
+**iPhone, iPad, Apple Watch** (macOS, Xcode 26+, [XcodeGen](https://github.com/yonaskolb/XcodeGen)):
 
 ```sh
-./gradlew -PplatformTests=true :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintRelease
+git clone https://github.com/taroq4-2/Najwa.git
+cd Najwa/ios
+xcodegen generate
+open Najwa.xcodeproj
 ```
 
-[Release verification](docs/release-verification.md) · [Third‑party notices](app/src/main/assets/licenses/THIRD_PARTY_NOTICES.md) · [Open an issue](https://github.com/taroq4-2/Najwa/issues)
+**Android** (JDK 21, Android SDK 36):
+
+```sh
+./gradlew :app:assembleDebug
+```
+
+| المجلد · Folder | ما فيه · What is in it |
+| :--- | :--- |
+| [`ios/Najwa`](ios/Najwa) | التطبيق · The app |
+| [`ios/NajwaCore`](ios/NajwaCore) | حساب المواقيت والأذكار والأسئلة والسجل، بلا واجهة · Times, adhkar, questions and the log, without an interface |
+| [`ios/NajwaWidget`](ios/NajwaWidget), [`ios/NajwaWatch`](ios/NajwaWatch) | الودجات والساعة · Widgets and the watch |
+| [`ios/content`](ios/content) | الدروس والأسئلة بنصوصها ومصادرها · Lessons and questions with their sources |
+| [`app`](app), [`core`](core) | تطبيق أندرويد · The Android app |
+| [`docs`](docs) | الموقع والتوثيق · Website and documents |
+
+## المصادر والأدوات · Sources and tools
+
+<div dir="rtl">
+
+- **المصحف:** نص مجمع الملك فهد لطباعة المصحف الشريف وخطه، بإذنه. وتفسير الجلالين وفهارس السور من Tanzil.
+- **الأذكار:** «حصن المسلم» مع مصادرها من كتب الحديث.
+- **الدروس والأسئلة:** 77 كتابًا في الحديث والتفسير والعقيدة والفقه والسيرة، [كلها هنا](docs/SOURCES.md).
+- **المدن:** GeoNames.
+- **الأدوات:** Swift وSwiftUI وWidgetKit وApp Intents وXcodeGen، وKotlin وJetpack Compose لأندرويد، وClaude من Anthropic مساعدًا في الشيفرة والصياغة والتصميم.
+
+</div>
+
+- **Mushaf:** text and font of the King Fahd Glorious Quran Printing Complex, with its permission; Tafsir al-Jalalayn and surah indexes from Tanzil.
+- **Adhkar:** *Hisn al-Muslim*, with their hadith sources.
+- **Lessons and questions:** 77 books of hadith, tafsir, creed, fiqh and seerah, [all listed here](docs/SOURCES.md).
+- **Cities:** GeoNames.
+- **Tools:** Swift, SwiftUI, WidgetKit, App Intents and XcodeGen; Kotlin and Jetpack Compose for Android; and Anthropic's Claude as an assistant in code, drafting and design.
+
+[القائمة الكاملة · Full list](docs/SOURCES.md) · [نصوص الرخص · Licence texts](app/src/main/assets/licenses/THIRD_PARTY_NOTICES.md)
+
+> <span dir="rtl">المواقيت محسوبة، فطابقها مع تقويم بلدك ومسجدك. والدروس للتعلّم وليست فتوى. وأرقام الحسنات رجاءٌ مما ورد في النصوص، وليست حسابًا لأجر أحد عند الله.</span>  
+> Times are calculated; check them against your local calendar and mosque. The lessons are for learning and are not fatwas. Hasanat figures are a hope drawn from the texts, not a measure of anyone's reward with Allah.
+
+## المساهمة · Contribute
+
+<span dir="rtl">وجدت خطأ أو عندك فكرة؟</span> Found a mistake or have an idea? [Issues](https://github.com/taroq4-2/Najwa/issues) · [contact@os73.com](mailto:contact@os73.com)
 
 <div align="center">
 
-[os73.com](https://os73.com/) · [contact@os73.com](mailto:contact@os73.com)
+[os73.com](https://os73.com/)
 
 اللهم ارحم ابي
 

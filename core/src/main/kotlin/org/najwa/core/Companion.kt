@@ -119,13 +119,16 @@ fun suggestedMethod(countryCode: String?): Method? = when(countryCode?.uppercase
     "QA" -> Method.QATAR
     "EG","SD","LY","SY","LB","JO","PS","IQ" -> Method.EGYPTIAN
     "TR" -> Method.TURKEY
-    "MY","SG","ID","BN" -> Method.SINGAPORE
+    "MY" -> Method.MALAYSIA
+    "MA" -> Method.MOROCCO
+    "TN" -> Method.TUNISIA
+    "SG","ID","BN" -> Method.SINGAPORE
     "PK","IN","BD","AF" -> Method.KARACHI
     "US","CA" -> Method.ISNA
     "GB","IE" -> Method.MOONSIGHTING
     "FR" -> Method.FRANCE
     "IR" -> Method.TEHRAN
-    "DZ","MA","TN","OM","MR","DE","NL","BE","AT","CH","SE","NO","DK","IT","ES","RU","AU","NZ" -> Method.MWL
+    "DZ","OM","MR","DE","NL","BE","AT","CH","SE","NO","DK","IT","ES","RU","AU","NZ" -> Method.MWL
     else -> null
 }
 

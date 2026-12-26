@@ -7,13 +7,30 @@ public final class Mushaf: @unchecked Sendable {
     public struct Surah: Hashable, Identifiable, Sendable {
         public let number: Int, start: Int, verses: Int, name: String, latin: String, meccan: Bool, page: Int
         public var id: Int { number }
+        /// The name as Turkish writes it: Bakara, Kehf, Vakıa.
+        var turkish: String { Self.turkishNames[number - 1] }
+        private static let turkishNames = "Fatiha Bakara Al-i.İmran Nisa Maide Enam Araf Enfal Tevbe Yunus Hud Yusuf Rad İbrahim Hicr Nahl İsra Kehf Meryem Taha Enbiya Hac Müminun Nur Furkan Şuara Neml Kasas Ankebut Rum Lokman Secde Ahzab Sebe Fatır Yasin Saffat Sad Zümer Mümin Fussilet Şura Zuhruf Duhan Casiye Ahkaf Muhammed Fetih Hucurat Kaf Zariyat Tur Necm Kamer Rahman Vakıa Hadid Mücadele Haşr Mümtehine Saf Cuma Münafikun Tegabun Talak Tahrim Mülk Kalem Hakka Mearic Nuh Cin Müzzemmil Müddessir Kıyamet İnsan Mürselat Nebe Naziat Abese Tekvir İnfitar Mutaffifin İnşikak Büruc Tarık Ala Gaşiye Fecr Beled Şems Leyl Duha İnşirah Tin Alak Kadir Beyyine Zilzal Adiyat Karia Tekasür Asr Hümeze Fil Kureyş Maun Kevser Kafirun Nasr Tebbet İhlas Felak Nas".split(separator: " ").map { $0.replacingOccurrences(of: ".", with: " ") }
         /// Typed as in Arabic, or in Latin letters without marks, hyphens or the article: "kahf", "al kahf", "ya sin".
         public func matches(_ query: String) -> Bool {
             let arabic = Mushaf.searchKey(query).trimmingCharacters(in: .whitespaces)
             if !arabic.isEmpty { return Mushaf.searchKey(name).contains(arabic) }
-            func plain(_ s: String) -> String { String(s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en")).filter { $0.isLetter }) }
-            let key = plain(query)
-            return key.count >= 2 && plain(latin).contains(key)
+            let key = Self.plain(query)
+            return key.count >= 2 && (Self.plain(latin).contains(key) || Self.plain(turkish).contains(key))
+        }
+        /// The name itself, with or without its article, rather than a longer one that holds it.
+        func isNamed(_ query: String) -> Bool {
+            func bare(_ s: String) -> String { let k = Mushaf.searchKey(s).filter { $0 != " " }; return k.hasPrefix("ال") ? String(k.dropFirst(2)) : k }
+            let arabic = bare(query)
+            if !arabic.isEmpty { return bare(name) == arabic }
+            let key = Self.plain(query), full = Self.plain(latin)
+            let short = latin.split(separator: "-", maxSplits: 1).last.map { Self.plain(String($0)) } ?? full
+            return key == full || key == Self.plain(turkish) || (latin.contains("-") && key == short)
+        }
+        /// The many ways a name is written in Latin letters, as one: Yaseen and Yasin, Baqara and Baqarah.
+        private static func plain(_ s: String) -> String {
+            var k = String(s.replacingOccurrences(of: "ı", with: "i").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en")).filter { $0.isLetter })
+            for (long, short) in [("aa", "a"), ("ee", "i"), ("oo", "u"), ("ii", "i"), ("uu", "u")] { k = k.replacingOccurrences(of: long, with: short) }
+            return k.hasSuffix("ah") ? String(k.dropLast()) : k
         }
     }
     public struct Verse: Hashable, Sendable { public let sura: Int, aya: Int, text: String }
@@ -44,7 +61,7 @@ public final class Mushaf: @unchecked Sendable {
     private let searchLock = NSLock()
     private var searchCache: [String]?
     private let looseLock = NSLock()
-    private var looseMade: [(String, String?)]?
+    private var looseMade: [[String]]?
     private var searchKeys: [String] {
         searchLock.lock(); defer { searchLock.unlock() }
         if let c = searchCache { return c }
@@ -112,6 +129,7 @@ public final class Mushaf: @unchecked Sendable {
         return verses[pageStarts[p - 1]..<(p < Self.pages ? pageStarts[p] : verses.count)]
     }
     public func surah(on page: Int) -> Surah { surahs[verses[firstIndex(page)].sura - 1] }
+    public func verseIndex(ofJuz juz: Int) -> Int { juzStarts[min(max(juz, 1), 30) - 1] }
     public func juz(of page: Int) -> Int { (juzStarts.lastIndex { $0 <= firstIndex(page) } ?? 0) + 1 }
     public func page(ofVerse index: Int) -> Int { (pageStarts.lastIndex { $0 <= index } ?? 0) + 1 }
     public func page(ofJuz juz: Int) -> Int { page(ofVerse: juzStarts[min(max(juz, 1), 30) - 1]) }
@@ -143,6 +161,9 @@ public final class Mushaf: @unchecked Sendable {
             switch s.value {
             case 0x0660...0x0669: return Character(UnicodeScalar(s.value - 0x0660 + 48)!)
             case 0x06F0...0x06F9: return Character(UnicodeScalar(s.value - 0x06F0 + 48)!)
+            // Bengali and Hindi digits.
+            case 0x09E6...0x09EF: return Character(UnicodeScalar(s.value - 0x09E6 + 48)!)
+            case 0x0966...0x096F: return Character(UnicodeScalar(s.value - 0x0966 + 48)!)
             default: return Character(s)
             }
         }
@@ -162,18 +183,22 @@ public final class Mushaf: @unchecked Sendable {
         guard numbers.count == 1, let n = numbers.first else { return [] }
         let key = Self.searchKey(words).trimmingCharacters(in: .whitespaces), latin = words.lowercased()
         func named(_ names: [String]) -> Bool { names.contains(key) || names.contains(latin) }
-        if named(["جزء", "الجزء", "juz", "juz'", "cüz"]) { return (1...30).contains(n) ? [.juz(n)] : [] }
+        if named(["جزء", "الجزء", "juz", "juz'", "cüz", "پارہ", "پاره", "سپارہ", "পারা", "पारा"]) { return (1...30).contains(n) ? [.juz(n)] : [] }
         if named(["حزب", "الحزب", "hizb", "hizip"]) { return (1...60).contains(n) ? [.hizb(n)] : [] }
-        if named(["صفحه", "الصفحه", "ص", "page", "p", "sayfa", "halaman"]) { return (1...Self.pages).contains(n) ? [.page(n)] : [] }
-        if named(["سوره", "السوره", "surah", "sura"]) { return (1...114).contains(n) ? [.surah(n)] : [] }
+        // "ص 24" is page 24, or verse 24 of surah Sad: both are shown.
+        if key == "ص" { return [(1...Self.pages).contains(n) ? .page(n) : nil, verse(38, n)].compactMap { $0 } }
+        if named(["صفحه", "الصفحه", "ص", "page", "p", "sayfa", "halaman", "صفحہ", "পৃষ্ঠা", "पृष्ठ"]) { return (1...Self.pages).contains(n) ? [.page(n)] : [] }
+        if named(["سوره", "السوره", "surah", "sura", "sure", "suresi", "surat", "سورۃ", "সূরা", "सूरह"]) { return (1...114).contains(n) ? [.surah(n)] : [] }
         return surahs(named: words).prefix(3).compactMap { verse($0.number, n) }
     }
     /// Surahs by name, with or without the word "surah" before it.
     public func surahs(named query: String) -> [Surah] {
         var q = query.trimmingCharacters(in: .whitespaces)
-        for w in ["سورة ", "سوره ", "surah ", "sura "] where q.lowercased().hasPrefix(w) { q = String(q.dropFirst(w.count)) }
+        for w in ["سورة ", "سوره ", "سورۃ ", "سورہ ", "surah ", "sura ", "sure ", "surat "] where q.lowercased().hasPrefix(w) { q = String(q.dropFirst(w.count)) }
+        if q.lowercased().hasSuffix(" suresi") { q = String(q.dropLast(7)) }
         guard !q.contains(where: \.isNumber) else { return [] }
-        return surahs.filter { $0.matches(q) }
+        let found = surahs.filter { $0.matches(q) }
+        return found.filter { $0.isNamed(q) } + found.filter { !$0.isNamed(q) }
     }
     /// The part of a verse that the search found, to show it.
     public static func match(_ query: String, in text: String) -> Range<String.Index>? {
@@ -193,7 +218,10 @@ public final class Mushaf: @unchecked Sendable {
         }
         if let r = find(key, letters) { return r }
         let bare = looseQuery(query)
-        return bare.count >= 3 ? find(bare, loose(text)) ?? find(bare, loose(text, waw: true)) : nil
+        guard bare.count >= 3 else { return nil }
+        for (waw, yeh) in [(false, false), (true, false), (false, true), (true, true)] { if let r = find(bare, loose(text, waw: waw, yeh: yeh)) { return r } }
+        if let k = seatless(query) { for (waw, yeh) in [(false, false), (true, false)] { if let r = find(Array(k.unicodeScalars), loose(text, waw: waw, yeh: yeh)) { return r } } }
+        return nil
     }
     public var basmalah: String { verses[0].text }
     /// The juz of a page without the full index (two pages of the Madinah mushaf begin their juz one page later).
@@ -212,6 +240,10 @@ public final class Mushaf: @unchecked Sendable {
             case 0x0622, 0x0623, 0x0625, 0x0671: out.append("\u{0627}")
             case 0x0624: out.append("\u{0648}")
             case 0x0649, 0x0626: out.append("\u{064A}")
+            // The same letters from an Urdu or Persian keyboard.
+            case 0x06A9: out.append("\u{0643}")
+            case 0x06CC, 0x06D2: out.append("\u{064A}")
+            case 0x06C1, 0x06BE, 0x06C3: out.append("\u{0647}")
             case 0x0629: out.append("\u{0647}")
             case 0x0621...0x063A, 0x0641...0x064A, 0x20: out.append(s)
             default: continue
@@ -221,16 +253,28 @@ public final class Mushaf: @unchecked Sendable {
     }
     /// The letters of a verse as today's spelling and the Uthmani one share them: without alif and hamza, and, with `waw`, without
     /// the waw that stands for an alif (ٱلصَّلَوٰة, ٱلزَّكَوٰة, ٱلۡحَيَوٰة). Each with its place in the text.
-    static func loose(_ text: String, waw: Bool = false) -> [(Unicode.Scalar, String.Index)] {
+    /// `yeh`: a hamza carried by the line itself (شَيۡـًٔا) is the yeh of today's شيئا.
+    static func loose(_ text: String, waw: Bool = false, yeh: Bool = false) -> [(Unicode.Scalar, String.Index)] {
         let view = text.unicodeScalars
         var out: [(Unicode.Scalar, String.Index)] = []
-        var i = view.startIndex
+        var i = view.startIndex, line = false
+        func mark(_ v: UInt32) -> Bool { (0x064B...0x065F).contains(v) || v == 0x0670 || (0x06D6...0x06ED).contains(v) }
+        /// The next letter of the same word, past its marks.
+        func more(_ from: String.UnicodeScalarView.Index) -> Bool {
+            var j = from
+            while j < view.endIndex, mark(view[j].value) { j = view.index(after: j) }
+            return j < view.endIndex && view[j].value != 0x20
+        }
         while i < view.endIndex {
             let next = view.index(after: i), s = view[i]
             // The small high yeh of إِبۡرَٰهِـۧم and ٱلنَّبِيِّـۧن is a letter too.
             let k: Unicode.Scalar? = s.value == 0x06E7 ? "\u{064A}" : searchKey(String(s)).unicodeScalars.first
             let stands = waw && s.value == 0x0648 && next < view.endIndex && view[next].value == 0x0670
-            if let k, k != "\u{0627}", k != "\u{0621}", !stands { out.append((k, i)) }
+            // An alif maqsurah inside a word stands for an alif: ٱلتَّوۡرَىٰةَ is التوراة, أَدۡرَىٰكَ is أدراك.
+            let inside = s.value == 0x0649 && next < view.endIndex && view[next].value == 0x0670 && more(next)
+            if yeh && line && s.value == 0x0654 { out.append(("\u{064A}", i)) }
+            else if let k, k != "\u{0627}", k != "\u{0621}", !stands, !inside { out.append((k, i)) }
+            line = s.value == 0x0640 || (line && mark(s.value))
             i = next
         }
         return out
@@ -240,14 +284,24 @@ public final class Mushaf: @unchecked Sendable {
         let key = (" " + searchKey(query).trimmingCharacters(in: .whitespaces)).replacingOccurrences(of: " يا ", with: " يا").replacingOccurrences(of: "لليل", with: "ليل")
         return loose(key.trimmingCharacters(in: .whitespaces)).map { $0.0 }
     }
+    /// The query without the seats of its hamzas: إسرائيل, يستهزئون and رؤوف are written in the mushaf with the hamza alone.
+    static func seatless(_ query: String) -> String? {
+        guard query.unicodeScalars.contains(where: { $0.value == 0x0626 || $0.value == 0x0624 }) else { return nil }
+        let k = looseQuery(String(String.UnicodeScalarView(query.unicodeScalars.filter { $0.value != 0x0626 && $0.value != 0x0624 })))
+        return k.count >= 3 ? string(k) : nil
+    }
     private static func string(_ letters: [Unicode.Scalar]) -> String { var v = String.UnicodeScalarView(); v.append(contentsOf: letters); return String(v) }
     /// Both spellings of every verse, made at the first search.
-    private var looseKeys: [(String, String?)] {
+    private var looseKeys: [[String]] {
         looseLock.lock(); defer { looseLock.unlock() }
         if let made = looseMade { return made }
-        let made = verses.map { v -> (String, String?) in
-            let a = Self.string(Self.loose(v.text).map { $0.0 }), b = Self.string(Self.loose(v.text, waw: true).map { $0.0 })
-            return (a, a == b ? nil : b)
+        let made = verses.map { v -> [String] in
+            var forms: [String] = []
+            for (waw, yeh) in [(false, false), (true, false), (false, true), (true, true)] {
+                let k = Self.string(Self.loose(v.text, waw: waw, yeh: yeh).map { $0.0 })
+                if !forms.contains(k) { forms.append(k) }
+            }
+            return forms
         }
         looseMade = made
         return made
@@ -258,12 +312,12 @@ public final class Mushaf: @unchecked Sendable {
         guard key.count >= 2 else { return [] }
         let letters = Self.looseQuery(query), bare = letters.count >= 3 ? Self.string(letters) : nil
         let exact = searchKeys, other = looseKeys
-        var out: [Int] = []
-        for i in verses.indices where exact[i].contains(key) || bare.map({ other[i].0.contains($0) || other[i].1?.contains($0) == true }) == true {
-            out.append(i)
-            if out.count >= limit { break }
-        }
-        return out
+        // The very words first, so a loose likeness never takes the place of a verse that has them.
+        let same = Array(verses.indices.filter { exact[$0].holds(key) }.prefix(limit))
+        guard let bare, same.count < limit else { return same }
+        let have = Set(same), seatless = Self.seatless(query)
+        let like = verses.indices.lazy.filter { i in !have.contains(i) && other[i].contains { $0.holds(bare) || seatless != nil && $0.holds(seatless!) } }.prefix(limit - same.count)
+        return same + like
     }
     public static func arabicDigits(_ n: Int) -> String { arabicText(String(n)) }
     public static func arabicText(_ text: String) -> String {

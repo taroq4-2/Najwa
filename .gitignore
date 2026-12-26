@@ -32,3 +32,9 @@ ios/ipa/
 *.p12
 *.mobileprovision
 *.cer
+ios/build-sim*/
+ios/build-team*/
+ios/NajwaTeam.xcodeproj/
+# Written by XcodeGen from project.yml.
+ios/*/Info.plist
+ios/*/*.entitlements

@@ -104,9 +104,11 @@ func timerInk(_ color: Color) -> LinearGradient { LinearGradient(colors: [.white
 struct CardFacts: Codable {
     var city: City, method: String, hanafi: Bool, highLatitude: String, elevation: Int, offsets: [Prayer: Int]
     var iqama: Int, window: Int, jumuah: Bool, accent: String, digits: String, hour24: Bool, hijri: Int
+    var customFajr: Double?, customIsha: Double?, polar: Bool?
     init(_ p: Preferences, _ e: PrayerEvent) {
         city = p.city; method = p.method.rawValue; hanafi = p.hanafi; highLatitude = p.highLatitude.rawValue; elevation = p.elevation; offsets = p.offsets
         iqama = p.iqama(e); window = p.window(e); jumuah = p.jumuah; accent = p.accent.rawValue; digits = p.digits.rawValue; hour24 = p.hour24; hijri = p.hijriOffset
+        customFajr = p.customFajr; customIsha = p.customIsha; polar = p.polarEstimate
     }
     func apply(_ p: inout Preferences, _ prayer: Prayer) {
         p.city = city; p.hanafi = hanafi; p.elevation = elevation; p.offsets = offsets; p.jumuah = jumuah; p.hour24 = hour24; p.hijriOffset = hijri
@@ -114,7 +116,11 @@ struct CardFacts: Codable {
         if let h = HighLatitude(rawValue: highLatitude) { p.highLatitude = h }
         if let a = Accent(rawValue: accent) { p.accent = a }
         if let d = Digits(rawValue: digits) { p.digits = d }
-        p.activeMosque = nil
+        if let customFajr { p.customFajr = customFajr }
+        p.polarEstimate = polar ?? false
+        if let customIsha { p.customIsha = customIsha }
+        // The minutes carried are those of this very prayer: a fixed hour must not be reckoned over them.
+        p.activeMosque = nil; p.iqamaClock[prayer] = nil
         p.iqamaMinutes[prayer] = iqama; p.prayerMinutes[prayer] = window; p.fridaySilenceMinutes = window
     }
     var text: String? { (try? JSONEncoder().encode(self)).flatMap { String(data: $0, encoding: .utf8) } }
@@ -131,7 +137,7 @@ struct AlertCardModel {
     var name: String { prefs.prayerName(PrayerEvent(prayer: prayer, time: adhan)) }
     func phase(_ now: Date) -> Phase { now < adhan ? .toAdhan : now < iqama ? .toIqama : now < end ? .praying : .passed }
     func label(_ now: Date) -> String {
-        switch phase(now) { case .toAdhan: T("timer_to_adhan"); case .toIqama: T("timer_to_iqama"); case .praying: T("timer_praying"); case .passed: T("system_adhan") }
+        switch phase(now) { case .toAdhan: T("timer_to_adhan"); case .toIqama: T("timer_to_iqama"); case .praying: T(prefs.isJumuah(PrayerEvent(prayer: prayer, time: adhan)) ? "stage.jumuah" : "timer_praying"); case .passed: T("system_adhan") }
     }
     func color(_ now: Date) -> Color { switch phase(now) { case .toAdhan, .passed: [.gold, .sky].contains(prefs.accent) ? Madar.mint : prefs.accent.bright; case .toIqama: Madar.gold; case .praying: Madar.sky } }
     func step(_ now: Date) -> Int { switch phase(now) { case .toAdhan: 0; case .toIqama: 1; case .praying, .passed: 2 } }

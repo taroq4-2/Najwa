@@ -87,9 +87,9 @@
     <string name="virtue_dhikr_muawwidhat_evening">الإخلاص والمعوذتان ثلاثًا مساءً: تكفيك من كل شيء</string>
     <string name="virtue_dhikr_bismillah_morning">«بسم الله الذي لا يضر مع اسمه شيء» ثلاثًا صباحًا: لم يضره شيء</string>
     <string name="virtue_dhikr_bismillah_evening">«بسم الله الذي لا يضر مع اسمه شيء» ثلاثًا مساءً: لم يضره شيء</string>
-    <string name="virtue_dhikr_kalimat_evening">«أعوذ بكلمات الله التامات من شر ما خلق» مساءً: لم يضره شيء</string>
-    <string name="virtue_dhikr_sayyid_istighfar_morning">سيد الاستغفار صباحًا موقنًا بها: من أهل الجنة إن مات من يومه</string>
-    <string name="virtue_dhikr_sayyid_istighfar_evening">سيد الاستغفار مساءً موقنًا بها: من أهل الجنة إن مات من ليلته</string>
+    <string name="virtue_dhikr_kalimat_evening">«أعوذ بكلمات الله التامات من شر ما خلق» مساءً: قال ﷺ لمن لدغته عقرب: لو قلتها حين أمسيت «لم تضرّك»</string>
+    <string name="virtue_dhikr_sayyid_istighfar_morning">سيد الاستغفار صباحًا موقنًا به: من أهل الجنة إن مات من يومه</string>
+    <string name="virtue_dhikr_sayyid_istighfar_evening">سيد الاستغفار مساءً موقنًا به: من أهل الجنة إن مات من ليلته</string>
     <string name="reading_night">القراءة الليلية</string>
     <string name="reading_paper">القراءة الورقية</string>
     <string name="mushaf_title">المصحف</string>

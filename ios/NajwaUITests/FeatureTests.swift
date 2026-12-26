@@ -39,6 +39,8 @@ class FeatureBase: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-NajwaProbe"] + (fresh ? ["-NajwaReset"] : []) + (ready ? ["-NajwaReady"] : []) + extra
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+        // Right after an update iOS may have started Najwa in the background already, and then the arguments never reach it.
+        if !app.descendants(matching: .any)["najwa.probe"].firstMatch.waitForExistence(timeout: 8) { app.terminate(); app.launch(); XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30)) }
     }
     func shot(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -124,7 +126,21 @@ class FeatureBase: XCTestCase {
     }
     /// The bar is small after scrolling down; scrolling up brings it back.
     func tab(_ name: String) {
+        // The challenge is a page inside «بصيرة».
+        if name == "Challenge" {
+            if probe()["tab"] == "quiz" { return }
+            tab("Insight"); sleep(1); if probe()["tab"] == "quiz" { return }
+            let cup = app.descendants(matching: .any)["learn.quiz"].firstMatch
+            for _ in 0..<5 where !(cup.exists && cup.isHittable) { app.swipeUp(velocity: .slow); sleep(1) }
+            cup.tap(); return
+        }
         let b = app.tabBars.buttons[name].firstMatch
+        // On iPad the sections stand at the top or in a sidebar, in no tab bar.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let named = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
+            _ = named.firstMatch.waitForExistence(timeout: 10)
+            if let e = named.allElementsBoundByIndex.first(where: { $0.isHittable && ($0.frame.midY < 110 || $0.frame.maxX < 320) }) { e.tap(); return }
+        }
         for n in 0..<6 where !(b.exists && b.isHittable) {
             if n % 2 == 0 { app.swipeDown() } else if app.tabBars.buttons.firstMatch.exists { app.tabBars.buttons.firstMatch.tap() }
             sleep(1)
@@ -228,7 +244,7 @@ final class FeatureTests: FeatureBase {
 
     func test02LoggingLinksEverything() {
         start(["-NajwaAfternoon"])
-        tap("Prayed Fajr")
+        tap("Mark Fajr")
         expect("prayed", "1")
         until("hasanat follow") { number("hasanat") > 0 }
         let one = number("hasanat")
@@ -287,7 +303,7 @@ final class FeatureTests: FeatureBase {
         sleep(2); shot("reader")
         tap("Record page"); sleep(1)
         XCTAssertTrue(app.buttons["Read today"].waitForExistence(timeout: 4))
-        tap("Bookmark")
+        tap("Add bookmark")
         tap("Memorization mode"); sleep(1); shot("memorise")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); usleep(500_000)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); usleep(500_000)
@@ -340,7 +356,7 @@ final class FeatureTests: FeatureBase {
         let plus = app.steppers.firstMatch.buttons["Increment"].firstMatch
         if plus.waitForExistence(timeout: 2) { for _ in 0..<3 { plus.tap() } } else { XCTFail("stepper") }
         tap("Save and use"); sleep(1)
-        expect("mosque", "Test Mosque"); expect("iqamaFajr", "23")
+        expect("mosque", "Test Mosque"); expect("iqamaFajr", "28")
         shot("mosque")
         app.buttons["Share"].firstMatch.tap(); sleep(2); shot("mosque-qr")
     }
@@ -445,7 +461,7 @@ final class FeatureTests2: FeatureBase {
 
     func test15NothingIsLostWhenReopened() {
         start(["-NajwaAfternoon"])
-        tap("Prayed Fajr"); expect("prayed", "1")
+        tap("Mark Fajr"); expect("prayed", "1")
         app.terminate()
         start(fresh: false)
         expect("prayed", "1")
@@ -454,7 +470,7 @@ final class FeatureTests2: FeatureBase {
     func test16GoalAndBackup() {
         start()
         settings("companion")
-        choose(["Daily goal", "Quran pages"], "goal", "QURAN_PAGES")
+        choose(["Goal type", "Quran pages"], "goal", "QURAN_PAGES")
         back()
         settings("data")
         tap("Save settings to a file"); sleep(3); shot("backup")
@@ -527,7 +543,7 @@ final class FeatureTests3: FeatureBase {
             recite.tap(); sleep(3)
             if page == 604 { shot("tahfiz-session") }
             let finish = app.buttons["tahfiz.finish"].firstMatch
-            for _ in 0..<10 where !(finish.exists && finish.isHittable) { app.swipeUp(); sleep(1) }
+            for _ in 0..<10 where !(finish.exists && finish.isHittable && finish.frame.maxY < app.frame.maxY - 140) { app.swipeUp(); sleep(1) }
             finish.tap(); sleep(1)
             if page == 604 { shot("tahfiz-unmarked") }
             let yes = app.buttons["Yes, all clean"].firstMatch
@@ -568,6 +584,7 @@ final class FeatureTests3: FeatureBase {
             if cash.exists { cash.tap(); cash.typeText("40000") }
             // The keyboard covers the tab bar: put it away first, with the check above the number pad.
             let done = app.buttons["Done"].firstMatch
+            sleep(2) // The pad slides in first, carrying the check with it.
             if done.waitForExistence(timeout: 3) { done.tap() } else { app.navigationBars.firstMatch.staticTexts.firstMatch.tap() }
             sleep(1)
             XCTAssertFalse(app.keyboards.firstMatch.exists, "the number pad goes away")
@@ -591,6 +608,37 @@ final class FeatureTests3: FeatureBase {
         app.buttons["Done"].firstMatch.tap(); sleep(1)
     }
 
+    /// What was added for ease: a dhikr finished in one go, the number owed typed, the unmarked prayers, the days owed, a tool found by the search, and the way back in the mushaf.
+    func test33EaseOfUse() {
+        // Subhan Allahi wa bihamdih, a hundred times: said on the fingers, marked in one go.
+        start(["-NajwaAfternoon"])
+        app.open(URL(string: "najwa://adhkar/sleep")!); sleep(3)
+        let ring = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Count'")).firstMatch
+        XCTAssertTrue(ring.waitForExistence(timeout: 8)); shot("ease-adhkar")
+        for _ in 0..<12 {
+            ring.press(forDuration: 1.2)
+            let done = app.buttons["I finished this dhikr"].firstMatch
+            if done.waitForExistence(timeout: 2) { shot("ease-dhikr"); done.tap(); break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap(); sleep(1); ring.tap(); sleep(1)
+        }
+        shot("ease-dhikr-done")
+        app.open(URL(string: "najwa://log")!); sleep(2)
+        let rest = app.buttons["log.rest"].firstMatch
+        XCTAssertTrue(rest.waitForExistence(timeout: 6), "unmarked prayers offered"); rest.tap(); sleep(1); shot("ease-rest")
+        app.buttons.matching(NSPredicate(format: "label == 'On time'")).allElementsBoundByIndex.last { $0.isHittable }?.tap()
+        until("the ended prayers are marked") { number("prayed") >= 2 }
+        let owed = app.buttons["log.qada"].firstMatch
+        for turn in 1..<9 where !(owed.exists && owed.isHittable && owed.frame.midY < app.frame.maxY - 160) { scroll(turn % 7 == 0 ? 1 : turn % 7) }
+        shot("ease-log"); owed.tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 4)); field.tap(); field.typeText("30"); shot("ease-qada")
+        app.alerts.buttons["Save as days"].tap(); sleep(1)
+        XCTAssertTrue(owed.label.contains("150"), owed.label)
+        app.open(URL(string: "najwa://settings")!); sleep(2)
+        let search = app.searchFields.firstMatch; XCTAssertTrue(search.waitForExistence(timeout: 6)); search.tap(); search.typeText("qibla"); sleep(1); shot("ease-search")
+        XCTAssertTrue(app.buttons["tool.qibla_title"].firstMatch.waitForExistence(timeout: 4), "the search finds the tools")
+        app.open(URL(string: "najwa://page/50")!); sleep(3); shot("ease-reader")
+    }
     func test18ReaderZoomsBothWays() {
         start()
         app.open(URL(string: "najwa://page/50")!); sleep(4)
@@ -639,7 +687,10 @@ final class FeatureTests3: FeatureBase {
         start()
         tab("Mushaf"); sleep(2)
         tap("Khatma"); sleep(1); shot("quran-khatma")
-        tap("Family khatma"); sleep(1); shot("family")
+        // Brought clear of the bars at the bottom before it is touched.
+        let start = app.buttons["family.start"].firstMatch
+        for turn in 1..<7 where !(start.exists && start.frame.midY > 130 && start.frame.midY < app.frame.maxY - 190) { scroll(turn) }
+        start.tap(); sleep(1); shot("family")
         tap("New family khatma"); sleep(1)
         func write(_ id: String, _ text: String) { let f = app.descendants(matching: .any)[id].firstMatch; XCTAssertTrue(f.waitForExistence(timeout: 4), id); f.tap(); f.typeText(text) }
         write("family.name", "Circle"); write("family.person.0", "Ali"); write("family.person.1", "Sara"); shot("family-new")
@@ -652,6 +703,11 @@ final class FeatureTests3: FeatureBase {
         expect("pages", "1"); expect("page", "0")
         tap("Juz 30"); expect("families", "1/1")
     }
+    func test34SurahByItsLink() {
+        start()
+        app.open(URL(string: "najwa://surah/18")!); sleep(4); shot("surah")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "293")).firstMatch.waitForExistence(timeout: 6), "Al-Kahf opens on page 293")
+    }
     func test31Excuse() {
         start()
         app.open(URL(string: "najwa://log")!); sleep(2)
@@ -663,13 +719,13 @@ final class FeatureTests3: FeatureBase {
         start()
         settings("reading")
         shot("reading")
-        choose(["Night"], "reading", "NIGHT")
-        choose(["My colours"], "reading", "CUSTOM")
+        choose(["Page colour", "Night"], "reading", "NIGHT")
+        choose(["Page colour", "My colours"], "reading", "CUSTOM")
         flip("Tajweed colours"); sleep(1)
         until("tajweed") { probe()["tajweed"] == "1" }
         shot("reading-custom")
         for _ in 0..<3 { app.swipeDown(); sleep(1) }
-        choose(["Paper"], "reading", "PAPER")
+        choose(["Page colour", "Paper"], "reading", "PAPER")
     }
 
     func test20AdhkarLookAndHomeOrder() {
@@ -725,7 +781,7 @@ final class FeatureTests3: FeatureBase {
         start()
         settings("iqama"); shot("iqama-page")
         let plus = app.steppers.firstMatch.buttons["Increment"].firstMatch
-        if plus.waitForExistence(timeout: 3) { plus.tap(); expect("iqamaFajr", "21") } else { XCTFail("stepper") }
+        if plus.waitForExistence(timeout: 3) { plus.tap(); expect("iqamaFajr", "26") } else { XCTFail("stepper") }
         back()
         settings("sounds"); shot("sounds-page")
         app.swipeUp(); sleep(2)
@@ -744,21 +800,22 @@ final class FeatureTests3: FeatureBase {
         start(["-NajwaAfternoon"])
         sleep(2)
         shot("silence")
-        tap("Silence for prayer"); sleep(2)
+        tap("Set up prayer silence"); sleep(2)
+        // iOS 27: the whole setup is one button at the top; the steps by hand wait under the advanced options.
+        XCTAssertTrue(app.buttons["Turn on automatic silence"].firstMatch.waitForExistence(timeout: 5) || app.staticTexts["Automatic silence is set"].exists, "the one-tap setup")
         tap("Prayer duration"); sleep(2)
         shot("silence-lengths")
         XCTAssertTrue(app.steppers.firstMatch.waitForExistence(timeout: 5), "the prayer lengths open")
         back()
-        tap("Automatic with every adhan"); sleep(1); shot("silence-auto")
-        back()
         tap("Advanced options"); sleep(1); shot("silence-more")
+        tap("Automatic with every adhan"); sleep(1); shot("silence-auto")
     }
     /// The pages that moved one step further in are still reached by hand.
     func test27SettingsPagesInsidePages() {
         start()
         settings("silence"); shot("settings-silence")
         // The page opens on its three steps; its switches sit lower down.
-        XCTAssertTrue(app.staticTexts["Set up once, in three steps"].firstMatch.waitForExistence(timeout: 5) || app.switches.firstMatch.exists, "the silence page")
+        XCTAssertTrue(app.buttons["Turn on automatic silence"].firstMatch.waitForExistence(timeout: 5) || app.staticTexts["Set up once, in three steps"].exists || app.switches.firstMatch.exists, "the silence page")
         for p in ["sounds", "mosques", "homeLayout", "share", "contact", "privacy"] {
             settings(p)
             XCTAssertFalse(app.navigationBars["Settings"].exists, p)

@@ -1,3 +1,4 @@
+import LocalAuthentication
 import CryptoKit
 import SwiftUI
 import NajwaCore
@@ -12,6 +13,8 @@ enum RatibaText {
         case .maghribAfter: "r20_maghrib_after"; case .ishaAfter: "r20_isha_after"
         }
     }
+    /// On Friday the two after the noon prayer are those after Jumu'ah.
+    static func title(_ r: Ratiba, jumuah: Bool) -> String { jumuah && r == .dhuhrAfter ? "r20_jumuah_after_ios" : title(r) }
     static func virtue(_ r: Ratiba) -> String { r == .fajrBefore ? "r20_virtue_fajr" : "r20_virtue_house" }
     /// Al-Fatihah in every rak'ah, ten for each letter: the approved rule "prayer.fatihah".
     static let perRakah = QuranLetters.fatihah * 10
@@ -63,7 +66,7 @@ struct RawatibCard: View {
                             .font(.caption).foregroundStyle(Ui.secondary)
                     }
                     Spacer(minLength: 4)
-                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Ui.secondary).flipsForRightToLeftLayoutDirection(true)
+                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Ui.secondary)
                 }
             }
         }.buttonStyle(.plain).accessibilityIdentifier("home.rawatib")
@@ -124,14 +127,14 @@ struct RawatibView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(rakahs >= Ratiba.dayRakahs ? T("r20_house_today") : T("r20_left_today", Ratiba.dayRakahs - rakahs, Ratiba.dayRakahs)).font(.headline)
                         Text(t: "r20_house_hadith").font(.caption).foregroundStyle(Ui.secondary)
-                        Text(T("r20_counter", model.number(rakahs * RatibaText.perRakah), model.number(Ratiba.dayRakahs * RatibaText.perRakah)))
-                            .font(.caption.weight(.bold)).foregroundStyle(Ui.goldInk)
+                        if model.prefs.prayerLog { Text(T("r20_counter", model.number(rakahs * RatibaText.perRakah), model.number(Ratiba.dayRakahs * RatibaText.perRakah)))
+                            .font(.caption.weight(.bold)).foregroundStyle(Ui.goldInk) }
                     }
                 }
                 HStack(spacing: 8) {
-                    stat("r20_streak", log.rawatibStreak(day))
+                    stat("r20_streak", log.rawatibStreak(day, jumuah: model.prefs.jumuah))
                     stat("r20_month", log.rawatibDays(day, 30))
-                    stat("r20_houses", log.rawatibDays(day))
+                    stat("r20_houses", log.rawatibDays(day, 365))
                 }
             }
         }
@@ -145,19 +148,22 @@ struct RawatibView: View {
         .background(Ui.selected, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
     private func row(_ r: Ratiba, _ on: Bool, _ day: CivilDate) -> some View {
-        Button {
+        let event = model.days.first { $0.date == day }?.events.first { $0.prayer == r.prayer }
+        // Before its adhan a sunnah cannot have been prayed; a mark made can always be taken back.
+        let early = !on && event.map { $0.time > model.now } ?? false
+        return Button {
             model.record { $0.log.setRatiba(day, r, !on) }
             Haptic.tap(model.prefs.haptics)
         } label: {
             HStack(spacing: 12) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(on ? Madar.green : Madar.green.opacity(0.14))
+                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(on ? Ui.solid : Madar.green.opacity(0.14))
                     if on { Image(systemName: "checkmark").font(.headline).foregroundStyle(.white) }
                     else { Text(model.number(r.rakahs)).font(.headline).foregroundStyle(Ui.mint) }
                 }.frame(width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(t: RatibaText.title(r)).font(.body.weight(.semibold))
-                    Text(([T(r.rakahs == 4 ? "r20_four" : "r20_two")] + [window(r)].compactMap { $0 }).joined(separator: " · "))
+                    Text(t: RatibaText.title(r, jumuah: event.map(model.prefs.isJumuah) ?? false)).font(.body.weight(.semibold))
+                    Text(([T(r.rakahs == 4 ? "r20_four" : "r20_two")] + [window(r, event)].compactMap { $0 }).joined(separator: " · "))
                         .font(.caption).foregroundStyle(Ui.secondary)
                 }
                 Spacer(minLength: 4)
@@ -165,14 +171,13 @@ struct RawatibView: View {
             }
             .padding(.horizontal, 10).padding(.vertical, 8).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).disabled(early).opacity(early ? 0.55 : 1)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("rawatib." + r.rawValue)
     }
     /// When it is prayed today, from the adhan and the iqama of this mosque.
-    private func window(_ r: Ratiba) -> String? {
-        let civil = CivilDate(model.now, in: model.prefs.city.timeZone)
-        guard let e = model.days.first(where: { $0.date == civil })?.events.first(where: { $0.prayer == r.prayer }) else { return nil }
+    private func window(_ r: Ratiba, _ event: PrayerEvent?) -> String? {
+        guard let e = event, !model.prefs.isJumuah(e) else { return nil }
         let iqama = e.time.addingTimeInterval(Double(model.prefs.iqama(e)) * 60)
         return r.before ? T("r20_window_before", model.time(e.time), model.time(iqama)) : T("r20_window_after", model.time(iqama))
     }
@@ -256,7 +261,7 @@ struct SetupIqamaStep: View {
         } label: {
             Text(t: key).font(.subheadline.weight(on ? .semibold : .regular)).multilineTextAlignment(.center)
                 .foregroundStyle(on ? .white : Ui.text).frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 6)
-                .background(on ? AnyShapeStyle(Madar.green) : AnyShapeStyle(Color.primary.opacity(0.06)), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(on ? AnyShapeStyle(Ui.solid) : AnyShapeStyle(Color.primary.opacity(0.06)), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("setup.iqama." + (minutes.map(String.init) ?? "default"))
@@ -322,7 +327,7 @@ struct QuranSettingsView: View {
                     Text(t: "mushaf_reflow").tag(true)
                 }
                 Toggle(isOn: $model.prefs.mushafAwake) { label("qs20_awake", "qs20_awake_help") }
-                NavigationLink { ReadingStyleSheet().navigationTitle(T("quran_settings_ios")) } label: { Label(T("reading_colors_title"), systemImage: "paintpalette") }
+                NavigationLink { ReadingStyleSheet().readableForm().navigationTitle(T("quran_settings_ios")) } label: { Label(T("quran_settings_ios"), systemImage: "paintpalette") }
             } header: { Text(t: "qs20_look") } footer: { Text(t: "qs20_look_help") }
             Section {
                 Button { showPlan = true } label: { Label(T("mushaf_plan_title"), systemImage: "target") }
@@ -338,7 +343,12 @@ struct QuranSettingsView: View {
                 if tahfiz { NavigationLink { TahfizHomeView() } label: { Label(T("qs20_open_tahfiz"), systemImage: "person.2.wave.2") } }
             } header: { Text(t: "qs20_hifz") } footer: { Text(t: "qs20_hifz_help") }
         }
+        .readableForm()
         .navigationTitle(T("qs20_title"))
+        // Without the circle its reminder has nothing to say.
+        .onChange(of: tahfiz) { _, on in if !on { model.prefs.circleReminder = false } }
+        .onChange(of: model.prefs.wirdReminder) { _, on in if on { Task { _ = await model.requestNotifications() } } }
+        .onChange(of: model.prefs.kahfReminder) { _, on in if on { Task { _ = await model.requestNotifications() } } }
         .sheet(isPresented: $showPlan) { PlanSheet().presentationDetents([.medium, .large]) }
     }
     private func label(_ title: String, _ help: String) -> some View {
@@ -407,11 +417,13 @@ enum TahfizLook {
     static func rungKey(_ p: PageProgress?) -> String { p?.mastered == true ? "t20_l_mastered" : p?.memorized == true ? "t20_l_memorized" : "t20_l_new" }
     static func rungColor(_ p: PageProgress?) -> Color {
         guard let p, p.memorized else { return Ui.track }
-        return p.mastered ? Ui.goldInk : Madar.green.opacity(0.35 + 0.15 * Double(min(p.rung, 4)))
+        return p.mastered ? Ui.goldInk : Madar.green.opacity(0.18 + 0.08 * Double(min(p.rung, 4)))
     }
+    /// The four marks of an ayah, the same in the recitation and in the links; each holds white words.
+    static func markColor(_ k: AyahMark) -> Color { switch k { case .clean: Ui.solid; case .hesitation: Color(hex: 0x854F0B); case .prompted: Color(hex: 0xA3520A); case .missed: Color(hex: 0xA93B2C) } }
     static func gradeKey(_ score: Int) -> String { "t20_g_" + TahfizScore.grade(score).rawValue }
     static func gradeColor(_ score: Int) -> Color {
-        switch TahfizScore.grade(score) { case .excellent: Ui.goldInk; case .veryGood, .good: Madar.green; case .again: Madar.coral }
+        switch TahfizScore.grade(score) { case .excellent: Color(hex: 0x854F0B); case .veryGood, .good: Ui.solid; case .again: Color(hex: 0xA93B2C) }
     }
 }
 
@@ -497,7 +509,7 @@ struct TahfizHomeView: View {
                     Spacer(minLength: 4)
                     if tasks > 0 {
                         Text(T("t20_today_tasks", tasks)).font(.caption.weight(.bold)).foregroundStyle(.white)
-                            .padding(.horizontal, 10).padding(.vertical, 5).background(Madar.coral, in: Capsule())
+                            .padding(.horizontal, 10).padding(.vertical, 5).background(Color(hex: 0xB4471B), in: Capsule())
                     }
                 }
                 PathBar(student: s)
@@ -525,7 +537,7 @@ struct StudentEditor: View {
                             Circle().fill(TahfizLook.color(i)).frame(width: 30, height: 30)
                                 .overlay { if student.color == i { Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.white) } }
                                 .onTapGesture { student.color = i }
-                                .accessibilityElement().accessibilityAddTraits(student.color == i ? [.isButton, .isSelected] : .isButton)
+                                .accessibilityElement().accessibilityLabel(T("color_n_ios", i + 1)).accessibilityAddTraits(student.color == i ? [.isButton, .isSelected] : .isButton)
                         }
                     }
                 }
@@ -565,14 +577,27 @@ struct CodeSetter: View {
     @StateObject private var circle = TahfizModel.shared
     @State private var code = ""
     @State private var again = ""
+    /// The code there is now, asked for before anything about it changes.
+    @State private var current = ""
+    @State private var known = false
+    @State private var wrong = false
+    private var open: Bool { known || !circle.hasCode }
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                if !open {
+                    Section {
+                        SecureField(T("t20_code_enter"), text: $current).keyboardType(.numberPad).accessibilityIdentifier("tahfiz.code.current")
+                        Button(T("setup.next")) { known = circle.check(current); wrong = !known; if wrong { current = "" } }.disabled(current.isEmpty)
+                    } footer: { if wrong { Text(t: "t20_code_wrong").foregroundStyle(Ui.coral) } }
+                    // A forgotten code opens with the phone's own passcode, never without any.
+                    Section { Button(T("t20_code_forgot_ios")) { forgot() } } footer: { Text(t: "t20_code_forgot_help_ios") }
+                }
+                if open { Section {
                     SecureField(T("t20_code"), text: $code).keyboardType(.numberPad)
                     SecureField(T("t20_code_again"), text: $again).keyboardType(.numberPad)
-                } footer: { Text(t: "t20_code_set_help") }
-                if circle.hasCode { Section { Button(T("t20_code_remove"), role: .destructive) { circle.setCode(nil); dismiss() } } }
+                } footer: { Text(t: "t20_code_set_help") } }
+                if open, circle.hasCode { Section { Button(T("t20_code_remove"), role: .destructive) { circle.setCode(nil); dismiss() } } }
             }
             .navigationTitle(T("t20_code"))
             .navigationBarTitleDisplayMode(.inline)
@@ -580,11 +605,19 @@ struct CodeSetter: View {
                 ToolbarItem(placement: .cancellationAction) { Button(T("action_cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(T("action_save")) { circle.setCode(code); dismiss() }
-                        .disabled(!(4...6).contains(code.count) || !code.allSatisfy(\.isASCIIDigitLike) || code != again)
+                        .disabled(!open || !(4...6).contains(code.count) || !code.allSatisfy(\.isASCIIDigitLike) || code != again)
                 }
             }
         }
         .presentationDetents([.medium])
+    }
+}
+
+extension CodeSetter {
+    private func forgot() {
+        let context = LAContext()
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { wrong = false; return }
+        Task { if (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: T("t20_code_forgot_help_ios"))) == true { known = true } }
     }
 }
 
@@ -709,7 +742,7 @@ struct TahfizStudentView: View {
                         let on = juz == j
                         Button { juz = j } label: {
                             Text(model.number(j)).font(.subheadline.weight(on ? .bold : .regular)).foregroundStyle(on ? .white : Ui.text)
-                                .frame(minWidth: 36, minHeight: 36).background(on ? AnyShapeStyle(Madar.green) : AnyShapeStyle(Color.primary.opacity(0.06)), in: Capsule())
+                                .frame(minWidth: 36, minHeight: 36).background(on ? AnyShapeStyle(Ui.solid) : AnyShapeStyle(Color.primary.opacity(0.06)), in: Capsule())
                         }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
@@ -721,8 +754,8 @@ struct TahfizStudentView: View {
                             let progress = s.pages[p]
                             Button { reciting = p } label: {
                                 VStack(spacing: 0) {
-                                    Text(model.number(p)).font(.caption.weight(.semibold)).foregroundStyle(progress?.memorized == true ? .white : Ui.text)
-                                    if progress?.mastered == true { Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(.white) }
+                                    Text(model.number(p)).font(.caption.weight(.semibold)).foregroundStyle(progress?.mastered == true ? Ui.bg : Ui.text)
+                                    if progress?.mastered == true { Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(Ui.bg) }
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 40)
                                 .background(TahfizLook.rungColor(progress), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -730,7 +763,7 @@ struct TahfizStudentView: View {
                         }
                     }
                     HStack(spacing: 14) {
-                        legend(Ui.track, "t20_l_new"); legend(Madar.green.opacity(0.6), "t20_l_memorized"); legend(Ui.goldInk, "t20_l_mastered")
+                        legend(Ui.track, "t20_l_new"); legend(Madar.green.opacity(0.34), "t20_l_memorized"); legend(Ui.goldInk, "t20_l_mastered")
                     }.font(.caption2).foregroundStyle(Ui.secondary)
                 }
             }
@@ -748,8 +781,8 @@ struct TahfizStudentView: View {
                         let verse = m.verses[v]
                         Button { model.reader = ReaderTarget(page: m.page(ofVerse: v), verse: v) } label: {
                             HStack(spacing: 10) {
-                                Text(model.number(n)).font(.caption.weight(.bold)).foregroundStyle(.white).frame(width: 28, height: 28).background(Madar.coral, in: Circle())
-                                Text(verse.text).font(.custom("GeezaPro", size: 17)).lineLimit(1).environment(\.layoutDirection, .rightToLeft)
+                                Text(model.number(n)).font(.caption.weight(.bold)).foregroundStyle(Madar.night).frame(width: 28, height: 28).background(Madar.coral, in: Circle())
+                                Text(verse.text).font(.custom(MushafFont.name, size: 18)).lineLimit(1).environment(\.layoutDirection, .rightToLeft)
                                 Spacer(minLength: 4)
                                 Text(m.surahs[verse.sura - 1].name + " " + Mushaf.arabicDigits(verse.aya)).font(.caption).foregroundStyle(Ui.secondary)
                             }.padding(8).contentShape(Rectangle())
@@ -792,10 +825,12 @@ struct TahfizStudentView: View {
         let week = s.sessions.filter { $0.date >= model.day.adding(days: -6) }
         let avg = week.isEmpty ? 0 : week.reduce(0) { $0 + $1.score } / week.count
         var lines = [T("t20_report_title", s.name), T("t20_report_line1", s.memorized, s.mastered), T("t20_report_line2", week.count, s.newThisWeek(model.day), avg)]
+        let due = s.due(model.day)
+        if !due.isEmpty { lines.append(T("t20_report_due", due.prefix(5).map { model.number($0) }.joined(separator: T("list_separator_ios")))) }
         if let next = s.nextNew(), let m = model.mushaf { lines.append(T("t20_report_next", next, m.surah(on: next).name)) }
         if let m = model.mushaf {
             let weak = s.slips.sorted { $0.value > $1.value }.prefix(3).map { m.surahs[m.verses[$0.key].sura - 1].name + " " + Mushaf.arabicDigits(m.verses[$0.key].aya) }
-            if !weak.isEmpty { lines.append(T("t20_report_slips", weak.joined(separator: "، "))) }
+            if !weak.isEmpty { lines.append(T("t20_report_slips", weak.joined(separator: T("list_separator_ios")))) }
         }
         lines.append(T("t20_report_footer"))
         return lines.joined(separator: "\n")
@@ -839,7 +874,7 @@ struct TahfizSessionView: View {
             Text(t: "t20_code_enter").font(.title2.weight(.bold))
             Text(t: "t20_code_enter_help").font(.subheadline).foregroundStyle(Ui.secondary)
             SecureField(T("t20_code"), text: $code).keyboardType(.numberPad).textFieldStyle(.roundedBorder).frame(maxWidth: 220).multilineTextAlignment(.center)
-            if wrong { Text(t: "t20_code_wrong").font(.footnote).foregroundStyle(Madar.coral) }
+            if wrong { Text(t: "t20_code_wrong").font(.footnote).foregroundStyle(Ui.amber) }
             Button(T("setup.next")) { if circle.check(code) { unlocked = true; started = Date() } else { wrong = true; code = "" } }.prominent()
         }.padding(30).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -857,7 +892,7 @@ struct TahfizSessionView: View {
                         Spacer()
                         RecordButton(student: s.id, page: page)
                     }
-                    if !weak.isEmpty { Label(T("t20_weak_first", weak.count), systemImage: "exclamationmark.triangle.fill").font(.caption.weight(.semibold)).foregroundStyle(Madar.coral) }
+                    if !weak.isEmpty { Label(T("t20_weak_first", weak.count), systemImage: "exclamationmark.triangle.fill").font(.caption.weight(.semibold)).foregroundStyle(Ui.coral) }
                     Toggle(T("t20_reveal_all"), isOn: $revealAll).font(.subheadline)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(verses, id: \.self) { v in verseCard(m, v, weak.contains(v)) }
@@ -885,10 +920,10 @@ struct TahfizSessionView: View {
                         Text(Mushaf.arabicDigits(verse.aya)).font(.caption.weight(.bold)).foregroundStyle(Ui.secondary)
                             .frame(width: 26, height: 26).background(Color.primary.opacity(0.06), in: Circle())
                         if open {
-                            Text(verse.text).font(.custom("GeezaPro", size: 21)).lineSpacing(8).frame(maxWidth: .infinity, alignment: .trailing).multilineTextAlignment(.trailing)
+                            Text(verse.text).font(.custom(MushafFont.name, size: 22)).lineSpacing(8).frame(maxWidth: .infinity, alignment: .trailing).multilineTextAlignment(.trailing)
                         } else {
                             HStack(spacing: 8) {
-                                Text(first).font(.custom("GeezaPro", size: 21))
+                                Text(first).font(.custom(MushafFont.name, size: 22))
                                 Capsule().fill(Ui.track).frame(height: 12)
                             }.frame(maxWidth: .infinity, alignment: .trailing)
                         }
@@ -907,7 +942,7 @@ struct TahfizSessionView: View {
             }
         }
     }
-    private func color(_ k: AyahMark) -> Color { switch k { case .clean: Madar.green; case .hesitation: Ui.goldInk; case .prompted: Color(hex: 0xE08A2B); case .missed: Madar.coral } }
+    private func color(_ k: AyahMark) -> Color { TahfizLook.markColor(k) }
     private func finish(_ s: Student, _ verses: [Int]) {
         let all = Dictionary(uniqueKeysWithValues: verses.map { ($0, marks[$0] ?? .clean) })
         let next = s.recite(page, all, today: model.day, seconds: Int(Date().timeIntervalSince(started)))

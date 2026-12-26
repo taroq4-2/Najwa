@@ -72,7 +72,10 @@
     <string name="method_dubai">BAE (Dubai)</string>
     <string name="method_kuwait">Kuveyt</string>
     <string name="method_qatar">Katar</string>
-    <string name="method_singapore">Singapur, Malezya, Endonezya</string>
+    <string name="method_singapore">Singapur, Endonezya</string>
+    <string name="method_morocco">Fas (Habous Bakanlığı)</string>
+    <string name="method_tunisia">Tunus</string>
+    <string name="method_malaysia">Malezya (JAKIM)</string>
     <string name="method_turkey">Türkiye (Diyanet)</string>
     <string name="method_france">Fransa (12°)</string>
     <string name="method_note_interval">Yatsı, akşamdan 90 dakika sonra.</string>

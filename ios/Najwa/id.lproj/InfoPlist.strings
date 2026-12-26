@@ -2,3 +2,4 @@
 "NSLocationWhenInUseUsageDescription" = "Untuk kota saat diminta, dan utara sejati saat halaman kiblat terbuka.";
 "NSAlarmKitUsageDescription" = "Untuk membunyikan alarm azan atau iqamah tepat waktu, jika Anda mengaktifkannya.";
 "NSMicrophoneUsageDescription" = "Untuk merekam setoran anak di halaqah keluarga, hanya saat Anda merekam. Rekaman tetap di iPhone ini.";
+"NSFaceIDUsageDescription" = "Untuk memastikan pemilik ponsel bila Anda lupa kode orang tua di halaqah keluarga.";

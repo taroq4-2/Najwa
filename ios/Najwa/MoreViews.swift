@@ -31,11 +31,12 @@ final class HealthModel: ObservableObject {
                 if NotificationScheduler.failed { list.append(HealthIssue(id: "r", text: T("health_refused_ios")) { Task { await Planner.shared.plan(SettingsStore.load()) } }) }
                 if s.soundSetting == .disabled { list.append(HealthIssue(id: "s", text: T("health_sound_ios"), fix: Self.settings)) }
                 if p.timeSensitive, p.adhanNotifications, s.timeSensitiveSetting == .disabled { list.append(HealthIssue(id: "t", text: T("health_time_sensitive_ios"), fix: Self.settings)) }
+                if s.alertSetting == .disabled && s.lockScreenSetting == .disabled { list.append(HealthIssue(id: "v", text: T("health_hidden_ios"), fix: Self.settings)) }
                 if s.scheduledDeliverySetting == .enabled { list.append(HealthIssue(id: "d", text: T("health_summary_ios"), fix: Self.settings)) }
             }
         } else { list.append(HealthIssue(id: "off", text: T("status_off_ios"), fix: nil)) }
         if p.timerAdhan || p.timerIqama, !ActivityAuthorizationInfo().areActivitiesEnabled { list.append(HealthIssue(id: "l", text: T("timer_off_system"), fix: Self.settings)) }
-        if p.alarmAdhan || p.alarmIqama, !PrayerAlarms.authorized { 
+        if p.alarmAdhan || p.alarmIqama || p.wakeAlarm, !PrayerAlarms.authorized { 
             list.append(HealthIssue(id: "a", text: T("alarm_denied")) {
                 // A restored phone was never asked; iOS shows the switch in Settings only after that.
                 if AlarmManager.shared.authorizationState == .notDetermined {
@@ -43,7 +44,7 @@ final class HealthModel: ObservableObject {
                 } else { Self.settings() }
             })
         }
-        if p.alarmAdhan || p.alarmIqama, PrayerAlarms.authorized, PrayerAlarms.failed { list.append(HealthIssue(id: "ar", text: T("health_refused_ios")) { Task { await Planner.shared.plan(SettingsStore.load()) } }) }
+        if p.alarmAdhan || p.alarmIqama || p.wakeAlarm, PrayerAlarms.authorized, PrayerAlarms.failed { list.append(HealthIssue(id: "ar", text: T("health_refused_ios")) { Task { await Planner.shared.plan(SettingsStore.load()) } }) }
         // Installed without its app group (a free signing): the widgets and the timer card cannot read the settings.
         if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SettingsStore.appGroup) == nil { list.append(HealthIssue(id: "g", text: T("health_group_ios"), fix: nil)) }
         if UIApplication.shared.backgroundRefreshStatus != .available { list.append(HealthIssue(id: "b", text: T("health_refresh_ios"), fix: Self.settings)) }
@@ -54,11 +55,26 @@ final class HealthModel: ObservableObject {
     private static func settings() { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
 }
 
+/// The alarms are wanted and iPhone does not allow them: said beside their switches, with the way to put it right.
+struct AlarmNote: View {
+    @Environment(\.scenePhase) private var phase
+    @State private var state = AlarmManager.shared.authorizationState
+    var body: some View {
+        Group {
+            if state == .notDetermined {
+                // A restored phone was never asked.
+                Button { Task { if await PrayerAlarms.request() { await Planner.shared.plan(SettingsStore.load()) }; state = AlarmManager.shared.authorizationState } } label: { Label(T("alarm_allow_ios"), systemImage: "alarm") }
+            } else if state == .denied { FixNote(key: "alarm_denied") }
+        }
+        .onChange(of: phase) { _, _ in state = AlarmManager.shared.authorizationState }
+    }
+}
+
 struct HealthCard: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject var health: HealthModel
     var body: some View {
-        GlassCard(radius: 28, tint: health.issues.isEmpty ? Madar.green : Madar.coral) {
+        GlassCard(radius: 26, tint: health.issues.isEmpty ? Madar.green : Madar.coral) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 14) {
                     ZStack {
@@ -92,6 +108,8 @@ struct MosquesView: View {
     @EnvironmentObject private var model: AppModel
     @State private var edit: MosqueProfile?
     @State private var qr: MosqueProfile?
+    /// A mosque waiting for a yes before it goes.
+    @State private var removing: MosqueProfile?
     @State private var code = ""
     @State private var invalid = false
     var body: some View {
@@ -110,12 +128,12 @@ struct MosquesView: View {
                     if m.id != model.prefs.activeMosque { Button { model.prefs.use(m) } label: { Label(T("mosque_use"), systemImage: "checkmark.circle") } }
                     Button { qr = m } label: { Label(T("mosque_share"), systemImage: "qrcode") }
                     Button { edit = m } label: { Label(T("mosque_edit"), systemImage: "pencil") }
-                        .contextMenu { Button(role: .destructive) { remove(m) } label: { Label(T("mosque_delete"), systemImage: "trash") } }
+                        .contextMenu { Button(role: .destructive) { removing = m } label: { Label(T("mosque_delete"), systemImage: "trash") } }
                 }
                 // On the rows themselves as well: a section's own may not reach them.
-                .swipeActions { Button(role: .destructive) { remove(m) } label: { Label(T("mosque_delete"), systemImage: "trash") } }
+                .swipeActions(allowsFullSwipe: false) { Button(role: .destructive) { removing = m } label: { Label(T("mosque_delete"), systemImage: "trash") } }
             }
-            Section { Button { edit = MosqueProfile(name: "", iqama: Dictionary(uniqueKeysWithValues: Prayer.daily.map { ($0, model.prefs.iqama($0)) })) } label: { Label(T("mosque_add"), systemImage: "plus") } } footer: { Text(t: "mosque_intro") }
+            Section { Button { edit = MosqueProfile(name: "", iqama: Dictionary(uniqueKeysWithValues: Prayer.daily.map { ($0, today($0)) })) } label: { Label(T("mosque_add"), systemImage: "plus") } } footer: { Text(T("mosque_intro") + (model.prefs.iqamaClock.isEmpty ? "" : "\n" + T("mosque_clock_ios"))) }
             Section {
                 TextField(T("mosque_import"), text: $code).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button(T("mosque_continue")) {
@@ -125,8 +143,16 @@ struct MosquesView: View {
             } header: { Text(t: "mosque_import") } footer: { Text(T("mosque_import_help") + "\n" + T("mosque_note")) }
         }
         .navigationTitle(T("mosque_title"))
+        .alert(removing?.name ?? "", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { m in
+            Button(T("mosque_delete"), role: .destructive) { remove(m) }
+            Button(T("action_cancel"), role: .cancel) {}
+        } message: { _ in Text(t: "mosque_delete_ask_ios") }
         .sheet(item: $edit) { MosqueEditor(mosque: $0) }
         .sheet(item: $qr) { MosqueShare(mosque: $0) }
+    }
+    /// The iqama as it is today, a fixed hour counted in minutes from its adhan.
+    private func today(_ p: Prayer) -> Int {
+        model.days.first { $0.date == model.day }?.events.first { $0.prayer == p }.flatMap { model.prefs.clockIqama($0) } ?? model.prefs.iqama(p)
     }
     private func remove(_ m: MosqueProfile) {
         model.prefs.mosques.removeAll { $0.id == m.id }
@@ -163,7 +189,7 @@ struct MosqueEditor: View {
                 }.disabled(!mosque.isValid)
             }
             .navigationTitle(T("mosque_editor_title")).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(T("common_close")) } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(T("action_cancel")) { dismiss() } } }
         }
     }
 }
@@ -179,7 +205,10 @@ struct MosqueIncomingView: View {
                 Section {
                     ForEach(Prayer.daily, id: \.self) { p in LabeledContent(p.name, value: T("minutes_ios", model.number(mosque.minutes(p)))) }
                     if let j = mosque.jumuah { LabeledContent(T("prayer_jumuah"), value: T("minutes_ios", model.number(j))) }
-                } header: { Text(t: "mosque_incoming_help") } footer: { if model.prefs.mosques.contains(where: { $0.id == mosque.id }) { Text(t: "mosque_replaces_ios") } }
+                } header: { Text(t: "mosque_incoming_help") } footer: { VStack(alignment: .leading, spacing: 6) {
+                    if model.prefs.mosques.contains(where: { $0.id == mosque.id }) { Text(t: "mosque_replaces_ios") }
+                    if !model.prefs.iqamaClock.isEmpty { Text(t: "mosque_clock_ios") }
+                } }
                 Section {
                     Button(T("mosque_save_use")) { model.prefs.use(mosque); dismiss() }
                     Button(T("mosque_save_only")) {
@@ -196,20 +225,24 @@ struct MosqueIncomingView: View {
 }
 
 /// Shares a picture. Saving to Photos is left out: it needs a permission Najwa does not ask for, and iOS closes an app that tries without it.
+/// The picture or the file is drawn when it is asked for, never before.
 struct ShareImage<Content: View>: View {
-    let image: UIImage
-    @ViewBuilder let label: Content
-    @State private var open = false
+    private struct Made: Identifiable { let id = UUID(), item: Any }
+    private let make: () -> Any?
+    private let label: Content
+    @State private var made: Made?
+    init(image: @autoclosure @escaping () -> UIImage?, @ViewBuilder label: () -> Content) { make = { image() }; self.label = label() }
+    init(file: @autoclosure @escaping () -> URL?, @ViewBuilder label: () -> Content) { make = { file() }; self.label = label() }
     var body: some View {
-        Button { open = true } label: { label }
-            .sheet(isPresented: $open) { ShareSheet(image: image).presentationDetents([.medium, .large]).ignoresSafeArea() }
+        Button { made = make().map { Made(item: $0) } } label: { label }
+            .sheet(item: $made) { ShareSheet(item: $0.item).presentationDetents([.medium, .large]).ignoresSafeArea() }
     }
 }
 
 private struct ShareSheet: UIViewControllerRepresentable {
-    let image: UIImage
+    let item: Any
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        let c = UIActivityViewController(activityItems: [image], applicationActivities: nil)
+        let c = UIActivityViewController(activityItems: [item], applicationActivities: nil)
         c.excludedActivityTypes = [.saveToCameraRoll, .assignToContact]
         return c
     }
@@ -272,7 +305,7 @@ struct KhatmaMomentView: View {
                 Text(T("khatma_done_text", model.number(model.worship.quran.khatmas))).foregroundStyle(Madar.sage)
                 if let d = last?.days, d > 0 { Text(T("khatma_done_days", model.number(d) + " " + T("log_days"))).foregroundStyle(Madar.sage) }
                 if let m = model.mushaf, let i = m.verses.firstIndex(where: { $0.sura == 2 && $0.aya == 127 }) {
-                    Text(m.verses[i].text).font(.custom(MushafFont.name, size: 24)).foregroundStyle(Madar.mint).multilineTextAlignment(.center).lineSpacing(10).environment(\.layoutDirection, .rightToLeft)
+                    Text(m.verses[i].text).font(.custom(MushafFont.name, size: 24)).foregroundStyle(model.prefs.accent.bright).multilineTextAlignment(.center).lineSpacing(10).environment(\.layoutDirection, .rightToLeft)
                 }
                 Spacer()
                 // The next khatma begins with its plan.
@@ -293,12 +326,39 @@ enum Backup {
         var version: Int, prefs: Preferences, worship: WorshipState
         /// The family hifz circle, as kept on the phone (absent in older files).
         var tahfiz: TahfizFile?
+        /// What was entered for zakat (absent in older files).
+        var zakat: ZakatInput?
+        var karat: Int?
+        var zakatPaid: [ZakatStore.Paid]?
+        /// The challenge: results, name and what was asked (absent in older files).
+        var quiz: QuizState?
+        /// Lessons read and kept (absent in older files).
+        var learn: LearnState?
+    }
+    /// Everything of the file takes the place of what is on the phone. False when the worship could not be written.
+    @MainActor static func restore(_ a: Archive, into model: AppModel) -> Bool {
+        model.prefs = a.prefs
+        // A copy with an empty circle never clears the children on this phone.
+        if let c = a.tahfiz, !c.students.isEmpty {
+            TahfizModel.shared.restore(c)
+            // Children on the phone with the circle off would not be found.
+            UserDefaults.standard.set(true, forKey: TahfizKeys.enabled)
+        }
+        // Nothing entered on the old phone never clears what was entered on this one.
+        if let z = a.zakat, z != ZakatInput() {
+            ZakatStore.save(z)
+            if let k = a.karat, [24, 22, 21, 18].contains(k) { ZakatStore.karat = k }
+        }
+        if let paid = a.zakatPaid, !paid.isEmpty { ZakatStore.paid = paid }
+        if let q = a.quiz, q != QuizState() { QuizModel.shared.restore(q) }
+        if let l = a.learn, l != LearnState() { LearnModel.shared.restore(l) }
+        return model.replaceWorship(a.worship)
     }
     enum Failure: Error { case invalid, needsPassword, wrongPassword }
-    private static let rounds = 210_000
+    private static let rounds = 600_000
 
     static func make(_ p: Preferences, _ w: WorshipState, password: String?) throws -> Data {
-        let plain = try JSONEncoder().encode(Archive(version: 2, prefs: p, worship: w, tahfiz: TahfizFile.stored()))
+        let plain = try JSONEncoder().encode(Archive(version: 2, prefs: p, worship: w, tahfiz: TahfizFile.stored(), zakat: ZakatStore.load(), karat: ZakatStore.karat, zakatPaid: ZakatStore.paid, quiz: QuizStore.load(), learn: LearnStore.load()))
         guard let password, !password.isEmpty else { return plain }
         var salt = Data(count: 16)
         guard salt.withUnsafeMutableBytes({ SecRandomCopyBytes(kSecRandomDefault, 16, $0.baseAddress!) }) == errSecSuccess else { throw Failure.invalid }
@@ -317,7 +377,7 @@ enum Backup {
         return SymmetricKey(data: out)
     }
     static func open(_ data: Data, password: String?, current: Preferences, worship: WorshipState) throws -> Archive {
-        guard data.count <= 8 * 1024 * 1024, let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { throw Failure.invalid }
+        guard data.count <= 32 * 1024 * 1024, let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { throw Failure.invalid }
         if o["najwaEncrypted"] as? Int == 1 {
             guard let password, !password.isEmpty else { throw Failure.needsPassword }
             guard let salt = (o["salt"] as? String).flatMap({ Data(base64Encoded: $0) }), let iv = (o["iv"] as? String).flatMap({ Data(base64Encoded: $0) }),
@@ -327,11 +387,19 @@ enum Backup {
             return try open(plain, password: nil, current: current, worship: worship)
         }
         if o["najwaBackup"] != nil { return try AndroidBackup.read(o, current: current, worship: worship) }
-        guard let pd = o["prefs"], let wd = o["worship"], let p = Preferences.decode(try JSONSerialization.data(withJSONObject: pd), limit: 64 << 20), p.city.isValid,
-              let w = Tolerant.decode(try JSONSerialization.data(withJSONObject: wd), WorshipState(), limit: 64 << 20) else { throw Failure.invalid }
+        // A bare number or text where a list belongs would stop the app itself: only what can be written again is read.
+        func json(_ v: Any) -> Data? { JSONSerialization.isValidJSONObject(v) ? try? JSONSerialization.data(withJSONObject: v) : nil }
+        guard let pd = o["prefs"].flatMap(json), let wd = o["worship"].flatMap(json), var p = Preferences.decode(pd, limit: 64 << 20), p.city.isValid,
+              let w = Tolerant.decode(wd, WorshipState(), limit: 64 << 20) else { throw Failure.invalid }
+        // Made before Najwa had designs or changing adhkar, a copy takes nothing of them away.
+        if let kept = o["prefs"] as? [String: Any] { if kept["lockDesigns"] == nil { p.lockDesigns = current.lockDesigns }; if kept["dhikr"] == nil { p.dhikr = current.dhikr } }
         // A circle that cannot be read is left out, never the rest.
-        let circle = o["tahfiz"].flatMap { try? JSONSerialization.data(withJSONObject: $0) }.flatMap { try? JSONDecoder().decode(TahfizFile.self, from: $0) }?.sanitized()
-        return Archive(version: 2, prefs: settle(p, current), worship: clean(w), tahfiz: circle)
+        let circle = o["tahfiz"].flatMap(json).flatMap { try? JSONDecoder().decode(TahfizFile.self, from: $0) }?.sanitized()
+        let zakat = o["zakat"].flatMap(json).flatMap { try? JSONDecoder().decode(ZakatInput.self, from: $0) }?.sanitized()
+        let paid = o["zakatPaid"].flatMap(json).flatMap { try? JSONDecoder().decode([ZakatStore.Paid].self, from: $0) }?.filter { $0.amount.isFinite && $0.amount > 0 && $0.date.isFinite }
+        let quiz = o["quiz"].flatMap(json).flatMap { Tolerant.decode($0, QuizState(), limit: 32 << 20) }?.sanitized()
+        let learn = o["learn"].flatMap(json).flatMap { Tolerant.decode($0, LearnState(), limit: 4 << 20) }?.sanitized()
+        return Archive(version: 2, prefs: settle(p, current), worship: clean(w), tahfiz: circle, zakat: zakat, karat: o["karat"] as? Int, zakatPaid: paid.map { Array($0.suffix(200)) }, quiz: quiz, learn: learn)
     }
     /// Ranges kept, the sound really here, and the Shortcut the silence button runs never changed by a file.
     static func settle(_ p: Preferences, _ current: Preferences) -> Preferences {
@@ -364,7 +432,7 @@ enum Backup {
         if let s = w.log.resumed, CivilDate(iso: s) == nil { w.log.resumed = nil }
         w.fasts = Set(w.fasts.filter { CivilDate(iso: $0) != nil }.sorted().suffix(800))
         w.tasbeeh.step = min(max(w.tasbeeh.step, 0), 2)
-        w.tasbeeh.phrase = min(max(w.tasbeeh.phrase, 0), max(Adhkar.tasbeeh.count - 1, 0))
+        w.tasbeeh.phrase = min(max(w.tasbeeh.phrase, 0), max(Adhkar.tasbeeh.count - 1, 0)); w.tasbeeh.words = w.tasbeeh.words.flatMap(Adhkar.tasbeehWords)
         func c(_ v: Int, _ top: Int) -> Int { min(max(v, 0), top) }
         w.tasbeeh.count = c(w.tasbeeh.count, 1_000_000); w.tasbeeh.target = c(w.tasbeeh.target, 10_000); w.tasbeeh.rounds = c(w.tasbeeh.rounds, 1_000_000)
         w.tasbeeh.days = w.tasbeeh.days.mapValues { c($0, 1_000_000) }
@@ -383,6 +451,7 @@ enum Backup {
         w.tasbeeh.total = min(max(w.tasbeeh.total, 0), 1_000_000_000)
         w.log.qada = min(max(w.log.qada, 0), 100_000)
         w.qadaPerDay = min(max(w.qadaPerDay, 0), 20)
+        w.fastQada = min(max(w.fastQada, 0), 2_000)
         // Only the days the app itself keeps, under real dates, so no file can grow past what the widgets can read.
         let oldest = CivilDate(Date(), in: .current).adding(days: -400).description
         func recent<V>(_ d: [String: V]) -> [String: V] { d.filter { CivilDate(iso: $0.key) != nil && $0.key > oldest } }
@@ -439,7 +508,7 @@ enum AndroidBackup {
             return out
         }
         let q = set("quran")
-        if !q.isEmpty { w.quran.undo = nil
+        if !q.isEmpty { w.quran.undo = nil; w.quran.dayStart = nil
         w.quran.page = q["page"] as? Int ?? 0; w.quran.goal = q["goal"] as? Int ?? 4; w.quran.khatmas = q["khatmas"] as? Int ?? 0; w.quran.viewed = q["viewed"] as? Int ?? 0
         w.quran.days = days(q["days"]); w.quran.planEnd = text(q["planEnd"]); w.quran.khatmaStart = text(q["khatmaStart"])
         w.quran.khatmaLog = (q["khatmaLog"] as? String ?? "").split(separator: ";").compactMap { part -> QuranState.Khatma? in
@@ -462,7 +531,7 @@ enum AndroidBackup {
             }
         }
         let t = set("tasbeeh")
-        if !t.isEmpty { w.tasbeeh.phrase = t["phrase"] as? Int ?? 0; w.tasbeeh.target = t["target"] as? Int ?? 33; w.tasbeeh.count = t["count"] as? Int ?? 0; w.tasbeeh.total = t["total"] as? Int ?? 0
+        if !t.isEmpty { w.tasbeeh.phrase = t["phrase"] as? Int ?? 0; w.tasbeeh.words = nil; w.tasbeeh.target = t["target"] as? Int ?? 33; w.tasbeeh.count = t["count"] as? Int ?? 0; w.tasbeeh.total = t["total"] as? Int ?? 0
         w.tasbeeh.rounds = t["rounds"] as? Int ?? 0; w.tasbeeh.step = t["step"] as? Int ?? 0; w.tasbeeh.sequence = t["sequence"] as? Bool ?? false; w.tasbeeh.days = days(t["days"]) }
         let rec = set("worship")
         if !rec.isEmpty { w.records = [:] }
@@ -490,7 +559,8 @@ enum AndroidBackup {
         if let on = ws["focus"] as? Bool { p.companionFocus = on }
         if let g = (ws["goalKind"] as? String).flatMap(GoalKind.init(rawValue:)), let n = ws["goal"] as? Int, n > 0 { p.goalKind = g; p.goalValue = n }
         if let l = object(files["prayer-log.json"]) {
-            w.log = PrayerLog()
+            // Only what the file speaks of: the excused days and the rawatib kept here stay.
+            w.log.detail = [:]; w.log.sunnah = [:]
             w.log.qada = l["qada"] as? Int ?? 0
             for (day, list) in l["days"] as? [String: [String]] ?? [:] { for q in list { w.log.detail[day, default: [:]][q] = .onTime } }
             for (day, map) in l["detail"] as? [String: [String: String]] ?? [:] { for (q, s) in map { if let st = PrayerStatus(rawValue: s) { w.log.detail[day, default: [:]][q] = st } } }
@@ -581,7 +651,7 @@ struct BackupView: View {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-            incoming = size <= 12 * 1024 * 1024 ? try? Data(contentsOf: url) : nil
+            incoming = size <= 32 * 1024 * 1024 ? try? Data(contentsOf: url) : nil
             read(nil)
         }
         .alert(T("backup_password_needed"), isPresented: $askPassword) {
@@ -591,15 +661,15 @@ struct BackupView: View {
         }
         .confirmationDialog(T("backup_preview_title"), isPresented: Binding(get: { preview != nil }, set: { if !$0 { preview = nil } }), titleVisibility: .visible) {
             Button(T("backup_replace"), role: .destructive) {
-                if let a = preview { model.prefs = a.prefs; if let c = a.tahfiz { TahfizModel.shared.restore(c) }; message = T(model.replaceWorship(a.worship) ? "backup_restored" : "backup_save_failed") }
+                if let a = preview { message = T(Backup.restore(a, into: model) ? "backup_restored" : "backup_save_failed") }
                 preview = nil
             }
             Button(T("action_cancel"), role: .cancel) { preview = nil }
         } message: {
-            if let a = preview { Text(T("backup_preview_text", a.prefs.city.name, model.number(a.worship.quran.page), model.number(a.worship.quran.khatmas), model.number(a.worship.log.detail.count), model.number(a.prefs.mosques.count))) }
+            if let a = preview { Text(T("backup_preview_text", a.prefs.city.name, model.number(a.worship.quran.page), model.number(a.worship.quran.khatmas), model.number(a.worship.log.detail.count), model.number(a.prefs.mosques.count)) + (a.tahfiz?.students.isEmpty == false ? "\n\n" + T("backup_circle_ios") : "") + (a.quiz.map { $0.results.isEmpty && $0.daily.isEmpty ? "" : "\n\n" + T("backup_quiz_ios", model.number($0.results.count), model.number($0.daily.count)) } ?? "")) }
         }
     }
-    private var valid: Bool { password.count >= 6 && password == again }
+    private var valid: Bool { password.count >= 8 && password == again }
     private func save() {
         busy = true
         let p = model.prefs, w = model.worship, key = protect ? password : nil
@@ -636,6 +706,16 @@ enum AutoBackup {
     private static var item: [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: "org.najwa.app.backup", kSecAttrAccount: "auto"] }
     static var on: Bool { UserDefaults.standard.data(forKey: folderKey) != nil }
     static var last: Date? { UserDefaults.standard.object(forKey: lastKey) as? Date }
+    /// On, but its password did not come to this phone: no copy can be made until it is set again.
+    static var broken: Bool { on && password == nil }
+    /// Two phones sharing a folder each keep, and clear, their own copies.
+    private static var mark: String {
+        let key = "najwa.backup.mark"
+        if let m = UserDefaults.standard.string(forKey: key) { return m }
+        let m = String(UUID().uuidString.prefix(6)).lowercased()
+        UserDefaults.standard.set(m, forKey: key)
+        return m
+    }
 
     /// The password stays in this phone's keychain: it goes into no backup and to no other device.
     private static func keep(_ password: String) -> Bool {
@@ -661,7 +741,7 @@ enum AutoBackup {
     }
     static func stop() {
         SecItemDelete(item as CFDictionary)
-        [folderKey, lastKey].forEach(UserDefaults.standard.removeObject)
+        [folderKey, lastKey, "najwa.backup.mark"].forEach(UserDefaults.standard.removeObject)
     }
     /// Once a day, when Najwa is opened. A failure is tried again the next time, and the page shows how old the last copy is.
     static func runIfDue(_ p: Preferences) async {
@@ -669,24 +749,25 @@ enum AutoBackup {
         _ = await run(p)
     }
     static func run(_ p: Preferences) async -> Bool {
-        await Task.detached(priority: .utility) { (try? write(p, WorshipFile.load())) != nil }.value
+        // A record that cannot be read just now is not saved as an empty one over a good copy.
+        await Task.detached(priority: .utility) { WorshipFile.loadIfReadable().map { (try? write(p, $0)) != nil } ?? false }.value
     }
     private static func write(_ p: Preferences, _ w: WorshipState) throws {
         var moved = false
-        guard let mark = UserDefaults.standard.data(forKey: folderKey), let password,
-              let folder = try? URL(resolvingBookmarkData: mark, bookmarkDataIsStale: &moved) else { throw Failure.folder }
+        guard let place = UserDefaults.standard.data(forKey: folderKey), let password,
+              let folder = try? URL(resolvingBookmarkData: place, bookmarkDataIsStale: &moved) else { throw Failure.folder }
         let scoped = folder.startAccessingSecurityScopedResource()
         defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
         if moved, let fresh = try? folder.bookmarkData() { UserDefaults.standard.set(fresh, forKey: folderKey) }
         let data = try Backup.make(p, w, password: password)
-        let file = folder.appending(path: "\(prefix)\(CivilDate(Date(), in: .current)).json")
+        let file = folder.appending(path: "\(prefix)\(CivilDate(Date(), in: .current))-\(mark).json")
         var refused: NSError?, done = false
         NSFileCoordinator().coordinate(writingItemAt: file, options: .forReplacing, error: &refused) { url in done = (try? data.write(to: url, options: .atomic)) != nil }
         guard done else { throw Failure.write }
         UserDefaults.standard.set(Date(), forKey: lastKey)
         // A week of copies: only Najwa's own files go, and only once the new one is in place.
         let own = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
-            .filter { $0.lastPathComponent.hasPrefix(prefix) && $0.pathExtension == "json" }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+            .filter { $0.lastPathComponent.hasPrefix(prefix) && $0.lastPathComponent.hasSuffix("-\(mark).json") }.sorted { $0.lastPathComponent > $1.lastPathComponent }
         for old in own.dropFirst(kept) { try? FileManager.default.removeItem(at: old) }
     }
 }
@@ -700,7 +781,7 @@ struct AutoBackupSection: View {
     @State private var choosing = false
     @State private var busy = false
     @State private var problem = false
-    private var valid: Bool { password.count >= 6 && password == again }
+    private var valid: Bool { password.count >= 8 && password == again }
     var body: some View {
         Section {
             if on {
@@ -717,7 +798,8 @@ struct AutoBackupSection: View {
                         do { try AutoBackup.start(url, password: password); on = true; password = ""; again = ""; run() } catch { problem = true }
                     }
             }
-            if problem { Text(t: "autobackup_failed_ios").font(.footnote).foregroundStyle(Ui.amber) }
+            if on && AutoBackup.broken { Text(t: "autobackup_broken_ios").font(.footnote).foregroundStyle(Ui.amber) }
+            else if problem { Text(t: "autobackup_failed_ios").font(.footnote).foregroundStyle(Ui.amber) }
         } header: { Text(t: "autobackup_title_ios") } footer: { Text(t: "autobackup_help_ios") }
     }
     private func run() {
@@ -755,7 +837,7 @@ struct ContactView: View {
     @State private var copied = false
     @State private var details = ""
     @State private var device = true
-    private let address = "contact@os73.com"
+    static let address = "contact@os73.com"
     var body: some View {
         Form {
             Section {
@@ -764,7 +846,7 @@ struct ContactView: View {
                 Button { send() } label: { Label(T("contact_send_ios"), systemImage: "paperplane") }.disabled(details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             Section {
-                Button { UIPasteboard.general.string = address; copied = true } label: { LabeledContent { Image(systemName: copied ? "checkmark" : "doc.on.doc") } label: { Text(verbatim: address) } }
+                Button { UIPasteboard.general.string = Self.address; copied = true } label: { LabeledContent { Image(systemName: copied ? "checkmark" : "doc.on.doc") } label: { Text(verbatim: Self.address) } }
                 if copied { Text(t: "contact_email_copied").font(.footnote).foregroundStyle(Ui.secondary) }
             }
         }
@@ -772,7 +854,7 @@ struct ContactView: View {
     }
     private func send() {
         var c = URLComponents()
-        c.scheme = "mailto"; c.path = address
+        c.scheme = "mailto"; c.path = Self.address
         let info = device ? "\n\n— Najwa \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · iOS \(UIDevice.current.systemVersion) · \(UIDevice.current.model)" : ""
         c.queryItems = [URLQueryItem(name: "subject", value: "Najwa iOS"), URLQueryItem(name: "body", value: details + info)]
         if let url = c.url { UIApplication.shared.open(url) }

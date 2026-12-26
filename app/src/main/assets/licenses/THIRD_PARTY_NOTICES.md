@@ -70,6 +70,10 @@ Source: https://www.geonames.org/export/ · https://creativecommons.org/licenses
 
 The mushaf's page, surah and juz index (`assets/quran/index.txt`) is derived from the Tanzil Quran metadata, Copyright (C) 2008-2009 Tanzil.info, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/); the derived file holds only numbers and surah names. The Quran text itself is the King Fahd Complex text above. The reading tracker's letter counts (`assets/quran/page_letters.txt`) are counted from that text with `scripts/build_kfgqpc_assets.py`.
 
+## Tafsir al-Jalalayn
+
+The tafsir text (`assets/quran/tafsir-jalalayn.txt`) comes from [Tanzil.net](https://tanzil.net/trans/), offered there for non-commercial use. Najwa corrected letters mistyped inside the Quran phrases it quotes, by the King Fahd Complex text above.
+
 ## Resolved external runtime artifacts
 
 All coordinates below declare Apache-2.0 directly or through the Guava parent POM. Kotlin's embedded Boost attribution is additionally covered above.
@@ -134,6 +138,6 @@ All coordinates below declare Apache-2.0 directly or through the Guava parent PO
 
 The recorded resolution includes one duplicate `androidx.core:core:1.15.0` row; it is listed once here. JUnit, Hamcrest, Android instrumented-test dependencies, Gradle, the Android Gradle plugin, and the Kotlin compiler are development/test tooling, not application runtime components in this inventory. If distributing those binaries separately, preserve their own accompanying licenses and notices.
 
-The original application source license is not established by the recovered project. No source-code license is granted by this notice. Before publishing Najwa's source under an open-source license, its owner must select that license explicitly.
+Najwa's own source code is licensed under Apache-2.0 (see `LICENSE`). That license does not cover the third-party materials listed above, including the King Fahd Complex text and font, the tafsir text and the GeoNames and Tanzil data.
 
 Audit evidence, artifact hashes, published POM declarations, font metadata, and archive notice paths are in `docs/release-review/license-scan.json`; the source dependency list is `docs/release-review/runtime-dependencies.tsv`. Regenerate and review this inventory whenever runtime dependencies or bundled media change. Retain these notice assets in both the Google Play bundle and the website APK.

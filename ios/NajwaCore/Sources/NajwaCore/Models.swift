@@ -11,20 +11,20 @@ public enum Prayer: String, CaseIterable, Codable, Sendable, Hashable {
 public enum Method: String, CaseIterable, Codable, Sendable {
     case ummAlQura = "UMM_AL_QURA", mwl = "MWL", egyptian = "EGYPTIAN", isna = "ISNA", karachi = "KARACHI", dubai = "DUBAI",
          kuwait = "KUWAIT", qatar = "QATAR", singapore = "SINGAPORE", turkey = "TURKEY", france = "FRANCE",
-         moonsighting = "MOONSIGHTING", tehran = "TEHRAN", jafari = "JAFARI", custom = "CUSTOM"
+         moonsighting = "MOONSIGHTING", tehran = "TEHRAN", jafari = "JAFARI", morocco = "MOROCCO", tunisia = "TUNISIA", malaysia = "MALAYSIA", indonesia = "INDONESIA", custom = "CUSTOM"
 
     public var fajrAngle: Double {
         switch self {
         case .ummAlQura: 18.5; case .mwl: 18; case .egyptian: 19.5; case .isna: 15; case .karachi: 18; case .dubai: 18.2
-        case .kuwait: 18; case .qatar: 18; case .singapore: 20; case .turkey: 18; case .france: 12; case .moonsighting: 18
-        case .tehran: 17.7; case .jafari: 16; case .custom: 18
+        case .kuwait: 18; case .qatar: 18; case .singapore, .indonesia: 20; case .turkey: 18; case .france: 12; case .moonsighting: 18
+        case .tehran: 17.7; case .jafari: 16; case .morocco: 19; case .tunisia, .malaysia: 18; case .custom: 18
         }
     }
     public var ishaAngle: Double {
         switch self {
         case .ummAlQura: 0; case .mwl: 17; case .egyptian: 17.5; case .isna: 15; case .karachi: 18; case .dubai: 18.2
-        case .kuwait: 17.5; case .qatar: 0; case .singapore: 18; case .turkey: 17; case .france: 12; case .moonsighting: 18
-        case .tehran: 14; case .jafari: 14; case .custom: 17
+        case .kuwait: 17.5; case .qatar: 0; case .singapore, .indonesia: 18; case .turkey: 17; case .france: 12; case .moonsighting: 18
+        case .tehran: 14; case .jafari: 14; case .morocco: 17; case .tunisia, .malaysia: 18; case .custom: 17
         }
     }
     /// Fixed minutes after maghrib instead of an angle.
@@ -40,6 +40,12 @@ public enum Method: String, CaseIterable, Codable, Sendable {
         case .singapore: [.dhuhr: 1]
         case .turkey: [.sunrise: -7, .dhuhr: 5, .asr: 4, .maghrib: 7]
         case .moonsighting: [.dhuhr: 5, .maghrib: 3]
+        // Compared with the timetables of the Habous ministry, Tunisia's weather institute and JAKIM (December 2026).
+        case .morocco: [.dhuhr: 5, .maghrib: 5]
+        case .tunisia: [.dhuhr: 7, .maghrib: 3]
+        // Compared with the published timetable that names the Indonesian ministry as its source (Jakarta and Surabaya; March, June, December 2026).
+        case .indonesia: [.fajr: 3, .sunrise: -3, .dhuhr: 4, .asr: 3, .maghrib: 4, .isha: 3]
+        case .malaysia: [.fajr: 2, .dhuhr: 2, .asr: 1, .maghrib: 1, .isha: 1]
         default: [:]
         }
     }
@@ -52,13 +58,17 @@ public enum Method: String, CaseIterable, Codable, Sendable {
         case "QA": .qatar
         case "EG", "SD", "LY", "SY", "LB", "JO", "PS", "IQ": .egyptian
         case "TR": .turkey
-        case "MY", "SG", "ID", "BN": .singapore
+        case "MY": .malaysia
+        case "MA": .morocco
+        case "TN": .tunisia
+        case "SG", "BN": .singapore
+        case "ID": .indonesia
         case "PK", "IN", "BD", "AF": .karachi
         case "US", "CA": .isna
         case "GB", "IE": .moonsighting
         case "FR": .france
         case "IR": .tehran
-        case "DZ", "MA", "TN", "OM", "MR", "DE", "NL", "BE", "AT", "CH", "SE", "NO", "DK", "IT", "ES", "RU", "AU", "NZ": .mwl
+        case "DZ", "OM", "MR", "DE", "NL", "BE", "AT", "CH", "SE", "NO", "DK", "IT", "ES", "RU", "AU", "NZ": .mwl
         default: nil
         }
     }
@@ -76,7 +86,7 @@ public enum Accent: String, CaseIterable, Codable, Sendable { case jade = "JADE"
 /// The script of adhkar and duas.
 public enum ArabicFont: String, CaseIterable, Codable, Sendable { case geeza = "GEEZA", naskh = "NASKH", damascus = "DAMASCUS", nile = "NILE", system = "SYSTEM" }
 /// The parts of home, in the person's own order.
-public enum HomeBlock: String, CaseIterable, Codable, Sendable { case tools = "TOOLS", manasik = "MANASIK", ramadan = "RAMADAN", kahf = "KAHF", day = "DAY", times = "TIMES", extras = "EXTRAS", second = "SECOND", dua = "DUA", rawatib = "RAWATIB" }
+public enum HomeBlock: String, CaseIterable, Codable, Sendable { case tools = "TOOLS", ramadan = "RAMADAN", kahf = "KAHF", day = "DAY", times = "TIMES", manasik = "MANASIK", extras = "EXTRAS", second = "SECOND", dua = "DUA", rawatib = "RAWATIB", quiz = "QUIZ" }
 /// The look of the Dynamic Island and lock-screen timer.
 public enum TimerLook: String, CaseIterable, Codable, Sendable { case ring = "RING", bar = "BAR", minimal = "MINIMAL" }
 /// What the daily goal counts; automatic is today's hoped-for hasanat.
@@ -117,8 +127,12 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var secondCity: City?
     /// The home city, kept while travelling.
     public var homeCity: City?
+    /// The cities chosen last, the newest first: one tap to go back.
+    public var recentCities: [City] = []
     /// Phone time zone for which the travel card was dismissed.
     public var travelSeen: String?
+    /// The phone's own time zone when the city was chosen: two countries may share the same clock.
+    public var phoneZone: String?
     public var method: Method = .ummAlQura
     public var hanafi = false
     public var highLatitude: HighLatitude = .middle
@@ -128,6 +142,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var offsets: [Prayer: Int] = [:]
     /// Days added to the Umm al-Qura Hijri date.
     public var hijriOffset = 0
+    /// Where the sun does not rise or set for weeks: the times of the nearest latitude where it does. An estimate, chosen by the person.
+    public var polarEstimate = false
     /// Height above sea level in metres.
     public var elevation = 0
     public var showExtraTimes = false
@@ -194,8 +210,24 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var adhkarReminders = false
     public var kahfReminder = false
     public var fastingReminders = false
+    /// The suhoor reminder on the days of voluntary fasting as well.
+    public var fastingSuhoor = false
+    /// One day the person means to fast (a made-up day, or any other), for its suhoor alone.
+    public var fastPlanned: String?
+    /// The last third of the night, in the last ten nights of Ramadan only.
+    public var lastTenQiyam = false
+    /// Zakat al-fitr, on the 28th of Ramadan.
+    public var fitrReminder = false
+    /// The memorised pages whose review is due, after a chosen prayer.
+    public var memoReminder = false
+    public var memoReminderAfter: Prayer = .asr
+    /// The home hifz circle, on days with something to hear.
+    public var circleReminder = false
+    public var circleReminderAfter: Prayer = .asr
     /// The Hijri day the zakat year comes round, as month*100+day; 0 when not set.
     public var zakatHawl = 0
+    /// The day the zakat year began, as days since 1970, when a date was picked; 0 when only its Hijri day is known.
+    public var zakatSince = 0
     public var sleepReminder = false
     public var sleepReminderMinutes = 90
     public var wirdReminder = false
@@ -205,6 +237,9 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var logCheckIn = false
     /// The week's summary after Jumu'ah.
     public var weeklySummary = false
+    /// The question of the day, at a minute of the city's own day.
+    public var quizReminder = false
+    public var quizReminderAt = 17 * 60
     /// Hijri year in which the Ramadan card was answered.
     public var ramadanAsked = 0
     // Timer (Dynamic Island, lock screen, StandBy, Apple Watch Smart Stack, CarPlay)
@@ -221,18 +256,35 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var alarmAdhan = false
     public var alarmIqama = false
     public var alarmPrayers: Set<Prayer> = [.fajr]
+    /// A system alarm to wake up, so many minutes before Fajr (for suhoor or the night prayer) or before sunrise.
+    public var wakeAlarm = false
+    public var wakeBefore: Prayer = .fajr
+    public var wakeMinutes = 30
     public var timerLook: TimerLook = .bar
     public var timerAlert = true
     // Silence during prayer (Focus and Shortcuts)
     public var silenceButton = false
     public var silencePrayers: Set<Prayer> = Set(Prayer.daily)
     public var silenceShortcutName = "صمت نجوى"
+    /// In Ramadan the silence of Isha lasts through tarawih.
+    public var taraweehSilence = false
+    public var taraweehSilenceMinutes = 90
+    /// The automatic silence rests until then (seconds since 1970); 0 when it does not.
+    public var silencePausedUntil = 0.0
+    /// No automatic silence while a day of excuse is open in the log.
+    public var silenceRestsExcused = false
+    /// The adhan and iqama arrive without sound until then (seconds since 1970).
+    public var adhanMutedUntil = 0.0
     // Widgets
     public var widgetTheme: WidgetTheme = .auto
     /// Strength of the widget's colour over what lies behind it, 0…100.
     public var widgetOpacity = 85
     /// Show the person's own Home Screen picture behind the widgets.
     public var widgetGlass = false
+    /// Lock Screen designs the person made, after Najwa's own.
+    public var lockDesigns: [LockDesign] = []
+    /// The adhkar that change on the Lock Screen and the Home Screen.
+    public var dhikr = DhikrPlan()
     // Worship companion
     public var prayerLog = true
     public var companion = true
@@ -265,6 +317,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var adhkarSource = true
     public var adhkarColors = false
     public var adhkarAwake = true
+    /// What belongs to a place (its mosque, fixed iqama hours, corrections, height), kept for when the person comes back to it.
+    public var placeSetups: [String: PlaceSetup] = [:]
     public var autoRecord = true
     public var adhkarList = false
     public var adhkarScale = 1.0
@@ -290,9 +344,23 @@ public struct Preferences: Codable, Equatable, Sendable {
         return (1...120).contains(wait) ? wait : nil
     }
     public func isJumuah(_ event: PrayerEvent) -> Bool { jumuah && event.prayer == .dhuhr && isFriday(event) }
-    /// The prayer window of [event], never shorter than its iqama plus a small gap.
+    /// The prayer window of [event], never shorter than its iqama plus a small gap. Friday has no iqama: its minutes are as chosen.
     public func window(_ event: PrayerEvent) -> Int {
-        max(isJumuah(event) ? fridaySilenceMinutes : prayerWindow(event.prayer), min((isJumuah(event) ? iqama(event.prayer) : iqama(event)) + silenceAfterIqamaMinutes, 120))
+        max(isJumuah(event) ? fridaySilenceMinutes : prayerWindow(event.prayer), iqama(event) + silenceAfterIqamaMinutes)
+    }
+    /// How long the phone is silent from this adhan: the prayer window, and tarawih after it on the nights of Ramadan.
+    public func silence(_ event: PrayerEvent) -> Int {
+        guard taraweehSilence, ramadanMode, event.prayer == .isha else { return window(event) }
+        // An Isha after midnight belongs to the evening before.
+        let evening = CivilDate(event.time.addingTimeInterval(-6 * 3600), in: city.timeZone)
+        return Hijri.isRamadan(evening.adding(days: 1), self) ? max(window(event), taraweehSilenceMinutes) : window(event)
+    }
+    public func silencePaused(_ now: Date) -> Bool { silencePausedUntil > now.timeIntervalSince1970 }
+    public func adhanMuted(_ at: Date) -> Bool { adhanMutedUntil >= at.timeIntervalSince1970 }
+    /// Remembers a city left or chosen, three at most and each once.
+    public mutating func remember(_ c: City) {
+        guard c.isValid else { return }
+        recentCities = Array(([c] + recentCities.filter { $0.name != c.name || abs($0.latitude - c.latitude) > 0.2 || abs($0.longitude - c.longitude) > 0.2 }).prefix(4))
     }
     public func sound(_ prayer: Prayer) -> AdhanSound { soundFor[prayer.rawValue] ?? (prayer == .fajr && fajrOwnSound ? fajrSound : adhanSound) }
     /// Every part of home once, newer parts at the end.
@@ -303,8 +371,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     }
     /// Any of the gentle reminders is on.
     public var anyReminder: Bool {
-        adhkarReminders || kahfReminder || fastingReminders || sunriseReminder || duhaReminder || rawatibReminder || qiyamReminder || sleepReminder || wirdReminder || weeklySummary
-            || (prayerLog && (afterPrayerCard || logCheckIn)) || (ramadanMode && (suhoorReminder || taraweehReminder))
+        adhkarReminders || kahfReminder || fastingReminders || fitrReminder || memoReminder || circleReminder || sunriseReminder || duhaReminder || rawatibReminder || qiyamReminder || sleepReminder || wirdReminder || weeklySummary || quizReminder
+            || (prayerLog && (afterPrayerCard || logCheckIn)) || (ramadanMode && (suhoorReminder || taraweehReminder || lastTenQiyam))
     }
     public var mosque: MosqueProfile? { mosques.first { $0.id == activeMosque } }
 
@@ -316,14 +384,22 @@ public struct Preferences: Codable, Equatable, Sendable {
         if !p.city.isValid { p.city = .jeddah }
         if let s = p.secondCity, !s.isValid { p.secondCity = nil }
         if let s = p.homeCity, !s.isValid { p.homeCity = nil }
+        p.recentCities = Array(p.recentCities.filter(\.isValid).prefix(4)).map { var c = $0; c.name = String(c.name.prefix(80)); return c }
+        p.wakeMinutes = c(p.wakeMinutes, 0...180); if ![.fajr, .sunrise].contains(p.wakeBefore) { p.wakeBefore = .fajr }
+        p.taraweehSilenceMinutes = c(p.taraweehSilenceMinutes, 30...240)
+        // A pause from a file or a wrong clock never lasts for ever.
+        let soon = Date().timeIntervalSince1970
+        if !p.silencePausedUntil.isFinite || p.silencePausedUntil > soon + 40 * 86_400 || p.silencePausedUntil < soon { p.silencePausedUntil = 0 }
+        if !p.adhanMutedUntil.isFinite || p.adhanMutedUntil > soon + 2 * 86_400 || p.adhanMutedUntil < soon { p.adhanMutedUntil = 0 }
+        if !p.memoReminderAfter.isPrayer { p.memoReminderAfter = .asr }; if !p.circleReminderAfter.isPrayer { p.circleReminderAfter = .asr }
         p.customFajr = d(p.customFajr, 1...30, 18); p.customIsha = d(p.customIsha, 1...30, 17)
         p.offsets = p.offsets.mapValues { c($0, -60...60) }
-        p.zakatHawl = Zakat.cleanHawl(p.zakatHawl); p.hijriOffset = c(p.hijriOffset, -2...2); p.elevation = c(p.elevation, 0...6000)
+        p.zakatHawl = Zakat.cleanHawl(p.zakatHawl); p.zakatSince = p.zakatHawl == 0 ? 0 : c(p.zakatSince, 0...60_000); p.hijriOffset = c(p.hijriOffset, -2...2); p.elevation = c(p.elevation, 0...6000)
         p.fridayLeadMinutes = c(p.fridayLeadMinutes, 1...120); p.fridaySilenceMinutes = c(p.fridaySilenceMinutes, 5...120)
         p.iqamaMinutes = p.iqamaMinutes.mapValues { c($0, 1...120) }; p.prayerMinutes = p.prayerMinutes.mapValues { c($0, 5...120) }
         p.iqamaClock = p.iqamaClock.filter { $0.key.isPrayer && (0..<1440).contains($0.value) }
         p.preAdhanMinutes = c(p.preAdhanMinutes, 1...60); p.suhoorMinutes = c(p.suhoorMinutes, 10...180); p.taraweehMinutes = c(p.taraweehMinutes, 0...120)
-        p.sunriseLeadMinutes = c(p.sunriseLeadMinutes, 5...60); p.sleepReminderMinutes = c(p.sleepReminderMinutes, 15...300)
+        p.sunriseLeadMinutes = c(p.sunriseLeadMinutes, 5...60); p.sleepReminderMinutes = c(p.sleepReminderMinutes, 15...300); p.quizReminderAt = c(p.quizReminderAt, 0...1439)
         p.timerAdhanLead = c(p.timerAdhanLead, 1...30); p.timerIqamaLead = c(p.timerIqamaLead, 0...60)
         // Names from a file stay short: iOS refuses a timer whose content is too large.
         func short(_ s: String, _ n: Int) -> String { String(String.UnicodeScalarView(s.unicodeScalars.prefix(n))) }
@@ -334,11 +410,14 @@ public struct Preferences: Codable, Equatable, Sendable {
         p.tajweedOff = Set(p.tajweedOff.prefix(64)); p.soundFor = p.soundFor.filter { Prayer(rawValue: $0.key) != nil }; p.homeOrder = Array(p.homeOrder.prefix(64))
         if !p.mosques.contains(where: { $0.id == p.activeMosque }) { p.activeMosque = nil }
         p.goalValue = c(p.goalValue, 0...1_000_000_000); p.hasanatGoal = c(p.hasanatGoal, 0...1_000_000_000)
+        var designs = Set<String>()
+        p.lockDesigns = Array(p.lockDesigns.map { $0.sanitized() }.filter { designs.insert($0.id).inserted }.prefix(24)); p.dhikr = p.dhikr.sanitized()
         p.widgetOpacity = c(p.widgetOpacity, 0...100); p.readDwell = c(p.readDwell, 3...300)
         p.mushafScale = d(p.mushafScale, 0.8...2.8, 1); p.mushafSpacing = d(p.mushafSpacing, 0.4...2.4, 1)
         p.adhkarScale = d(p.adhkarScale, 0.7...2.2, 1); p.adhkarSpacing = d(p.adhkarSpacing, 0.3...2.4, 1)
         p.readingBackground &= 0xFFFFFF; p.readingText &= 0xFFFFFF
-        p.silenceShortcutName = String(p.silenceShortcutName.prefix(80)); p.customSoundName = String(p.customSoundName.prefix(60))
+        p.placeSetups = Dictionary(uniqueKeysWithValues: p.placeSetups.sorted { $0.key < $1.key }.prefix(20).map { ($0.key, $0.value.sanitized()) })
+        p.silenceShortcutName = String(p.silenceShortcutName.prefix(80)); if p.silenceShortcutName.trimmingCharacters(in: .whitespaces).isEmpty { p.silenceShortcutName = Preferences().silenceShortcutName }; p.customSoundName = String(p.customSoundName.prefix(60))
         return p
     }
     /// Settings saved by an older version keep their values and new fields take defaults.
@@ -389,6 +468,12 @@ public enum Tolerant {
         if let a = value as? [Any] {
             var out: [Any] = []
             guard ok(out) else { return nil }
+            // Minutes by prayer are kept as pairs (name, value, name, value…): one bad value loses its own pair only.
+            func name(_ v: Any) -> Bool { (v as? String).flatMap(Prayer.init(rawValue:)) != nil }
+            if a.count >= 2, a.count % 2 == 0, a.indices.allSatisfy({ ($0 % 2 == 0) == name(a[$0]) }) {
+                for i in stride(from: 0, to: a.count, by: 2) where ok(out + [a[i], a[i + 1]]) { out += [a[i], a[i + 1]] }
+                return out
+            }
             for v in a {
                 let now = out
                 if let p = prune(v, nil, { x in ok(now + [x]) }) { out.append(p) }

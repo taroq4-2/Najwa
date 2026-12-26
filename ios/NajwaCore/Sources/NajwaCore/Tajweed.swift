@@ -43,7 +43,7 @@ public enum Tajweed {
     }
 
     /// Coloured spans of `text`; `following` is read only to decide noon and tanween rules at its end.
-    public static func spans(_ text: String, following: String? = nil, verseEnd: Bool = false) -> [Span] {
+    public static func spans(_ text: String, following: String? = nil, verseStart: Bool = false, verseEnd: Bool = false) -> [Span] {
         let own16 = Array(text.utf16)
         let all = following.map { $0.isEmpty ? own16 : own16 + [0x20] + Array($0.utf16) } ?? own16
         let cs = clusters(all)
@@ -60,13 +60,16 @@ public enum Tajweed {
         for i in 0..<own {
             let c = cs[i], n = next(i, skip: false), consonant = next(i, skip: true)
             let rule: Rule?
-            if c.has(silentMark, 0x06E0) { rule = .silent }
-            else if c.base == wasla { rule = .silent }
-            else if c.has(0x0653, 0x06E4) { rule = .madd }
+            // Read when one begins at the ayah or stops at its end: neither is dimmed there.
+            if c.has(0x06E0), verseEnd, i == own - 1 { rule = nil }
+            else if c.has(silentMark, 0x06E0) { rule = .silent }
+            else if c.base == wasla { rule = verseStart && i == 0 ? nil : .silent }
+            // The line over the words of a sajdah (U+06E4) is no madd, nor is the mark of a hamza written on its alif (ٱلۡأٓخِرَةِ).
+            else if c.has(0x0653), c.base != 0x0623 { rule = .madd }
             else if (c.base == noon || c.base == meem) && c.hasShadda { rule = .nasal }
             else if c.has(0x06E2, 0x06ED) { rule = .nasal }
             else if c.has(0x08F0, 0x08F1, 0x08F2), let k = consonant, ikhfa.contains(k.base) || idgham.contains(k.base) { rule = .nasal }
-            else if c.base == noon, c.bare, let n, n.hasShadda, idgham.contains(n.base) { rule = .nasal }
+            else if c.base == noon, c.bare, let n, idgham.contains(n.base), n.hasShadda || n.base == 0x064A || n.base == 0x0648 { rule = .nasal }
             else if c.base == noon, c.bare, let n, ikhfa.contains(n.base) { rule = .nasal }
             else if c.base == meem, c.bare, n?.base == ba { rule = .nasal }
             // The Name of Allah is never dimmed: only its joining alif is.

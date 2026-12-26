@@ -20,7 +20,7 @@ public enum NajwaFormat {
     public static func arabicDigits(_ digits: Digits, locale: Locale = .current) -> Bool {
         digits == .arabic || (digits == .auto && locale.language.languageCode?.identifier == "ar")
     }
-    private static let counted = try? NSRegularExpression(pattern: "([0-9\u{0660}-\u{0669}]+(?:[,\u{066C}][0-9\u{0660}-\u{0669}]{3})*) (دقيقة|دقائق|صفحات|صفحة|أيام|يومًا|يوم|مرات|مرة|ثوانٍ|ثوان|ثانية|نتائج|نتيجة|أذكار|ذكرًا|pages|minutes|days|results|times|seconds)(?![\\p{L}\\p{M}])")
+    private static let counted = try? NSRegularExpression(pattern: "([0-9\u{0660}-\u{0669}]+(?:[,\u{066C}][0-9\u{0660}-\u{0669}]{3})*) (دقيقة|دقائق|صفحات|صفحة|أيام|يومًا|يوم|مرات|مرة|ثوانٍ|ثوان|ثانية|نتائج|نتيجة|أذكار|ذكرًا|دروس|درسًا|pages|minutes|days|results|times|seconds|lessons)(?![\\p{L}\\p{M}])")
     /// A counted word that agrees with its number: 5 دقائق, 20 دقيقة, 1 page.
     public static func agree(_ text: String) -> String {
         guard let counted else { return text }
@@ -37,11 +37,13 @@ public enum NajwaFormat {
             case "ثانية", "ثوانٍ", "ثوان": new = few ? "ثوانٍ" : "ثانية"
             case "نتيجة", "نتائج": new = few ? "نتائج" : "نتيجة"
             case "ذكرًا", "أذكار": new = few ? "أذكار" : n % 100 < 3 ? "ذكر" : "ذكرًا"
+            case "درسًا", "دروس": new = few ? "دروس" : n % 100 < 3 ? "درس" : "درسًا"
             case let w: new = n == 1 ? String(w.dropLast()) : w
             }
             // One minute is «دقيقة واحدة» and two «دقيقتين», never «1 دقيقة».
             let alone: [String: (String, String)] = ["دقيقة": ("دقيقة واحدة", "دقيقتين"), "دقائق": ("دقيقة واحدة", "دقيقتين"),
                                                      "ثانية": ("ثانية واحدة", "ثانيتين"), "ثوانٍ": ("ثانية واحدة", "ثانيتين"),
+                                                     "درسًا": ("درس واحد", "درسان"), "دروس": ("درس واحد", "درسان"),
                                                      "مرة": ("مرة واحدة", "مرتين"), "مرات": ("مرة واحدة", "مرتين")]
             if (1...2).contains(n), let words = alone[String(out[word])], let whole = Range(m.range, in: out) {
                 out.replaceSubrange(whole, with: n == 1 ? words.0 : words.1)
@@ -54,17 +56,19 @@ public enum NajwaFormat {
     /// Rewrites every digit in the chosen style.
     public static func render(_ text: String, _ digits: Digits, locale: Locale = .current) -> String {
         // Any script's digits first become 0–9 (Bengali times too), then the chosen ones.
-        func western() -> String {
+        func western(_ only: ClosedRange<UInt32> = 0x80...0x10FFFF) -> String {
             String(String.UnicodeScalarView(text.unicodeScalars.map { s in
-                guard s.value > 0x7F, s.properties.numericType == .decimal, let v = s.properties.numericValue, (0...9).contains(v) else { return s }
+                guard only.contains(s.value), s.properties.numericType == .decimal, let v = s.properties.numericValue, (0...9).contains(v) else { return s }
                 return UnicodeScalar(UInt8(48 + Int(v)))
             }))
         }
         if arabicDigits(digits, locale: locale) { return keepingLatinNames(western()) }
-        guard digits == .latin || locale.language.languageCode?.identifier == "ar" else { return text }
-        return western()
+        let language = locale.language.languageCode?.identifier
+        if digits == .latin || language == "ar" { return western() }
+        // Counts and times come as 0–9 in Bengali and Urdu: the digits in their own sentences join them, and a quoted Arabic number stays.
+        return language == "bn" ? western(0x09E6...0x09EF) : language == "ur" ? western(0x06F0...0x06F9) : text
     }
-    private static let latinName = try? NSRegularExpression(pattern: "[A-Za-z][A-Za-z.]*[ -]?[0-9][0-9.\\-]*")
+    private static let latinName = try? NSRegularExpression(pattern: "\\b(?:iOS|iPadOS|macOS|watchOS|iPhone|iPad|Android|AES|SHA|Apache|MIT|SIL|OFL|GPL|BY|MP|M|v)[ -]?[0-9][0-9.\\-]*")
     /// Arabic-Indic digits everywhere except inside Latin names: "iOS 26", "AES-256", "Android 16" stay as they are.
     static func keepingLatinNames(_ text: String) -> String {
         guard let latinName, text.unicodeScalars.contains(where: { ("A"..."z").contains($0) }) else { return Mushaf.arabicText(text) }
@@ -126,6 +130,12 @@ public enum NajwaFormat {
         f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
         return render(f.string(from: date), prefs.digits, locale: locale) + " · " + time(date, p, locale: locale)
     }
+    /// The same hour so many days on: a day of the clocks' change has not 24 hours.
+    public static func hijriDay(_ date: Date, zone: TimeZone, offset: Int) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar.date(byAdding: .day, value: offset, to: date) ?? date
+    }
     public static func hijri(_ date: Date, zone: TimeZone, offset: Int = 0, digits: Digits = .auto, locale: Locale = .current) -> String {
         var calendar = Calendar(identifier: .islamicUmmAlQura)
         calendar.timeZone = zone
@@ -133,8 +143,10 @@ public enum NajwaFormat {
         f.calendar = calendar
         f.timeZone = zone
         f.locale = latinDigits(locale)
+        // The system's Bengali writes "era" in place of "Hijri".
+        if locale.language.languageCode?.identifier == "bn" { f.eraSymbols = f.eraSymbols.map { _ in "হিজরি" } }
         f.setLocalizedDateFormatFromTemplate("dMMMMyG")
-        let text = f.string(from: date.addingTimeInterval(TimeInterval(offset) * 86_400))
+        let text = f.string(from: hijriDay(date, zone: zone, offset: offset))
         return render(text, digits, locale: locale)
     }
 
@@ -144,6 +156,8 @@ public enum NajwaFormat {
             if let v = c.unicodeScalars.first?.value {
                 if (0x0660...0x0669).contains(v) { return Character(UnicodeScalar(v - 0x0660 + 48)!) }
                 if (0x06F0...0x06F9).contains(v) { return Character(UnicodeScalar(v - 0x06F0 + 48)!) }
+                if (0x09E6...0x09EF).contains(v) { return Character(UnicodeScalar(v - 0x09E6 + 48)!) }
+                if (0x0966...0x096F).contains(v) { return Character(UnicodeScalar(v - 0x0966 + 48)!) }
             }
             if c == "٫" || c == "," { return "." }
             if c == "−" { return "-" }

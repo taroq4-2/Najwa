@@ -72,7 +72,10 @@
     <string name="method_dubai">UAE (Dubai)</string>
     <string name="method_kuwait">Kuwait</string>
     <string name="method_qatar">Qatar</string>
-    <string name="method_singapore">Singapore, Malaysia, Indonesia</string>
+    <string name="method_singapore">Singapore, Indonesia</string>
+    <string name="method_morocco">Morocco (Ministry of Habous)</string>
+    <string name="method_tunisia">Tunisia</string>
+    <string name="method_malaysia">Malaysia (JAKIM)</string>
     <string name="method_turkey">Turkey (Diyanet)</string>
     <string name="method_france">France (12°)</string>
     <string name="method_note_interval">Isha is 90 minutes after Maghrib.</string>

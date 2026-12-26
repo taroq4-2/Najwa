@@ -5,18 +5,32 @@ import SwiftUI
 import WidgetKit
 import NajwaCore
 
-enum AppTab: String, Hashable { case home, mushaf, adhkar, settings }
+enum AppTab: String, Hashable { case home, mushaf, adhkar, learn, quiz, settings }
 enum HomeRoute: Hashable { case log, tasbeeh, qibla, timetable, hasanat, silence, timer, manasik, rite(String), ihramRules, rawatib, zakat }
 
 @MainActor
 final class AppModel: ObservableObject {
     @Published var prefs: Preferences { didSet { DigitStyle.refresh(prefs); if prefs != oldValue { persist() } } }
-    @Published var setupDone: Bool { didSet { SettingsStore.setupDone = setupDone; if setupDone && !oldValue { persist() } } }
+    @Published var setupDone: Bool { didSet { SettingsStore.setupDone = setupDone; if setupDone && !oldValue { Discover.shared.later(); persist() } } }
     @Published private(set) var worship: WorshipState { didSet { worshipVersion += 1 } }
-    @Published var tab: AppTab = .home
+    /// The challenge is a page of «بصيرة»: the bar shows five places, and `.quiz` lies inside `.learn`.
+    @Published var tab: AppTab = .home { didSet { if tab == .quiz { inChallenge = true } else if tab == .learn { inChallenge = false } } }
+    /// «بصيرة» was left at the challenge: coming back to it returns there.
+    private var inChallenge = false
+    /// What the bar shows, and what a touch on it asks for: a second touch on «بصيرة» returns from the challenge to the lessons.
+    var bar: AppTab {
+        get { tab == .quiz ? .learn : tab }
+        set { if newValue != .learn { tab = newValue } else if tab != .learn { tab = inChallenge && tab != .quiz ? .quiz : .learn } }
+    }
     @Published var homePath: [HomeRoute] = []
     @Published var settingsPath: [SettingsPage] = []
     @Published var adhkarCategory: AdhkarCategory?
+    /// The place in that page of the dhikr asked for.
+    @Published var adhkarAt: Int?
+    /// One dhikr open on its own page, the design just made of one, and what was just done with one.
+    @Published var openDhikr: Dhikr?
+    @Published var madeDesign: LockDesign?
+    @Published var dhikrNote: DhikrNote?
     /// A mushaf page to open in the reader.
     @Published var openPage: Int?
     @Published var notificationsAllowed = false
@@ -24,11 +38,15 @@ final class AppModel: ObservableObject {
     /// A mosque code waiting for the person's yes.
     @Published var pendingMosque: MosqueProfile?
     @Published var pendingFamily: FamilyKhatma?
+    /// A Lock Screen design from a link, waiting for the person's yes.
+    @Published var pendingDesign: LockDesign?
     /// An outside request for silence waiting for the person's yes.
-    @Published var pendingSilence: Int?
+    @Published var pendingSilence: Date?
     /// The khatma plan sheet, asked for from outside the Quran page.
     @Published var planRequested = false
     @Published var notice: String?
+    /// Counts the pages asked for from outside or from another tab: an open sheet steps aside, and the log returns to today.
+    @Published var arrivals = 0 { didSet { openDhikr = nil; madeDesign = nil } }
     /// The mushaf reader is open above everything.
     @Published var reading = false
     /// Asks the reader to step aside for another page.
@@ -60,19 +78,27 @@ final class AppModel: ObservableObject {
         let m = await Task.detached(priority: .userInitiated) { Mushaf.shared() }.value
         objectWillChange.send()
         mushaf = m
-        if let m { storeVerses(m) }
+        if let m { storeVerses(m); versesDay = WorshipDay.today(Date(), prefs) }
+        // Read ahead of its first card, so the Quran tab does not wait for it.
+        Task.detached(priority: .utility) { _ = TafsirStore.text(1, 1) }
     }
+    private var versesDay: CivilDate?
+    /// Kept open for days, the app still gives the widget its next verses.
+    func freshVerses() { let d = WorshipDay.today(Date(), prefs); if let m = mushaf, versesDay != d { storeVerses(m); versesDay = d } }
     /// A short verse for each of the coming days, for the verse widget (which cannot hold the whole mushaf in memory).
+    /// Every verse is measured to choose them: that is done away from the page, which is being drawn for the first time.
     private func storeVerses(_ m: Mushaf) {
-        let short = m.verses.indices.filter { let n = m.verses[$0].text.count; return n >= 25 && n <= 110 }
-        guard !short.isEmpty else { return }
         let first = WorshipDay.today(Date(), prefs)
-        let list = (0..<8).map { k -> VerseOfDay in
-            let d = first.adding(days: k), i = short[(d.epochDay * 7919 % short.count + short.count) % short.count], v = m.verses[i]
-            return VerseOfDay(date: d.description, text: v.text, place: citation(m.surahs[v.sura - 1], v.aya), page: m.page(ofVerse: i))
+        Task.detached(priority: .utility) {
+            let short = m.verses.indices.filter { let n = m.verses[$0].text.count; return n >= 25 && n <= 110 }
+            guard !short.isEmpty else { return }
+            let list = (0..<8).map { k -> VerseOfDay in
+                let d = first.adding(days: k), i = short[(d.epochDay * 7919 % short.count + short.count) % short.count], v = m.verses[i]
+                return VerseOfDay(date: d.description, text: v.text, place: citation(m.surahs[v.sura - 1], v.aya), page: m.page(ofVerse: i))
+            }
+            if let data = try? JSONEncoder().encode(list) { SettingsStore.defaults.set(data, forKey: VerseStore.key) }
+            WidgetCenter.shared.reloadTimelines(ofKind: "NajwaVerseWidget")
         }
-        if let data = try? JSONEncoder().encode(list) { SettingsStore.defaults.set(data, forKey: VerseStore.key) }
-        WidgetCenter.shared.reloadTimelines(ofKind: "NajwaVerseWidget")
     }
 
     /// The time now, or the fixed moment of the screenshots.
@@ -94,6 +120,7 @@ final class AppModel: ObservableObject {
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled else { return }
             WidgetCenter.shared.reloadAllTimelines()
+            ControlCenter.shared.reloadAllControls()
             await reschedule()
         }
     }
@@ -103,6 +130,8 @@ final class AppModel: ObservableObject {
     /// Re-plans notifications, timers and alarms; also on every launch and return to the app.
     func reschedule() async {
         guard setupDone, !demo else { await refreshPermission(); return }
+        // Known before the planning, which takes a while: home must not ask for a permission already given.
+        await refreshPermission()
         let prefs = prefs
         await Planner.shared.plan(prefs)
         await AutoBackup.runIfDue(prefs)
@@ -114,14 +143,27 @@ final class AppModel: ObservableObject {
         var p = prefs
         // Travelling: the city left behind is home.
         if setupDone, p.homeCity == nil, travel == .away, p.city != city { p.homeCity = p.city }
-        p.city = city
-        if city.name.isEmpty { p.city.name = T("locate_my_location") }
-        if !setupDone, let m = NajwaCore.Method.suggested(city.countryCode) { p.method = m }
+        var city = city
+        if city.name.isEmpty { city.name = T("locate_my_location") }
+        // The mosque, the fixed iqama hours and the corrections belong to a place: they wait there for the return.
+        if setupDone { p.move(to: city) } else { p.city = city }
+        // The country's usual method, unless another was already picked by hand.
+        if !setupDone, !SettingsStore.defaults.bool(forKey: "najwa.setup.method"), let m = NajwaCore.Method.suggested(city.countryCode) { p.method = m }
+        p.phoneZone = TimeZone.current.identifier
         p.travelSeen = nil
+        if setupDone { p.remember(prefs.city); p.remember(p.city) }
         prefs = p
     }
     /// The phone is in another zone than the city, or back home.
     var travel: Preferences.Travel? { demo ? nil : prefs.travel(phone: .current, now: now) }
+    /// Phone and city on the same clock again: the next journey is noticed anew.
+    func settleTravel() { guard !demo else { return }; var p = prefs; p.settled(phone: .current, now: Date()); if p != prefs { prefs = p } }
+    /// A time of day kept as minutes, written as the person reads the clock.
+    func clock(minutes: Int) -> String {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = prefs.city.timeZone
+        return c.date(bySettingHour: minutes / 60 % 24, minute: minutes % 60, second: 0, of: now).map(time) ?? ""
+    }
     func refreshPermission() async { notificationsAllowed = await NotificationScheduler.allowed() }
     func requestNotifications() async -> Bool {
         let granted = await NotificationScheduler.request()
@@ -152,16 +194,33 @@ final class AppModel: ObservableObject {
     }
     private var dayCache: (civil: CivilDate, prefs: Preferences, days: [PrayerDay])?
     func number(_ n: Int) -> String { NajwaFormat.number(n, prefs) }
+    /// The next adhan and its iqama without a sound, then everything as before.
+    func muteNext() {
+        guard let e = days.flatMap(\.events).first(where: { $0.prayer.isPrayer && $0.time > now }) else { return }
+        prefs.adhanMutedUntil = e.time.timeIntervalSince1970 + Double(prefs.isJumuah(e) ? 0 : prefs.iqama(e)) * 60 + 60
+    }
+    /// "Silence paused until 3 January", while it is.
+    /// No automatic silence while an excuse is open, if so chosen.
+    var silenceRests: Bool { prefs.silenceRestsExcused && prefs.prayerLog && worship.log.excusedNow(day) }
+    var pausedText: String? {
+        guard prefs.silencePaused(now) else { return nil }
+        var style = Date.FormatStyle.dateTime.day().month(.wide)
+        style.timeZone = prefs.city.timeZone
+        return T("silence_paused_until_ios", NajwaFormat.render(Date(timeIntervalSince1970: prefs.silencePausedUntil).formatted(style), prefs.digits))
+    }
     func time(_ d: Date) -> String { NajwaFormat.time(d, prefs) }
 
-    @discardableResult func record<V>(_ change: (inout WorshipState) -> V) -> V {
+    @discardableResult func record<V>(quiet: Bool = false, replans: Bool = true, _ change: (inout WorshipState) -> V) -> V {
         let (state, result) = WorshipFile.mutate(change)
         worship = state
         if !WorshipFile.lastSaved { notice = T("worship_not_saved_ios") }
+        // Quiet: only the place in the mushaf, which no widget or reminder waits for.
+        if quiet { return result }
         // A hundred tasbeeh taps are one reload; leaving the app reloads everything anyway.
         widgetTask?.cancel()
         widgetTask = Task { try? await Task.sleep(for: .seconds(1)); if !Task.isCancelled { reloadNajwaWidgets() } }
-        replan()
+        // Counting tasbeeh or adhkar changes no alert while the app is open; leaving it plans everything anyway.
+        if replans { replan() }
         return result
     }
     /// Reminders follow what was recorded, a little after the last tap.
@@ -194,7 +253,7 @@ final class AppModel: ObservableObject {
         replan()
         return saved
     }
-    func eraseWorship() { ["najwa.mushaf.recent", "najwa.mushaf.at"].forEach(SettingsStore.defaults.removeObject); WorshipFile.erase(); NotificationScheduler.drop { $0.hasPrefix("weekly") || $0.hasPrefix("wird") || $0.hasPrefix("snooze:") }; reloadWorship(); reloadNajwaWidgets(); replan() }
+    func eraseWorship() { ["najwa.mushaf.recent", "najwa.mushaf.at"].forEach(SettingsStore.defaults.removeObject); WorshipFile.erase(); QuizModel.shared.restore(QuizState()); LearnModel.shared.restore(LearnState()); NotificationScheduler.drop { $0.hasPrefix("weekly") || $0.hasPrefix("wird") || $0.hasPrefix("snooze:") }; reloadWorship(); reloadNajwaWidgets(); replan() }
     func setPrayer(_ prayer: Prayer, _ status: PrayerStatus?, on date: CivilDate? = nil) {
         let d = date ?? day
         record { $0.setPrayer(d, prayer, status) }
@@ -219,8 +278,9 @@ final class AppModel: ObservableObject {
         let n = recentMushaf + 1, saved = SettingsStore.defaults
         saved.set(n, forKey: "najwa.mushaf.recent"); saved.set(Date().timeIntervalSince1970, forKey: "najwa.mushaf.at")
         let d = day
-        if let family { record { $0.readShared(page, d, family: family) } }
-        else if record({ $0.readPage(page, d) }) { khatmaMoment = true }
+        // Page after page plans nothing: leaving the app does.
+        if let family { record(replans: false) { $0.readShared(page, d, family: family) } }
+        else if record(replans: false, { $0.readPage(page, d) }) { khatmaMoment = true }
     }
 
     /// Ramadan mode with its reminders and a khatma in thirty days.
@@ -236,7 +296,12 @@ final class AppModel: ObservableObject {
     // MARK: Routes
 
     func open(_ page: NajwaPage) {
+        // Woken by a link or an alert, the clock may still be that of the last visit.
+        if !demo { now = Date() }
+        arrivals += 1
         if page == .reading {
+            // Already reading: the page under the eye stays.
+            if reader != nil { return }
             tab = .mushaf; openPage = worship.quran.resume
             return
         }
@@ -244,6 +309,11 @@ final class AppModel: ObservableObject {
         switch page {
         case .home: tab = .home; homePath = []
         case .mushaf: tab = .mushaf
+        case .quiz: tab = .quiz
+        case .learn: tab = .learn
+        case .daily: openQuestion()
+        case .studio: tab = .settings; settingsPath = [.lockScreen]
+        case .dhikr: tab = .settings; settingsPath = [.dhikr]
         case .adhkar:
             // The adhkar of this moment, not the ones last open.
             // While the iqama is awaited, the adhkar of the mosque; otherwise those of the moment.
@@ -263,11 +333,14 @@ final class AppModel: ObservableObject {
     /// Inside a prayer's quiet time: asks, as its timer does.
     func offerSilence() -> Bool {
         // The same prayer as Siri and Control Center: the one running, or one starting within a quarter of an hour.
-        guard prefs.silenceButton, let end = silenceEnd(prefs, now: Date()), end.timeIntervalSinceNow > 60 else { return false }
-        pendingSilence = silenceMinutes(until: end)
+        // Silent already: its page has the ways to end or lengthen it.
+        guard SilenceNote.until(Date()) == nil, prefs.silenceButton, let end = silenceEnd(prefs, now: Date()), end.timeIntervalSinceNow > 60 else { return false }
+        pendingSilence = end
         return true
     }
     func open(_ url: URL) {
+        if !demo { now = Date() }
+        openDhikr = nil; madeDesign = nil
         let parts = url.pathComponents.filter { $0 != "/" }
         switch url.host {
         case "mosque":
@@ -277,44 +350,94 @@ final class AppModel: ObservableObject {
         case "khatma":
             reader = nil
             if let k = FamilyKhatma.decode(url.absoluteString) { pendingFamily = k } else { notice = T("family_invalid_ios") }
+        case "design":
+            reader = nil
+            if let d = LockDesign.decode(url.absoluteString) { pendingDesign = d } else { notice = T("studio_link_bad") }
         case "silence":
             guard prefs.silenceButton else { return }
             reader = nil
             let event = calculator.around(Date(), prefs).flatMap(\.events).last { $0.prayer.rawValue == (parts.last ?? "") && $0.time <= Date() }
             // That prayer's own end while it lasts; else the prayer at hand. Never half an hour nobody asked for.
-            let own = event.map { $0.time.addingTimeInterval(TimeInterval(prefs.window($0) * 60)) }.flatMap { $0.timeIntervalSinceNow > 60 ? $0 : nil }
+            let own = event.map { $0.time.addingTimeInterval(TimeInterval(prefs.silence($0) * 60)) }.flatMap { $0.timeIntervalSinceNow > 60 ? $0 : nil }
             guard let end = own ?? silenceEnd(prefs), end.timeIntervalSinceNow > 60 else { notice = T("silence_nothing_now_ios"); return }
-            pendingSilence = silenceMinutes(until: end)
+            pendingSilence = max(end, SilenceNote.until(Date()) ?? end)
         case "silenced":
             // Only the answer to Najwa's own request counts, never a link from elsewhere.
-            guard PrayerSilence.answered(url) else { return }
+            guard let asked = PrayerSilence.answered(url) else { return }
+            // Back, but without running Najwa's step: nothing was silenced, and the page must not say it was.
+            guard PrayerSilence.served(since: asked) else {
+                PrayerSilence.forget(); PrayerSilence.ready = false; showSilence(); notice = T("silence_not_served_ios"); return
+            }
+            PrayerSilence.found()
             // The first time it works, the button appears in the alerts and the timer.
-            if !PrayerSilence.ready { prefs.silenceButton = true }
+            if !PrayerSilence.ready, !SettingsStore.defaults.bool(forKey: PrayerSilence.offeredKey) { prefs.silenceButton = true; SettingsStore.defaults.set(true, forKey: PrayerSilence.offeredKey) }
             PrayerSilence.ready = true
+            // Answered: an adhan minutes from now is the automation's own, not this request again.
+            PrayerSilence.forget()
             if let m = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "m" })?.value.flatMap({ Int($0) }), (1...360).contains(m) { SilenceNote.keep(Date().addingTimeInterval(Double(m) * 60)) }
+            if SettingsStore.defaults.bool(forKey: PrayerSilence.endingKey) {
+                SettingsStore.defaults.removeObject(forKey: PrayerSilence.endingKey); SilenceNote.clear(); notice = T("silence_ending_ios"); return
+            }
             notice = T(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "m" }?.value == "1" ? "silence_test_ios" : "silence_done_ios")
         case "silence-missing":
-            guard PrayerSilence.answered(url) else { return }
-            PrayerSilence.forget(); PrayerSilence.ready = false; reader = nil; tab = .settings; settingsPath = [.silence]; notice = T("silence_missing_ios", prefs.silenceShortcutName)
+            guard PrayerSilence.answered(url) != nil else { return }
+            if PrayerSilence.again(prefs, url) { return }
+            // The one-tap automation was added since: it is the one to run, once.
+            if PrayerSilence.nameWaits, prefs.silenceShortcutName == Preferences().silenceShortcutName, let end = PrayerSilence.askedUntil, end.timeIntervalSinceNow > 60 {
+                adoptAutomation(); PrayerSilence.run(prefs, minutes: silenceMinutes(until: end)); return
+            }
+            // The automation that answers every adhan may still work: only the request by name failed.
+            PrayerSilence.forget(); PrayerSilence.lost = true; if !PrayerSilence.automationSeen { PrayerSilence.ready = false }; showSilence()
+            let reason = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "errorMessage" }?.value.map { String($0.prefix(160)) }
+            notice = T("silence_missing_ios", prefs.silenceShortcutName) + (reason.map { "\n\n" + $0 } ?? "")
         default: openPath(url.host ?? "", parts.first)
         }
     }
+    /// "Silence now" runs the one-tap automation by its name, once it has been seen working or its predecessor is gone.
+    /// A name the person typed themself stays theirs.
+    func adoptAutomation() { if prefs.silenceShortcutName == Preferences().silenceShortcutName { prefs.silenceShortcutName = PrayerSilence.adhanName }; SettingsStore.defaults.removeObject(forKey: PrayerSilence.offeredNameKey) }
+    /// The silence page, except during the first setup, which has its own card for it.
+    private func showSilence() { guard setupDone else { return }; reader = nil; tab = .settings; settingsPath = [.silence] }
     /// The same mosque arriving again updates the saved one.
     func profile(_ m: Mosque) -> MosqueProfile {
         MosqueProfile(id: prefs.mosques.first { $0.name == m.name }?.id ?? UUID().uuidString, name: m.name, iqama: m.iqama, jumuah: m.jumuah)
     }
     /// "adhkar/evening", "page/293", "log"…
     func openPath(_ host: String, _ detail: String?) {
+        arrivals += 1
         if host == "adhkar", let c = detail.flatMap(AdhkarCategory.init(rawValue:)) { reader = nil; tab = .adhkar; adhkarCategory = c; return }
         if host == "page", let p = detail.flatMap(Int.init), (1...604).contains(p) { reader = nil; tab = .mushaf; openPage = p; return }
+        if host == "surah", let n = detail.flatMap(Int.init), (1...114).contains(n) {
+            tab = .mushaf
+            Task { await loadMushaf(); if let m = mushaf { record { $0.quran.opened(n) }; reader = ReaderTarget(page: m.surahs[n - 1].page, verse: m.verses.firstIndex { $0.sura == n }) } }
+            return
+        }
         if host == "rawatib" { reader = nil; tab = .home; homePath = [.rawatib]; return }
+        if host == "memo" {
+            reader = nil; tab = .mushaf
+            if let p = worship.memoDue(day).first { prefs.mushafFlow = false; reader = ReaderTarget(page: p, memorise: true) }
+            return
+        }
+        if host == "hifz" { reader = nil; UserDefaults.standard.set(QuranPart.hifz.rawValue, forKey: "quran.part"); tab = .mushaf; return }
+        if host == "dhikr", let key = detail, showDhikr(key) { reader = nil; return }
+        if host == "dhikr" { reader = nil; tab = .settings; settingsPath = [.dhikr]; return }
+        if host == "quiet" { open(.silence); return }
+        if host == "studio" { reader = nil; tab = .settings; settingsPath = [.lockScreen]; return }
+        if host == "quiz", detail == "daily" { openQuestion(); return }
+        // A lesson that is no longer there still opens the doors.
+        if host == "learn", let id = detail { reader = nil; tab = .learn; Task { await LearnModel.shared.load(); LearnModel.shared.open(id) }; return }
         if host == "zakat" { reader = nil; tab = .home; homePath = [.zakat]; return }
         if host == "manasik", Manasik.visible(prefs) { reader = nil; tab = .home; homePath = [.manasik]; return }
         if let page = NajwaPage(rawValue: host) { open(page) }
     }
     func takePendingPage() {
+        if !demo { now = Date() }
+        // A heart touched on the widget while Najwa was away.
+        if !demo { let kept = SettingsStore.load().dhikr; if kept.loved != prefs.dhikr.loved { prefs.dhikr.loved = kept.loved; prefs.dhikr.hidden = kept.hidden; prefs.dhikr.sources = kept.sources } }
         let d = SettingsStore.defaults
         if let minutes = d.object(forKey: "najwa.silence.minutes") as? Int { d.removeObject(forKey: "najwa.silence.minutes"); PrayerSilence.run(prefs, minutes: minutes) }
+        // The automation worked for the first time: the Silence button joins the alerts and the timer, once.
+        if d.bool(forKey: "najwa.silence.first") { d.removeObject(forKey: "najwa.silence.first"); if !d.bool(forKey: PrayerSilence.offeredKey) { prefs.silenceButton = true; d.set(true, forKey: PrayerSilence.offeredKey) } }
         if d.bool(forKey: "najwa.ramadan.on") { d.removeObject(forKey: "najwa.ramadan.on"); startRamadan() }
         guard let raw = SettingsStore.defaults.string(forKey: "najwa.open.page") else { return }
         SettingsStore.defaults.removeObject(forKey: "najwa.open.page")
@@ -331,12 +454,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().delegate = self
         NotificationScheduler.registerCategories()
         WatchLink.shared.start()
+        SilenceWatch.start()
         PrayerTimers.prepareAll = { p in await Planner.shared.plan(p) }
         PrayerTimers.recorded = { p, day, status in
             if status != nil { NotificationScheduler.prayed(p, day, SettingsStore.load()) }
             // From a widget, Siri or the timer nothing plans the alarms again: this prayer's iqama alarm is cancelled at once.
             if status?.prayed == true { PrayerAlarms.prayed(p, day, SettingsStore.load()) }
-            Task { @MainActor in NotificationCenter.default.post(name: .najwaOpenPage, object: nil) }
+            Task { @MainActor in
+                NotificationCenter.default.post(name: .najwaOpenPage, object: nil)
+                // The day's harvest and the reminders are written when they are planned: they follow what was just recorded.
+                await Planner.shared.plan(SettingsStore.load(), foreground: false)
+            }
         }
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshTask, using: nil) { task in
             Self.scheduleRefresh()
@@ -344,6 +472,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                 await Planner.shared.plan(SettingsStore.load(), foreground: false)
                 TravelNotice.check(SettingsStore.load())
                 WidgetCenter.shared.reloadAllTimelines()
+                ControlCenter.shared.reloadAllControls()
                 task.setTaskCompleted(success: !Task.isCancelled)
             }
             task.expirationHandler = { work.cancel() }
@@ -392,23 +521,28 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             let prefs = SettingsStore.load()
             // The day of the adhan itself, whenever the card is answered.
             let day = WorshipDay.of(prayer, at: at, prefs)
-            WorshipFile.mutate { $0.markPrayed(day, prayer, jamaah: action == NotificationScheduler.jamaahAction) }
+            // Not written (a full disk): its reminders stay.
+            guard WorshipFile.change({ $0.markPrayed(day, prayer, jamaah: action == NotificationScheduler.jamaahAction) }).saved else { break }
             NotificationScheduler.prayed(prayer, day, prefs)
             PrayerAlarms.prayed(prayer, day, prefs)
             await PrayerTimers.mark(prayer, at)
             reloadNajwaWidgets(prayerWidgets)
-            // Its iqama alarm, if one is set, no longer rings.
-            if prefs.alarmIqama { await Planner.shared.plan(prefs, foreground: false) }
+            // Its iqama alarm no longer rings, and the day's harvest counts it.
+            await Planner.shared.plan(prefs, foreground: false)
+        case NotificationScheduler.remindAction:
+            guard let prayer, prayer.isPrayer, let at, at <= Date() else { break }
+            NotificationScheduler.remind(prayer, at, SettingsStore.load())
         case NotificationScheduler.ratibaAction:
             guard let r = (info["ratiba"] as? String).flatMap(Ratiba.init(rawValue:)), let raw = info["day"] as? String, let day = CivilDate(iso: raw) else { break }
-            WorshipFile.mutate { $0.log.setRatiba(day, r, true) }
+            guard WorshipFile.change({ $0.log.setRatiba(day, r, true) }).saved else { break }
             reloadNajwaWidgets(prayerWidgets)
+            await Planner.shared.plan(SettingsStore.load(), foreground: false)
         case NotificationScheduler.snoozeAction:
             NotificationScheduler.snooze(content)
         case NotificationScheduler.silenceAction:
             // Answered after the prayer's time: there is nothing left to silence.
             guard let until, until.timeIntervalSinceNow > 60 else { break }
-            SettingsStore.defaults.set(silenceMinutes(until: until), forKey: "najwa.silence.minutes")
+            SettingsStore.defaults.set(silenceMinutes(until: max(until, SilenceNote.until(Date()) ?? until)), forKey: "najwa.silence.minutes")
         case NotificationScheduler.ramadanAction:
             SettingsStore.defaults.set(true, forKey: "najwa.ramadan.on")
         case NotificationScheduler.afterAction:
@@ -435,6 +569,8 @@ struct NajwaApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel()
     @Environment(\.scenePhase) private var phase
+    /// Really left, not only covered by Control Center or an alert.
+    @State private var away = true
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some Scene {
@@ -452,7 +588,7 @@ struct NajwaApp: App {
                     model.reloadWorship()
                     model.takePendingPage()
                 }
-                .task { await model.loadMushaf() }
+                .task { QuizReminder.follow(); await model.loadMushaf(); NajwaShortcuts.updateAppShortcutParameters() }
                 .task {
                     // Screenshots only: a timer can start only once the app is in the foreground.
                     guard model.demo, LaunchArguments.all.contains("-NajwaTimer") else { return }
@@ -471,17 +607,25 @@ struct NajwaApp: App {
                 Button(T("tab.home")) { show(.home) }.keyboardShortcut("1")
                 Button(T("tab_mushaf")) { show(.mushaf) }.keyboardShortcut("2")
                 Button(T("tab_adhkar")) { show(.adhkar) }.keyboardShortcut("3")
-                Button(T("tab.settings")) { show(.settings) }.keyboardShortcut("4")
+                Button(T("tab_learn")) { show(.learn) }.keyboardShortcut("4")
+                Button(T("tab.settings")) { show(.settings) }.keyboardShortcut("5")
+                Button(T("tab_quiz")) { show(.quiz) }.keyboardShortcut("6")
             }
+            CommandGroup(replacing: .appSettings) { Button(T("tab.settings")) { show(.settings) }.keyboardShortcut(",") }
         }
         .onChange(of: phase) { _, p in
-            if p == .background { model.planNow() }
+            if p == .background { away = true; model.planNow() }
             if p == .active {
                 if !model.demo { model.now = Date() }
                 model.reloadWorship()
                 model.takePendingPage()
+                if PrayerSilence.nameWaits, PrayerSilence.lastAutomation > SettingsStore.defaults.double(forKey: PrayerSilence.offeredNameKey) { model.adoptAutomation() }
+                model.settleTravel(); model.freshVerses()
+                guard away else { return }
+                away = false
                 if !model.demo { Task { await model.reschedule() } }
                 WidgetCenter.shared.reloadAllTimelines()
+                ControlCenter.shared.reloadAllControls()
                 UIApplication.shared.shortcutItems = QuickActions.items
             }
         }
@@ -508,13 +652,19 @@ struct RootView: View {
             if args.contains("-NajwaProbe") { TestProbe() }
             #endif
         }
+        .dhikrLinks()
         .sheet(isPresented: Binding(get: { model.khatmaMoment && !model.reading }, set: { model.khatmaMoment = $0 })) { KhatmaMomentView() }
         .sheet(item: $model.pendingMosque) { m in MosqueIncomingView(mosque: m) }
         .sheet(item: $model.pendingFamily) { k in FamilyIncomingView(incoming: k) }
+        .sheet(item: $model.pendingDesign) { d in LockIncomingView(design: d) }
         .confirmationDialog(T("silence_confirm_title"), isPresented: Binding(get: { model.pendingSilence != nil }, set: { if !$0 { model.pendingSilence = nil } }), titleVisibility: .visible) {
-            Button(T("silence_confirm_yes")) { if let m = model.pendingSilence { PrayerSilence.run(model.prefs, minutes: m) }; model.pendingSilence = nil }
+            Button(T("silence_confirm_yes")) { 
+                // Answered late: the silence still ends with the prayer's time.
+                if let end = model.pendingSilence, end.timeIntervalSinceNow > 60 { PrayerSilence.run(model.prefs, minutes: silenceMinutes(until: end)) }
+                model.pendingSilence = nil
+            }
             Button(T("action_cancel"), role: .cancel) { model.pendingSilence = nil }
-        } message: { Text(T("minutes_ios", model.number(model.pendingSilence ?? 0))) }
+        } message: { Text(T("minutes_ios", model.number(model.pendingSilence.map { silenceMinutes(until: $0) } ?? 0))) }
         .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) { Button(T("close")) {} }
     }
 }
@@ -522,14 +672,15 @@ struct RootView: View {
 struct MainTabs: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
-        TabView(selection: $model.tab) {
+        TabView(selection: $model.bar) {
             Tab(T("tab.home"), systemImage: "house", value: AppTab.home) { HomeView() }
             Tab(T("tab_mushaf"), systemImage: "book", value: AppTab.mushaf) { MushafHub() }
             Tab(T("tab_adhkar"), systemImage: "circle.dotted.circle", value: AppTab.adhkar) { AdhkarView() }
+            Tab(T("tab_learn"), systemImage: "graduationcap", value: AppTab.learn) { LearnPlace() }
             Tab(T("tab.settings"), systemImage: "gearshape", value: AppTab.settings) { SettingsView() }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .fullScreenCover(item: $model.reader) { MushafReader(start: $0.page, verse: $0.verse, memorise: $0.memorise, family: $0.family) }
+        .fullScreenCover(item: $model.reader) { MushafReader(start: $0.page, verse: $0.verse, memorise: $0.memorise, family: $0.family, look: $0.look) }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory(isEnabled: model.tab != .home) { NextPrayerBar() }
     }
@@ -557,6 +708,8 @@ struct NextPrayerBar: View {
                         .frame(maxWidth: 76, alignment: .trailing).multilineTextAlignment(.trailing)
                 }
                 .padding(.horizontal, 16).contentShape(Rectangle())
+                // The strip has one height, set by iOS: larger words than it holds would be cut to a letter.
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
             .buttonStyle(.plain)
         }

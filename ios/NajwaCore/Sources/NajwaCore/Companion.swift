@@ -244,7 +244,8 @@ public struct Mosque: Equatable, Sendable {
     }
     /// A name from a link or file without hidden characters: no line breaks, no marks that turn the text around.
     public static func clean(_ s: String) -> String {
-        let hidden = CharacterSet.controlCharacters.union(CharacterSet(charactersIn: "\u{200B}"..."\u{200F}")).union(CharacterSet(charactersIn: "\u{202A}"..."\u{202E}"))
+        // The joiners belong to the spelling of Urdu, Hindi and Bengali names.
+        let hidden = CharacterSet.controlCharacters.subtracting(CharacterSet(charactersIn: "\u{200C}\u{200D}")).union(CharacterSet(charactersIn: "\u{200B}\u{200E}\u{200F}")).union(CharacterSet(charactersIn: "\u{202A}"..."\u{202E}"))
             .union(CharacterSet(charactersIn: "\u{2066}"..."\u{2069}")).union(CharacterSet(charactersIn: "\u{FEFF}"))
         return String(String.UnicodeScalarView(s.unicodeScalars.filter { !hidden.contains($0) })).trimmingCharacters(in: .whitespaces)
     }
@@ -282,6 +283,41 @@ extension Preferences {
         for p in Prayer.daily { iqamaMinutes[p] = m.minutes(p) }
         if let j = m.jumuah { fridaySilenceMinutes = j }
     }
+    /// Another city. What was set for the place left behind (its mosque, fixed iqama hours, corrections, height) is put
+    /// away and comes back on return; nearby, nothing changes.
+    public mutating func move(to new: City) {
+        let far = Self.kilometres(city, new) > 50, old = city
+        city = new
+        guard far else { return }
+        placeSetups[setupKey(near: old) ?? Self.placeKey(old)] = PlaceSetup(mosque: activeMosque, clock: iqamaClock, offsets: offsets, elevation: elevation, minutes: iqamaMinutes, friday: fridaySilenceMinutes)
+        let there = setupKey(near: new).flatMap { placeSetups[$0] } ?? PlaceSetup()
+        // Another mosque's minutes, taken while away, do not follow the person home.
+        if let m = there.minutes { iqamaMinutes.merge(m) { $1 } }
+        if let f = there.friday { fridaySilenceMinutes = f }
+        activeMosque = there.mosque.flatMap { id in mosques.contains { $0.id == id } ? id : nil }
+        iqamaClock = there.clock; offsets = there.offsets; elevation = there.elevation
+    }
+    /// The place kept nearest to this one: "locate me" may name a neighbouring town on return.
+    private func setupKey(near c: City) -> String? {
+        placeSetups.keys.compactMap { k -> (String, Double)? in
+            let p = k.split(separator: ",").compactMap { Double($0) }
+            guard p.count == 2 else { return nil }
+            let d = Self.kilometres(c, City(name: "", latitude: p[0], longitude: p[1], zone: c.zone))
+            return d <= 50 ? (k, d) : nil
+        }.min { ($0.1, $0.0) < ($1.1, $1.0) }?.0
+    }
+    private static func placeKey(_ c: City) -> String { String(format: "%.1f,%.1f", locale: Locale(identifier: "en_US_POSIX"), c.latitude, c.longitude) }
+    private static func kilometres(_ a: City, _ b: City) -> Double {
+        let r = Double.pi / 180
+        let h = pow(sin((a.latitude - b.latitude) * r / 2), 2) + cos(a.latitude * r) * cos(b.latitude * r) * pow(sin((a.longitude - b.longitude) * r / 2), 2)
+        return 6371 * 2 * atan2(sqrt(h), sqrt(max(1 - h, 0)))
+    }
+    /// Phone and city share the same clock again: the next journey to that zone is noticed anew.
+    public mutating func settled(phone: TimeZone, now: Date) {
+        guard city.timeZone.secondsFromGMT(for: now) == phone.secondsFromGMT(for: now) else { return }
+        if phoneZone == nil || phone.identifier == city.zone { phoneZone = phone.identifier }
+        if travelSeen != nil, phone.identifier == phoneZone { travelSeen = nil }
+    }
     /// The personal goal, when one is chosen (older versions kept only a hasanat number).
     public var goal: (kind: GoalKind, value: Int)? {
         if goalKind != .off, goalValue > 0 { return (goalKind, goalValue) }
@@ -290,9 +326,26 @@ extension Preferences {
     /// The phone is in another zone than the city: (travelling, or back home).
     public enum Travel: Sendable { case away, home }
     public func travel(phone: TimeZone, now: Date) -> Travel? {
-        if let home = homeCity, home.timeZone.secondsFromGMT(for: now) == phone.secondsFromGMT(for: now), city.timeZone.secondsFromGMT(for: now) != phone.secondsFromGMT(for: now) { return .home }
-        if city.timeZone.secondsFromGMT(for: now) != phone.secondsFromGMT(for: now), travelSeen != phone.identifier { return .away }
+        let clock = phone.secondsFromGMT(for: now), differs = city.timeZone.secondsFromGMT(for: now) != clock
+        // The same clock in another country (Istanbul and Makkah): the phone's own zone has changed since the city was chosen.
+        let moved = !differs && phoneZone != nil && phone.identifier != phoneZone && phone.identifier != city.zone
+        if let home = homeCity, differs && home.timeZone.secondsFromGMT(for: now) == clock || moved && home.zone == phone.identifier { return .home }
+        if differs || moved, travelSeen != phone.identifier { return .away }
         return nil
+    }
+}
+
+/// What belongs to one place rather than to the person.
+public struct PlaceSetup: Codable, Equatable, Sendable {
+    public var mosque: String?
+    public var clock: [Prayer: Int] = [:], offsets: [Prayer: Int] = [:]
+    public var elevation = 0
+    /// The iqama minutes and the Friday quiet time as they were there.
+    public var minutes: [Prayer: Int]?, friday: Int?
+    public init(mosque: String? = nil, clock: [Prayer: Int] = [:], offsets: [Prayer: Int] = [:], elevation: Int = 0, minutes: [Prayer: Int]? = nil, friday: Int? = nil) { self.mosque = mosque; self.clock = clock; self.offsets = offsets; self.elevation = elevation; self.minutes = minutes; self.friday = friday }
+    func sanitized() -> PlaceSetup {
+        PlaceSetup(mosque: mosque, clock: clock.filter { $0.key.isPrayer && (0..<1440).contains($0.value) }, offsets: offsets.mapValues { min(max($0, -60), 60) }, elevation: min(max(elevation, 0), 6000),
+                   minutes: minutes?.filter { $0.key.isPrayer && (1...120).contains($0.value) }, friday: friday.map { min(max($0, 5), 120) })
     }
 }
 

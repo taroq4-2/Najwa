@@ -167,7 +167,7 @@ struct IslandStage: View {
             .padding(.horizontal, 24).padding(.bottom, 17)
             .overlay(alignment: .top) {
                 HStack(alignment: .center, spacing: 0) {
-                    TimerTitle(model: model, seal: 36, name: 21)
+                    TimerTitle(model: model, seal: 36, name: 21, nameFirst: true)
                     Spacer(minLength: 6)
                     TimerCounter(model: model, size: 32).frame(maxWidth: 136, alignment: .trailing)
                 }

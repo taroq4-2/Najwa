@@ -12,7 +12,7 @@ import NajwaCore
 enum NotificationScheduler {
     static let adhanCategory = "NAJWA_ADHAN", adhanQuietCategory = "NAJWA_ADHAN_QUIET", silenceCategory = "NAJWA_SILENCE_ONLY", hiddenSilenceCategory = "NAJWA_SILENCE_HIDDEN", prayerCategory = "NAJWA_PRAYER", wirdCategory = "NAJWA_WIRD", infoCategory = "NAJWA_INFO", checkCategory = "NAJWA_CHECK", ramadanCategory = "NAJWA_RAMADAN", ratibaCategory = "NAJWA_RATIBA"
     static let silenceAction = "NAJWA_SILENCE", prayedAction = "NAJWA_PRAYED", jamaahAction = "NAJWA_JAMAAH", afterAction = "NAJWA_AFTER"
-    static let openAction = "NAJWA_OPEN", snoozeAction = "NAJWA_SNOOZE", ramadanAction = "NAJWA_RAMADAN_ON", ratibaAction = "NAJWA_RATIBA_DONE"
+    static let openAction = "NAJWA_OPEN", snoozeAction = "NAJWA_SNOOZE", ramadanAction = "NAJWA_RAMADAN_ON", ratibaAction = "NAJWA_RATIBA_DONE", remindAction = "NAJWA_REMIND"
 
     static func registerCategories() {
         func action(_ id: String, _ key: String, _ symbol: String, open: Bool = false) -> UNNotificationAction {
@@ -20,9 +20,10 @@ enum NotificationScheduler {
         }
         let prayed = action(prayedAction, "action_prayed", "checkmark"), jamaah = action(jamaahAction, "action_prayed_jamaah", "person.2")
         let silence = action(silenceAction, "notify.silence_action", "moon.fill", open: true)
+        let remind = action(remindAction, "notify_remind10_ios", "clock.arrow.circlepath")
         UNUserNotificationCenter.current().setNotificationCategories([
-            UNNotificationCategory(identifier: adhanCategory, actions: [prayed, silence], intentIdentifiers: []),
-            UNNotificationCategory(identifier: adhanQuietCategory, actions: [prayed], intentIdentifiers: []),
+            UNNotificationCategory(identifier: adhanCategory, actions: [prayed, silence, remind], intentIdentifiers: []),
+            UNNotificationCategory(identifier: adhanQuietCategory, actions: [prayed, remind], intentIdentifiers: []),
             UNNotificationCategory(identifier: infoCategory, actions: [], intentIdentifiers: []),
             UNNotificationCategory(identifier: checkCategory, actions: [prayed], intentIdentifiers: []),
             UNNotificationCategory(identifier: silenceCategory, actions: [silence], intentIdentifiers: []),
@@ -38,6 +39,8 @@ enum NotificationScheduler {
         let s = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         return s == .authorized || s == .provisional
     }
+    /// iOS has not asked yet, so its question may still be shown.
+    static func undecided() async -> Bool { await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .notDetermined }
     /// Asks; once the person has refused, iOS asks no more and Najwa opens its own page in Settings.
     @MainActor static func request() async -> Bool {
         let center = UNUserNotificationCenter.current()
@@ -55,6 +58,8 @@ enum NotificationScheduler {
         await MainActor.run { problem = "asking" }
         guard await allowed() else {
             center.removeAllPendingNotificationRequests()
+            // No alert, no automation: nothing is expected of it.
+            SettingsStore.defaults.removeObject(forKey: PrayerSilence.expectedKey)
             await MainActor.run { problem = "not allowed"; failed = false }
             return true
         }
@@ -77,8 +82,8 @@ enum NotificationScheduler {
         await add(list.prefix(4))
         if Task.isCancelled { return true }
         // The portion is read: its put-off reminder goes too.
-        let wirdDone = state.pagesToday(today) >= state.goal(today)
-        let stale = await center.pendingNotificationRequests().map(\.identifier).filter { !wanted.contains($0) && (wirdDone || !$0.hasPrefix("snooze:")) && !$0.hasPrefix("test:") }
+        let wirdDone = !p.wirdReminder || state.pagesToday(today) >= state.goal(today)
+        let stale = await center.pendingNotificationRequests().map(\.identifier).filter { !wanted.contains($0) && (wirdDone || !$0.hasPrefix("snooze:")) && !$0.hasPrefix("test:") && !$0.hasPrefix("remind:") }
         center.removePendingNotificationRequests(withIdentifiers: stale)
         // Yesterday's calls have nothing left to say.
         let past = now.timeIntervalSince1970 - 12 * 3600
@@ -91,6 +96,7 @@ enum NotificationScheduler {
             center.removeDeliveredNotifications(withIdentifiers: old)
         }
         await add(list.dropFirst(4))
+        PrayerSilence.expect(list.filter { $0.0.kind == .adhan && p.silencePrayers.contains($0.0.event.prayer) }.map(\.0.at), now: now)
         let outcome = refused
         await MainActor.run { problem = outcome.isEmpty ? "\(list.count) planned" : outcome; failed = !outcome.isEmpty }
         return outcome.isEmpty
@@ -115,7 +121,7 @@ enum NotificationScheduler {
     static func prayed(_ p: Prayer, _ day: CivilDate, _ prefs: Preferences) {
         guard let at = PrayerCalculator().calculate(day, prefs).time(p) else { return }
         let tail = ":\(p.rawValue):\(Int(at.timeIntervalSince1970))"
-        drop { $0.hasSuffix(tail) && ["afterPrayer:", "logCheck:", "preAdhan:", "adhan:", "iqama:"].contains(where: $0.hasPrefix) }
+        drop { $0.hasSuffix(tail) && ["afterPrayer:", "logCheck:", "preAdhan:", "adhan:", "iqama:", "remind:"].contains(where: $0.hasPrefix) }
     }
     /// A sample alert in a few seconds.
     static func test(_ kind: AlertKind, _ p: Preferences) async -> Bool {
@@ -129,6 +135,8 @@ enum NotificationScheduler {
     /// It records nothing: a "Prayed" on these alerts is ignored.
     static func trial(_ p: Preferences) async -> Prayer? {
         guard await allowed(), let e = PrayerCalculator().around(Date(), p).flatMap(\.events).first(where: { $0.prayer.isPrayer && $0.time > Date() }) else { return nil }
+        // A "Silence now" of a few minutes ago must not answer for the trial's adhan.
+        PrayerSilence.forget()
         // The alerts say the trial's own times: the iqama a minute after the adhan, as it comes.
         var p = p
         p.iqamaMinutes[e.prayer] = 1; p.iqamaClock = [:]
@@ -150,6 +158,15 @@ enum NotificationScheduler {
     static func words(_ title: String) -> String {
         title.components(separatedBy: "\u{1}").map { $0.trimmingCharacters(in: .whitespaces) }.max { $0.count < $1.count } ?? ""
     }
+    /// "In ten minutes", from the adhan or iqama alert. Its title is not the adhan's own: the silence's automation must not answer it.
+    static func remind(_ p: Prayer, _ at: Date, _ prefs: Preferences) {
+        let c = UNMutableNotificationContent(), name = prefs.prayerName(PrayerEvent(prayer: p, time: at))
+        c.title = prefs.hideDetails ? T("system_brand") : T("notify_remind_title_ios", name)
+        c.body = prefs.hideDetails ? T("system_private_alert") : T("next_prayer_detail")
+        c.sound = .default; c.filterCriteria = "prayer"; c.categoryIdentifier = prefs.prayerLog && !prefs.hideDetails ? checkCategory : infoCategory
+        c.userInfo = ["prayer": p.rawValue, "at": at.timeIntervalSince1970, "kind": "remind", "page": "home"]
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "remind:\(p.rawValue):\(Int(at.timeIntervalSince1970))", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 600, repeats: false)))
+    }
     static func snooze(_ content: UNNotificationContent) {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "snooze:" + UUID().uuidString, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)))
     }
@@ -161,7 +178,7 @@ enum NotificationScheduler {
         let q = a.event.prayer, day = WorshipDay.of(q, at: a.event.time, p)
         let prayer = p.prayerName(a.event), time = NajwaFormat.time(a.event.time, p), soonToday = day == today
         c.threadIdentifier = "najwa.\(a.kind.rawValue)"
-        c.userInfo = ["prayer": q.rawValue, "at": a.event.time.timeIntervalSince1970, "until": a.event.time.addingTimeInterval(Double(p.window(a.event)) * 60).timeIntervalSince1970]
+        c.userInfo = ["prayer": q.rawValue, "at": a.event.time.timeIntervalSince1970, "until": a.event.time.addingTimeInterval(Double(p.silence(a.event)) * 60).timeIntervalSince1970]
         if let card = CardFacts(p, a.event).text { c.userInfo["card"] = card }
         c.sound = .default
         // A Focus with Najwa's filter lets prayers through and holds the rest.
@@ -169,6 +186,8 @@ enum NotificationScheduler {
         c.userInfo["kind"] = a.kind.rawValue
         func page(_ v: String) { c.userInfo["page"] = v }
         page("home")
+        // On a day of excuse no alert asks whether the prayer was prayed.
+        let logs = p.prayerLog && !state.log.excusedNow(today)
         let around = PrayerCalculator().around(a.event.time, p).flatMap(\.events)
         // The main facts of the prayer, in every prayer alert.
         let moments = momentsLine(a.event.time, a.event.time.addingTimeInterval(TimeInterval(p.iqama(a.event) * 60)), p)
@@ -177,7 +196,7 @@ enum NotificationScheduler {
         switch a.kind {
         case .adhan:
             c.title = T("alert_adhan_title_ios", prayer)
-            page("adhkar/mosque")
+            page("adhkar/adhan")
             c.subtitle = moments
             c.body = p.isJumuah(a.event) ? place : T("alert_iqama_left_ios", NajwaFormat.number(p.iqama(a.event), p)) + " · " + place
             c.relevanceScore = 1
@@ -186,7 +205,9 @@ enum NotificationScheduler {
             let silent = p.silenceButton && p.silencePrayers.contains(q)
             // A system alarm that really is set calls this adhan: never two at once, and never none.
             if alarms.contains(Int(a.event.time.timeIntervalSince1970)) { c.sound = nil }
-            c.categoryIdentifier = p.prayerLog ? (silent ? adhanCategory : adhanQuietCategory) : silent ? silenceCategory : infoCategory
+            // Muted for a while by the person: it arrives, without a sound.
+            if !test, p.adhanMuted(a.at) { c.sound = nil }
+            c.categoryIdentifier = logs ? (silent ? adhanCategory : adhanQuietCategory) : silent ? silenceCategory : infoCategory
         case .iqama:
             if !test, state.log.prayed(day, q) { return nil }
             c.title = T("notify.iqama_title %@", prayer)
@@ -194,14 +215,13 @@ enum NotificationScheduler {
             c.body = following + place
             c.relevanceScore = 0.9
             c.sound = AdhanFiles.notification(p.iqamaSound) ?? (test ? .default : nil)
-            if iqamaAlarms.contains(Int(a.event.time.timeIntervalSince1970)) { c.sound = nil }
+            if iqamaAlarms.contains(Int(a.event.time.timeIntervalSince1970)) || (!test && p.adhanMuted(a.at)) { c.sound = nil }
             c.interruptionLevel = .active
-            c.categoryIdentifier = p.prayerLog ? adhanQuietCategory : infoCategory
+            c.categoryIdentifier = logs ? adhanQuietCategory : infoCategory
         case .friday:
             c.title = T("notify.friday_title")
             c.subtitle = T("notify.friday_body %@ %@", time, p.city.name)
             c.body = T("system_friday_detail") + " · " + NajwaFormat.hijri(a.event.time, zone: p.city.timeZone, offset: p.hijriOffset, digits: p.digits)
-            c.categoryIdentifier = infoCategory
         case .preAdhan:
             c.title = T("notify_pre_title", prayer)
             c.subtitle = moments
@@ -225,14 +245,28 @@ enum NotificationScheduler {
             let w = WeekSummary.build(state, day)
             c.title = T("weekly_title")
             c.body = !soonToday ? T("weekly_open_ios") : T("weekly_text", NajwaFormat.number(w.prayed, p), NajwaFormat.number(state.log.expected(day, 7), p), T("quran_pages", NajwaFormat.number(w.pages, p)), NajwaFormat.number(w.adhkarDays, p), NajwaFormat.number(w.khatmaPercent, p))
+            // The challenge's week on its own line: it is no worship to be counted with it.
+            if soonToday, let quiz = quizWeekText(p, QuizStore.load(), CivilDate(a.at, in: p.city.timeZone)) { c.body += "\n" + quiz }
             page("log")
         case .ramadan:
-            c.title = T("ramadan_prompt_title"); c.body = T("ramadan_prompt_text")
+            c.title = T("ramadan_prompt_title"); c.body = T("ramadan_prompt_text") + "\n" + T("ramadan_confirm_ios")
             c.categoryIdentifier = ramadanCategory
         case .renew:
             c.title = T("notify_renew_title"); c.body = T("notify_renew_body")
             c.sound = nil
-        case .suhoor: c.title = T("reminder_suhoor_title"); c.subtitle = T("notify_fajr_at", NajwaFormat.time(a.event.time, p)); c.body = T("reminder_suhoor_text", p.suhoorMinutes)
+        case .suhoor:
+            // Before Fajr the day is still yesterday's: the excuse is asked of the day it is now.
+            if state.log.excusedNow(today) { return nil }
+            c.title = T("reminder_suhoor_title")
+            c.subtitle = T("notify_fajr_at", NajwaFormat.time(a.event.time, p))
+            c.body = T("reminder_suhoor_text", p.suhoorMinutes)
+            // The first of Ramadan is reckoned: a country may begin a day later.
+            if Hijri.isRamadan(day, p), Hijri.day(day, offset: p.hijriOffset) == 1 { c.body += "\n" + T("ramadan_confirm_ios") }
+        case .shawwal:
+            if state.log.excusedNow(today) { return nil }
+            c.title = T("shawwal_title_ios"); c.body = T("shawwal_text_ios")
+            page("log")
+        case .taraweeh where state.log.excusedNow(today), .duha where state.log.excusedNow(today), .qiyam where state.log.excusedNow(today): return nil
         case .taraweeh: c.title = T("reminder_taraweeh_title"); c.body = T("reminder_taraweeh_text") + " · " + p.city.name
         case .sunrise: c.title = T("reminder_sunrise_title", p.sunriseLeadMinutes); c.body = T("notify_sunrise_at", time)
         case .duha: c.title = T("reminder_duha_title"); c.body = T("reminder_duha_text")
@@ -243,18 +277,23 @@ enum NotificationScheduler {
             c.threadIdentifier = "najwa.harvest"
             c.sound = nil
             page("rawatib")
+            // A day of excuse has no portion of prayers to count.
+            if state.log.excusedNow(today) { return nil }
             guard soonToday else { c.body = T("harvest_open"); break }
             let s = DaySummary.build(state, p, now: a.at.addingTimeInterval(-60), mushaf: harvestMushaf)
-            let rakahs = state.log.rawatibRakahs(day), houses = state.log.rawatibDays(day)
-            c.subtitle = T("harvest_hasanat", NajwaFormat.number(s.hasanat, p)) + " · " + T("harvest_prayers", NajwaFormat.number(s.prayed, p))
-            c.body = (rakahs >= Ratiba.dayRakahs ? T("harvest_house") : rakahs > 0 ? T("harvest_house_left", NajwaFormat.number(Ratiba.dayRakahs - rakahs, p)) : T("harvest_house_start"))
+            let rakahs = state.log.rawatibRakahs(day), houses = state.log.rawatibDays(day, 365)
+            // Only what the person keeps in Najwa is counted.
+            c.subtitle = [p.companion ? T("harvest_hasanat", NajwaFormat.number(s.hasanat, p)) : nil, p.prayerLog ? T("harvest_prayers", NajwaFormat.number(s.prayed, p)) : nil].compactMap { $0 }.joined(separator: " · ")
+            let left = Set(Ratiba.allCases).subtracting(state.log.rawatibDone(day))
+            // On Friday Dhuhr is not prayed, so its rawatib are not asked for: the count alone.
+            let friday = p.jumuah && day.isoWeekday == 5 && left.allSatisfy { $0.prayer == .dhuhr }
+            c.body = (rakahs < Ratiba.dayRakahs && friday ? T("r20_ring", rakahs, Ratiba.dayRakahs) : rakahs >= Ratiba.dayRakahs ? T("harvest_house") : left == [.ishaAfter] ? T("harvest_house_left") : rakahs > 0 ? T("harvest_house_rest", NajwaFormat.number(rakahs, p), NajwaFormat.number(Ratiba.dayRakahs, p)) : T("harvest_house_start"))
                 + (houses > 0 ? "\n" + T("harvest_houses", NajwaFormat.number(houses, p)) : "")
-            c.categoryIdentifier = infoCategory
         case .rawatibBefore, .rawatibAfter:
             // The sunnah before or after this prayer: nothing once it is marked, or on a day of excuse.
             guard let r = Ratiba.of(q, before: a.kind == .rawatibBefore) else { return nil }
-            if soonToday && (state.log.rawatibDone(day).contains(r) || state.log.excusedNow(day)) { return nil }
-            c.title = T(RatibaText.title(r))
+            if state.log.excusedNow(today) || (soonToday && state.log.rawatibDone(day).contains(r)) { return nil }
+            c.title = T(RatibaText.title(r, jumuah: p.isJumuah(a.event)))
             c.body = T(RatibaText.virtue(r)) + "\n" + T("r20_left_today", Ratiba.dayRakahs - (soonToday ? state.log.rawatibRakahs(day) : 0), Ratiba.dayRakahs)
             c.categoryIdentifier = ratibaCategory
             c.userInfo["ratiba"] = r.rawValue
@@ -264,6 +303,8 @@ enum NotificationScheduler {
             let k: AdhkarCategory = a.kind == .morningAdhkar ? .morning : a.kind == .eveningAdhkar ? .evening : .sleep
             let left = state.left(k, day)
             if soonToday && left == 0 { return nil }
+            // Already offered tonight, as the Sleep Focus began.
+            if a.kind == .sleepAdhkar, SettingsStore.defaults.string(forKey: "najwa.sleep.offered") == day.description { return nil }
             c.title = T(a.kind == .morningAdhkar ? "reminder_morning_title" : a.kind == .eveningAdhkar ? "reminder_evening_title" : "sleep_adhkar_title")
             c.body = soonToday && left < Adhkar.items(k).count ? T("next_left", NajwaFormat.number(left, p)) : T("reminder_adhkar_text")
             page("adhkar/" + k.rawValue)
@@ -273,11 +314,34 @@ enum NotificationScheduler {
             c.title = T("reminder_kahf_title"); c.body = T("reminder_kahf_text"); page("page/\(next)")
         case .zakat:
             c.title = T("z22_reminder_title")
-            c.body = T("z22_reminder_text")
+            // The amount from the last calculation, so the alert says what to pay; prices change, so it says so too.
+            let saved = ZakatStore.load(), sum = Zakat.of(saved), due = sum.due
+            // Gold or silver left without a price would make the amount too small: then none is said.
+            c.body = due > 0 && sum.missing == nil ? T("z22_reminder_amount", ZakatStore.money(due, saved.currency, p, up: true)) : T("z22_reminder_text")
             page("zakat")
+        case .fitr:
+            c.title = T("fitr_reminder_title_ios"); c.body = T("fitr_reminder_text_ios")
+        case .memo:
+            // Counted for the day it arrives; reviewed since, it has nothing to say.
+            let due = state.memoDue(day).count
+            if due == 0 { return nil }
+            c.title = T("memo_title_ios"); c.body = T("memo_reminder_text_ios", NajwaFormat.number(due, p))
+            page("memo")
+        case .circle:
+            let tasks = (TahfizFile.stored()?.students ?? []).reduce(0) { $0 + $1.due(day).count + ($1.wantsNew(day) ? 1 : 0) }
+            if tasks == 0 { return nil }
+            c.title = T("circle_reminder_title_ios"); c.body = T("circle_reminder_text_ios", NajwaFormat.number(tasks, p))
+            page("hifz")
         case .fasting:
+            if state.log.excusedNow(today) { return nil }
             c.title = T("reminder_fasting_title")
             c.body = fastingReason(day.adding(days: 1), p).map { T("fast_" + $0.rawValue) } ?? T("notify_fasting_body")
+            // The date is reckoned, and no one fasts the days of Eid.
+            c.body += "\n" + T("fast_confirm")
+        case .quiz:
+            guard QuizReminder.write(c, CivilDate(a.event.time, in: p.city.timeZone), p) else { return nil }
+            c.categoryIdentifier = infoCategory
+            page("quiz/daily")
         case .wird:
             let left = max(state.goal(today) - (soonToday ? state.pagesToday(day) : 0), 0)
             if soonToday && left == 0 { return nil }
@@ -414,11 +478,13 @@ enum PrayerAlarms {
         let log = WorshipFile.load().log
         if authorized { for w in alarmMoments(from: now, prefs: p, prayed: { q, at in log.prayed(WorshipDay.of(q, at: at, p), q) }) { wanted[w.alarmKey(p.sound(w.prayer)) + (p.hideDetails ? ":h" : "") + (p.sound(w.prayer) == .custom ? ":" + p.customSoundName : "")
             + (p.isJumuah(PrayerEvent(prayer: w.prayer, time: w.adhan)) ? ":j" : "") + ":" + p.accent.rawValue + ":" + (Locale.current.language.languageCode?.identifier ?? "")] = w } }
+        var wakes: [String: Date] = [:]
+        if authorized { for at in wakeMoments(from: now, prefs: p) { wakes["wake:\(p.wakeBefore.rawValue):\(Int(at.timeIntervalSince1970)):\(p.accent.rawValue):\(p.hideDetails):\(p.hour24):\(p.digits):\(Locale.current.language.languageCode?.identifier ?? "")"] = at } }
         var kept: [String: String] = [:], refused = false
         // Only alarms the system still holds count (a restored phone or a withdrawn permission has none).
         let held = (try? AlarmManager.shared.alarms).map { Set($0.map(\.id)) }
         for (id, raw) in stored {
-            if wanted[id] != nil, let uuid = UUID(uuidString: raw), held?.contains(uuid) ?? true { kept[id] = raw }
+            if wanted[id] != nil || wakes[id] != nil, let uuid = UUID(uuidString: raw), held?.contains(uuid) ?? true { kept[id] = raw }
             else if let uuid = UUID(uuidString: raw), ringing(uuid) { kept[id] = raw }
             else if let uuid = UUID(uuidString: raw) { try? AlarmManager.shared.cancel(id: uuid) }
         }
@@ -432,6 +498,13 @@ enum PrayerAlarms {
             let configuration = AlarmManager.AlarmConfiguration<NajwaAlarmData>(countdownDuration: nil, schedule: .fixed(w.target), attributes: attributes, sound: sound)
             let uuid = UUID()
             do { _ = try await AlarmManager.shared.schedule(id: uuid, configuration: configuration); kept[id] = uuid.uuidString } catch { refused = true }
+        }
+        for (id, at) in wakes.sorted(by: { $0.value < $1.value }) where kept[id] == nil {
+            let title = p.hideDetails ? T("system_private_alert") : T(p.wakeBefore == .fajr ? "wake_title_fajr_ios" : "wake_title_sunrise_ios", NajwaFormat.time(at.addingTimeInterval(Double(p.wakeMinutes) * 60), p))
+            let alert = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: title), secondaryButton: nil, secondaryButtonBehavior: nil)
+            let attributes = AlarmAttributes(presentation: AlarmPresentation(alert: alert), metadata: NajwaAlarmData(prayer: Prayer.fajr.rawValue, kind: .adhan), tintColor: Madar.green)
+            let uuid = UUID()
+            do { _ = try await AlarmManager.shared.schedule(id: uuid, configuration: AlarmManager.AlarmConfiguration<NajwaAlarmData>(countdownDuration: nil, schedule: .fixed(at), attributes: attributes, sound: .default)); kept[id] = uuid.uuidString } catch { refused = true }
         }
         SettingsStore.defaults.set(kept, forKey: key)
         // Nothing may ring that the settings no longer ask for.
@@ -489,28 +562,102 @@ enum PrayerSilence {
         get { SettingsStore.defaults.bool(forKey: readyKey) }
         set { SettingsStore.defaults.set(newValue, forKey: readyKey) }
     }
+    /// The button joined the alerts once: switched off by hand afterwards, it stays off.
+    static let offeredKey = "najwa.silence.offered"
     private static let answerKey = "najwa.silence.answer"
     /// The shortcut's answer carries the token Najwa sent a moment ago.
-    static func answered(_ url: URL) -> Bool {
+    /// When Najwa asked, if the answer is to its own request; nil for a link from anywhere else.
+    static func answered(_ url: URL) -> Double? {
         let t = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "t" }?.value
         guard let saved = SettingsStore.defaults.array(forKey: answerKey), saved.count == 2, let token = saved[0] as? String, let at = saved[1] as? Double,
-              t == token, Date().timeIntervalSince1970 - at < 600 else { return false }
+              t == token, Date().timeIntervalSince1970 - at < 600 else { return nil }
         SettingsStore.defaults.removeObject(forKey: answerKey)
-        return true
+        return at
     }
-    /// The automation answered an adhan (or the trial) at least once: the automatic silence is set up.
-    static var automationSeen: Bool { SettingsStore.defaults.double(forKey: automationSeenKey) > 0 }
+    /// The shortcut came back having run Najwa's own step since [at]: the Focus step after it had its end time.
+    /// A shortcut that comes back without it (emptied, or another of the same name) silenced nothing.
+    static func served(since at: Double) -> Bool { SettingsStore.defaults.bool(forKey: portableKey) || SettingsStore.defaults.double(forKey: servedKey) >= at - 1 }
+    /// The person made the shortcut that works without Najwa's step.
+    static let portableKey = "najwa.silence.portable"
+    static let servedKey = "najwa.silence.served"
+    /// The automation answered an adhan (or the trial) lately. Adhan comes five times a day, so three days without it
+    /// means the automation was switched off or deleted: the page must not go on saying it works.
+    static var automationSeen: Bool { let t = lastAutomation; return t > 0 && Date().timeIntervalSince1970 - t < 3 * 86_400 && sameWords && !missed }
+    /// An adhan or a trial came after the last time the automation ran, and it did not run: deleted, switched off, or the
+    /// phone was off. Said at once, not after three quiet days.
+    static var missed: Bool {
+        let d = SettingsStore.defaults, now = Date().timeIntervalSince1970, last = lastAutomation, tried = d.double(forKey: trialAtKey)
+        // A trial begun after a miss proves nothing until it is answered.
+        if d.double(forKey: missedAtKey) > last { return true }
+        guard last > 0 else { return false }
+        if tried > last, now > tried + 100 { return true }
+        guard d.bool(forKey: SilenceNote.byAlertKey) else { return false }
+        return (d.array(forKey: expectedKey) as? [Double] ?? []).contains { $0 > last + 10 && $0 < now - 180 }
+    }
+    static let trialAtKey = "najwa.silence.tried", missedAtKey = "najwa.silence.missed", expectedKey = "najwa.silence.expected"
+    /// The adhans to be answered by the automation, as iOS holds their alerts: those already called are kept, to be asked about.
+    static func expect(_ adhans: [Date], now: Date) {
+        let d = SettingsStore.defaults, n = now.timeIntervalSince1970
+        let called = (d.array(forKey: expectedKey) as? [Double] ?? []).filter { $0 <= n }.suffix(5)
+        d.set(Array(called) + adhans.map(\.timeIntervalSince1970).filter { $0 > n }.sorted(), forKey: expectedKey)
+    }
+    /// The one-tap automation was handed to Shortcuts: "Silence now" runs it by name once it is known to be there,
+    /// so closing the share sheet changes nothing.
+    static let offeredNameKey = "najwa.silence.offeredname"
+    static var nameWaits: Bool { SettingsStore.defaults.double(forKey: offeredNameKey) > 0 }
+    /// The automation waits for the adhan's words in the language it was added in: in another it hears nothing.
+    private static var sameWords: Bool { SettingsStore.defaults.string(forKey: "najwa.silence.automation.lang").map { $0 == Bundle.main.preferredLocalizations.first } ?? true }
+    /// It worked, and only the app's language changed since.
+    static var otherLanguage: Bool { lastAutomation > 0 && !sameWords }
+    /// It worked once, but not lately.
+    static var automationStale: Bool { lastAutomation > 0 && !automationSeen }
+    static var lastAutomation: Double { SettingsStore.defaults.double(forKey: automationSeenKey) }
     static let automationSeenKey = "najwa.silence.automation"
+    /// The one shortcut that does it all on iOS 27: it starts with each adhan alert, and runs by name for "Silence now".
+    static var adhanName: String { T("silence_adhan_shortcut_ios") }
+    /// Until when Najwa's last request asked for silence.
+    static var askedUntil: Date? { (SettingsStore.defaults.array(forKey: untilKey) as? [Double]).flatMap { $0.count == 2 ? Date(timeIntervalSince1970: $0[1]) : nil } }
     /// The shortcut did not run: its request must not answer a later automation.
     static func forget() { SettingsStore.defaults.removeObject(forKey: untilKey) }
-    @MainActor static func run(_ prefs: Preferences, minutes: Int) {
+    /// The silence asked to end now, rather than tried for a minute.
+    static let endingKey = "najwa.silence.ending"
+    @MainActor static func end(_ prefs: Preferences) { run(prefs, minutes: 1); SettingsStore.defaults.set(true, forKey: endingKey) }
+    /// A shortcut added from a file keeps the file's name, in which iOS writes a letter and its mark apart ("أ" as an alef
+    /// and a hamza). Shortcuts compares names mark by mark, so the same name typed the usual way is not found.
+    private static let splitKey = "najwa.silence.name.split", triedKey = "najwa.silence.name.tried", retriedKey = "najwa.silence.name.retried"
+    private static func named(_ prefs: Preferences) -> String {
+        let name = prefs.silenceShortcutName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? adhanName : name
+    }
+    /// Not found by its name written one way: asked for once more, written the other way. False when both were tried.
+    @MainActor static func again(_ prefs: Preferences, _ url: URL) -> Bool {
+        let name = named(prefs)
+        guard !SettingsStore.defaults.bool(forKey: retriedKey), Array(name.precomposedStringWithCanonicalMapping.unicodeScalars) != Array(name.decomposedStringWithCanonicalMapping.unicodeScalars),
+              let m = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "m" })?.value.flatMap({ Int($0) }), (1...360).contains(m) else { return false }
+        run(prefs, minutes: m, retry: true)
+        return true
+    }
+    /// The way of writing that found it is the one used from now on.
+    static func found() { SettingsStore.defaults.set(SettingsStore.defaults.bool(forKey: triedKey), forKey: splitKey); SettingsStore.defaults.removeObject(forKey: lostKey) }
+    /// Asked for by its name, it was not there: the way to add it is shown again until it runs.
+    private static let lostKey = "najwa.silence.lost"
+    static var lost: Bool {
+        get { SettingsStore.defaults.bool(forKey: lostKey) }
+        set { SettingsStore.defaults.set(newValue, forKey: lostKey) }
+    }
+    /// The steps to link it are the person's own (before iOS 27, or a copy that carries no automation).
+    static var linkedByHand: Bool { if #available(iOS 27, *) { return adhanFile == nil } else { return true } }
+    @MainActor static func run(_ prefs: Preferences, minutes: Int, retry: Bool = false) {
+        if !retry { SettingsStore.defaults.removeObject(forKey: endingKey) }
+        let plain = named(prefs), split = (SettingsStore.defaults.object(forKey: splitKey) as? Bool ?? (plain == adhanName)) != retry
+        SettingsStore.defaults.set(split, forKey: triedKey); SettingsStore.defaults.set(retry, forKey: retriedKey)
         let token = UUID().uuidString
         SettingsStore.defaults.set([token, Date().timeIntervalSince1970], forKey: answerKey)
         // For the shortcut's step «End of prayer silence»: until when this time.
         SettingsStore.defaults.set([Date().timeIntervalSince1970, Date().addingTimeInterval(Double(minutes) * 60).timeIntervalSince1970], forKey: untilKey)
         var c = URLComponents(string: "shortcuts://x-callback-url/run-shortcut")
-        c?.queryItems = [URLQueryItem(name: "name", value: prefs.silenceShortcutName), URLQueryItem(name: "input", value: "text"), URLQueryItem(name: "text", value: String(minutes)),
-                         URLQueryItem(name: "x-success", value: "najwa://silenced?t=\(token)&m=\(minutes)"), URLQueryItem(name: "x-error", value: "najwa://silence-missing?t=\(token)")]
+        c?.queryItems = [URLQueryItem(name: "name", value: split ? plain.decomposedStringWithCanonicalMapping : plain.precomposedStringWithCanonicalMapping), URLQueryItem(name: "input", value: "text"), URLQueryItem(name: "text", value: String(minutes)),
+                         URLQueryItem(name: "x-success", value: "najwa://silenced?t=\(token)&m=\(minutes)"), URLQueryItem(name: "x-error", value: "najwa://silence-missing?t=\(token)&m=\(minutes)")]
         if let url = c?.url { UIApplication.shared.open(url) }
     }
 }
@@ -533,7 +680,8 @@ extension PrayerSilence {
     /// (an alert from Najwa whose title holds the adhan's words) with it, so linking silence to the adhan takes one tap.
     /// One per language, since the words it waits for are those of Najwa's own alert.
     static var adhanFile: URL? {
-        guard let source = Bundle.main.url(forResource: "NajwaAdhan", withExtension: "shortcut") else { return nil }
+        // The shortcut names the app it belongs to: in a copy signed under another name it would find nothing.
+        guard Bundle.main.bundleIdentifier == "org.najwa.app", let source = Bundle.main.url(forResource: "NajwaAdhan", withExtension: "shortcut") else { return nil }
         let named = FileManager.default.temporaryDirectory.appendingPathComponent(T("silence_adhan_shortcut_ios") + ".shortcut")
         try? FileManager.default.removeItem(at: named)
         return (try? FileManager.default.copyItem(at: source, to: named)).map { named } ?? source
@@ -553,6 +701,8 @@ final class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate
     @Published var failed = false
     /// True north is known; otherwise the needle follows magnetic north.
     @Published var magnetic = false
+    /// Only an approximate place is known (Precise Location is off): enough for the city, not for the qibla.
+    @Published var rough = false
     /// Location Services are off for the whole iPhone, not only for Najwa.
     @Published var servicesOff = false
     private let manager = CLLocationManager()
@@ -576,7 +726,7 @@ final class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate
         failed = false
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization()
-        case .denied, .restricted: denied = true; busy = false
+        case .denied, .restricted: denied = true; busy = false; checkAccess()
         default: fix()
         }
     }
@@ -606,17 +756,23 @@ final class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate
         Task { @MainActor in
             // Allowed while the qibla is open: the location follows at once, with true north.
             if (status == .authorizedWhenInUse || status == .authorizedAlways) && self.compassOn { self.denied = false; self.manager.startUpdatingLocation() }
+            // Turned on again in Settings: the notice goes with it.
+            if status != .notDetermined { self.checkAccess() }
             guard self.busy else { return }
             if status == .authorizedWhenInUse || status == .authorizedAlways { self.fix() }
             else if status == .denied || status == .restricted { self.denied = true; self.busy = false }
         }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        // Only a real fix counts: a rough one (a cell tower, kilometres wide) would turn the qibla by degrees near Makkah.
-        guard let last = locations.last(where: { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= 1000 }) else { return }
+        guard let last = locations.last(where: { $0.horizontalAccuracy >= 0 }) else { return }
         Task { @MainActor in
+            // For the qibla only a real fix counts: a rough one, kilometres wide, would turn it by degrees near Makkah. For the city it is enough.
+            let wide = last.horizontalAccuracy > 1000
+            // Said only when Precise Location is really off; a wide first fix with it on is followed by a better one.
+            self.rough = wide && self.manager.accuracyAuthorization == .reducedAccuracy
+            if wide && self.compassOn { self.busy = false; return }
             if let now = self.location, now.horizontalAccuracy < last.horizontalAccuracy, now.distance(from: last) < last.horizontalAccuracy, last.timestamp.timeIntervalSince(now.timestamp) < 60 { self.busy = false; return }
-            self.location = last; self.busy = false
+            self.location = last; self.busy = false; self.failed = false
         }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
@@ -627,7 +783,7 @@ final class LocationModel: NSObject, ObservableObject, CLLocationManagerDelegate
         Task { @MainActor in
             self.accuracy = acc; self.magnetic = magnetic
             // A negative accuracy is iOS saying the reading is not valid: the needle waits for calibration instead of pointing wrong.
-            if acc >= 0 { self.heading = value }
+            self.heading = acc >= 0 ? value : nil
         }
     }
     /// Lets iOS show its figure-eight calibration whenever the compass is unsure, the surest way to an exact qibla.

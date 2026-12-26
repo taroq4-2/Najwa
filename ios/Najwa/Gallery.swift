@@ -4,19 +4,30 @@ import NajwaCore
 
 /// Sample records for screenshots (launch argument `-NajwaDemo`). Never used by a person's own app.
 enum DemoData {
-    /// A fixed moment in Jeddah: 4:47 before Asr, so the timer, the orbit and the counters have something to show.
-    static let moment: Date = {
-        let args = LaunchArguments.all
+    /// Now, in a Jeddah whose clock is moved: 4:47 before Asr, so the running counters have something to count.
+    static let moment = Date()
+    static let city: City = {
+        var c = Preferences().city
+        let args = LaunchArguments.all, now = moment
         let prayer = args.firstIndex(of: "-NajwaMoment").flatMap { args.indices.contains($0 + 1) ? Prayer(rawValue: args[$0 + 1]) : nil } ?? .asr
-        let day = CivilDate(year: 2026, month: 12, day: 15)
-        return (PrayerCalculator().calculate(day, Preferences()).time(prayer) ?? Date()).addingTimeInterval(prayer == .asr ? -287 : -2840)
+        // `-NajwaAfter 6`: so many minutes after the adhan, with the phone silent.
+        let after = args.firstIndex(of: "-NajwaAfter").flatMap { args.indices.contains($0 + 1) ? Double(args[$0 + 1]) : nil }
+        guard let zone = TimeZone(identifier: c.zone), let adhan = PrayerCalculator().calculate(CivilDate(now, in: zone), Preferences()).time(prayer) else { return c }
+        let wanted = adhan.addingTimeInterval(after.map { $0 * 60 } ?? (prayer == .asr ? -287 : -2840)).timeIntervalSince(now)
+        let hours = 12 * 3600.0, moved = (wanted + hours).truncatingRemainder(dividingBy: 2 * hours)
+        let shift = ((moved < 0 ? moved + 2 * hours : moved) - hours) / 60
+        let minutes = shift.rounded()
+        c.zone = TimeZone(secondsFromGMT: zone.secondsFromGMT(for: now) + Int(minutes) * 60)?.identifier ?? c.zone
+        // The rest of the minute goes to the sun, so the counter stands where it was asked to.
+        c.longitude += shift / 4
+        return c
     }()
-    static let started = Date()
-    static func now(_ real: Date) -> Date { moment.addingTimeInterval(real.timeIntervalSince(started)) }
+    static func now(_ real: Date) -> Date { real }
 
     @MainActor static func apply(_ model: AppModel, args: [String]) {
         func value(_ key: String) -> String? { args.firstIndex(of: key).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } }
         var p = Preferences()
+        p.city = city
         p.adhanNotifications = true; p.iqamaNotifications = true; p.fridayReminder = true
         p.tajweed = args.contains("-NajwaTajweed")
         p.mushafFlow = args.contains("-NajwaFlow")
@@ -24,11 +35,13 @@ enum DemoData {
         if let d = value("-NajwaDigits").flatMap(Digits.init(rawValue:)) { p.digits = d }
         if let l = value("-NajwaLook").flatMap(TimerLook.init(rawValue:)) { p.timerLook = l }
         p.mosques = [MosqueProfile(id: "demo", name: "جامع الحي", iqama: [.fajr: 25, .dhuhr: 15, .asr: 15, .maghrib: 10, .isha: 15], jumuah: 60)]
-        p.secondCity = City(name: "مكة المكرمة", latitude: 21.4225, longitude: 39.8262, zone: "Asia/Riyadh", countryCode: "SA")
+        p.secondCity = City(name: "مكة المكرمة", latitude: 21.4225, longitude: 39.8262 + city.longitude - Preferences().city.longitude, zone: city.zone, countryCode: "SA")
         if let o = value("-NajwaOpacity").flatMap(Int.init) { p.widgetOpacity = o }
         model.prefs = p
+        if let zone = TimeZone(identifier: p.city.zone) { NSTimeZone.default = zone }
         model.setupDone = !args.contains("-NajwaSetup")
         model.now = now(Date())
+        if args.contains("-NajwaAfter"), let end = silenceEnd(p, now: moment) { SilenceNote.keep(end, now: moment) } else { SilenceNote.clear() }
         let day = WorshipDay.today(model.now, p)
         var s = WorshipState()
         for back in 0..<45 {
@@ -58,6 +71,8 @@ enum DemoData {
         switch value("-NajwaTab") {
         case "mushaf": model.tab = .mushaf
         case "adhkar": model.tab = .adhkar
+        case "quiz": model.tab = .quiz
+        case "learn": model.tab = .learn
         case "settings": model.tab = .settings
         default: break
         }
@@ -156,6 +171,8 @@ struct DemoScreen: View {
         case "silenceauto": SilenceAutoView()
         case "about": InfoView(kind: .about)
         case "widgets": WidgetsView()
+        case "studio": LockStudioView()
+        case "dhikr": DhikrPlanView()
         case "links": ConnectionsView()
         case "companion": CompanionView()
         case "reminders": RemindersView()

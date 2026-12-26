@@ -138,6 +138,13 @@ public func liveTimers(from now: Date, prefs: Preferences, calculator: PrayerCal
     return all.filter { $0.kind == .adhan || !covered.contains($0.adhan) }
 }
 
+/// When the waking alarm rings in the coming week.
+public func wakeMoments(from now: Date, prefs p: Preferences, calculator: PrayerCalculator = PrayerCalculator()) -> [Date] {
+    guard p.wakeAlarm else { return [] }
+    let today = CivilDate(now, in: p.city.timeZone)
+    return (0...7).compactMap { calculator.calculate(today.adding(days: $0), p).time(p.wakeBefore)?.addingTimeInterval(-TimeInterval(p.wakeMinutes * 60)) }.filter { $0 > now.addingTimeInterval(5) }
+}
+
 /// Moments for the system alarm, soonest first.
 /// `prayed`: an iqama already prayed rings no alarm.
 public func alarmMoments(from now: Date, prefs: Preferences, limit: Int = 28, calculator: PrayerCalculator = PrayerCalculator(), prayed: (Prayer, Date) -> Bool = { _, _ in false }) -> [TimerWindow] {

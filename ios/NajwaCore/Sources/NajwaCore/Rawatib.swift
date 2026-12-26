@@ -40,11 +40,15 @@ public extension PrayerLog {
     func rawatibWhole(_ d: CivilDate) -> Bool { rawatibDone(d).count == Ratiba.allCases.count }
     /// Complete days in the last [days]: each a house hoped for in Paradise.
     func rawatibDays(_ today: CivilDate, _ days: Int = 400) -> Int { (0..<days).filter { rawatibWhole(today.adding(days: -$0)) }.count }
-    func rawatibStreak(_ today: CivilDate) -> Int {
-        var day = rawatibWhole(today) ? today : today.adding(days: -1)
+    /// `jumuah`: on a Friday prayed as Jumu'ah, the two sunnahs of Dhuhr left unmarked do not break the run.
+    func rawatibStreak(_ today: CivilDate, jumuah: Bool = false) -> Int {
+        func whole(_ d: CivilDate) -> Bool {
+            rawatibWhole(d) || (jumuah && d.isoWeekday == 5 && rawatibDone(d).isSuperset(of: Ratiba.allCases.filter { $0.prayer != .dhuhr }))
+        }
+        var day = whole(today) ? today : today.adding(days: -1)
         var n = 0
         for _ in 0..<400 {
-            if rawatibWhole(day) { n += 1 } else if !isExcused(day) { break }
+            if whole(day) { n += 1 } else if !isExcused(day) { break }
             day = day.adding(days: -1)
         }
         return n
@@ -52,9 +56,10 @@ public extension PrayerLog {
 }
 
 public extension Preferences {
-    /// A sunnah before the prayer a minute after its adhan; one after it fifteen minutes after the iqama; none for Dhuhr on Friday.
+    /// A sunnah before the prayer a minute after its adhan; one after it fifteen minutes after the iqama. On Friday there is none
+    /// before Jumu'ah, and the one after it comes when the prayer's time ends.
     func ratibaReminder(_ r: Ratiba, _ e: PrayerEvent) -> Date? {
-        if r.prayer == .dhuhr && isJumuah(e) { return nil }
+        if r.prayer == .dhuhr && isJumuah(e) { return r.before ? nil : e.time.addingTimeInterval(TimeInterval(window(e) * 60)) }
         return r.before ? e.time.addingTimeInterval(60) : e.time.addingTimeInterval(TimeInterval((iqama(e) + Ratiba.afterMinutes) * 60))
     }
 }

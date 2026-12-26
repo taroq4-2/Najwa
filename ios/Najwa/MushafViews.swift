@@ -7,6 +7,8 @@ struct ReaderTarget: Identifiable {
     var memorise = false
     /// Read for a shared khatma.
     var family: String?
+    /// Opened to look a verse up, from the challenge: the place of reading stays where it was.
+    var look = false
     let id = UUID()
 }
 
@@ -15,7 +17,10 @@ struct MushafHub: View {
     @EnvironmentObject private var model: AppModel
     @StateObject private var search = MushafSearch()
     @State private var showPlan = false
+    @State private var showReading = false
     @State private var askPage = false
+    /// A memorised page whose review record is about to go.
+    @State private var doomed: Int?
     @State private var pageText = ""
     /// Pages to add by hand, waiting for a yes.
     @State private var outside: Int?
@@ -40,10 +45,12 @@ struct MushafHub: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button { showPlan = true } label: { Label(T("mushaf_plan_title"), systemImage: "target") }
-                        Button { model.tab = .settings; model.settingsPath = [.reading] } label: { Label(T("quran_settings_ios"), systemImage: "textformat.size") }
+                        Button { showReading = true } label: { Label(T("quran_settings_ios"), systemImage: "paintpalette") }
                     } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel(T("mushaf_settings"))
                 }
             }
+            // Opened here, so Back returns to the mushaf.
+            .navigationDestination(isPresented: $showReading) { ReadingStyleSheet().readableForm().navigationTitle(T("quran_settings_ios")) }
             .sheet(isPresented: $showPlan) { PlanSheet().presentationDetents([.medium, .large]) }
             .alert(T("quran_set_page_title"), isPresented: $askPage) {
                 TextField(T("quran_page_label"), text: $pageText).keyboardType(.numberPad).keypadDone()
@@ -59,6 +66,8 @@ struct MushafHub: View {
             }
         }
         .onChange(of: model.planRequested, initial: true) { _, on in if on { model.planRequested = false; showPlan = true } }
+        // Asked to go elsewhere from a widget or an alert: this sheet steps aside.
+        .onChange(of: model.arrivals) { _, _ in showPlan = false }
         .onAppear(perform: openRequested)
         .onChange(of: model.openPage) { _, _ in openRequested() }
         .onChange(of: model.mushaf == nil) { _, _ in openRequested() }
@@ -92,6 +101,8 @@ struct MushafHub: View {
                     MushafIndex(mushaf: m, search: search) { model.reader = $0 }
                 } else {
                     partPicker(QuranPart.allCases)
+                    // From any part, one tap back to the page left open.
+                    if part != .khatma { resume(m) }
                     switch part {
                     case .khatma: khatma(m)
                     case .hifz: HifzPart()
@@ -105,6 +116,7 @@ struct MushafHub: View {
             .frame(maxWidth: wide && search.query.isEmpty ? 1_120 : 720).frame(maxWidth: .infinity)
         }
         .onGeometryChange(for: Bool.self) { $0.size.width >= 900 } action: { wide = $0 }
+        .task { await QuizLinks.shared.load(m) }
     }
     /// Four plain choices, in place of one long page.
     private func partPicker(_ parts: [QuranPart]) -> some View {
@@ -115,6 +127,17 @@ struct MushafHub: View {
     }
     @ViewBuilder private func khatma(_ m: Mushaf) -> some View {
         hero(m)
+        let done = (1...30).last { Mushaf.juzPages($0).upperBound <= model.worship.quran.page } ?? 0
+        if done > 0, done < 30, model.worship.quran.page - Mushaf.juzPages(done).upperBound < 3 {
+            // The juz just finished, for a moment of joy and whoever wants to tell it.
+            HStack(spacing: 12) {
+                Image(systemName: "sparkles").foregroundStyle(Ui.goldInk)
+                Text(T("juz_done_ios", model.number(done))).font(.subheadline.weight(.semibold))
+                Spacer(minLength: 4)
+                ShareLink(item: T("juz_done_share_ios", model.number(done))) { Image(systemName: "square.and.arrow.up").foregroundStyle(Ui.mint).frame(width: 44, height: 44).contentShape(Rectangle()) }.accessibilityLabel(T("share_link_ios"))
+            }
+            .padding(.leading, 16).padding(.trailing, 6).glassEffect(.regular.tint(Madar.gold.opacity(0.14)), in: .rect(cornerRadius: 22, style: .continuous))
+        }
         JuzMap(mushaf: m) { model.reader = ReaderTarget(page: m.page(ofJuz: $0)) }
         wird
         PonderCard(mushaf: m)
@@ -123,6 +146,29 @@ struct MushafHub: View {
         if !model.worship.quran.memo.isEmpty { reviews(m) }
     }
 
+    private func resume(_ m: Mushaf) -> some View {
+        Button { model.reader = ReaderTarget(page: lastPage) } label: {
+            let place = m.surah(on: lastPage).title + " · " + model.number(lastPage)
+            HStack(spacing: 10) {
+                Image(systemName: "book.fill").foregroundStyle(Ui.mint)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        Text(t: "mushaf_resume_ios").font(.subheadline.weight(.semibold))
+                        Spacer(minLength: 4)
+                        Text(place).font(.subheadline).foregroundStyle(Ui.secondary)
+                    }.lineLimit(1)
+                    // Large text: the place goes under its title.
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t: "mushaf_resume_ios").font(.subheadline.weight(.semibold))
+                        Text(place).font(.subheadline).foregroundStyle(Ui.secondary)
+                    }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(Ui.secondary)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 13).contentShape(Rectangle())
+            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
+        }.buttonStyle(.plain).accessibilityIdentifier("quran.resume")
+    }
     /// Where you stopped, and the way back to it.
     private func hero(_ m: Mushaf) -> some View {
         let q = model.worship.quran
@@ -186,7 +232,7 @@ struct MushafHub: View {
         }
     }
     private func chip(_ s: Mushaf.Surah, pinned: Bool) -> some View {
-        Button { model.record { $0.quran.opened(s.number) }; model.reader = ReaderTarget(page: s.page) } label: {
+        Button { model.record { $0.quran.opened(s.number) }; model.reader = ReaderTarget(page: s.page, verse: model.mushaf?.verses.firstIndex { $0.sura == s.number }) } label: {
             HStack(spacing: 6) {
                 Image(systemName: pinned ? "pin.fill" : "clock").font(.caption2).foregroundStyle(pinned ? Ui.amber : Ui.secondary)
                 Text(s.title).font(.subheadline.weight(.medium)).foregroundStyle(Ui.text)
@@ -194,7 +240,7 @@ struct MushafHub: View {
             .padding(.horizontal, 14).frame(minHeight: 44).glassEffect(.regular.interactive(), in: .capsule)
         }
         .buttonStyle(.plain)
-        .contextMenu { PinButton(surah: s.number) }
+        .contextMenu { PinButton(surah: s.number); QuizSurahButton(surah: s.number) }
     }
 
     /// Shared khatmas: this phone's share, or the way to begin one.
@@ -204,7 +250,7 @@ struct MushafHub: View {
             NavigationLink { FamilyListView() } label: {
                 GlassCard(radius: 22, padding: 14, interactive: true) {
                     HStack(spacing: 12) {
-                        IconBadge(symbol: "person.3.fill", color: Madar.gold, size: 36)
+                        IconBadge(symbol: "person.2.fill", color: Color(hex: 0x9A6A20), size: 36)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(t: "family_title_ios").font(.subheadline.weight(.semibold)).foregroundStyle(Ui.text)
                             Text(t: "family_intro_short_ios").font(.caption).foregroundStyle(Ui.secondary)
@@ -237,6 +283,7 @@ struct MushafHub: View {
                     if !due.isEmpty { Text(model.number(due.count)).font(.subheadline.weight(.semibold)).foregroundStyle(Ui.mint) }
                 }
                 if due.isEmpty { Text(T("memo_none_ios", model.number(all))).font(.subheadline).foregroundStyle(Ui.secondary) }
+                NavigationLink { MemoPagesView(mushaf: m) } label: { MemoAllRow(count: all) }.buttonStyle(.plain).accessibilityIdentifier("memo.all")
                 ForEach(due.prefix(5), id: \.self) { p in
                     Button { model.prefs.mushafFlow = false; model.reader = ReaderTarget(page: p, memorise: true) } label: {
                         HStack {
@@ -248,7 +295,10 @@ struct MushafHub: View {
                         .frame(minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .contextMenu { Button(role: .destructive) { model.record { $0.quran.memo[p] = nil } } label: { Label(T("memo_remove_ios"), systemImage: "trash") } }
+                    .contextMenu { Button(role: .destructive) { doomed = p } label: { Label(T("memo_remove_ios"), systemImage: "trash") } }
+                    .confirmationDialog(T("memo_remove_ios"), isPresented: Binding(get: { doomed == p }, set: { if !$0 { doomed = nil } }), titleVisibility: .visible) {
+                        Button(T("memo_remove_ios"), role: .destructive) { model.record { $0.quran.memo[p] = nil }; doomed = nil }
+                    } message: { Text(T("t20_page", p)) }
                 }
             }
         }
@@ -261,7 +311,7 @@ struct MushafHub: View {
                 HStack {
                     Text(t: "day_wird_title").font(.headline)
                     Spacer()
-                    if model.worship.quranStreak(day) > 1 { Label(model.number(model.worship.quranStreak(day)), systemImage: "flame.fill").font(.subheadline).foregroundStyle(Madar.coral) }
+                    if model.worship.quranStreak(day) > 1 { Label(model.number(model.worship.quranStreak(day)), systemImage: "flame.fill").font(.subheadline).foregroundStyle(Ui.coral) }
                 }
                 ProgressView(value: min(Double(s.pages) / Double(max(s.goal, 1)), 1)).tint(Madar.green)
                 HStack {
@@ -277,7 +327,7 @@ struct MushafHub: View {
                     }
                     Menu {
                         Button { add(10) } label: { Text("+" + model.number(10)) }
-                        Button { add(20) } label: { Text(t: "quran_add_juz") }
+                        Button { add(wholeJuz) } label: { Text(t: "quran_add_juz") }
                         Button { pageText = ""; askPage = true } label: { Label(T("quran_set_page"), systemImage: "bookmark") }
                         Button { model.record { $0.undoRead(day) } } label: { Label(T("quran_undo"), systemImage: "arrow.uturn.backward") }.disabled(!canUndo)
                     } label: { Image(systemName: "ellipsis").foregroundStyle(Ui.mint).frame(minWidth: 22, minHeight: 30) }.buttonStyle(.glass).accessibilityLabel(T("quran_add"))
@@ -290,6 +340,7 @@ struct MushafHub: View {
                         Image(systemName: "chevron.forward").font(.caption2)
                     }.font(.caption).foregroundStyle(Ui.mint).frame(minHeight: 44).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityIdentifier("reading.stats")
+                QuizAfterWird()
                 // A plan whose date has passed says so, instead of promising to finish on time.
                 if let raw = model.worship.quran.planEnd, let end = CivilDate(iso: raw) {
                     if end >= model.day { Text(t: "plan_adaptive_note").font(.caption2).foregroundStyle(Ui.secondary) }
@@ -297,6 +348,12 @@ struct MushafHub: View {
                 }
             }
         }
+    }
+    /// From the end of one juz to the end of the next (a juz is not always twenty pages); in the middle of one, twenty.
+    private var wholeJuz: Int {
+        let at = model.worship.quran.page
+        guard at < Mushaf.pages, at == 0 || (1...30).contains(where: { Mushaf.juzPages($0).upperBound == at }) else { return 20 }
+        return ((1...30).first { Mushaf.juzPages($0).upperBound > at }.map { Mushaf.juzPages($0).upperBound } ?? at + 20) - at
     }
     private var canUndo: Bool {
         guard let u = model.worship.quran.undo else { return false }
@@ -325,7 +382,7 @@ enum QuranPart: String, CaseIterable {
 
 extension Mushaf {
     /// The last page of a juz.
-    func lastPage(ofJuz j: Int) -> Int { j >= 30 ? Mushaf.pages : page(ofJuz: j + 1) - 1 }
+    func lastPage(ofJuz j: Int) -> Int { Mushaf.juzPages(j).upperBound }
     /// Juz finished when the khatma has reached [page].
     func juzDone(_ page: Int) -> Int { (1...30).filter { lastPage(ofJuz: $0) <= page }.count }
     /// How much of juz [j] lies at or before [page], 0…1.
@@ -356,13 +413,13 @@ struct JuzMap: View {
                             ZStack(alignment: .bottom) {
                                 RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Ui.secondary.opacity(0.10))
                                 GeometryReader { g in
-                                    VStack { Spacer(minLength: 0); Rectangle().fill(share >= 1 ? Madar.green : Madar.green.opacity(0.55)).frame(height: g.size.height * share) }
+                                    VStack { Spacer(minLength: 0); Rectangle().fill(share >= 1 ? Ui.solid : Madar.green.opacity(0.4)).frame(height: g.size.height * share) }
                                 }.clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 Text(model.number(j)).font(.footnote.weight(.semibold).monospacedDigit())
                                     .foregroundStyle(share >= 1 ? .white : Ui.text).frame(maxWidth: .infinity, maxHeight: .infinity)
                             }
                             .frame(height: 44)
-                            .overlay { if current { RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Madar.gold, lineWidth: 2.5) } }
+                            .overlay { if current { RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Ui.amber, lineWidth: 2.5) } }
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(T("juz_ios", model.number(j)))
@@ -370,7 +427,7 @@ struct JuzMap: View {
                     }
                 }
                 HStack(spacing: 14) {
-                    legend(Madar.green, "q19_map_done_one_ios"); legend(Madar.gold, "q19_map_now_ios"); legend(Ui.secondary.opacity(0.25), "q19_map_left_ios")
+                    legend(Ui.solid, "q19_map_done_one_ios"); legend(Ui.amber, "q19_map_now_ios"); legend(Ui.secondary.opacity(0.25), "q19_map_left_ios")
                 }.font(.caption2).foregroundStyle(Ui.secondary)
             }
         }
@@ -391,7 +448,7 @@ struct RewardCard: View {
             GlassCard(tint: Madar.gold) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 10) {
-                        IconBadge(symbol: "sparkles", color: Madar.gold, size: 34)
+                        IconBadge(symbol: "sparkles", color: Color(hex: 0x9A6A20), size: 34)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(t: "q19_reward_title_ios").font(.headline)
                             Text(t: "q19_reward_rule_ios").font(.caption).foregroundStyle(Ui.secondary)
@@ -399,7 +456,7 @@ struct RewardCard: View {
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t: "q19_reward_today_ios").font(.caption.weight(.semibold)).foregroundStyle(Ui.secondary)
-                        Text(T("mushaf_hasanat", model.number(model.summary.sources.quran))).font(.title2.weight(.bold).monospacedDigit()).foregroundStyle(Madar.gold)
+                        Text(T("mushaf_hasanat", model.number(model.summary.sources.quran))).font(.title2.weight(.bold).monospacedDigit()).foregroundStyle(Ui.goldInk)
                     }
                     if read > 0 {
                         VStack(alignment: .leading, spacing: 6) {
@@ -408,7 +465,7 @@ struct RewardCard: View {
                                 Spacer()
                                 Text(T("mushaf_hasanat", model.number(read))).font(.subheadline.weight(.semibold).monospacedDigit())
                             }
-                            ProgressView(value: Double(read) / Double(max(whole, 1))).tint(Madar.gold)
+                            ProgressView(value: Double(read) / Double(max(whole, 1))).tint(Ui.amber)
                             Text(T("q19_reward_left_ios", T("mushaf_hasanat", model.number(whole - read)))).font(.caption).foregroundStyle(Ui.secondary)
                         }
                     }
@@ -445,17 +502,61 @@ struct SurahRow: View {
         let arabic = Locale.current.language.languageCode?.identifier == "ar"
         HStack(spacing: 14) {
             ZStack {
-                Image(systemName: read == true ? "seal.fill" : "seal").font(.system(size: 34, weight: .ultraLight)).foregroundStyle(read == false ? Madar.gold : Ui.mint)
+                Image(systemName: read == true ? "seal.fill" : "seal").font(.system(size: 34, weight: .ultraLight)).foregroundStyle(read == false ? Ui.amber : Ui.mint)
                 Text(model.number(surah.number)).font(.caption2.weight(.semibold)).foregroundStyle(read == true ? .white : Ui.text)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(surah.title).font(arabic ? .custom(MushafFont.name, size: 21) : .headline)
                 Text(T(surah.meccan ? "mushaf_meccan" : "mushaf_medinan") + " · " + model.number(surah.verses)).font(.caption).foregroundStyle(Ui.secondary)
-                if read == false { Text(t: "q19_here_ios").font(.caption2.weight(.bold)).foregroundStyle(Madar.gold) }
+                if read == false { Text(t: "q19_here_ios").font(.caption2.weight(.bold)).foregroundStyle(Ui.goldInk) }
             }
             Spacer()
             Text(model.number(surah.page)).font(.subheadline.monospacedDigit()).foregroundStyle(Ui.secondary)
         }
+    }
+}
+
+struct MemoAllRow: View {
+    @EnvironmentObject private var model: AppModel
+    let count: Int
+    var body: some View {
+        HStack {
+            Text(T("memo_all_ios", model.number(count))).font(.subheadline.weight(.medium)).foregroundStyle(Ui.mint)
+            Spacer()
+            Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary)
+        }.frame(minHeight: 44).contentShape(Rectangle())
+    }
+}
+
+/// Every page being memorised and the day it comes back, the nearest first: any of them can be reviewed early or let go.
+struct MemoPagesView: View {
+    @EnvironmentObject private var model: AppModel
+    let mushaf: Mushaf
+    @State private var doomed: Int?
+    var body: some View {
+        let list = model.worship.quran.memo.sorted { ($0.value.due, $0.key) < ($1.value.due, $1.key) }
+        List {
+            ForEach(list, id: \.key) { p, memo in
+                Button { model.prefs.mushafFlow = false; model.reader = ReaderTarget(page: p, memorise: true) } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(mushaf.surah(on: p).name).font(.custom(MushafFont.name, size: 20)).foregroundStyle(Ui.text)
+                            if let due = CivilDate(iso: memo.due) { Text(T("memo_next_ios", NajwaFormat.weekdayDate(due.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!, digits: model.prefs.digits))).font(.caption).foregroundStyle(due <= model.day ? Ui.amber : Ui.secondary) }
+                        }
+                        Spacer()
+                        Text(model.number(p)).foregroundStyle(Ui.secondary)
+                    }.frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .swipeActions { Button { doomed = p } label: { Label(T("memo_remove_ios"), systemImage: "trash") }.tint(.red) }
+                .contextMenu { Button(role: .destructive) { doomed = p } label: { Label(T("memo_remove_ios"), systemImage: "trash") } }
+            }
+        }
+        .readableForm()
+        .navigationTitle(T("memo_title_ios")).navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog(T("memo_remove_ios"), isPresented: Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } }), titleVisibility: .visible) {
+            Button(T("memo_remove_ios"), role: .destructive) { if let p = doomed { model.record { $0.quran.memo[p] = nil } }; doomed = nil }
+        } message: { Text(T("t20_page", doomed ?? 0)) }
     }
 }
 
@@ -510,6 +611,9 @@ struct MushafReader: View {
     @State private var memorise = false
     @State private var flash: Int?
     @State private var toast: [Int]?
+    /// The review just written over, for one touch back.
+    @State private var rated: (pages: [Int], before: [Int: QuranState.Memo])?
+    @State private var nextTask: Task<Void, Never>?
     /// The day's portion just completed, said for a moment.
     @State private var wirdDone = false
     /// The size while two fingers are on the page.
@@ -520,14 +624,27 @@ struct MushafReader: View {
     @State private var showJump = false
     /// The page changed by the index, not by a hand turning it.
     @State private var jumped = false
+    /// The page left by the index or the search.
+    @State private var returnTo: Int?
+    /// A juz of the shared khatma just finished here: which khatma and which juz.
+    @State private var finishedShare: (id: String, juz: Int)?
+    /// Where today's portion ends, while reading inside it.
+    private var wirdEnd: Int? {
+        let q = model.worship.quran, s = model.summary, left = s.goal - s.pages
+        guard family == nil, !memorise, left > 0 else { return nil }
+        let end = min(q.page + left, Mushaf.pages)
+        return current > q.page && current <= end ? end : nil
+    }
     let start: Int
     var target: Int?
     /// The shared khatma this reading is for.
     var family: String?
+    /// Opened to review what is memorised: the place of reading stays where it was.
+    let review: Bool
 
     struct VerseTarget: Identifiable { let id: Int }
 
-    init(start: Int, verse: Int? = nil, memorise: Bool = false, family: String? = nil) { self.start = start; target = verse; self.family = family; _page = State(initialValue: start); _memorise = State(initialValue: memorise) }
+    init(start: Int, verse: Int? = nil, memorise: Bool = false, family: String? = nil, look: Bool = false) { self.start = start; review = memorise || look; target = verse; self.family = family; _page = State(initialValue: start); _memorise = State(initialValue: memorise) }
 
     /// The room the reader has: an iPad turned, or a window made wider or narrower.
     @State private var room = CGSize.zero
@@ -569,6 +686,9 @@ struct MushafReader: View {
         }.frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
     }
     private var palette: ReadingPalette { ReadingPalette.resolve(model.prefs, scheme) }
+    private var appScheme: ColorScheme? { model.prefs.theme == .dark ? .dark : model.prefs.theme == .light ? .light : nil }
+    /// Of two pages open together, only the one being memorised is marked.
+    private var due: [Int] { let both = open(with: current), known = both.filter { model.worship.quran.memo[$0] != nil }; return known.isEmpty ? both : known }
 
     var body: some View {
         ZStack {
@@ -597,8 +717,33 @@ struct MushafReader: View {
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { room = $0 }
         .background { keys }
-        .overlay(alignment: .top) { if chrome { topBar.environment(\.colorScheme, palette.dark ? .dark : .light) } }
-        .overlay(alignment: .bottom) { if chrome { bottomBar.environment(\.colorScheme, palette.dark ? .dark : .light) } }
+        .modifier(ArrowKeys(turn: turn))
+        .overlay(alignment: .top) { if chrome { topBar.dynamicTypeSize(...DynamicTypeSize.xxxLarge).environment(\.colorScheme, palette.dark ? .dark : .light) } }
+        .overlay(alignment: .bottom) {
+            if chrome {
+                VStack(spacing: 8) {
+                    if let f = finishedShare, toast == nil, let k = model.worship.families.first(where: { $0.id == f.id }) {
+                        HStack(spacing: 10) {
+                            Label(T("juz_done_ios", model.number(f.juz)), systemImage: "checkmark.seal.fill").font(.footnote.weight(.semibold)).foregroundStyle(Ui.goldInk)
+                            ShareLink(item: familyMessage(k, model)) { Text(t: "family_tell_ios").font(.footnote.weight(.bold)).frame(minHeight: 44).contentShape(Rectangle()) }
+                            Button { finishedShare = nil } label: { Image(systemName: "xmark").font(.caption.weight(.bold)).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(T("common_close"))
+                        }
+                        .padding(.leading, 16).padding(.trailing, 4).glassEffect(.regular, in: .capsule).accessibilityIdentifier("reader.family.done")
+                    }
+                    if rated != nil {
+                        Button { unrate() } label: { Label(T("undo"), systemImage: "arrow.uturn.backward").font(.footnote.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 4) }
+                            .buttonStyle(.glass).accessibilityIdentifier("reader.review.undo")
+                    }
+                    if let p = returnTo, p != current, toast == nil, rated == nil {
+                        Button { returnTo = nil; jumped = true; page = p } label: { Label(T("mushaf_return_ios", model.number(p)), systemImage: "arrow.uturn.backward").font(.footnote.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 4) }
+                            .buttonStyle(.glass).accessibilityIdentifier("reader.return")
+                    }
+                    bottomBar
+                }.dynamicTypeSize(...DynamicTypeSize.xxxLarge).environment(\.colorScheme, palette.dark ? .dark : .light)
+            }
+        }
+        // The clock above the page and the sheets over it follow the page's colour.
+        .preferredColorScheme(model.prefs.readingMode == .system ? appScheme : palette.dark ? .dark : .light)
         .statusBarHidden(!chrome)
         .persistentSystemOverlays(chrome ? .automatic : .hidden)
         .animation(.snappy, value: chrome)
@@ -614,18 +759,24 @@ struct MushafReader: View {
             })
         .onChange(of: model.prefs.mushafAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
         .onChange(of: page) { old, new in turned(from: old, to: new) }
+        .task(id: page) { await lastPage() }
         .onChange(of: model.prefs.mushafFlow) { _, flow in if flow { memorise = false } }
         .onAppear {
-            model.record { $0.quran.viewed = current }
+            keepPlace(current)
             entered = Date()
             model.reading = true
             UIApplication.shared.isIdleTimerDisabled = model.prefs.mushafAwake
             // A verse reached by search shows itself for a moment.
-            if let target { flash = target; Task { try? await Task.sleep(for: .seconds(3.5)); flash = nil } }
+            if let target { flash = target; Task { try? await Task.sleep(for: .seconds(3.5)); if flash == target { flash = nil } } }
         }
-        .onDisappear { model.reading = false; UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            // Closed straight after a turn: what was read and the page are still saved.
+            viewedTask?.cancel(); settle(current)
+            model.reading = false; UIApplication.shared.isIdleTimerDisabled = false
+        }
         // Time away from the page is not reading.
         .onChange(of: phase) { _, p in
+            if p != .active { flush() }
             if p == .active { if let l = left { entered = entered.addingTimeInterval(Date().timeIntervalSince(l)); left = nil } } else if left == nil { left = Date() }
         }
         .sheet(isPresented: $model.khatmaMoment) { KhatmaMomentView() }
@@ -640,9 +791,14 @@ struct MushafReader: View {
             }
         }
         .animation(.snappy, value: toast)
+        .onChange(of: model.worship.families) { old, new in
+            for k in new { if let before = old.first(where: { $0.id == k.id }), let juz = k.done.subtracting(before.done).min() { finishedShare = (k.id, juz) } }
+            // Taken back: the juz is no longer finished.
+            if let f = finishedShare, new.first(where: { $0.id == f.id })?.done.contains(f.juz) != true { finishedShare = nil }
+        }
         .overlay(alignment: .top) {
             if wirdDone {
-                Label(T("day_wird_done"), systemImage: "checkmark.seal.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Madar.gold)
+                Label(T("day_wird_done"), systemImage: "checkmark.seal.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Ui.goldInk)
                     .padding(.horizontal, 18).padding(.vertical, 12).glassEffect(.regular, in: .capsule).padding(.top, chrome ? 64 : 20)
                     .transition(still ? AnyTransition.opacity : AnyTransition.move(edge: .top).combined(with: .opacity))
             }
@@ -656,11 +812,35 @@ struct MushafReader: View {
             wirdDone = true
             Task { try? await Task.sleep(for: .seconds(3)); wirdDone = false }
         }
-        .sheet(isPresented: $showStyle) { ReadingStyleSheet().presentationDetents([.medium, .large]).presentationBackgroundInteraction(.enabled(upThrough: .medium)) }
+        .sheet(isPresented: $showStyle) { NavigationStack {
+            ReadingStyleSheet().readableForm().navigationTitle(T("quran_settings_ios")).navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(T("mushaf_done")) { showStyle = false } } }
+        }.presentationDetents([.medium, .large]).presentationBackgroundInteraction(.enabled(upThrough: .medium)) }
         .sheet(item: $verse) { v in VerseSheet(index: v.id) }
         .background { Color.clear.sheet(isPresented: $showJump) { MushafJump(page: current) { go($0) } } }
     }
+    private func rate(_ pages: [Int], well: Bool) {
+        let day = model.day, before = model.worship.quran.memo.filter { pages.contains($0.key) }
+        model.record { s in for p in pages { s.reviewed(p, day, well: well) } }
+        rated = (pages, before)
+        Task { try? await Task.sleep(for: .seconds(6)); if rated?.pages == pages { rated = nil } }
+        nextReview(pages)
+    }
+    private func unrate() {
+        guard let r = rated else { return }
+        nextTask?.cancel(); rated = nil
+        model.record { s in for p in r.pages { s.quran.memo[p] = r.before[p] } }
+        if let p = r.pages.first, !open(with: current).contains(p) { jumped = true; page = p }
+        Haptic.tap(model.prefs.haptics)
+    }
+    /// The next page waiting for its review, straight after this one.
+    private func nextReview(_ done: [Int]) {
+        guard let p = model.worship.memoDue(model.day).first(where: { !done.contains($0) }) else { return }
+        nextTask = Task { try? await Task.sleep(for: .milliseconds(500)); if !Task.isCancelled { jumped = true; page = p } }
+    }
     private func go(_ t: ReaderTarget) {
+        // Gone far to look something up: the way back stays in sight.
+        if returnTo == nil, abs(t.page - current) > 2 { returnTo = current }
         if t.page != current { jumped = true; page = t.page }
         if t.memorise { memorise = true }
         if let v = t.verse { flash = v; Task { try? await Task.sleep(for: .seconds(3.5)); if flash == v { flash = nil } } }
@@ -670,8 +850,9 @@ struct MushafReader: View {
         guard let family, let k = model.worship.families.first(where: { $0.id == family }), k.myPages.contains(p) else { return nil }
         return k
     }
-    private func isRead(_ p: Int) -> Bool { shared(p)?.read.contains(p) ?? model.worship.readPages(model.day).contains(p) }
+    private func isRead(_ p: Int) -> Bool { pending.contains(p) || (shared(p)?.read.contains(p) ?? model.worship.ownPages(model.day).contains(p)) }
     private func unread(_ p: Int) {
+        flush()
         let d = model.day
         if let k = shared(p) { model.record { $0.unreadShared(p, d, family: k.id) } } else { model.record { $0.undoRead(page: p, d) } }
     }
@@ -694,19 +875,55 @@ struct MushafReader: View {
     /// A page counts as read when it was open long enough before turning to the next one.
     private func turned(from old: Int?, to new: Int?) {
         defer { jumped = false }
-        if !jumped, model.prefs.autoRecord, let old, let new {
+        // With its words hidden a page is being recited, not read.
+        if !jumped, !memorise, model.prefs.autoRecord, let old, let new {
             // Two pages open together need the time of two.
             let pages = open(with: old), fresh = pages.filter { !isRead($0) }
             if open(with: new).first == (pages.last ?? old) + 1, !fresh.isEmpty, Date().timeIntervalSince(entered) >= Double(model.prefs.readDwell * pages.count) {
-                for p in fresh { model.readPage(p, family: shared(p)?.id) }
-                Haptic.tap(model.prefs.haptics)
-                toast = fresh
-                UIAccessibility.post(notification: .announcement, argument: T("mushaf_auto_recorded", fresh.map { model.number($0) }.joined(separator: "–")))
-                Task { try? await Task.sleep(for: .seconds(4)); if toast == fresh { toast = nil } }
+                recorded(fresh)
             }
         }
         entered = Date()
-        if let new { model.record { $0.quran.viewed = new } }
+        // Where the reading is, saved once the pages are still: a save on every page in a quick run of turns is what
+        // made the turning stutter.
+        if let new {
+            viewedTask?.cancel()
+            viewedTask = Task { try? await Task.sleep(for: .milliseconds(800)); if !Task.isCancelled { settle(new) } }
+        }
+    }
+    @State private var viewedTask: Task<Void, Never>?
+    /// Pages read whose saving waits until the turning stops.
+    @State private var pending: [Int] = []
+    private func recorded(_ fresh: [Int]) {
+        pending += fresh
+        Haptic.tap(model.prefs.haptics)
+        toast = fresh
+        UIAccessibility.post(notification: .announcement, argument: T("mushaf_auto_recorded", fresh.map { model.number($0) }.joined(separator: "–")))
+        Task { try? await Task.sleep(for: .seconds(4)); if toast == fresh { toast = nil } }
+    }
+    private func flush() {
+        let pages = pending
+        pending = []
+        for p in pages { model.readPage(p, family: shared(p)?.id) }
+    }
+    private func settle(_ p: Int) { flush(); keepPlace(p) }
+    /// Where the person's own reading is: a shared khatma's pages do not move it.
+    private func keepPlace(_ p: Int) {
+        guard family == nil, !review, !memorise, model.worship.quran.viewed != p else { return }
+        model.record(quiet: true) { $0.quran.viewed = p }
+    }
+    /// The last page has none after it to turn to: it is recorded once it has been open long enough.
+    /// So is the last page of Al-Kahf on Friday, where that reading ends.
+    private func lastPage() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(1))
+            let pages = open(with: current)
+            guard !Task.isCancelled, pages.last == Mushaf.pages || (model.day.isoWeekday == 5 && pages.contains(304)) else { return }
+            guard phase == .active, model.prefs.autoRecord, !memorise, Date().timeIntervalSince(entered) >= Double(model.prefs.readDwell * pages.count) else { continue }
+            let fresh = pages.filter { !isRead($0) }
+            if !fresh.isEmpty { recorded(fresh); flush() }
+            return
+        }
     }
 
     private func pageView(_ m: Mushaf, _ p: Int) -> some View {
@@ -716,7 +933,7 @@ struct MushafReader: View {
                 Text(m.surahs.filter { s in m.page(p).contains { $0.sura == s.number } }.map(\.name).joined(separator: " · ")).font(.custom(MushafFont.name, size: 15)).lineLimit(1)
                 Spacer()
                 // The quarter that begins here, as in the margin of the mushaf.
-                Text(T("juz_ios", model.number(m.juz(of: p))) + " · " + hizbLabel(m.quarter(startingOn: p) ?? (m.hizb(of: p) - 1) * 4, model)).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+                Text(T("juz_ios", model.number(m.quarter(startingOn: p).map { $0 / 8 + 1 } ?? m.juz(of: p))) + " · " + hizbLabel(m.quarter(startingOn: p) ?? (m.hizb(of: p) - 1) * 4, model)).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(Color(palette.muted)).padding(.horizontal, 6)
             MushafPageCanvas(mushaf: m, page: p, palette: palette, tajweed: model.prefs.tajweed, highlights: model.worship.quran.highlights, ribbons: model.worship.quran.verses.union(model.worship.quran.notes.keys), selected: verse?.id ?? flash, memorise: memorise, byVerse: model.prefs.memoriseByVerse,
@@ -739,7 +956,7 @@ struct MushafReader: View {
                 Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Ui.mint).frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("common_close"))
                 Spacer(minLength: 0)
                 Button { openJump() } label: { Image(systemName: "magnifyingglass").foregroundStyle(Ui.mint).frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("mushaf_go_ios"))
-                Button { withAnimation(.snappy) { model.prefs.mushafFlow.toggle() } } label: { Image(systemName: model.prefs.mushafFlow ? "book.pages" : "plus.magnifyingglass").foregroundStyle(Ui.mint).frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T(model.prefs.mushafFlow ? "mushaf_view_page" : "mushaf_reflow"))
+                Button { withAnimation(.snappy) { model.prefs.mushafFlow.toggle() } } label: { Image(systemName: model.prefs.mushafFlow ? "book.pages" : "arrow.up.left.and.arrow.down.right").foregroundStyle(Ui.mint).frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T(model.prefs.mushafFlow ? "mushaf_view_page" : "mushaf_reflow"))
                 if model.prefs.mushafFlow {
                     Button { resize(-0.15) } label: { Image(systemName: "textformat.size.smaller").foregroundStyle(Ui.mint).frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("adhkar_smaller"))
                     Button { resize(0.15) } label: { Image(systemName: "textformat.size.larger").foregroundStyle(Ui.mint).frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("adhkar_larger"))
@@ -754,7 +971,7 @@ struct MushafReader: View {
                         ForEach(pages, id: \.self) { p in Button { mark(p) } label: { Label(T("mushaf_open_page_ios", model.number(p)), systemImage: isMarked(p) ? "bookmark.fill" : "bookmark") } }
                     } label: { Image(systemName: marked ? "bookmark.fill" : "bookmark").frame(width: 26, height: 26).foregroundStyle(marked ? Madar.deepAccent(.soon) : Ui.mint) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("mushaf_mark_add"))
                 } else { Button { mark(current) } label: { Image(systemName: marked ? "bookmark.fill" : "bookmark").frame(width: 26, height: 26).foregroundStyle(marked ? Madar.deepAccent(.soon) : Ui.mint) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("mushaf_mark_add")).accessibilityAddTraits(marked ? .isSelected : []) }
-                Button { showStyle = true } label: { Image(systemName: "textformat.size").foregroundStyle(Ui.mint).frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("reading_appearance"))
+                Button { showStyle = true } label: { Image(systemName: "paintpalette").foregroundStyle(Ui.mint).frame(width: 26, height: 26) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel(T("quran_settings_ios"))
             }
         }
         .padding(.horizontal, model.prefs.mushafFlow ? 8 : 16).padding(.top, 4)
@@ -773,28 +990,35 @@ struct MushafReader: View {
         return T("memo_next_ios", NajwaFormat.weekdayDate(due.utcStart.addingTimeInterval(43_200), zone: TimeZone(identifier: "UTC")!, digits: model.prefs.digits))
     }
     private var bottomBar: some View {
-        let day = model.day, pages = open(with: current), read = pages.allSatisfy(isRead), s = model.summary, k = pages.lazy.compactMap { shared($0) }.first
+        let pages = open(with: current), read = pages.allSatisfy(isRead), s = model.summary, k = pages.lazy.compactMap { shared($0) }.first
         return HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
+                // Enlarged, the page has no head of its own: where the reader is, said here.
+                if model.prefs.mushafFlow, let m = model.mushaf {
+                    Text(m.surahs.filter { s in m.page(current).contains { $0.sura == s.number } }.map(\.title).joined(separator: " · ") + " · " + T("mushaf_last_ios", model.number(current), model.number(m.juz(of: current)))).font(.caption2).foregroundStyle(Ui.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                }
                 Text(memorise ? memoNote : k.map { T("family_pages_left_ios", model.number($0.left.count)) } ?? T("quran_today", model.number(s.pages), model.number(s.goal))).font(.caption.weight(.medium)).lineLimit(memorise ? 2 : 1).minimumScaleFactor(0.7)
                 ProgressView(value: min(Double(s.pages) / Double(max(s.goal, 1)), 1)).tint(Madar.green)
+                if let end = wirdEnd { Text(T("wird_ends_ios", model.number(end))).font(.caption2).foregroundStyle(Ui.secondary).lineLimit(1).minimumScaleFactor(0.7) }
             }
             // The page's reading time: when the ring is full, turning the page records it.
-            if model.prefs.autoRecord && !read && !memorise && (pages.last ?? current) < Mushaf.pages {
+            if model.prefs.autoRecord && !read && !memorise {
                 TimelineView(.periodic(from: entered, by: 1)) { c in
                     Ring(value: min(max(c.date.timeIntervalSince(entered), 0) / Double(max(model.prefs.readDwell * pages.count, 1)), 1), color: Madar.green, width: 3)
                 }.frame(width: 22, height: 22).accessibilityHidden(true)
             }
             if memorise {
-                Button { model.record { s in for p in pages { s.reviewed(p, day, well: false) } }; Haptic.tap(model.prefs.haptics) } label: { Text(t: "memo_again_ios").font(.subheadline.weight(.semibold)).foregroundStyle(Ui.mint) }.buttonStyle(.glass)
-                Button { model.record { s in for p in pages { s.reviewed(p, day, well: true) } }; Haptic.done(model.prefs.haptics) } label: { Text(t: "memo_well_ios").font(.subheadline.weight(.semibold)) }.prominent()
+                Button { rate(due, well: false); Haptic.tap(model.prefs.haptics) } label: { Text(t: "memo_again_ios").font(.subheadline.weight(.semibold)).foregroundStyle(Ui.mint) }.buttonStyle(.glass)
+                Button { rate(due, well: true); Haptic.done(model.prefs.haptics) } label: { Text(t: "memo_well_ios").font(.subheadline.weight(.semibold)) }.prominent()
             } else {
+            // Read for the family on an earlier day: said so, and one touch does not undo it.
+            let earlier = read && pages.allSatisfy { p in !pending.contains(p) && (shared(p).map { !model.worship.sharedToday(p, model.day, family: $0.id) } ?? false) }
             Button {
                 if read { pages.reversed().forEach(unread) } else { for p in pages where !isRead(p) { model.readPage(p, family: shared(p)?.id) }; Haptic.done(model.prefs.haptics) }
             } label: {
-                Label(read ? T("mushaf_read_today") : T(pages.count > 1 ? "mushaf_record_two_ios" : "mushaf_record"), systemImage: read ? "checkmark.seal.fill" : "checkmark").font(.subheadline.weight(.semibold))
-            }
-            .prominent(read ? Color(hex: 0x9A6A20) : Ui.solid)
+                Label(earlier ? T("family_read_before_ios") : read ? T("mushaf_read_today") : T(pages.count > 1 ? "mushaf_record_two_ios" : "mushaf_record"), systemImage: read ? "checkmark.seal.fill" : "checkmark").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }.layoutPriority(1)
+            .prominent(read ? Color(hex: 0x9A6A20) : Ui.solid).disabled(earlier)
             }
         }
         .padding(.leading, 20).padding(.trailing, 10).padding(.vertical, 10)
@@ -805,29 +1029,45 @@ struct MushafReader: View {
     }
 }
 
-/// Where a verse is, as it is cited: [الكهف: ١١٠], or Al-Kahf 18:110 in other languages.
-func citation(_ s: Mushaf.Surah, _ aya: Int) -> String {
-    let ar = "[" + s.name + ": " + Mushaf.arabicDigits(aya) + "]"
-    return Locale.current.language.languageCode?.identifier == "ar" ? ar : ar + " · " + s.latin + " \(s.number):\(aya)"
+/// On iPad the pages' own scrolling can take the arrow keys before a shortcut hears them: here the page hears them itself.
+private struct ArrowKeys: ViewModifier {
+    let turn: (Int) -> Void
+    @FocusState private var reading: Bool
+    func body(content: Content) -> some View {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            content.focusable().focusEffectDisabled().focused($reading)
+                .onKeyPress(.leftArrow) { turn(1); return .handled }
+                .onKeyPress(.rightArrow) { turn(-1); return .handled }
+                .onAppear { reading = true }
+        } else { content }
+    }
+}
+
+/// Where a verse is, or a few together, as they are cited: [الكهف: ١١٠], or Al-Kahf 18:110 in other languages.
+func citation(_ s: Mushaf.Surah, _ aya: Int, to last: Int? = nil, locale: Locale = .current) -> String {
+    let end = last.flatMap { $0 > aya ? $0 : nil }
+    if locale.language.languageCode?.identifier == "ar" { return "[" + s.name + ": " + Mushaf.arabicDigits(aya) + (end.map { "–" + Mushaf.arabicDigits($0) } ?? "") + "]" }
+    return NajwaFormat.render(s.latin + " \(s.number):\(aya)" + (end.map { "–\($0)" } ?? ""), DigitStyle.current, locale: locale)
 }
 
 /// Copy, share, highlight a verse.
 struct VerseSheet: View {
+    @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let index: Int
-    @State private var rendered: UIImage?
     @State private var note = ""
     @State private var tafsir = false
     var body: some View {
         if let m = model.mushaf, m.verses.indices.contains(index) {
-            let v = m.verses[index], name = m.surahs[v.sura - 1].name
+            let v = m.verses[index]
             let plain = v.text + "\n" + citation(m.surahs[v.sura - 1], v.aya)
             VStack(spacing: 18) {
                 ScrollView {
                     Text(v.text + " " + MushafPageLayout.verseMark(v.aya)).font(.custom(MushafFont.name, size: 25)).lineSpacing(10).multilineTextAlignment(.center)
                         .environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity)
                     Text(T("verse_place_ios", m.surahs[v.sura - 1].title, model.number(v.aya), model.number(m.page(ofVerse: index)))).font(.caption).foregroundStyle(Ui.secondary).padding(.top, 4)
+                    QuizVerseLine(verse: index)
                 }
                 Button { tafsir = true } label: { Label(T("f22_open"), systemImage: "text.book.closed").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }
                     .prominent().accessibilityIdentifier("verse.tafsir")
@@ -837,7 +1077,7 @@ struct VerseSheet: View {
                 HStack(spacing: 14) {
                     let kept = model.worship.quran.verses.contains(index)
                     Button { model.record { if kept { $0.quran.verses.remove(index) } else { $0.quran.verses.insert(index) } }; Haptic.tap(model.prefs.haptics); dismiss() } label: {
-                        Image(systemName: kept ? "bookmark.fill" : "bookmark").font(.title3).foregroundStyle(Madar.deepAccent(.soon)).frame(width: 44, height: 44)
+                        Image(systemName: kept ? "bookmark.fill" : "bookmark").font(.title3).foregroundStyle(kept ? Madar.deepAccent(.soon) : Ui.mint).frame(width: 44, height: 44)
                     }.buttonStyle(.plain).accessibilityLabel(T(kept ? "mushaf_mark_remove" : "mushaf_mark_add"))
                     ForEach(MushafPageView.marks.indices, id: \.self) { i in
                         let on = model.worship.quran.highlights[index] == i
@@ -854,20 +1094,23 @@ struct VerseSheet: View {
                 .font(.subheadline)
             }
             .padding(22)
-            .task { rendered = card(v, name) }
             .sheet(isPresented: $tafsir) { TafsirView(index: index) }
             .onAppear { note = model.worship.quran.notes[index] ?? "" }
-            .onDisappear {
-                let text = note
-                if text != model.worship.quran.notes[index] ?? "" { model.record { $0.quran.note(index, text) } }
-            }
+            .task { await QuizLinks.shared.load(m) }
+            .onDisappear { keepNote() }
+            // Left for another app with the sheet open: what was written is already safe.
+            .onChange(of: phase) { _, p in if p != .active { keepNote() } }
             .presentationDetents([.medium, .large])
         }
+    }
+    private func keepNote() {
+        let text = note
+        if text != model.worship.quran.notes[index] ?? "" { model.record { $0.quran.note(index, text) } }
     }
     @ViewBuilder private func verseActions(_ plain: String) -> some View {
         Button { UIPasteboard.general.string = plain; dismiss() } label: { Label(T("mushaf_copy"), systemImage: "doc.on.doc").foregroundStyle(Ui.mint) }.buttonStyle(.glass)
         ShareLink(item: plain) { Label(T("share_link_ios"), systemImage: "square.and.arrow.up").foregroundStyle(Ui.mint) }.buttonStyle(.glass)
-        if let image = rendered { ShareImage(image: image) { Label(T("mushaf_share_image"), systemImage: "photo") }.prominent() }
+        if let m = model.mushaf { ShareImage(image: card(m.verses[index], m.surahs[m.verses[index].sura - 1].name)) { Label(T("mushaf_share_image"), systemImage: "photo") }.prominent() }
     }
     /// A calm card with the verse, to share as an image.
     @MainActor private func card(_ v: Mushaf.Verse, _ name: String) -> UIImage? {
@@ -893,18 +1136,18 @@ struct ReadingStyleSheet: View {
         Form {
             Section { sample(palette).listRowInsets(EdgeInsets()).listRowBackground(Color(palette.page)) } header: { Text(t: "widget_preview_ios") }
             Section {
-                Picker(T("reading_appearance"), selection: $model.prefs.readingMode) {
-                    Text(t: "theme.system").tag(ReadingMode.system)
+                Picker(T("qs20_theme"), selection: $model.prefs.readingMode) {
+                    Text(t: "qs20_follow").tag(ReadingMode.system)
                     Text(t: "reading_mode_paper").tag(ReadingMode.paper)
                     Text(t: "reading_mode_night").tag(ReadingMode.night)
                     Text(t: "reading_mode_custom").tag(ReadingMode.custom)
-                }.pickerStyle(.segmented)
+                }
                 if model.prefs.readingMode == .custom {
                     swatches("reading_background", ReadingPalette.pages, $model.prefs.readingBackground)
                     swatches("reading_text_colour", ReadingPalette.inks, $model.prefs.readingText)
                     if UIColor.contrast(palette.page, palette.ink) < 4.5 { Label(T("reading_low_contrast"), systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Ui.amber) }
                 }
-            } header: { Text(t: "reading_colors_title") }
+            } header: { Text(t: "qs20_theme") }
             Section {
                 Picker(T("mushaf_view"), selection: $model.prefs.mushafFlow) {
                     Text(t: "mushaf_view_page").tag(false)

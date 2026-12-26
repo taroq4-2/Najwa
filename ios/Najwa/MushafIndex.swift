@@ -44,6 +44,7 @@ struct MushafIndex: View {
     @State private var fromEnd = false
     @State private var opened: Set<Int> = []
     @State private var sajdahs = false
+    @State private var doomed: Int?
 
     init(mushaf: Mushaf, search: MushafSearch, part: QuranPart? = nil, open: @escaping (ReaderTarget) -> Void) {
         self.mushaf = mushaf; self.search = search; self.part = part; self.open = open
@@ -70,7 +71,8 @@ struct MushafIndex: View {
 
     private func go(_ s: Mushaf.Surah) {
         model.record { $0.quran.opened(s.number) }
-        open(ReaderTarget(page: s.page))
+        // On its first verse: many surahs begin low on their page.
+        open(ReaderTarget(page: s.page, verse: mushaf.verses.firstIndex { $0.sura == s.number }))
     }
 
     // MARK: Surahs
@@ -96,19 +98,20 @@ struct MushafIndex: View {
             ForEach(fromEnd ? Array(list.reversed()) : list) { s in
                 Button { go(s) } label: { SurahRow(surah: s, read: state(s)).padding(.horizontal, 14).padding(.vertical, 8).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
-                    .contextMenu { PinButton(surah: s.number) }
+                    .contextMenu { PinButton(surah: s.number); QuizSurahButton(surah: s.number) }
                 Divider().padding(.leading, 62)
             }
         }
         .padding(.vertical, 6)
         .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
+        .task { await QuizLinks.shared.load(mushaf) }
     }
 
     /// Where a surah stands in the khatma: read, the khatma is in it, or ahead.
     private func state(_ s: Mushaf.Surah) -> Bool? {
         let page = model.worship.quran.page
         guard page > 0 else { return nil }
-        let end = max(s.page, s.number < 114 ? mushaf.surahs[s.number].page - 1 : Mushaf.pages)
+        let end = mushaf.verses.lastIndex { $0.sura == s.number }.map(mushaf.page(ofVerse:)) ?? s.page
         if (s.page...end).contains(min(page + 1, Mushaf.pages)) && page < Mushaf.pages { return false }
         return end <= page ? true : nil
     }
@@ -133,12 +136,12 @@ struct MushafIndex: View {
                 HStack(spacing: 14) {
                     let page = model.worship.quran.page, share = mushaf.juzShare(j, page), done = share >= 1, here = !done && share > 0
                     Text(model.number(j)).font(.headline).foregroundStyle(done ? .white : Ui.mint).frame(width: 38, height: 38)
-                        .background(done ? Madar.green : Madar.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay { if here { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Madar.gold, lineWidth: 2) } }
+                        .background(done ? Ui.solid : Madar.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay { if here { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Ui.amber, lineWidth: 2) } }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(T("juz_ios", model.number(j))).font(.headline)
                         Text(T("index_from_ios", mushaf.surahs[first.sura - 1].title, model.number(first.aya))).font(.caption).foregroundStyle(Ui.secondary)
-                        if here { ProgressView(value: share).tint(Madar.gold).frame(maxWidth: 160) }
+                        if here { ProgressView(value: share).tint(Ui.amber).frame(maxWidth: 160) }
                     }
                     Spacer()
                     Text(model.number(mushaf.page(ofJuz: j))).font(.subheadline.monospacedDigit()).foregroundStyle(Ui.secondary)
@@ -188,8 +191,8 @@ struct MushafIndex: View {
         }
         ForEach(q.bookmarks.sorted { $0.date > $1.date }) { b in
             Button { open(ReaderTarget(page: b.page)) } label: {
-                GlassCard(radius: 20, padding: 14, interactive: true) {
-                    HStack { Image(systemName: "bookmark.fill").foregroundStyle(Madar.coral); Text(m.surah(on: b.page).name).font(.custom(MushafFont.name, size: 20)); Spacer(); Text(model.number(b.page)).foregroundStyle(Ui.secondary) }
+                GlassCard(radius: 22, padding: 14, interactive: true) {
+                    HStack { Image(systemName: "bookmark.fill").foregroundStyle(Ui.coral); Text(m.surah(on: b.page).name).font(.custom(MushafFont.name, size: 20)); Spacer(); Text(model.number(b.page)).foregroundStyle(Ui.secondary) }
                 }
             }.buttonStyle(.plain)
             .contextMenu { Button(role: .destructive) { model.record { $0.quran.bookmarks.removeAll { $0.page == b.page } } } label: { Label(T("mushaf_mark_remove"), systemImage: "bookmark.slash") } }
@@ -218,16 +221,17 @@ struct MushafIndex: View {
         case .verse(let i): verseRow(i, color: nil)
         case .surah(let n): surahCard(mushaf.surahs[n - 1])
         case .page(let p): place(T("mushaf_open_page_ios", model.number(p)), mushaf.surah(on: p).title, "book") { open(ReaderTarget(page: p)) }
-        case .juz(let n): place(T("juz_ios", model.number(n)), mushaf.surah(on: mushaf.page(ofJuz: n)).title, "square.stack.3d.up") { open(ReaderTarget(page: mushaf.page(ofJuz: n), verse: mushaf.quarterStarts[(n - 1) * 8])) }
-        case .hizb(let n): place(hizbLabel((n - 1) * 4, model), mushaf.surah(on: mushaf.page(ofHizb: n)).title, "square.stack.3d.up") { open(ReaderTarget(page: mushaf.page(ofHizb: n), verse: mushaf.quarterStarts[(n - 1) * 4])) }
+        case .juz(let n): place(T("juz_ios", model.number(n)), surah(at: mushaf.quarterStarts[(n - 1) * 8]).title, "square.stack.3d.up") { open(ReaderTarget(page: mushaf.page(ofJuz: n), verse: mushaf.quarterStarts[(n - 1) * 8])) }
+        case .hizb(let n): place(hizbLabel((n - 1) * 4, model), surah(at: mushaf.quarterStarts[(n - 1) * 4]).title, "square.stack.3d.up") { open(ReaderTarget(page: mushaf.page(ofHizb: n), verse: mushaf.quarterStarts[(n - 1) * 4])) }
         }
     }
+    private func surah(at verse: Int) -> Mushaf.Surah { mushaf.surahs[mushaf.verses[verse].sura - 1] }
     private func surahCard(_ s: Mushaf.Surah) -> some View {
-        Button { go(s) } label: { GlassCard(radius: 20, padding: 14, interactive: true) { SurahRow(surah: s) } }.buttonStyle(.plain).contextMenu { PinButton(surah: s.number) }
+        Button { go(s) } label: { GlassCard(radius: 22, padding: 14, interactive: true) { SurahRow(surah: s) } }.buttonStyle(.plain).contextMenu { PinButton(surah: s.number); QuizSurahButton(surah: s.number) }
     }
     private func place(_ title: String, _ detail: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            GlassCard(radius: 20, padding: 14, interactive: true) { HStack { Label(title, systemImage: symbol); Spacer(); Text(detail).font(.subheadline).foregroundStyle(Ui.secondary) } }
+            GlassCard(radius: 22, padding: 14, interactive: true) { HStack { Label(title, systemImage: symbol); Spacer(); Text(detail).font(.subheadline).foregroundStyle(Ui.secondary) } }
         }.buttonStyle(.plain)
     }
     /// The verse with what was searched for in colour.
@@ -245,7 +249,7 @@ struct MushafIndex: View {
         let m = mushaf, v = m.verses[index], q = model.worship.quran
         let plain = v.text + "\n" + citation(m.surahs[v.sura - 1], v.aya), page = m.page(ofVerse: index)
         return Button { open(ReaderTarget(page: page, verse: index)) } label: {
-            GlassCard(radius: 20, padding: 14, tint: tint(color), interactive: true) {
+            GlassCard(radius: 22, padding: 14, tint: tint(color), interactive: true) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(shown(v.text, match)).font(.custom(MushafFont.name, size: 20)).lineLimit(match == nil ? 2 : 4).frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, .rightToLeft)
                     if let note { Label(note, systemImage: "note.text").font(.subheadline).lineLimit(4).foregroundStyle(Ui.text) }
@@ -253,12 +257,16 @@ struct MushafIndex: View {
                 }.multilineTextAlignment(.leading)
             }
         }.buttonStyle(.plain)
+        // What was written by hand is not lost to a stray touch.
+        .confirmationDialog(T("note_delete_ios"), isPresented: Binding(get: { note != nil && doomed == index }, set: { if !$0 { doomed = nil } }), titleVisibility: .visible) {
+            Button(T("note_delete_ios"), role: .destructive) { model.record { $0.quran.notes[index] = nil }; doomed = nil }
+        }
         .contextMenu {
             Button { UIPasteboard.general.string = plain } label: { Label(T("mushaf_copy"), systemImage: "doc.on.doc") }
             ShareLink(item: plain) { Label(T("share_link_ios"), systemImage: "square.and.arrow.up") }
             // Revise it by heart: the page opens with its words covered.
             Button { model.prefs.mushafFlow = false; open(ReaderTarget(page: page, verse: index, memorise: true)) } label: { Label(T("mushaf_memorize"), systemImage: "eye.slash") }
-            if note != nil { Button(role: .destructive) { model.record { $0.quran.notes[index] = nil } } label: { Label(T("note_delete_ios"), systemImage: "trash") } }
+            if note != nil { Button(role: .destructive) { doomed = index } label: { Label(T("note_delete_ios"), systemImage: "trash") } }
             if color != nil || q.verses.contains(index) {
                 Button(role: .destructive) {
                     model.record { s in if color != nil { s.quran.highlights[index] = nil } else { s.quran.verses.remove(index) } }
@@ -393,7 +401,7 @@ struct ReadingStatsView: View {
                         HStack {
                             Text(CivilDate(iso: k.date).map { format("dMMMMyyyy", $0) } ?? k.date)
                             Spacer()
-                            if k.days > 0 { Text(model.number(k.days) + " " + T("log_days")).foregroundStyle(Ui.secondary) }
+                            if k.days > 0 { Text(NajwaFormat.agree(model.number(k.days) + " " + T("log_days"))).foregroundStyle(Ui.secondary) }
                         }.font(.subheadline)
                     }
                 }
@@ -401,7 +409,7 @@ struct ReadingStatsView: View {
         }
     }
     private func stat(_ key: String, _ value: Int, _ symbol: String) -> some View {
-        GlassCard(radius: 20, padding: 14) {
+        GlassCard(radius: 22, padding: 14) {
             HStack(spacing: 12) {
                 SoftBadge(symbol: symbol, size: 36)
                 VStack(alignment: .leading, spacing: 0) { Text(model.number(value)).font(.title3.weight(.bold)); Text(t: key).font(.caption).foregroundStyle(Ui.secondary).lineLimit(2).minimumScaleFactor(0.8) }

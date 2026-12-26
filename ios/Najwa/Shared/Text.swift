@@ -98,7 +98,7 @@ enum DhikrFont {
     static func name(_ f: ArabicFont) -> String? {
         switch f { case .geeza: "GeezaPro"; case .naskh: "KFGQPCHAFSUthmanicScript-Regula"; case .damascus: "Damascus"; case .nile: "AlNile"; case .system: nil }
     }
-    static func font(_ f: ArabicFont, _ size: CGFloat) -> Font { name(f).map { Font.custom($0, size: size) } ?? .system(size: size) }
+    static func font(_ f: ArabicFont, _ size: CGFloat) -> Font { name(f).map { Font.custom($0, size: size) } ?? .system(size: UIFontMetrics.default.scaledValue(for: size)) }
 }
 
 /// The adhan and its iqama in one line; on Friday, which has no iqama to announce, the adhan alone.

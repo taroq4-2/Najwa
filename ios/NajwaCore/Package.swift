@@ -8,7 +8,7 @@ let package = Package(
     products: [.library(name: "NajwaCore", targets: ["NajwaCore"])],
     targets: [
         .target(name: "NajwaCore"),
-        .testTarget(name: "NajwaCoreTests", dependencies: ["NajwaCore"], resources: [.copy("Resources/golden.json")]),
+        .testTarget(name: "NajwaCoreTests", dependencies: ["NajwaCore"], resources: [.copy("Resources/golden.json"), .copy("Resources/old")]),
     ],
     swiftLanguageModes: [.v5]
 )

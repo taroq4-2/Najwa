@@ -13,6 +13,8 @@ struct PrayerProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: SettingsStore.load()) }
     func snapshot(for configuration: NajwaWidgetIntent, in context: Context) async -> PrayerEntry { PrayerEntry.make(at: Date(), prefs: SettingsStore.load(), spot: Spot(configuration), log: WorshipFile.load().log) }
     func timeline(for configuration: NajwaWidgetIntent, in context: Context) async -> Timeline<PrayerEntry> {
+        // Najwa may be closed when a prayer comes in: its button in Control Center is named again here.
+        ControlCenter.shared.reloadControls(ofKind: "NajwaPrayedControl")
         let prefs = SettingsStore.load(), now = Date(), spot = Spot(configuration), log = WorshipFile.load().log
         let points = [now] + stageBoundaries(from: now, prefs: prefs, horizon: Self.horizon).prefix(30)
         return Timeline(entries: points.map { PrayerEntry.make(at: $0, prefs: prefs, spot: spot, log: log) }, policy: .after(min(points.last ?? now, now.addingTimeInterval(PrayerProvider.horizon))))
@@ -30,7 +32,7 @@ struct DayProvider: AppIntentTimelineProvider {
     }
     func timeline(for configuration: NajwaWidgetIntent, in context: Context) async -> Timeline<DayEntry> {
         let prefs = SettingsStore.load(), state = WorshipFile.load(), now = Date(), m = mushaf, spot = Spot(configuration)
-        let points = [now] + stageBoundaries(from: now, prefs: prefs, horizon: PrayerProvider.horizon).prefix(30)
+        let points = DayEntry.moments(from: now, prefs, horizon: PrayerProvider.horizon)
         return Timeline(entries: points.map { DayEntry.make(at: $0, prefs: prefs, state: state, mushaf: m, spot: spot) }, policy: .after(min(points.last ?? now, now.addingTimeInterval(PrayerProvider.horizon))))
     }
 }
@@ -139,7 +141,7 @@ struct AdhkarWidget: Widget {
         }
         .configurationDisplayName("tab_adhkar")
         .description("widget_adhkar_desc_ios")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
 
@@ -173,7 +175,7 @@ struct TasbeehWidget: Widget {
         }
         .configurationDisplayName("widget_tasbeeh_label")
         .description("widget_desc_tasbeeh")
-        .supportedFamilies([.systemSmall])
+        .supportedFamilies([.systemSmall, .accessoryCircular])
     }
 }
 
@@ -213,7 +215,8 @@ struct PrayerTimerActivity: Widget {
 /// Where a tap on the timer leads: the dua after the adhan while it is heard, the adhkar after the prayer once prayed.
 func islandLink(_ m: TimerModel) -> String {
     if m.state.prayed { return "najwa://adhkar/after" }
-    return m.attributes.hidden ? "najwa://home" : [.adhan, .toIqama].contains(m.phase) ? "najwa://adhkar/mosque" : "najwa://home"
+    if m.attributes.hidden { return "najwa://home" }
+    return m.phase == .adhan ? "najwa://adhkar/adhan" : m.phase == .toIqama ? "najwa://adhkar/mosque" : "najwa://home"
 }
 
 /// The lock-screen card, or the small card on Apple Watch and CarPlay.
@@ -231,9 +234,12 @@ struct TimerActivityContent: View {
 struct TasbeehValue: ControlValueProvider {
     var previewValue: String { "0" }
     func currentValue() async throws -> String {
+        let prefs = SettingsStore.load()
+        // Control Center opens over the locked phone too.
+        if prefs.hideDetails { return T("tasbeeh_title") }
         let t = WorshipFile.load().tasbeeh
-        let phrase = Adhkar.tasbeeh.indices.contains(t.currentPhrase) ? Adhkar.tasbeeh[t.currentPhrase] : T("tasbeeh_title")
-        return phrase + " · " + NajwaFormat.number(t.count, SettingsStore.load())
+        let phrase = t.currentWords.isEmpty ? T("tasbeeh_title") : t.currentWords
+        return phrase + " · " + NajwaFormat.number(t.count, prefs)
     }
 }
 
@@ -241,7 +247,7 @@ struct TasbeehControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "NajwaTasbeehControl", provider: TasbeehValue()) { value in
             ControlWidgetButton(action: TasbeehIntent()) {
-                Label { Text(value) } icon: { Image(systemName: "circle.dotted.circle") }
+                Label { Text(value) } icon: { Image(systemName: "hand.tap.fill") }
             }
         }
         .displayName("tasbeeh_title")
@@ -267,11 +273,26 @@ struct SilenceControl: ControlWidget {
     }
 }
 
+/// The prayer whose time it is now, and whether it is recorded.
+struct PrayedValue: ControlValueProvider {
+    struct Now { let text: String, done: Bool }
+    var previewValue: Now { Now(text: T("action_prayed"), done: false) }
+    func currentValue() async throws -> Now {
+        let prefs = SettingsStore.load(), now = Date(), calc = PrayerCalculator(), today = WorshipDay.today(now, prefs)
+        guard prefs.prayerLog, !prefs.hideDetails, let p = DayEngine.currentPrayer(now, calc.calculate(today, prefs), nextFajr: calc.calculate(today.adding(days: 1), prefs).time(.fajr)) else { return previewValue }
+        let state = WorshipFile.load().log
+        // A day of excuse asks for no prayer.
+        if state.excusedNow(today) { return previewValue }
+        let name = calc.calculate(today, prefs).events.first { $0.prayer == p }.map { prefs.prayerName($0) } ?? p.name
+        return Now(text: T("action_prayed") + " · " + name, done: WorshipFile.load().log.prayed(p == .fajr ? CivilDate(now, in: prefs.city.timeZone) : today, p))
+    }
+}
+
 /// Records the prayer whose time it is now.
 struct PrayedControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "NajwaPrayedControl") {
-            ControlWidgetButton(action: MarkPrayerIntent()) { Label { Text(t: "action_prayed") } icon: { Image(systemName: "checkmark.circle.fill") } }
+        StaticControlConfiguration(kind: "NajwaPrayedControl", provider: PrayedValue()) { v in
+            ControlWidgetButton(action: MarkPrayerIntent()) { Label { Text(v.text) } icon: { Image(systemName: v.done ? "checkmark.circle.fill" : "circle") } }
         }
         .displayName("action_prayed")
     }
@@ -299,6 +320,7 @@ struct AdhkarControl: ControlWidget {
 struct NajwaWidgets: WidgetBundle {
     var body: some Widget {
         NajwaWidget()
+        LockWidgets().body
         ListWidget()
         ClearWidget()
         DayWidget()

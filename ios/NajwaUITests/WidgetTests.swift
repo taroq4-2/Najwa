@@ -22,13 +22,54 @@ final class WidgetTests: XCTestCase {
         app.launch()
         sleep(6)
         XCUIDevice.shared.press(.home); sleep(2)
-        add(pages: 7)                                  // My day, large
+        add(pages: 10)                                 // My day, large
         sleep(20); shot("day-large")
-        add(pages: 9)                                  // Hasanat, medium
+        add(pages: 12)                                 // Hasanat, medium
         sleep(15); shot("hasanat")
         add(pages: 1)                                  // Next prayer, medium
         sleep(15); shot("prayer-medium")
         appearance()
+    }
+
+    /// The changing dhikr: «next» on the widget itself brings another one.
+    func testDhikrChangesFromTheHomeScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-NajwaReset", "-NajwaReady", "-NajwaSample"]
+        app.launch()
+        sleep(6)
+        XCUIDevice.shared.press(.home); sleep(2)
+        add(pages: 4)                                  // The changing dhikr, medium
+        sleep(12); shot("dhikr"); dump("dhikr")
+        let next = springboard.buttons.matching(NSPredicate(format: "label == 'Another one' OR label == 'ذكر آخر'")).firstMatch
+        guard next.waitForExistence(timeout: 6) else { return XCTFail("no «next» on the widget") }
+        // It also changes by itself each minute: press early in one, so the change is the button's.
+        while Calendar.current.component(.second, from: .now) > 40 { sleep(1) }
+        let before = words(); next.tap(); sleep(6); shot("dhikr-next")
+        XCTAssertFalse(before.isEmpty); XCTAssertNotEqual(before, words())
+        appearance()
+    }
+    /// Three touches on the ring are three in the day's tasbeeh, no more, and the heart keeps the dhikr in the app.
+    func testDhikrIsCountedFromTheHomeScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-NajwaReset", "-NajwaReady", "-NajwaCount", "-NajwaProbe"]
+        app.launch(); sleep(6)
+        XCUIDevice.shared.press(.home); sleep(2)
+        add(pages: 4); sleep(12)
+        func button(_ labels: [String]) -> XCUIElement { springboard.buttons.matching(NSPredicate(format: labels.map { "label == '\($0)'" }.joined(separator: " OR "))).firstMatch }
+        let ring = button(["Count this dhikr", "عُدّ هذا الذكر"])
+        guard ring.waitForExistence(timeout: 8) else { dump("no-ring"); shot("no-ring"); return XCTFail("no ring on the widget") }
+        ring.tap(); sleep(5); let counted = words(); shot("dhikr-one")
+        ring.tap(); sleep(5); ring.tap(); sleep(5); shot("dhikr-three")
+        XCTAssertFalse(counted.isEmpty); XCTAssertEqual(counted, words(), "it stays while it is counted")
+        let heart = button(["I love this one", "أحببته"])
+        XCTAssertTrue(heart.exists); heart.tap(); sleep(5); shot("dhikr-loved")
+        app.activate(); sleep(4)
+        let state = (app.descendants(matching: .any)["najwa.probe"].firstMatch.value as? String ?? "").split(separator: ";")
+        XCTAssertTrue(state.contains("tasbeehTotal=3"), "\(state.filter { $0.hasPrefix("tasbeeh") })"); XCTAssertTrue(state.contains("dhikrLoved=1"), "\(state.filter { $0.hasPrefix("dhikr") })")
+    }
+    /// The Arabic words now on the Home Screen.
+    private func words() -> String {
+        springboard.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "(?s).*[\u{064B}-\u{0652}].*")).allElementsBoundByIndex.map(\.label).joined(separator: "|")
     }
 
     private func any(_ labels: [String]) -> XCUIElement {

@@ -7,23 +7,31 @@ import NajwaCore
 
 /// The identity's page colours, in both appearances.
 enum Ui {
-    private static func pair(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(UIColor { UIColor(Color(hex: $0.userInterfaceStyle == .dark ? dark : light)) })
+    /// `strong` is for whoever asked iPhone for more contrast.
+    private static func pair(_ light: UInt32, _ dark: UInt32, strong: (light: UInt32, dark: UInt32)? = nil) -> Color {
+        Color(UIColor {
+            let night = $0.userInterfaceStyle == .dark
+            if let strong, $0.accessibilityContrast == .high { return UIColor(Color(hex: night ? strong.dark : strong.light)) }
+            return UIColor(Color(hex: night ? dark : light))
+        })
     }
     static let bg = pair(0xF5F3EB, 0x071715)
     static let surface = pair(0xFEFDF7, 0x112521)
     static let text = pair(0x19352E, 0xF6F4EC)
-    static let secondary = pair(0x536B60, 0xA9C0B6)
-    static let border = pair(0xD8E0D4, 0x2D4840)
+    static let secondary = pair(0x536B60, 0xA9C0B6, strong: (0x19352E, 0xF6F4EC))
+    static let border = pair(0xD8E0D4, 0x2D4840, strong: (0x536B60, 0xA9C0B6))
     static var mint: Color { pair(AccentStyle.current.light, AccentStyle.current.dark) }
     static var fill: Color { Color(hex: AccentStyle.current.fill) }
     /// Text, symbols and switches that can be tapped: the deep shade by day, the bright one by night.
-    static func action(_ a: Accent) -> Color { pair(a.light, a.fill) }
+    static func action(_ a: Accent) -> Color { pair(a.light, a == .violet ? 0x8E7EE0 : a == .rose ? 0xD26C97 : a.fill) }
     /// The fill under white words, in both appearances.
     static var solid: Color { Color(hex: AccentStyle.current.light) }
     static let amber = pair(0x81551E, 0xF0C787)
-    static let selected = pair(0xE6F1E8, 0x1B3B32)
-    static let track = pair(0xDCE7DE, 0x29483D)
+    /// Madar's coral as ink: dark enough to read by day.
+    static let coral = pair(0xB4471B, 0xFF9E6D)
+    /// The chosen row or the box to notice, in the colour chosen.
+    static var selected: Color { AccentStyle.current == .jade ? pair(0xE6F1E8, 0x1B3B32) : pair(AccentStyle.current.dayStart, AccentStyle.current.nightStart) }
+    static let track = pair(0xDCE7DE, 0x29483D, strong: (0x8FA79B, 0x5F8274))
     static let goldTint = pair(0xFAEEDA, 0x3A2F14)
     static let goldInk = pair(0x854F0B, 0xF0B85A)
 }
@@ -82,7 +90,13 @@ struct HeroSurface: View {
 
 extension View {
     /// A filled glass button whose white words stay readable in every colour of Najwa.
-    func prominent(_ color: Color = Ui.solid) -> some View { buttonStyle(.glassProminent).tint(color).foregroundStyle(.white) }
+    func prominent(_ color: Color = Ui.solid) -> some View { modifier(Prominent(color: color)) }
+}
+
+private struct Prominent: ViewModifier {
+    @Environment(\.isEnabled) private var enabled
+    let color: Color
+    func body(content: Content) -> some View { content.buttonStyle(.glassProminent).tint(color).foregroundStyle(enabled ? Color.white : Ui.secondary) }
 }
 
 /// How much of the wait has passed, brightest at its moving end.
@@ -140,13 +154,19 @@ struct PrayerCellModel: Identifiable {
     /// Its time has not come, so there is nothing to record yet.
     var future: Bool
     var id: Prayer { prayer }
+    /// The time alone, for the narrow places of the Lock Screen: the five stand in the order of the day, so «م» and "PM" add nothing.
+    var hour: String {
+        guard let a = time.firstIndex(where: \.isNumber), let b = time.lastIndex(where: \.isNumber) else { return time }
+        return String(time[a...b])
+    }
 }
 
 /// The row of prayers for a day; after midnight or after Isha the leading one is the coming Fajr.
 func prayerCells(_ prefs: Preferences, log: PrayerLog?, day: PrayerDay, countdown: Countdown?, now: Date) -> [PrayerCellModel] {
     day.prayers.map { e in
-        let active = e.prayer == countdown?.prayer
-        let coming = active && countdown?.phase == .adhan && (countdown?.target ?? e.time) > e.time.addingTimeInterval(60)
+        let next = e.prayer == countdown?.prayer && countdown?.phase == .adhan && (countdown?.target ?? e.time) > e.time.addingTimeInterval(60)
+        // Where marks are shown the day's own Fajr keeps its place, to be seen and recorded; elsewhere the coming one takes it.
+        let coming = next && log == nil, active = e.prayer == countdown?.prayer && !(next && log != nil)
         return PrayerCellModel(prayer: e.prayer, name: prefs.prayerName(e), time: NajwaFormat.time(coming ? countdown?.target ?? e.time : e.time, prefs), active: active,
                                passed: !active && e.time <= now, status: coming ? nil : log?.status(day.date, e.prayer), future: coming || e.time > now)
     }

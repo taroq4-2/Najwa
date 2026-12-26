@@ -49,9 +49,7 @@ public enum TahfizCircle {
 
     public static let kind = "najwa-hifz"
     private static func date(_ s: String) -> CivilDate? {
-        let p = s.split(separator: "-").compactMap { Int($0) }
-        guard p.count == 3, (1...12).contains(p[1]), (1...31).contains(p[2]) else { return nil }
-        return CivilDate(year: p[0], month: p[1], day: p[2])
+        CivilDate(iso: s).flatMap { $0.isReal ? $0 : nil }
     }
     public static func export(_ s: Student) -> Data {
         var pages: [String: Any] = [:]

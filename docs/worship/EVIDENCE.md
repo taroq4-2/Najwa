@@ -16,7 +16,9 @@ Added at the owner's request that prayers and adhkar feed the counter too. On 20
 | `dhikr.sleep.hundred` | 33 tasbih, 33 tahmid, 34 takbir in the sleep adhkar | 1 | before sleep | HASANAT 1000 | أبو داود 5065، الترمذي 3410 |
 | `dhikr.tahlil.morning` | full tahlil in the morning adhkar | 1 | morning | HASANAT 10 + EXPIATION 10 + PROTECTION + VIRTUE | أبو داود 5077 |
 
-Still open with the reviewer: does al-Fatihah count for a person praying behind an imam; should a shortened (travel) prayer be handled; is each narration accepted with its number?
+Reworded in December 2026 and waiting for the reviewer: `dhikr.kalimat.evening` (now quotes the hadith of the man stung by a scorpion, Muslim 2709), `dhikr.tahlil.10` (al-Bukhari 6404 dropped, Muslim 2693 kept) and `prayer.fatihah` (also counts the rawatib).
+
+Still open with the reviewer: does al-Fatihah count for a person praying behind an imam; does the same rule also cover the rawatib, which the app now counts too; should a shortened (travel) prayer be handled; is each narration accepted with its number?
 
 ## Scope of `quran.letters`
 
@@ -40,7 +42,7 @@ Model fields:
 | `prayer.jamaah` | prayer marked "in congregation" | 1 | any | VIRTUE (27 degrees, not hasanat) | البخاري 645، مسلم 650 |
 | `dhikr.tasbih_bihamdihi.100` | سبحان الله وبحمده | 100 | day | EXPIATION (no number) | البخاري 6405، مسلم 2691 |
 | `dhikr.tahlil.100` | full tahlil | 100 | day | HASANAT 100 + EXPIATION 100 (shown, never summed) + PROTECTION + VIRTUE (ALL) | البخاري 3293، مسلم 2691 |
-| `dhikr.tahlil.10` | full tahlil | 10 | day | VIRTUE (four souls freed) | البخاري 6404، مسلم 2693 |
+| `dhikr.tahlil.10` | full tahlil | 10 | day | VIRTUE (four souls freed) | مسلم 2693 |
 | `dhikr.tasbih.100` | سبحان الله | 100 | day | HASANAT 1000 **or** EXPIATION 1000 (ANY, never summed) | مسلم 2698 |
 | `routine.after_prayer.100` | 33 + 33 + 33 and the closing tahlil | 1 | after prayer | EXPIATION | مسلم 597 |
 | `dhikr.salawat` | blessings upon the Prophet ﷺ | 1 | any | VIRTUE (ten blessings, not hasanat) | مسلم 408 |

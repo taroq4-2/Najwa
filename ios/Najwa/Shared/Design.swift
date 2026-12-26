@@ -25,8 +25,8 @@ enum Madar {
     static func deepAccent(_ stage: Stage) -> Color {
         let (light, dark): (UInt32, UInt32) = switch stage {
         case .adhan: (AccentStyle.current.light, AccentStyle.current.dark)
-        case .soon: (0xC2541F, 0xFF9E6D)
-        case .iqama: (0x9A6A20, 0xF0C787)
+        case .soon: (0xB4471B, 0xFF9E6D)
+        case .iqama: (0x81551E, 0xF0C787)
         case .prayer: (0x1F6E8C, 0x8FD0E6)
         }
         return Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(Color(hex: dark)) : UIColor(Color(hex: light)) })
@@ -65,6 +65,8 @@ extension Stage {
 }
 
 extension Countdown {
+    /// What is said while the prayer lasts. On Friday the adhan opens the khutbah: the iqama has not been called.
+    func nowKey(_ prefs: Preferences) -> String { start.map { prefs.isJumuah(PrayerEvent(prayer: prayer, time: $0)) } == true ? "stage.jumuah" : "widget_prayer_now" }
     /// Time shown next to the prayer name for this stage.
     func detail(_ prefs: Preferences) -> String {
         // Each time keeps its own direction, whatever the language around it.

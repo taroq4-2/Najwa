@@ -60,6 +60,24 @@ struct HifzPart: View {
     private let violet = Color(hex: 0x8A5CD0)
     var body: some View {
         VStack(spacing: 14) {
+            let due = model.worship.memoDue(model.day)
+            if !model.worship.quran.memo.isEmpty {
+                Button { if let p = due.first { model.prefs.mushafFlow = false; model.reader = ReaderTarget(page: p, memorise: true) } } label: {
+                    GlassCard(radius: 22, padding: 14, interactive: !due.isEmpty) {
+                        HStack(spacing: 12) {
+                            IconBadge(symbol: "brain.head.profile", color: violet, size: 36)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(t: "memo_title_ios").font(.subheadline.weight(.semibold)).foregroundStyle(Ui.text)
+                                Text(due.isEmpty ? T("memo_none_ios", model.number(model.worship.quran.memo.count)) : T("memo_reminder_text_ios", model.number(due.count))).font(.caption).foregroundStyle(Ui.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            if !due.isEmpty { Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary) }
+                        }.multilineTextAlignment(.leading)
+                    }
+                }.buttonStyle(.plain).disabled(due.isEmpty).accessibilityIdentifier("hifz.memo")
+                if let m = model.mushaf { NavigationLink { MemoPagesView(mushaf: m) } label: { MemoAllRow(count: model.worship.quran.memo.count).padding(.horizontal, 6) }.buttonStyle(.plain).accessibilityIdentifier("hifz.memo.all") }
+                QuizHifzCard()
+            }
             if !on { landing }
             else if circle.students.isEmpty {
                 GlassCard {
@@ -80,6 +98,7 @@ struct HifzPart: View {
                 }.buttonStyle(.glass).accessibilityIdentifier("quran.tahfiz")
             }
         }
+        .task(id: Set(model.worship.quran.memo.keys)) { await QuizLinks.shared.weigh(Set(model.worship.quran.memo.keys), model.mushaf) }
     }
     private var landing: some View {
         GlassCard(tint: violet) {
@@ -120,7 +139,7 @@ struct HifzPart: View {
                     Spacer(minLength: 4)
                     if tasks > 0 {
                         Text(T("t20_today_tasks", tasks)).font(.caption.weight(.bold)).foregroundStyle(.white)
-                            .padding(.horizontal, 10).padding(.vertical, 5).background(Madar.coral, in: Capsule())
+                            .padding(.horizontal, 10).padding(.vertical, 5).background(Color(hex: 0xB4471B), in: Capsule())
                     } else { Image(systemName: "checkmark.circle.fill").foregroundStyle(Ui.mint) }
                 }
                 PathBar(student: s)
@@ -220,15 +239,28 @@ struct HifzBadges: View {
             }
         }
     }
+    @MainActor private func certificate(_ what: String) -> UIImage? {
+        let view = VStack(spacing: 26) {
+            NajwaMark().fill(Madar.mint).frame(width: 44, height: 52)
+            Text(HifzText.certificate(student.name, what, model.day)).font(.system(size: 30, weight: .medium)).lineSpacing(12).multilineTextAlignment(.center).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(56).frame(width: 720)
+        .overlay { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Madar.gold.opacity(0.7), lineWidth: 2).padding(20) }
+        .background(Madar.heroGradient)
+        .environment(\.layoutDirection, Locale.Language(identifier: Bundle.main.preferredLocalizations.first ?? "ar").characterDirection == .rightToLeft ? .rightToLeft : .leftToRight)
+        let r = ImageRenderer(content: view)
+        r.scale = 1.5
+        return r.uiImage
+    }
     @ViewBuilder private func badge(_ b: Milestone) -> some View {
         let label = HifzText.badge(b, mushaf, model)
-        let tone = HifzText.certified(b) ? Ui.goldInk : Madar.green
+        let tone = HifzText.certified(b) ? Ui.goldInk : Ui.mint
         let face = VStack(spacing: 6) {
-            Image(systemName: HifzText.symbol(b)).font(.title3).foregroundStyle(.white).frame(width: 44, height: 44).background(tone.gradient, in: Circle())
+            Image(systemName: HifzText.symbol(b)).font(.title3).foregroundStyle(Ui.bg).frame(width: 44, height: 44).background(tone.gradient, in: Circle())
             Text(label).font(.caption.weight(.bold)).foregroundStyle(tone).multilineTextAlignment(.center).lineLimit(2)
         }.frame(width: 92).padding(.vertical, 10).background(tone.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         if HifzText.certified(b) {
-            ShareLink(item: HifzText.certificate(student.name, label, model.day)) { face }.buttonStyle(.plain)
+            ShareImage(image: certificate(b.kind == .khatm ? T("h21_cert_khatm_ios") : label)) { face }.buttonStyle(.plain)
                 .accessibilityLabel(label + " · " + T("h21_share_cert"))
         } else { face.accessibilityElement(children: .combine) }
     }
@@ -271,7 +303,7 @@ struct TahfizLinksView: View {
             Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(Ui.mint)
             Text(t: "t20_code_enter").font(.title2.weight(.bold))
             SecureField(T("t20_code"), text: $code).keyboardType(.numberPad).textFieldStyle(.roundedBorder).frame(maxWidth: 220).multilineTextAlignment(.center)
-            if wrong { Text(t: "t20_code_wrong").font(.footnote).foregroundStyle(Madar.coral) }
+            if wrong { Text(t: "t20_code_wrong").font(.footnote).foregroundStyle(Ui.coral) }
             Button(T("setup.next")) { if circle.check(code) { unlocked = true; started = Date() } else { wrong = true; code = "" } }.prominent()
         }.padding(30).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -288,7 +320,10 @@ struct TahfizLinksView: View {
                         Text(T("h21_question", at + 1, questions.count)).font(.headline)
                         Spacer()
                         ForEach(Array(questions.enumerated()), id: \.offset) { pair in
-                            Circle().fill(dot(pair.offset, pair.element)).frame(width: 11, height: 11)
+                            let k = marks[pair.element.answer]
+                            Circle().fill(dot(pair.offset, pair.element)).frame(width: 15, height: 15)
+                                .overlay { if let k { Image(systemName: k == .clean ? "checkmark" : "xmark").font(.system(size: 8, weight: .black)).foregroundStyle(Madar.night) } }
+                                .accessibilityElement().accessibilityLabel(T("h21_question", pair.offset + 1, questions.count) + (k.map { " · " + T("t20_mark_" + $0.rawValue.lowercased()) } ?? ""))
                         }
                     }
                     GlassCard {
@@ -297,7 +332,7 @@ struct TahfizLinksView: View {
                                 .font(.caption.weight(.bold)).foregroundStyle(violet).frame(maxWidth: .infinity, alignment: .leading)
                             let words = cue.text.split(separator: " ")
                             Text((words.count > 6 ? "… " : "") + words.suffix(6).joined(separator: " "))
-                                .font(.custom("GeezaPro", size: 23)).lineSpacing(8).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                                .font(.custom(MushafFont.name, size: 24)).lineSpacing(8).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                                 .environment(\.layoutDirection, .rightToLeft)
                         }
                     }
@@ -307,7 +342,7 @@ struct TahfizLinksView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             if revealed {
                                 // Inside a right-to-left frame "leading" is the right edge, whatever the app's own language.
-                                Text(answer.text).font(.custom("GeezaPro", size: 21)).lineSpacing(8).multilineTextAlignment(.leading)
+                                Text(answer.text).font(.custom(MushafFont.name, size: 22)).lineSpacing(8).multilineTextAlignment(.leading)
                                     .frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, .rightToLeft)
                             } else {
                                 Button { withAnimation { revealed = true } } label: {
@@ -342,7 +377,7 @@ struct TahfizLinksView: View {
         guard let k = marks[x.answer] else { return i == at ? violet : Ui.track }
         return k == .clean ? Madar.green : Madar.coral
     }
-    private func color(_ k: AyahMark) -> Color { switch k { case .clean: Madar.green; case .hesitation: Ui.goldInk; case .prompted: Color(hex: 0xE08A2B); case .missed: Madar.coral } }
+    private func color(_ k: AyahMark) -> Color { TahfizLook.markColor(k) }
     private func mark(_ k: AyahMark, _ q: LinkQuestion, _ m: Mushaf, _ s: Student) {
         marks[q.answer] = k
         Haptic.tap(model.prefs.haptics)

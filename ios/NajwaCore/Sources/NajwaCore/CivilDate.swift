@@ -35,6 +35,8 @@ public struct CivilDate: Hashable, Comparable, Codable, Sendable, CustomStringCo
         self.init(year: c.year!, month: c.month!, day: c.day!)
     }
 
+    /// A day the app itself could have written: nothing whose sums could overflow.
+    public var isReal: Bool { (1900...2200).contains(year) && (1...12).contains(month) && (1...31).contains(day) }
     public func adding(days: Int) -> CivilDate { CivilDate(epochDay: epochDay + days) }
     /// Start of this day in UTC, as Java's `atStartOfDay(ZoneOffset.UTC)`.
     public var utcStart: Date { Date(timeIntervalSince1970: TimeInterval(epochDay) * 86_400) }

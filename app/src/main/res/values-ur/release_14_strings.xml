@@ -72,7 +72,10 @@
     <string name="method_dubai">متحدہ عرب امارات (دبئی)</string>
     <string name="method_kuwait">کویت</string>
     <string name="method_qatar">قطر</string>
-    <string name="method_singapore">سنگاپور، ملائیشیا، انڈونیشیا</string>
+    <string name="method_singapore">سنگاپور، انڈونیشیا</string>
+    <string name="method_morocco">مراکش (وزارتِ اوقاف)</string>
+    <string name="method_tunisia">تیونس</string>
+    <string name="method_malaysia">ملائیشیا (JAKIM)</string>
     <string name="method_turkey">ترکی (دیانت)</string>
     <string name="method_france">فرانس (12°)</string>
     <string name="method_note_interval">عشاء مغرب کے 90 منٹ بعد۔</string>

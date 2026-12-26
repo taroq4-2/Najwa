@@ -26,7 +26,7 @@ struct ReadingPalette: Equatable {
     static let night = ReadingPalette(page: UIColor(hex: 0x14120F), ink: UIColor(hex: 0xE6DCC8), muted: UIColor(hex: 0xA39682), marker: UIColor(hex: 0xC4A06A), frame: UIColor(hex: 0x3A342C))
     static func custom(_ page: UIColor, _ ink: UIColor) -> ReadingPalette {
         let dark = page.luminance < 0.4
-        return ReadingPalette(page: page, ink: ink, muted: ink.mixed(page, 0.4), marker: UIColor(hex: dark ? 0xD2AE72 : 0x94672E), frame: ink.mixed(page, 0.82))
+        return ReadingPalette(page: page, ink: ink, muted: ink.mixed(page, 0.3), marker: UIColor(hex: dark ? 0xD2AE72 : 0x94672E), frame: ink.mixed(page, 0.82))
     }
     /// Background and text choices of the custom mode.
     static let pages: [UInt32] = [0xFFFFFF, 0xFBF6EA, 0xF3E7C9, 0xEAF3EC, 0xE8EEF6, 0xF6E9EE, 0x2A2A2A, 0x1F1C18, 0x0E2A22, 0x0F1C2E, 0x000000]
@@ -69,6 +69,43 @@ extension UIColor {
 enum MushafFont {
     static let name = "KFGQPCHAFSUthmanicScript-Regula"
     static func font(_ size: CGFloat) -> UIFont { UIFont(name: name, size: size) ?? UIFont.systemFont(ofSize: size) }
+}
+
+/// Pages laid out once and kept. Fitting a page's words to its fifteen lines is the slow part of turning a page, so the
+/// neighbours of the page being read are laid out in the background before a hand turns to them.
+final class MushafLayoutCache: @unchecked Sendable {
+    static let shared = MushafLayoutCache()
+    private struct Key: Hashable { let page: Int, width: CGFloat, height: CGFloat }
+    private let lock = NSLock()
+    private var store: [Key: MushafPageLayout] = [:]
+    private var order: [Key] = []
+    private var busy: Set<Key> = []
+    private let queue = DispatchQueue(label: "org.najwa.mushaf.layout", qos: .userInitiated)
+
+    func layout(_ m: Mushaf, page: Int, size: CGSize) -> MushafPageLayout {
+        let k = Key(page: page, width: size.width, height: size.height)
+        lock.lock(); let kept = store[k]; lock.unlock()
+        if let kept { return kept }
+        let made = MushafPageLayout.make(m, page: page, size: size)
+        keep(k, made)
+        return made
+    }
+    func prefetch(_ m: Mushaf, around page: Int, size: CGSize) {
+        for p in [page + 1, page - 1, page + 2, page - 2] where (1...Mushaf.pages).contains(p) {
+            let k = Key(page: p, width: size.width, height: size.height)
+            lock.lock(); let skip = store[k] != nil || busy.contains(k); if !skip { busy.insert(k) }; lock.unlock()
+            if skip { continue }
+            queue.async { [self] in keep(k, MushafPageLayout.make(m, page: p, size: size)) }
+        }
+    }
+    private func keep(_ k: Key, _ l: MushafPageLayout) {
+        lock.lock(); defer { lock.unlock() }
+        busy.remove(k)
+        guard store[k] == nil else { return }
+        store[k] = l; order.append(k)
+        // A few dozen pages: the ones near, at the sizes in use.
+        if order.count > 48 { store[order.removeFirst()] = nil }
+    }
 }
 
 /// Lays out a mushaf page as the Android app does: fifteen lines, a surah heading and the basmalah each taking one,
@@ -238,11 +275,13 @@ final class MushafPageView: UIView {
     var selected: Int? { didSet { if selected != oldValue { setNeedsDisplay() } } }
     var ribbons: Set<Int> = [] { didSet { if ribbons != oldValue { setNeedsDisplay() } } }
     /// Memorising: words are covered until touched, in order.
-    var memorise = false { didSet { if memorise != oldValue { shown = 0; opened = []; setNeedsDisplay() } } }
+    var memorise = false { didSet { if memorise != oldValue { shown = 0; opened = []; relabel(); setNeedsDisplay() } } }
     var byVerse = false
     private var shown = 0
     private var opened: Set<Int> = []
     private var wordCount = 0
+    /// The page's words in order, for reading out the one just uncovered.
+    private var pageWords: [String] = []
     private var drawn = 0
     var onVerse: ((Int) -> Void)?
     var onTap: (() -> Void)?
@@ -263,32 +302,41 @@ final class MushafPageView: UIView {
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap)))
         isAccessibilityElement = true
         // VoiceOver turned on with the page open: its verses are drawn again with their elements.
-        NotificationCenter.default.addObserver(forName: UIAccessibility.voiceOverStatusDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.setNeedsDisplay() }
+        NotificationCenter.default.addObserver(self, selector: #selector(voiceOver), name: UIAccessibility.voiceOverStatusDidChangeNotification, object: nil)
     }
+    @objc private func voiceOver() { setNeedsDisplay() }
     required init?(coder: NSCoder) { fatalError() }
     private func invalidate() {
         layoutCache = nil
         shown = 0; opened = []
-        accessibilityLabel = mushaf?.page(page).map(\.text).joined(separator: " ")
+        relabel()
         setNeedsDisplay()
     }
+    /// Words covered for memorising are not read out either.
+    private func relabel() { accessibilityLabel = memorise ? T("mushaf_memorize") : mushaf?.page(page).map(\.text).joined(separator: " ") }
     @objc private func press(_ g: UILongPressGestureRecognizer) {
         guard g.state == .began else { return }
         let p = g.location(in: self)
         // Within its own line, and across half the gap to its neighbours.
         guard let hit = boxes.first(where: { $0.0.insetBy(dx: -10, dy: 0).contains(p) }) else { return }
-        if memorise { opened.insert(hit.1); setNeedsDisplay() } else { onVerse?(hit.1) }
+        if memorise { opened.insert(hit.1); setNeedsDisplay(); say(hit.1) } else { onVerse?(hit.1) }
+    }
+    /// What was just uncovered is read out too.
+    private func say(_ verse: Int) {
+        guard let m = mushaf, m.verses.indices.contains(verse) else { return }
+        UIAccessibility.post(notification: .announcement, argument: m.verses[verse].text)
     }
     @objc private func tap() {
         guard memorise, shown < wordCount else { onTap?(); return }
         if byVerse {
             // The whole next verse.
-            if let n = boxes.enumerated().first(where: { $0.offset >= shown && !opened.contains($0.element.1) })?.element.1 { opened.insert(n); setNeedsDisplay() } else { onTap?() }
+            if let n = boxes.enumerated().first(where: { $0.offset >= shown && !opened.contains($0.element.1) })?.element.1 { opened.insert(n); setNeedsDisplay(); say(n) } else { onTap?() }
             return
         }
         // The next word still covered.
         repeat { shown += 1 } while shown < wordCount && shown <= boxes.count && opened.contains(boxes[min(shown - 1, boxes.count - 1)].1)
         setNeedsDisplay()
+        if shown > 0, shown <= pageWords.count { UIAccessibility.post(notification: .announcement, argument: pageWords[shown - 1]) }
     }
 
     override func draw(_ rect: CGRect) {
@@ -297,9 +345,11 @@ final class MushafPageView: UIView {
         let area = bounds
         let layout: MushafPageLayout
         if let c = layoutCache, c.0 == area.size { layout = c.1 } else {
-            layout = MushafPageLayout.make(mushaf, page: page, size: area.size)
+            layout = MushafLayoutCache.shared.layout(mushaf, page: page, size: area.size)
             layoutCache = (area.size, layout)
         }
+        // The pages either side are laid out now, away from the screen, so turning to them does not wait.
+        MushafLayoutCache.shared.prefetch(mushaf, around: page, size: area.size)
         let compact = page <= 2
         let rowHeight = area.height / CGFloat(compact ? max(layout.rows.count + 2, 11) : max(layout.rows.count, MushafPageLayout.lines))
         var y = compact ? (area.height - rowHeight * CGFloat(layout.rows.count)) / 2 : 0
@@ -307,6 +357,7 @@ final class MushafPageView: UIView {
         boxes = []
         drawn = 0
         wordCount = layout.rows.reduce(0) { if case .line(let w) = $1 { $0 + w.count } else { $0 } }
+        pageWords = memorise ? layout.rows.flatMap { row -> [String] in if case .line(let w) = row { w.map(\.text) } else { [] } } : []
         nextWord = layout.rows.map { if case .line(let w) = $0 { w.first?.text } else { nil } }
         for (index, row) in layout.rows.enumerated() {
             following = index + 1 < nextWord.count ? nextWord[index + 1] : nil
@@ -419,8 +470,9 @@ final class MushafPageView: UIView {
                 body = whole.substring(to: mark.location).trimmingCharacters(in: .whitespaces)
             }
             if tajweed {
+                let first = mushaf.firstIndex(page) <= w.verse && !boxes.dropLast().contains { $0.1 == w.verse } && body == mushaf.verses[w.verse].text.prefix(body.count)
                 let next = i + 1 < words.count ? words[i + 1].text : following
-                for span in Tajweed.spans(body, following: w.isLast ? nil : next, verseEnd: w.isLast) where !palette.off.contains(span.rule.rawValue) {
+                for span in Tajweed.spans(body, following: w.isLast ? nil : next, verseStart: first, verseEnd: w.isLast) where !palette.off.contains(span.rule.rawValue) {
                     s.addAttribute(.foregroundColor, value: palette.color(span.rule), range: span.range)
                 }
             }
@@ -430,7 +482,7 @@ final class MushafPageView: UIView {
                 UIBezierPath(roundedRect: box.insetBy(dx: 1, dy: r.height * 0.22), cornerRadius: 5).fill()
             } else { s.draw(at: CGPoint(x: x, y: r.midY - s.size().height / 2)) }
             if w.isLast, ribbons.contains(w.verse) {
-                UIColor(hex: 0xFF9E6D).setFill()
+                UIColor(hex: palette.dark ? 0xFF9E6D : 0xC2541F).setFill()
                 UIBezierPath(roundedRect: CGRect(x: box.minX + 2, y: r.minY + r.height * 0.06, width: 6, height: r.height * 0.22), cornerRadius: 1.5).fill()
             }
             x -= gap

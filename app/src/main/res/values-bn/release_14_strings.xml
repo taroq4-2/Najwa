@@ -72,7 +72,10 @@
     <string name="method_dubai">সংযুক্ত আরব আমিরাত (দুবাই)</string>
     <string name="method_kuwait">কুয়েত</string>
     <string name="method_qatar">কাতার</string>
-    <string name="method_singapore">সিঙ্গাপুর, মালয়েশিয়া, ইন্দোনেশিয়া</string>
+    <string name="method_singapore">সিঙ্গাপুর, ইন্দোনেশিয়া</string>
+    <string name="method_morocco">মরক্কো (হাবুস মন্ত্রণালয়)</string>
+    <string name="method_tunisia">তিউনিসিয়া</string>
+    <string name="method_malaysia">মালয়েশিয়া (JAKIM)</string>
     <string name="method_turkey">তুরস্ক (দিয়ানেত)</string>
     <string name="method_france">ফ্রান্স (১২°)</string>
     <string name="method_note_interval">এশা মাগরিবের ৯০ মিনিট পরে।</string>

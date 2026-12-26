@@ -33,7 +33,7 @@ object WorshipCatalog {
             listOf(Evidence("البخاري", "3293"), Evidence("مسلم", "2691"))),
         // The full tahlil ten times: like freeing four souls (no hasanat number).
         VirtueRule("dhikr.tahlil.10", 1, WorshipActions.TAHLIL, 10, TimeWindow.DAY,
-            listOf(Outcome(VIRTUE)), listOf(Evidence("البخاري", "6404"), Evidence("مسلم", "2693"))),
+            listOf(Outcome(VIRTUE)), listOf(Evidence("مسلم", "2693"))),
         // A hundred tasbihat: a thousand hasanat are written OR a thousand sins removed. "Or": never summed.
         VirtueRule("dhikr.tasbih.100", 1, WorshipActions.TASBIH, 100, TimeWindow.DAY,
             listOf(Outcome(HASANAT, 1000), Outcome(EXPIATION, 1000)), listOf(Evidence("مسلم", "2698")),

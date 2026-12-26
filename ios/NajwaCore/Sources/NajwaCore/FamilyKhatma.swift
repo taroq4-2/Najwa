@@ -58,7 +58,6 @@ public struct FamilyKhatma: Codable, Equatable, Hashable, Sendable, Identifiable
         done.formUnion(other.done)
         // The same person, even if the order changed.
         mine = me.flatMap { m in shares.firstIndex(of: m) ?? shares.firstIndex { $0.name == m.name } }
-        if mine == nil { read = [] }
     }
     /// Another khatma with the same people, each taking the share after theirs.
     public func nextRound() -> FamilyKhatma {

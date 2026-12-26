@@ -281,6 +281,9 @@ final class SafetyTests: XCTestCase {
         let bn = Locale(identifier: "bn_BD")
         XCTAssertEqual(NajwaFormat.render("৫:৩০", .latin, locale: bn), "5:30")
         XCTAssertEqual(NajwaFormat.render("৫:৩০", .arabic, locale: bn), "٥:٣٠")
+        // One line never mixes two kinds of digits; an Arabic number quoted in it stays Arabic.
+        XCTAssertEqual(NajwaFormat.render("১৪ দিনে 0 [طه: ١٤]", .auto, locale: bn), "14 দিনে 0 [طه: ١٤]")
+        XCTAssertEqual(NajwaFormat.render("۵ میں سے 3", .auto, locale: Locale(identifier: "ur_PK")), "5 میں سے 3")
         XCTAssertEqual(NajwaFormat.render("5:30", .latin, locale: bn), "5:30")
     }
     func testTheAlertBeforeAdhanHasItsShare() {
@@ -297,6 +300,7 @@ final class SafetyTests: XCTestCase {
         XCTAssertEqual(NajwaFormat.agree("بقي 20 صفحات"), "بقي 20 صفحة")
         XCTAssertEqual(NajwaFormat.agree("٤ أيام · 30 أيام"), "٤ أيام · 30 يومًا")
         XCTAssertEqual(NajwaFormat.agree("1 pages, 2 pages"), "1 page, 2 pages")
+        XCTAssertEqual(NajwaFormat.agree("9 درسًا · 12 درسًا · 2 درسًا"), "9 دروس · 12 درسًا · درسان"); XCTAssertEqual(NajwaFormat.agree("1 lessons"), "1 lesson")
         XCTAssertEqual(NajwaFormat.agree("5 دقيقتين"), "5 دقيقتين")
         XCTAssertEqual(NajwaFormat.agree("الإقامة بعد ١ دقيقة"), "الإقامة بعد دقيقة واحدة")
         XCTAssertEqual(NajwaFormat.agree("بعد 2 دقيقة"), "بعد دقيقتين")
@@ -405,9 +409,10 @@ final class SafetyTests: XCTestCase {
         XCTAssertTrue(s.readPage(604, day))
         s.readPage(293, day); XCTAssertEqual(s.quran.page, 0)
         s.readPage(1, day); XCTAssertEqual(s.quran.page, 1)
-        // The very first khatma may start where the person is.
+        // The very first khatma starts in the first juz; a surah opened on its own does not start one.
         var n = WorshipState()
-        n.readPage(120, day); XCTAssertEqual(n.quran.page, 120)
+        n.readPage(562, day); XCTAssertEqual(n.quran.page, 0); XCTAssertNil(n.quran.khatmaStart)
+        n.readPage(5, day); XCTAssertEqual(n.quran.page, 5)
     }
     func testAMissedPrayerIsOwedOnce() throws {
         var s = WorshipState()

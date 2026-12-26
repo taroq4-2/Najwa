@@ -30,7 +30,7 @@ These fixtures from text already in the app agree with commonly cited counts:
 Build:
 
 ```sh
-python -I scripts/build_quran_page_letters.py quran-uthmani.txt quran-data.js app/src/main/assets/quran/page_letters.txt
+python -I scripts/build_kfgqpc_assets.py "KFGQPC Hafs V30.docx" app/src/main/assets/quran
 ```
 
 Sources:
@@ -50,7 +50,7 @@ Cross-checks (pinned in `WorshipPlatformTest`):
 - **Page 604:** Al-Ikhlas 47, Al-Falaq 71 and An-Nas 80, a total of 198.
   - Al-Ikhlas and An-Nas match the app's own adhkar texts letter for letter.
   - Al-Falaq differs by two. The adhkar text writes «النَّفَّاثَاتِ» in standard spelling, while the Uthmani text writes «ٱلنَّفَّٰثَٰتِ» with two superscript alifs, which are not written letters. The table follows the Uthmani spelling, as the method requires.
-- **Whole mushaf: 326,159 letters.** Published totals differ by method (roughly 320,000 to 330,000), so this figure cannot confirm the method on its own.
+- **Whole mushaf: 325,883 letters (King Fahd Complex text).** Published totals differ by method (roughly 320,000 to 330,000), so this figure cannot confirm the method on its own.
 
 The loader accepts only a complete table: 604 positive rows. Reading ranges recorded earlier gain letter counts automatically.
 

@@ -2,3 +2,4 @@
 "NSLocationWhenInUseUsageDescription" = "İstediğinizde şehir, kıble sayfası açıkken gerçek kuzey için.";
 "NSAlarmKitUsageDescription" = "Açarsanız sessiz modda bile ezan veya kamet alarmını çalmak için.";
 "NSMicrophoneUsageDescription" = "Aile halkasında çocuğun okumasını kaydetmek için, yalnız kayıt sırasında. Kayıtlar bu iPhone'da kalır.";
+"NSFaceIDUsageDescription" = "Aile halkasının veli kodunu unutursanız telefonun sahibini doğrulamak için.";

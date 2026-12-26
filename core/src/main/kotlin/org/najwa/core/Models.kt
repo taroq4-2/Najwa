@@ -15,12 +15,16 @@ enum class Method(val label: String, val fajr: Double, val isha: Double, val ish
     ISNA("أمريكا الشمالية (ISNA)",15.0,15.0), KARACHI("كراتشي",18.0,18.0),
     DUBAI("دبي",18.2,18.2,0,mapOf(Prayer.SUNRISE to -3,Prayer.DHUHR to 3,Prayer.ASR to 3,Prayer.MAGHRIB to 3)),
     KUWAIT("الكويت",18.0,17.5), QATAR("قطر",18.0,0.0,90),
-    SINGAPORE("سنغافورة وماليزيا",20.0,18.0,0,mapOf(Prayer.DHUHR to 1)),
+    SINGAPORE("سنغافورة وإندونيسيا",20.0,18.0,0,mapOf(Prayer.DHUHR to 1)),
     TURKEY("تركيا (ديانت)",18.0,17.0,0,mapOf(Prayer.SUNRISE to -7,Prayer.DHUHR to 5,Prayer.ASR to 4,Prayer.MAGHRIB to 7)),
     FRANCE("فرنسا (UOIF)",12.0,12.0),
     MOONSIGHTING("لجنة رؤية الهلال",18.0,18.0,0,mapOf(Prayer.DHUHR to 5,Prayer.MAGHRIB to 3),seasonal=true),
     TEHRAN("طهران",17.7,14.0,maghribAngle=4.5),
     JAFARI("الجعفري (قم)",16.0,14.0,maghribAngle=4.0),
+    // Compared with the timetables of the Habous ministry, Tunisia's weather institute and JAKIM (December 2026).
+    MOROCCO("المغرب",19.0,17.0,0,mapOf(Prayer.DHUHR to 5,Prayer.MAGHRIB to 5)),
+    TUNISIA("تونس",18.0,18.0,0,mapOf(Prayer.DHUHR to 7,Prayer.MAGHRIB to 3)),
+    MALAYSIA("ماليزيا (JAKIM)",18.0,18.0,0,mapOf(Prayer.FAJR to 2,Prayer.DHUHR to 2,Prayer.ASR to 1,Prayer.MAGHRIB to 1,Prayer.ISHA to 1)),
     CUSTOM("زوايا مخصصة",18.0,17.0) }
 enum class HighLatitude(val label: String) { MIDDLE("منتصف الليل"), SEVENTH("سُبع الليل"), ANGLE("نسبة زاوية الشفق") }
 enum class ThemeChoice(val label: String) { SYSTEM("النظام"), DARK("داكن"), LIGHT("فاتح") }

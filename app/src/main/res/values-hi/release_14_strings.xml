@@ -72,7 +72,10 @@
     <string name="method_dubai">यूएई (दुबई)</string>
     <string name="method_kuwait">कुवैत</string>
     <string name="method_qatar">क़तर</string>
-    <string name="method_singapore">सिंगापुर, मलेशिया, इंडोनेशिया</string>
+    <string name="method_singapore">सिंगापुर, इंडोनेशिया</string>
+    <string name="method_morocco">मोरक्को (हबूस मंत्रालय)</string>
+    <string name="method_tunisia">ट्यूनीशिया</string>
+    <string name="method_malaysia">मलेशिया (JAKIM)</string>
     <string name="method_turkey">तुर्की (दियानत)</string>
     <string name="method_france">फ़्रांस (12°)</string>
     <string name="method_note_interval">इशा मग़रिब के 90 मिनट बाद।</string>

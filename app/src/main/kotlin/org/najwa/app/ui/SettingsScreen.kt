@@ -74,7 +74,7 @@ import kotlinx.coroutines.withContext
         }
         val methodNote=when(p.method) {
             Method.QATAR -> R.string.method_note_interval
-            Method.DUBAI,Method.TURKEY,Method.SINGAPORE -> R.string.method_note_adjusted
+            Method.DUBAI,Method.TURKEY,Method.SINGAPORE,Method.MOROCCO,Method.TUNISIA,Method.MALAYSIA -> R.string.method_note_adjusted
             else -> null
         }
         methodNote?.let {Text(stringResource(it),color=c.secondary,fontSize=12.sp)}

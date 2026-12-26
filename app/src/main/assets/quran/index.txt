@@ -1,7 +1,7 @@
 # Mushaf index for Najwa's reader: S|number|first verse index|verses|name|transliteration|type,
 # P|page|sura|aya (604 page starts) and J|juz|sura|aya (30 juz starts).
 # Derived from Tanzil Quran Metadata, Copyright (C) 2008-2009 Tanzil.info, Creative Commons Attribution 3.0.
-# Text: quran-uthmani.txt (unchanged), SHA-256 4b91f9e6e8ac645d039e4ed85b3be492e795232a31cd22d668ac58238722e26f.
+# Text: quran-hafs.txt (King Fahd Complex, see its own header). Names of surahs 14, 76, 82 and 84 respelled for Najwa.
 S|1|0|7|الفاتحة|Al-Faatiha|Meccan
 S|2|7|286|البقرة|Al-Baqara|Medinan
 S|3|293|200|آل عمران|Aal-i-Imraan|Medinan
@@ -15,7 +15,7 @@ S|10|1364|109|يونس|Yunus|Meccan
 S|11|1473|123|هود|Hud|Meccan
 S|12|1596|111|يوسف|Yusuf|Meccan
 S|13|1707|43|الرعد|Ar-Ra'd|Medinan
-S|14|1750|52|ابراهيم|Ibrahim|Meccan
+S|14|1750|52|إبراهيم|Ibrahim|Meccan
 S|15|1802|99|الحجر|Al-Hijr|Meccan
 S|16|1901|128|النحل|An-Nahl|Meccan
 S|17|2029|111|الإسراء|Al-Israa|Meccan
@@ -77,15 +77,15 @@ S|72|5447|28|الجن|Al-Jinn|Meccan
 S|73|5475|20|المزمل|Al-Muzzammil|Meccan
 S|74|5495|56|المدثر|Al-Muddaththir|Meccan
 S|75|5551|40|القيامة|Al-Qiyaama|Meccan
-S|76|5591|31|الانسان|Al-Insaan|Medinan
+S|76|5591|31|الإنسان|Al-Insaan|Medinan
 S|77|5622|50|المرسلات|Al-Mursalaat|Meccan
 S|78|5672|40|النبإ|An-Naba|Meccan
 S|79|5712|46|النازعات|An-Naazi'aat|Meccan
 S|80|5758|42|عبس|Abasa|Meccan
 S|81|5800|29|التكوير|At-Takwir|Meccan
-S|82|5829|19|الإنفطار|Al-Infitaar|Meccan
+S|82|5829|19|الانفطار|Al-Infitaar|Meccan
 S|83|5848|36|المطففين|Al-Mutaffifin|Meccan
-S|84|5884|25|الإنشقاق|Al-Inshiqaaq|Meccan
+S|84|5884|25|الانشقاق|Al-Inshiqaaq|Meccan
 S|85|5909|22|البروج|Al-Burooj|Meccan
 S|86|5931|17|الطارق|At-Taariq|Meccan
 S|87|5948|19|الأعلى|Al-A'laa|Meccan

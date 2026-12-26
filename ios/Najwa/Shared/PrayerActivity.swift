@@ -34,6 +34,11 @@ struct PrayerTimerAttributes: ActivityAttributes {
     var hidden = false
     /// Appears with a sound.
     var alert = true
+    /// The clock and the language its alert was written in (none in timers of older versions).
+    var hour24: Bool?
+    var language: String?
+    /// An excuse is open: the timer does not ask whether it was prayed.
+    var excused: Bool?
     func name(_ state: ContentState) -> String { hidden ? T("system_brand") : jumuah ? T("prayer_jumuah") : prayerName }
     var isDemo: Bool { key.hasPrefix("demo:") }
 }
@@ -77,7 +82,8 @@ struct TimerModel {
         case .toAdhan: T("timer_to_adhan")
         case .adhan: T("timer_adhan_now")
         case .toIqama: T("timer_to_iqama")
-        case .praying: T("timer_praying")
+        // Friday's adhan opens the khutbah; and with the prayer itself left out, only the iqama is said.
+        case .praying: attributes.jumuah && !attributes.hidden ? T("stage.jumuah") : state.end <= state.iqama ? T("system_iqama") : T("timer_praying")
         }
     }
     var symbol: String {
@@ -86,7 +92,7 @@ struct TimerModel {
     var range: ClosedRange<Date> {
         switch phase {
         case .toAdhan: min(state.from, state.adhan)...state.adhan
-        case .adhan: state.adhan...max(state.iqama, state.adhan)
+        case .adhan: state.adhan...max(finish, state.adhan)
         case .toIqama: max(min(state.from, state.iqama), attributes.kind == .adhan ? state.adhan : state.from)...state.iqama
         case .praying: state.iqama...max(state.end, state.iqama)
         }
@@ -157,12 +163,16 @@ struct TimerTitle: View {
     let model: TimerModel
     var seal: CGFloat = 40
     var name: CGFloat = 24
+    /// In the Dynamic Island the name comes first: long titles then sit below the camera.
+    var nameFirst = false
+    private var title: some View { Text(model.label).font(.system(size: 12, weight: .semibold)).foregroundStyle(model.accent).lineLimit(1).minimumScaleFactor(0.7) }
     var body: some View {
         HStack(spacing: 9) {
             Seal(accent: model.attributes.accent, size: seal, color: model.accent, range: model.range)
             VStack(alignment: .leading, spacing: 0) {
-                Text(model.label).font(.system(size: 12, weight: .semibold)).foregroundStyle(model.accent).lineLimit(1).minimumScaleFactor(0.7)
+                if !nameFirst { title }
                 Text(model.attributes.name(model.state)).font(.system(size: name, weight: .bold)).foregroundStyle(Madar.ivory).lineLimit(1).minimumScaleFactor(0.6)
+                if nameFirst { title }
             }
         }
     }
@@ -253,7 +263,7 @@ struct TimerFooter: View {
                     }
                 }
                 // With details hidden, nobody holding the locked phone can write to the log.
-                else if model.phase != .toAdhan, !model.attributes.hidden, let p = Prayer(rawValue: model.attributes.prayer) {
+                else if model.phase != .toAdhan, !model.attributes.hidden, model.attributes.excused != true, let p = Prayer(rawValue: model.attributes.prayer) {
                     if large {
                         Button(intent: PrayedFromTimerIntent(p, at: model.state.adhan, jamaah: true)) { Image(systemName: "person.2.fill") }
                             .font(.footnote.weight(.semibold)).tint(model.accent).buttonStyle(.bordered).controlSize(.small).accessibilityLabel(T("intent_jamaah"))
@@ -306,11 +316,11 @@ struct TimerExpandedView: View {
     let model: TimerModel
     var body: some View {
         VStack(spacing: 9) {
-            HStack(alignment: .top) {
-                TimerTitle(model: model, seal: 38, name: 22).lineLimit(1).minimumScaleFactor(0.6)
-                // Room for the island's own camera pill, so no word slips under it.
-                Spacer(minLength: 136)
-                TimerCounter(model: model, size: 32).lineLimit(1).minimumScaleFactor(0.6)
+            // As in the island itself (see `IslandStage`): what follows the counter may be long, and must not leave the name without room.
+            HStack(spacing: 0) {
+                TimerTitle(model: model, seal: 36, name: 21, nameFirst: true)
+                Spacer(minLength: 6)
+                TimerCounter(model: model, size: 32).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: 136, alignment: .trailing)
             }
             .frame(height: 70, alignment: .center)
             TimerPanel(model: model)

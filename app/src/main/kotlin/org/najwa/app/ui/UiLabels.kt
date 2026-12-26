@@ -41,6 +41,9 @@ fun localizedMethodName(method: Method): String = stringResource(when (method) {
     Method.MOONSIGHTING -> R.string.method_moonsighting
     Method.TEHRAN -> R.string.method_tehran
     Method.JAFARI -> R.string.method_jafari
+    Method.MOROCCO -> R.string.method_morocco
+    Method.TUNISIA -> R.string.method_tunisia
+    Method.MALAYSIA -> R.string.method_malaysia
     Method.CUSTOM -> R.string.en_method_custom
 })
 
