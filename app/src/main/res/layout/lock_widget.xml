@@ -1,0 +1,28 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/lock_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/lock_card" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_background" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+        <FrameLayout android:id="@+id/lock_line" android:layout_width="match_parent" android:layout_height="26dp" android:layout_marginBottom="4dp">
+            <ImageView android:id="@+id/lock_line_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+            <FrameLayout android:id="@+id/lock_line_spot" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr" android:importantForAccessibility="noHideDescendants" android:visibility="gone">
+                <Chronometer android:id="@+id/lock_line_clock" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="top|center_horizontal" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:includeFontPadding="false" android:maxLines="1" />
+            </FrameLayout>
+        </FrameLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+        <FrameLayout android:id="@+id/lock_wide" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+            <ImageView android:id="@+id/lock_wide_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+            <FrameLayout android:id="@+id/lock_wide_spot0" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr" android:importantForAccessibility="noHideDescendants" android:visibility="gone">
+                <Chronometer android:id="@+id/lock_wide_clock0" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="top|center_horizontal" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:includeFontPadding="false" android:maxLines="1" />
+            </FrameLayout>
+            <FrameLayout android:id="@+id/lock_wide_spot1" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr" android:importantForAccessibility="noHideDescendants" android:visibility="gone">
+                <Chronometer android:id="@+id/lock_wide_clock1" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="top|center_horizontal" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:includeFontPadding="false" android:maxLines="1" />
+            </FrameLayout>
+        </FrameLayout>
+        <FrameLayout android:id="@+id/lock_round" android:layout_width="84dp" android:layout_height="match_parent" android:layout_marginStart="10dp">
+            <ImageView android:id="@+id/lock_round_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+            <FrameLayout android:id="@+id/lock_round_spot" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr" android:importantForAccessibility="noHideDescendants" android:visibility="gone">
+                <Chronometer android:id="@+id/lock_round_clock" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="top|center_horizontal" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:includeFontPadding="false" android:maxLines="1" />
+            </FrameLayout>
+        </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,51 @@
+name: مشكلة أو وقت غير صحيح · Bug or wrong time
+description: شيء لا يعمل كما ينبغي، أو وقت صلاة يخالف تقويم بلدك · Something does not work, or a prayer time differs from your local timetable
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        البلاغ عام يراه الجميع، فلا تكتب فيه عنوانك أو بياناتك الخاصة. وللثغرات الأمنية اكتب إلى contact@os73.com.
+
+        This report is public, so please leave out your address and private details. For security problems, write to contact@os73.com.
+  - type: dropdown
+    id: device
+    attributes:
+      label: الجهاز · Device
+      options:
+        - Android
+        - iPhone
+        - iPad
+        - Apple Watch
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: إصدار نجوى والنظام وطراز الجهاز · Najwa version, system version and model
+      placeholder: "Najwa 1.13.1, Android 16, Galaxy S23"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: ماذا حدث؟ وماذا توقعت؟ · What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: كيف نكرر المشكلة؟ · How can we see it too?
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: textarea
+    id: time
+    attributes:
+      label: إن كان الوقت غير صحيح · If a prayer time is wrong
+      description: المدينة والدولة والتاريخ، وطريقة الحساب ودقائق التعديل، والوقت في نجوى والوقت الصحيح، ورابط التقويم الرسمي · City, country and date; calculation method and minute adjustments; the time in Najwa and the correct time; a link to the official timetable
+  - type: textarea
+    id: pictures
+    attributes:
+      label: صور إن وجدت · Pictures, if any

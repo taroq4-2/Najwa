@@ -1,0 +1,10 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:startColor="#463616" android:centerColor="#2A2110" android:endColor="#171208" android:angle="315" />
+            <corners android:radius="24dp" />
+            <stroke android:width="1dp" android:color="#775823" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/widget_orbits" />
+</layer-list>

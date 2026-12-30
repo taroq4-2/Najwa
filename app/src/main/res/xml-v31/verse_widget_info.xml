@@ -1,0 +1,7 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp" android:minHeight="110dp" android:minResizeWidth="150dp" android:minResizeHeight="110dp"
+    android:targetCellWidth="3" android:targetCellHeight="2" android:updatePeriodMillis="0"
+    android:configure="org.najwa.app.WidgetLookActivity" android:widgetFeatures="reconfigurable|configuration_optional"
+    android:initialLayout="@layout/quick_widget" android:previewLayout="@layout/quick_widget_preview_verse"
+    android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen|keyguard"
+    android:description="@string/widget_verse_desc" />

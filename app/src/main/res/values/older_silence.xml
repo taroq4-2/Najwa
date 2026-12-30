@@ -1,0 +1,2 @@
+<!-- Before Android 10 a rule of Do Not Disturb is held by a service of the app. -->
+<resources><bool name="older_silence">true</bool></resources>

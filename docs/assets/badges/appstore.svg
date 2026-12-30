@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="68" viewBox="0 0 220 68" role="img" aria-label="نجوى على App Store لآيفون وآيباد · Najwa on the App Store">
+  <title>نجوى على App Store لآيفون وآيباد · Najwa on the App Store</title>
+  <rect x="1" y="1" width="218" height="66" rx="17" fill="#14674C" stroke="#3EB28C" stroke-width="2"/>
+  <g fill="none" stroke="#C2F0D7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="17" y="17" width="21" height="34" rx="5"/><path d="M25 45.500h5"/><path d="M43 27h4a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4h-4"/>
+  </g>
+  <g font-family="'Segoe UI','SF Pro Text','Helvetica Neue',Roboto,'Noto Sans Arabic','Geeza Pro',Tahoma,Arial,sans-serif">
+    <text x="62" y="31" font-size="22" font-weight="700" fill="#FFFFFF">App Store</text>
+    <text x="62" y="53" font-size="14.5" font-weight="600" fill="#C2F0D7">آيفون · iPhone, iPad</text>
+  </g>
+</svg>

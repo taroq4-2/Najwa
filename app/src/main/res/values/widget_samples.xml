@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the pickers show of the widgets: words and sources as they stand in the app's own adhkar. -->
+<resources>
+    <string name="widget_dhikr_sample" translatable="false">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</string>
+    <string name="widget_dhikr_sample_source" translatable="false">مسلم</string>
+</resources>

@@ -1,0 +1,25 @@
+<!-- Written by scripts/gen_widget_previews.py -->
+<resources>
+    <string name="pv_time_0">٥:١٩ ص</string>
+    <string name="pv_time_1">١٢:٠٨ م</string>
+    <string name="pv_time_2">٣:١٦ م</string>
+    <string name="pv_time_3">٥:٣٧ م</string>
+    <string name="pv_time_4">٧:٠٧ م</string>
+    <string name="pv_left">١:٢٤:٠٥</string>
+    <string name="pv_soon">٣:٢٨</string>
+    <string name="pv_n_quran">١٬٣٩٠</string>
+    <string name="pv_n_adhkar">٧٬٧٩٠</string>
+    <string name="pv_n_prayers">٥٬٥٦٠</string>
+    <string name="pv_n_hasanat">١٬٢٥٠</string>
+    <string name="pv_count">٢١</string>
+    <string name="pv_done">٣/٥</string>
+    <string name="pv_city">مكة المكرمة</string>
+    <string name="pv_hijri">١٧ جمادى الآخرة</string>
+    <string name="pv_wird">٨ من ٢١</string>
+    <string name="pv_wird_left">بقي ١٣ صفحة</string>
+    <string name="pv_prayed">٢ من ٥</string>
+    <string name="pv_dhikr_left">بقي ١٣ ذكرًا</string>
+    <string name="pv_dhikr_day">١٢ ذكرًا</string>
+    <string name="pv_where">الجزء ٢ · صفحة ٢٤</string>
+    <string name="pv_of">من ٣٣</string>
+</resources>

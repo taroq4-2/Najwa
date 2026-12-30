@@ -1,0 +1,43 @@
+name: خطأ في نص أو مرجع أو ترجمة · Mistake in a text, reference or translation
+description: آية أو حديث أو ذكر أو درس أو سؤال أو ترجمة · A verse, hadith, dhikr, lesson, question or translation
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: نوع النص · Kind of text
+      options:
+        - المصحف أو التفسير · Mushaf or tafsir
+        - ذكر أو دعاء · Dhikr or dua
+        - درس في بصيرة · Insight lesson
+        - سؤال في التحدي · Challenge question
+        - المناسك أو الزكاة · Rites or zakat
+        - ترجمة الواجهة · Interface translation
+        - غير ذلك · Something else
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: مكانه في التطبيق · Where it is in the app
+      description: الصفحة أو عنوان الدرس، والجهاز، ولغة الواجهة · The page or lesson title, the device and the interface language
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: النص كما يظهر · The text as it appears
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: الصواب · What it should be
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: المصدر · Source
+      description: الكتاب والجزء والصفحة أو رقم الحديث، مع رابط إن وجد. وللترجمة اكتب «ترجمة» · Book, volume and page, or hadith number, with a link if you have one. For a translation, write "translation"
+    validations:
+      required: true

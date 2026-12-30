@@ -1,0 +1,32 @@
+name: فكرة · Idea
+description: شيء تتمنى أن تجده في نجوى أو أن تخصّصه · Something you wish Najwa had or let you change
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: ما الذي تحتاج إليه؟ ومتى؟ · What do you need, and when?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: كيف تتخيله؟ · How do you picture it?
+  - type: dropdown
+    id: device
+    attributes:
+      label: الجهاز · Device
+      multiple: true
+      options:
+        - Android
+        - iPhone
+        - iPad
+        - Apple Watch
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        يعمل نجوى بلا إنترنت ولا حسابات ولا إعلانات ولا تتبع، ونختار من الأفكار ما يوافق ذلك.
+
+        Najwa works with no internet, accounts, ads or tracking, and we choose ideas that fit that.

@@ -1,0 +1,8 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/lock_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <FrameLayout android:id="@+id/lock_round" android:layout_width="match_parent" android:layout_height="match_parent">
+        <ImageView android:id="@+id/lock_round_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+        <FrameLayout android:id="@+id/lock_round_spot" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr" android:importantForAccessibility="noHideDescendants" android:visibility="gone">
+            <Chronometer android:id="@+id/lock_round_clock" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="top|center_horizontal" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:includeFontPadding="false" android:maxLines="1" />
+        </FrameLayout>
+    </FrameLayout>
+</FrameLayout>

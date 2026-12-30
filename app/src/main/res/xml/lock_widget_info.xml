@@ -1,0 +1,6 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp" android:minHeight="80dp" android:minResizeWidth="60dp" android:minResizeHeight="50dp"
+    android:targetCellWidth="4" android:targetCellHeight="2" android:updatePeriodMillis="0"
+    android:initialLayout="@layout/lock_widget" android:previewLayout="@layout/lock_widget_preview" android:configure="org.najwa.app.LockChoiceActivity"
+    android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen|keyguard" android:widgetFeatures="reconfigurable|configuration_optional"
+    android:description="@string/lock_widget_help_23" />

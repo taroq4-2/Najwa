@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the Galaxy lock screen reads of a widget. Other phones pass over it. -->
+    <attr name="widgetSize"><flag name="tiny" value="0x1" /><flag name="small" value="0x2" /><flag name="medium" value="0x8" /></attr>
+    <attr name="targetHost"><flag name="lock_and_ambient" value="0x6" /></attr>
+    <attr name="allowMultipleSizes" format="boolean" />
+    <attr name="initialLayoutTiny" format="reference" /><attr name="previewLayoutTiny" format="reference" />
+    <attr name="initialLayoutSmall" format="reference" /><attr name="previewLayoutSmall" format="reference" />
+    <attr name="initialLayoutMedium" format="reference" /><attr name="previewLayoutMedium" format="reference" />
+</resources>

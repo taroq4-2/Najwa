@@ -1,0 +1,83 @@
+<resources>
+    <!-- What is said to the assistant. It matches the words itself, and takes phrases like these in English only. -->
+    <string-array name="ask_next" translatable="false">
+        <item>when is the next prayer</item>
+        <item>next prayer</item>
+        <item>how long until the next prayer</item>
+    </string-array>
+    <string-array name="ask_mark" translatable="false">
+        <item>record my prayer</item>
+        <item>I prayed</item>
+        <item>mark my prayer</item>
+    </string-array>
+    <string-array name="ask_silence" translatable="false">
+        <item>silence my phone for prayer</item>
+        <item>prayer silence now</item>
+    </string-array>
+    <string-array name="ask_adhkar" translatable="false">
+        <item>open adhkar</item>
+        <item>open remembrances</item>
+    </string-array>
+    <string-array name="ask_dhikr" translatable="false">
+        <item>give me a dhikr</item>
+        <item>a dhikr</item>
+    </string-array>
+    <string-array name="ask_daily" translatable="false">
+        <item>question of the day</item>
+        <item>daily question</item>
+    </string-array>
+    <string-array name="ask_reading" translatable="false">
+        <item>continue reading Quran</item>
+        <item>continue my reading</item>
+    </string-array>
+    <string-array name="ask_qibla" translatable="false">
+        <item>show the qibla</item>
+        <item>where is the qibla</item>
+    </string-array>
+    <string-array name="ask_name_fajr" translatable="false">
+        <item>Fajr</item>
+        <item>Subh</item>
+        <item>الفجر</item>
+        <item>صلاة الفجر</item>
+    </string-array>
+    <string-array name="ask_name_dhuhr" translatable="false">
+        <item>Dhuhr</item>
+        <item>Zuhr</item>
+        <item>الظهر</item>
+        <item>صلاة الظهر</item>
+    </string-array>
+    <string-array name="ask_name_asr" translatable="false">
+        <item>Asr</item>
+        <item>العصر</item>
+        <item>صلاة العصر</item>
+    </string-array>
+    <string-array name="ask_name_maghrib" translatable="false">
+        <item>Maghrib</item>
+        <item>المغرب</item>
+        <item>صلاة المغرب</item>
+    </string-array>
+    <string-array name="ask_name_isha" translatable="false">
+        <item>Isha</item>
+        <item>العشاء</item>
+        <item>صلاة العشاء</item>
+    </string-array>
+    <string-array name="ask_name_log" translatable="false">
+        <item>Prayer log</item>
+        <item>سجل الصلوات</item>
+    </string-array>
+    <string-array name="ask_name_mushaf" translatable="false">
+        <item>Quran</item>
+        <item>Mushaf</item>
+        <item>المصحف</item>
+        <item>القرآن</item>
+    </string-array>
+    <string-array name="ask_name_adhkar" translatable="false">
+        <item>Adhkar</item>
+        <item>الأذكار</item>
+    </string-array>
+    <string-array name="ask_name_kahf" translatable="false">
+        <item>Surah Al-Kahf</item>
+        <item>Al-Kahf</item>
+        <item>سورة الكهف</item>
+    </string-array>
+</resources>

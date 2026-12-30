@@ -1,0 +1,3 @@
+# Najwa's own code is compiled when it is installed, not while the person waits for a page to open for the first time.
+HSPLorg/najwa/**->**(**)**
+Lorg/najwa/**;

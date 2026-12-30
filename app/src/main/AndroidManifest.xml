@@ -1,0 +1,172 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Recording a child's recitation in the family hifz circle, only while the parent records. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Not required: on a device with no microphone Najwa installs as before, without the record button. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Optional "enhanced adhan": Najwa plays the adhan itself (fade-in, flip or volume key to stop). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Android 16+: the iqama countdown can appear as a Live Update (Samsung Now Bar, lock screen). -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Optional and one-time: only when the person taps "Use my location" to find the nearest city. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Optional: asked for by a button in the qibla page only, where a few hundred metres turn the needle by degrees near Makkah. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <application android:name=".NajwaApplication" android:enableOnBackInvokedCallback="true" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:label="${najwaLabel}" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:localeConfig="@xml/locales_config" android:supportsRtl="true" android:theme="@style/Theme.Najwa">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+            <!-- The inner links (najwa://…): a page of Najwa, or something shared from another phone, which is always shown first. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="najwa" />
+            </intent-filter>
+            <!-- One of our Quick Settings tiles, held down: its page. -->
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" /></intent-filter>
+            <!-- What the phone's assistant can ask of Najwa. Each opens a page or an answer; what changes anything is confirmed there. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity>
+        <receiver android:name=".platform.AlarmReceiver" android:exported="false" />
+        <receiver android:name=".platform.NotificationActionReceiver" android:exported="false" />
+        <!-- After a restart, before the phone is first unlocked: the sound comes back on time, and the coming prayers are silenced and called. -->
+        <receiver android:name=".platform.LockedReceiver" android:exported="false" android:directBootAware="true">
+            <intent-filter><action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" /></intent-filter>
+        </receiver>
+        <service android:name=".platform.AdhanPlayer" android:exported="false" android:directBootAware="true" android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".platform.PrayerListWidget" android:exported="false" android:label="@string/widget_list_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_list_info" />
+        </receiver>
+        <receiver android:name=".platform.MinimalWidget" android:exported="false" android:label="@string/widget_minimal_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_minimal_info" />
+        </receiver>
+        <service android:name=".platform.SilenceTileService" android:exported="true" android:label="@string/tile_label"
+            android:icon="@drawable/ic_tile_silence" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name=".platform.PrayedTile" android:exported="true" android:label="@string/action_prayed" android:icon="@drawable/ic_tile_prayed" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".platform.TasbeehTile" android:exported="true" android:label="@string/tasbeeh_title" android:icon="@drawable/ic_tile_tasbeeh" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".platform.ReadingTile" android:exported="true" android:label="@string/mushaf_continue" android:icon="@drawable/ic_tile_reading" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".platform.QiblaTile" android:exported="true" android:label="@string/qibla_title" android:icon="@drawable/ic_tile_qibla" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".platform.AdhkarTile" android:exported="true" android:label="@string/tab_adhkar" android:icon="@drawable/ic_tile_adhkar" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <!-- Android 8 and 9 only: holds Najwa's own Do Not Disturb rule while a prayer lasts. -->
+        <service android:name=".platform.QuietService" android:exported="true" android:enabled="@bool/older_silence" android:directBootAware="true"
+            android:label="@string/en_app_name" android:permission="android.permission.BIND_CONDITION_PROVIDER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.ConditionProviderService" /></intent-filter>
+        </service>
+        <service android:name=".platform.PrayerExecutionService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Execute user-scheduled prayer ringer-mode changes and restore the previous ringer mode at exact alarm delivery on Android 17; stops immediately after execution." />
+        </service>
+        <provider android:name=".platform.AdhanFileProvider" android:authorities="${applicationId}.adhan.files" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/adhan_audio_paths" />
+        </provider>
+        <receiver android:name=".platform.PrayerWidget" android:exported="false" android:label="@string/widget_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.PrayerLogWidget" android:exported="false" android:label="@string/widget_log_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_log_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.DayWidget" android:exported="false" android:label="@string/widget_day_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/day_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.QuranWidget" android:exported="false" android:label="@string/widget_quran_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quran_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.TasbeehWidget" android:exported="false" android:label="@string/widget_tasbeeh_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tasbeeh_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.NowWidget" android:exported="false" android:label="@string/widget_now_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/now_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.VerseWidget" android:exported="false" android:label="@string/widget_verse_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/verse_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.AdhkarWidget" android:exported="false" android:label="@string/widget_adhkar_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/adhkar_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.DhikrWidget" android:exported="false" android:label="@string/dhikr_widget_name_23">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/dhikr_widget_info" />
+        </receiver>
+        <receiver android:name=".platform.LockWidget" android:exported="false" android:label="@string/lock_widget_name_23">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lock_widget_info" />
+        </receiver>
+        <!-- The two places of a design on the Galaxy lock screen. -->
+        <receiver android:name=".platform.FaceWide" android:exported="false" android:label="@string/lock_widget_name_23">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/face_wide_info" />
+            <meta-data android:name="samsung.appwidget.monotone.info" android:resource="@xml/face_wide_samsung" />
+        </receiver>
+        <receiver android:name=".platform.FaceRound" android:exported="false" android:label="@string/face_round_23">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/face_round_info" />
+            <meta-data android:name="samsung.appwidget.monotone.info" android:resource="@xml/face_round_samsung" />
+        </receiver>
+        <receiver android:name=".platform.CanvasWidget" android:exported="false" android:label="@string/canvas_widget_23">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/canvas_widget_info" />
+        </receiver>
+        <activity android:name=".CanvasChoiceActivity" android:exported="true" android:theme="@style/Theme.Najwa" android:excludeFromRecents="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <receiver android:name=".platform.HasanatWidget" android:exported="false" android:label="@string/lock_slot_hasanat_23">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/hasanat_widget_info" />
+        </receiver>
+        <!-- Opened by the home screen for a widget of ours; it answers for no other. -->
+        <activity android:name=".LockChoiceActivity" android:exported="true" android:theme="@style/Theme.Najwa" android:excludeFromRecents="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <!-- How one widget looks: from its own menu on the home screen (Android 12+), and from the widgets' page. -->
+        <activity android:name=".WidgetLookActivity" android:exported="true" android:theme="@style/Theme.Najwa" android:excludeFromRecents="true" android:taskAffinity="">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <!-- Behind Najwa's own rule in the phone's Do Not Disturb settings. -->
+        <activity android:name=".QuietRuleActivity" android:exported="true" android:directBootAware="true" android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true" android:taskAffinity="">
+            <intent-filter><action android:name="android.app.action.AUTOMATIC_ZEN_RULE" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
+        </activity>
+        <receiver android:name=".platform.SystemReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+                <action android:name="android.app.action.NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

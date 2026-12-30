@@ -1,0 +1,44 @@
+We were looking for an Islamic app we could shape ourselves, not one that a programmer had decided for us. We could not find it, so we made Najwa.
+
+Najwa brings your prayer, Quran and dhikr together in one calm place. It works offline, and it takes the form you give it.
+
+🕌 Prayer and adhan
+• Prayer times for any city, with more than 15 calculation methods and minute adjustments for each prayer
+• Built-in adhan or your own file, a separate Fajr adhan, and iqama and Friday reminders
+• A live countdown to adhan and iqama, and a prayer alarm
+• Qibla, monthly timetable, Hijri date and a second city
+
+🌙 A phone that goes quiet while you pray
+It falls silent at the adhan, and its sound returns by itself after the prayer. Turn it on once, then choose the prayers and how long.
+
+📖 The Mushaf
+• The Madinah mushaf (Hafs) in the King Fahd Complex font
+• Search, bookmarks, notes, tafsir in Arabic, and comfortable zoom
+• A khatma that knows where you stopped and what is left, a daily portion, and a family khatma
+• A section for memorising and revision
+
+📿 More than 300 adhkar and supplications with their sources
+Morning, evening, sleep and after-prayer adhkar with a counter you can feel at every tap, ruqyah, tasbeeh, and a library you can search.
+
+💡 Insight and Challenge (in Arabic)
+• 367 short lessons, each fact with its source
+• 1,261 questions over four levels, a daily question, and a certificate in your name
+• Questions for children, and lessons you write for them
+
+🎨 Design it yourself
+• 14 ready widgets, or one you build from scratch with text, photos, shapes and drawing
+• A lock screen of your own design, and a widget for the Samsung lock screen on phones that support it
+• Five colours, light and dark, and a home page you arrange
+• Your own choice of sounds, alerts and times
+
+🕋 With you all year
+A step-by-step Hajj and Umrah guide with tawaf and sa'i counters, a prayer and make-up log, Ramadan mode, and a zakat calculator.
+
+🔒 Your privacy
+No account, no ads, no tracking. Your data stays on your phone, with a backup that you keep.
+
+🎯 Our aim
+To give every Muslim an app that helps with prayer, dhikr and Quran, without distraction and without paying with their privacy, and to leave every detail of it in their hands.
+
+Available in Arabic, English, Indonesian, Urdu, Bengali, Hindi and Turkish. Lessons and questions are in Arabic.
+The Quran text and font come from the King Fahd Glorious Quran Printing Complex.

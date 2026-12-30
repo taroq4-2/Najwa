@@ -1,0 +1,8 @@
+Najwa 1.13.1: our official launch
+• Insight and Challenge: short lessons and questions with sources (Arabic)
+• Build a widget from scratch, and design your lock screen
+• A library of more than 300 adhkar
+• Lessons you write for your children
+• Prayer alarm, live timer and clearer silence
+• Settings in order, with search and five colours
+• Faster, with many fixes

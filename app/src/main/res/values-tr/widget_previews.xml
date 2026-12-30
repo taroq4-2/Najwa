@@ -1,0 +1,25 @@
+<!-- Written by scripts/gen_widget_previews.py -->
+<resources>
+    <string name="pv_time_0">5:19</string>
+    <string name="pv_time_1">12:08</string>
+    <string name="pv_time_2">15:16</string>
+    <string name="pv_time_3">17:37</string>
+    <string name="pv_time_4">19:07</string>
+    <string name="pv_left">1:24:05</string>
+    <string name="pv_soon">3:28</string>
+    <string name="pv_n_quran">1,390</string>
+    <string name="pv_n_adhkar">7,790</string>
+    <string name="pv_n_prayers">5,560</string>
+    <string name="pv_n_hasanat">1,250</string>
+    <string name="pv_count">21</string>
+    <string name="pv_done">3/5</string>
+    <string name="pv_city">Mekke</string>
+    <string name="pv_hijri">17 Cemaziyelahir</string>
+    <string name="pv_wird">8 / 21</string>
+    <string name="pv_wird_left">13 sayfa kaldı</string>
+    <string name="pv_prayed">2 / 5</string>
+    <string name="pv_dhikr_left">13 zikir kaldı</string>
+    <string name="pv_dhikr_day">12 zikir</string>
+    <string name="pv_where">2. cüz · 24. sayfa</string>
+    <string name="pv_of">/ 33</string>
+</resources>

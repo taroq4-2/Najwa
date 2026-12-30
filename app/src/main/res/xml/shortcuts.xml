@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <capability android:name="custom.actions.intent.NEXT_PRAYER" app:queryPatterns="@array/ask_next">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.najwa.app" android:targetClass="org.najwa.app.MainActivity" android:data="najwa://when" />
+    </capability>
+    <capability android:name="custom.actions.intent.MARK_PRAYER" app:queryPatterns="@array/ask_mark">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.najwa.app" android:targetClass="org.najwa.app.MainActivity" android:data="najwa://pray" />
+    </capability>
+    <capability android:name="custom.actions.intent.SILENCE_NOW" app:queryPatterns="@array/ask_silence">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.najwa.app" android:targetClass="org.najwa.app.MainActivity" android:data="najwa://quiet" />
+    </capability>
+    <capability android:name="custom.actions.intent.OPEN_ADHKAR" app:queryPatterns="@array/ask_adhkar">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.najwa.app" android:targetClass="org.najwa.app.MainActivity" android:data="najwa://adhkar" />
+    </capability>
+    <capability android:name="custom.actions.intent.SOME_DHIKR" app:queryPatterns="@array/ask_dhikr">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.najwa.app" android:targetClass="org.najwa.app.MainActivity" android:data="najwa://remind" />
+    </capability>
+    <capability android:name="custom.actions.intent.DAILY_QUESTION" app:queryPatterns="@array/ask_daily">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.najwa.app" android:targetClass="org.najwa.app.MainActivity" android:data="najwa://daily" />
+    </capability>
+    <capability android:name="custom.actions.intent.CONTINUE_READING" app:queryPatterns="@array/ask_reading">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.najwa.app" android:targetClass="org.najwa.app.MainActivity" android:data="najwa://reading" />
+    </capability>
+    <capability android:name="custom.actions.intent.QIBLA" app:queryPatterns="@array/ask_qibla">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.najwa.app" android:targetClass="org.najwa.app.MainActivity" android:data="najwa://qibla" />
+    </capability>
+    <capability android:name="actions.intent.OPEN_APP_FEATURE">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.najwa.app" android:targetClass="org.najwa.app.MainActivity" android:data="najwa://home">
+            <parameter android:name="feature" android:key="feature" />
+        </intent>
+    </capability>
+    <shortcut android:shortcutId="when_fajr" android:enabled="true" android:shortcutShortLabel="@string/en_prayer_fajr">
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding android:key="feature" android:value="@array/ask_name_fajr" />
+        </capability-binding>
+    </shortcut>
+    <shortcut android:shortcutId="when_dhuhr" android:enabled="true" android:shortcutShortLabel="@string/en_prayer_dhuhr">
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding android:key="feature" android:value="@array/ask_name_dhuhr" />
+        </capability-binding>
+    </shortcut>
+    <shortcut android:shortcutId="when_asr" android:enabled="true" android:shortcutShortLabel="@string/en_prayer_asr">
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding android:key="feature" android:value="@array/ask_name_asr" />
+        </capability-binding>
+    </shortcut>
+    <shortcut android:shortcutId="when_maghrib" android:enabled="true" android:shortcutShortLabel="@string/en_prayer_maghrib">
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding android:key="feature" android:value="@array/ask_name_maghrib" />
+        </capability-binding>
+    </shortcut>
+    <shortcut android:shortcutId="when_isha" android:enabled="true" android:shortcutShortLabel="@string/en_prayer_isha">
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding android:key="feature" android:value="@array/ask_name_isha" />
+        </capability-binding>
+    </shortcut>
+    <shortcut android:shortcutId="open_log" android:enabled="true" android:shortcutShortLabel="@string/intent_mark_title_23">
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding android:key="feature" android:value="@array/ask_name_log" />
+        </capability-binding>
+    </shortcut>
+    <shortcut android:shortcutId="open_mushaf" android:enabled="true" android:shortcutShortLabel="@string/tab_mushaf">
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding android:key="feature" android:value="@array/ask_name_mushaf" />
+        </capability-binding>
+    </shortcut>
+    <shortcut android:shortcutId="open_adhkar" android:enabled="true" android:shortcutShortLabel="@string/tab_adhkar">
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding android:key="feature" android:value="@array/ask_name_adhkar" />
+        </capability-binding>
+    </shortcut>
+    <shortcut android:shortcutId="open_kahf" android:enabled="true" android:shortcutShortLabel="@string/links_kahf_23">
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding android:key="feature" android:value="@array/ask_name_kahf" />
+        </capability-binding>
+    </shortcut>
+</shortcuts>

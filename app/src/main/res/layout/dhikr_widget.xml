@@ -1,0 +1,14 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/dhikr_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+        <FrameLayout android:id="@+id/dhikr_words" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+        <!-- The signs are drawn in the picture; these are the places a finger touches, a finger's width each. -->
+        <LinearLayout android:id="@+id/dhikr_foot" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginBottom="4dp" android:orientation="horizontal" android:paddingStart="4dp" android:paddingEnd="4dp">
+            <FrameLayout android:id="@+id/dhikr_ring" android:layout_width="44dp" android:layout_height="match_parent" android:visibility="gone" />
+            <FrameLayout android:id="@+id/dhikr_leaf" android:layout_width="24dp" android:layout_height="match_parent" android:importantForAccessibility="no" />
+            <FrameLayout android:id="@+id/dhikr_heart" android:layout_width="48dp" android:layout_height="match_parent" />
+            <FrameLayout android:id="@+id/dhikr_open" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" />
+            <FrameLayout android:id="@+id/dhikr_next" android:layout_width="48dp" android:layout_height="match_parent" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

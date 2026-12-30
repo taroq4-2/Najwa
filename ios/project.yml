@@ -1,0 +1,217 @@
+name: Najwa
+options:
+  bundleIdPrefix: org.najwa
+  deploymentTarget:
+    iOS: "26.1"
+    watchOS: "26.0"
+  developmentLanguage: ar
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.13.0"
+    CURRENT_PROJECT_VERSION: "4"
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  NajwaCore:
+    path: NajwaCore
+targets:
+  Najwa:
+    type: application
+    platform: iOS
+    sources:
+      - path: Najwa
+      - path: Sounds
+        optional: true
+      - path: Data/cities
+        type: folder
+        buildPhase: resources
+      - path: Data/cities-world
+        type: folder
+        buildPhase: resources
+      - path: ../app/src/main/assets/quran
+        type: folder
+        buildPhase: resources
+      - path: ../app/src/main/res/font/kfgqpc_hafs.ttf
+        buildPhase: resources
+      - path: ../app/src/main/res/raw/adhan_1.m4a
+        buildPhase: resources
+      - path: ../app/src/main/res/raw/adhan_2.m4a
+        buildPhase: resources
+    dependencies:
+      - package: NajwaCore
+      - target: NajwaWidget
+        embed: true
+      - target: NajwaNotify
+        embed: true
+      - target: NajwaWatch
+    entitlements:
+      path: Najwa/Najwa.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.najwa.app]
+        com.apple.developer.usernotifications.time-sensitive: true
+    info:
+      path: Najwa/Info.plist
+      properties:
+        CFBundleDisplayName: نجوى
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar, en, id, ur, bn, hi, tr]
+        LSApplicationCategoryType: public.app-category.lifestyle
+        UILaunchScreen: {}
+        UIAppFonts: [kfgqpc_hafs.ttf]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSupportsIndirectInputEvents: true
+        ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
+        NSAlarmKitUsageDescription: To ring the adhan or iqama alarm on time even in silent mode, if you turn it on.
+        NSLocationWhenInUseUsageDescription: To find your city when you ask, and true north while the Qibla page is open.
+        NSFaceIDUsageDescription: To confirm the phone's owner if you forget the parent code of the family circle.
+        NSMicrophoneUsageDescription: To record a child's recitation in the family hifz circle, only while you record. Recordings stay on this iPhone.
+        BGTaskSchedulerPermittedIdentifiers: [org.najwa.app.refresh]
+        UIBackgroundModes: [fetch]
+        LSApplicationQueriesSchemes: [shortcuts]
+        CFBundleURLTypes:
+          - CFBundleURLName: org.najwa.app
+            CFBundleURLSchemes: [najwa]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+  NajwaWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NajwaWidget
+      - path: Najwa/Shared
+      - path: ../app/src/main/res/font/kfgqpc_hafs.ttf
+        buildPhase: resources
+      - path: Najwa/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: NajwaCore
+    entitlements:
+      path: NajwaWidget/NajwaWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.najwa.app]
+    info:
+      path: NajwaWidget/Info.plist
+      properties:
+        CFBundleDisplayName: نجوى
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar, en, id, ur, bn, hi, tr]
+        UIAppFonts: [kfgqpc_hafs.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.widget
+        TARGETED_DEVICE_FAMILY: "1,2"
+  NajwaNotify:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NajwaNotify
+      - path: Najwa/Shared
+        includes: [Text.swift, Design.swift, Brand.swift, PrayerCard.swift, "*.lproj/**"]
+      - path: Najwa/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: NajwaCore
+      # Only its protocol is used, so the linker would leave it out, and iOS could not open the card.
+      - sdk: UserNotificationsUI.framework
+    entitlements:
+      path: NajwaNotify/NajwaNotify.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.najwa.app]
+    info:
+      path: NajwaNotify/Info.plist
+      properties:
+        CFBundleDisplayName: نجوى
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar, en, id, ur, bn, hi, tr]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.content-extension
+          NSExtensionPrincipalClass: NotificationViewController
+          NSExtensionAttributes:
+            UNNotificationExtensionCategory: [NAJWA_ADHAN, NAJWA_ADHAN_QUIET, NAJWA_SILENCE_ONLY, NAJWA_INFO]
+            UNNotificationExtensionInitialContentSizeRatio: 0.63
+            UNNotificationExtensionDefaultContentHidden: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.notify
+        TARGETED_DEVICE_FAMILY: "1,2"
+  NajwaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [NajwaUITests]
+    dependencies:
+      - target: Najwa
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.uitests
+        TEST_TARGET_NAME: Najwa
+  NajwaAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [NajwaAppTests]
+    dependencies:
+      - target: Najwa
+      - package: NajwaCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.tests
+  NajwaWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: NajwaWatch
+      - path: Najwa/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: Najwa/AppIcon.icon
+        buildPhase: resources
+      - path: Najwa/Shared
+        includes: ["*.lproj/**"]
+    dependencies:
+      - package: NajwaCore
+    info:
+      path: NajwaWatch/Info.plist
+      properties:
+        CFBundleDisplayName: نجوى
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar, en, id, ur, bn, hi, tr]
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: org.najwa.app
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.najwa.app.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "4"
+schemes:
+  Najwa:
+    build:
+      targets:
+        Najwa: all
+        NajwaWidget: all
+        NajwaNotify: all
+        NajwaUITests: [test]
+        NajwaAppTests: [test]
+    test:
+      targets: [NajwaUITests, NajwaAppTests]
+    archive:
+      config: Release

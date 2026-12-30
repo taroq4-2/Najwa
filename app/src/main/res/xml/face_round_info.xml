@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="56dp" android:minHeight="56dp" android:minResizeWidth="56dp" android:minResizeHeight="56dp"
+    android:targetCellWidth="1" android:targetCellHeight="1" android:updatePeriodMillis="0"
+    android:initialLayout="@layout/lock_face_round" android:previewLayout="@layout/lock_face_round_preview" android:widgetCategory="0x2000"
+    android:description="@string/lock_widget_help_23" />

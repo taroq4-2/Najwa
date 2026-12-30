@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<samsung-appwidget-info xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:initialLayoutTiny="@layout/lock_face_round" app:previewLayoutTiny="@layout/lock_face_round_preview"
+    app:targetHost="lock_and_ambient" app:widgetSize="tiny" app:allowMultipleSizes="true" />

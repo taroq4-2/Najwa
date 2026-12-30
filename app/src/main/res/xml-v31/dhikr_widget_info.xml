@@ -1,0 +1,7 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp" android:minHeight="110dp" android:minResizeWidth="110dp" android:minResizeHeight="100dp"
+    android:targetCellWidth="4" android:targetCellHeight="2" android:updatePeriodMillis="0"
+    android:configure="org.najwa.app.WidgetLookActivity" android:widgetFeatures="reconfigurable|configuration_optional"
+    android:initialLayout="@layout/dhikr_widget" android:previewLayout="@layout/dhikr_widget_preview"
+    android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen|keyguard"
+    android:description="@string/dhikr_widget_help_23" />

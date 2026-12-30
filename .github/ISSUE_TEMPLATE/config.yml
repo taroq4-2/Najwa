@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: ثغرة أمنية · Security problem
+    url: https://github.com/taroq4-2/Najwa/security/policy
+    about: أرسلها بالبريد لا في بلاغ عام · Report it by email, not in a public issue
+  - name: مساعدة في نسخة iPhone · Help with the iPhone app
+    url: https://taroq4-2.github.io/Najwa/ios-support.html
+    about: إعداد صمت الصلاة وأسئلة شائعة. ولأندرويد اكتب إلى contact@os73.com · Prayer silence setup and common questions. For Android, write to contact@os73.com
